@@ -1,6 +1,6 @@
 ﻿# Python Automation Machine Configuration
 
-Last verified: 2026-07-23 local cleanroom run
+Last verified: 2026-07-23 16:51 local cleanroom run
 
 This document records the local TestMaster, YASE, and TMPython configuration
 used by the Python Automation process. Use it as the reference when creating
@@ -40,6 +40,8 @@ COMMON_MISTAKES.md
 | Hardware motion from Python | Not approved or proven |
 | Simple JSON test on disk | Repository copy now uses the Python 3.10 interpreter name; verify after copying/saving in YASE |
 | Default-positioning migration v4 | Static XML, label, and copy-layout validation only; not yet machine-run verified |
+| TMPython worker stdout print | Confirmed cause of a V6 hang on 2026-07-23; patched by `patch_tmpython_stdout.py`, verified `ok` by the V6 cleanroom runtime check |
+| Tkinter review GUI under TMPython | Confirmed on 2026-07-23 that it must run in its own subprocess (`_vision_review_subprocess_runner.py`); a background-thread `mainloop()` is unreliable on Windows |
 
 Never use `Python_37_PYTHON_AUTOMATION_INTERPRETER` or
 `Python_310_ALIGNMENT_TEST`. They are historical mistakes, not aliases.
@@ -319,6 +321,26 @@ TMPython performs JSON conversion automatically:
 
 Do not call `json.loads(params_in)` inside `run`; `params_in` is already a
 dictionary.
+
+### GUI statements must run in their own subprocess
+
+TestMaster's TMPython bridge always calls a statement's `run` method from a
+background worker thread (`TMPythonSTMTThread`), never the process's true
+main thread. Confirmed on 2026-07-23: a statement that opens a `tkinter`
+window in-process on that thread can create the window and even draw once,
+but Tkinter's `root.mainloop()` is unreliable off the true main thread on
+Windows, so the OS stops servicing that window's message pump. The window
+goes blank/black and Windows reports it `(Not Responding)`, with no
+Python-level exception or deadlock in the GUI code itself.
+
+Any TMPython statement that opens a `tkinter` (or other GUI-toolkit) window
+must instead launch a fresh subprocess with `sys.executable` and let that
+subprocess run its own `mainloop()` on its own true main thread, then relay
+the result back through a temporary JSON file. See
+`_vision_review_subprocess_runner.py` for the pattern used by the V6 vision
+review window. Do not use a bare `"python"` string; `sys.executable`
+guarantees the correct interpreter regardless of any ambiguity in how the
+TMPython host process resolves `python.exe`.
 
 ## JSON bridge rules
 
@@ -934,14 +956,19 @@ editor may overwrite the corrected file with its older in-memory copy.
 1. Install a compatible 64-bit Python 3.10 environment.
 2. Create the virtual environment under the desired Python working folder.
 3. Install the compatible TestMaster TMPython package into that environment.
-4. Copy the Python modules into the configured working directory.
-5. Add a matching section to `TMPython.ini` and update all absolute paths.
-6. Ensure the configured log directory already exists and is writable.
-7. Configure YASE with `ParamIn` and `ParamOut`, not the newer prototype names.
-8. Run `SUB_JSON_WriteExtract.xseq` before testing an alignment algorithm.
-9. Inspect the newest `tmpython_*.log` and confirm the actual interpreter and
+4. Copy the Python modules and `patch_tmpython_stdout.py` into the configured
    working directory.
-10. Only proceed to motion-enabled sequences after the JSON round trip and all
+5. Run `.\.venv\Scripts\python.exe patch_tmpython_stdout.py`. The installed
+   `testmaster-pyexec 2020.1.10+7804` prints every statement input to its
+   launcher stdout pipe; repeated calls can fill that pipe and freeze
+   `TMPython_ExecuteScript`. See `COMMON_MISTAKES.md` item 16.
+6. Add a matching section to `TMPython.ini` and update all absolute paths.
+7. Ensure the configured log directory already exists and is writable.
+8. Configure YASE with `ParamIn` and `ParamOut`, not the newer prototype names.
+9. Run `SUB_JSON_WriteExtract.xseq` before testing an alignment algorithm.
+10. Inspect the newest `tmpython_*.log` and confirm the actual interpreter and
+    working directory.
+11. Only proceed to motion-enabled sequences after the JSON round trip and all
     machine safety/interlock checks pass.
 
 ## Pre-flight checklist for a new YASE/Python bridge

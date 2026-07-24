@@ -609,7 +609,9 @@ def test_v6_measurement_plan_and_operator_docs_use_schema_2_canonical_contract()
     assert "Installed JSON statements must also be registered in Sequencer.ini" in mistakes
     assert "A modal YASE popup blocks the positioning it asks for" in mistakes
     assert "Standard-geometry test bypass is not live alignment evidence" in mistakes
-    assert "Hypothesis: TMPython can block when its stdout pipe fills" in mistakes
+    assert "TMPython can block when its stdout pipe fills" in mistakes
+    assert "patch_tmpython_stdout.py" in mistakes
+    assert 'The vision review window can go blank/"Not Responding"' in mistakes
 
     machine_configuration = (ROOT / "MACHINE_CONFIGURATION.md").read_text(
         encoding="utf-8"

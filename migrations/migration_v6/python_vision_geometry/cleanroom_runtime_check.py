@@ -70,6 +70,8 @@ REQUIRED_RECOGNIZERS = {
 REQUIRED_RUNTIME_FILES = (
     "requirements.txt",
     "vision_recognition_lab.py",
+    "patch_tmpython_stdout.py",
+    "_vision_review_subprocess_runner.py",
     "python_vision_geometry/__init__.py",
     "python_vision_geometry/v6_offset_workflow.py",
     "python_vision_geometry/cleanroom_runtime_check.py",
@@ -170,7 +172,7 @@ def run_checks(
     checks.extend(check_required_files(root))
     checks.extend(check_public_imports())
     checks.append(check_tmpython(require_tmpython=require_tmpython))
-    checks.append(check_tmpython_stdout_pipe_risk())
+    checks.append(check_tmpython_stdout_safety())
     checks.append(
         check_yase_json_statement_registration(
             sequencer_path,
@@ -284,7 +286,16 @@ def check_tmpython(*, require_tmpython: bool) -> CheckResult:
     return warning("import:tmpython.statement", detail)
 
 
-def check_tmpython_stdout_pipe_risk() -> CheckResult:
+def check_tmpython_stdout_safety() -> CheckResult:
+    """Reject the vendor debug print that can fill TestMaster's host pipe.
+
+    Confirmed cause on the cleanroom machine on 2026-07-23: the installed
+    ``testmaster-pyexec`` worker prints every statement input dictionary to
+    stdout before running the statement; TestMaster does not continuously
+    drain that pipe, so repeated calls can fill it and block
+    ``TMPython_ExecuteScript`` before the statement even starts. See
+    COMMON_MISTAKES.md and run ``patch_tmpython_stdout.py`` to remove it.
+    """
     try:
         package_spec = importlib.util.find_spec("tmpython")
     except (ImportError, ModuleNotFoundError):
@@ -292,8 +303,8 @@ def check_tmpython_stdout_pipe_risk() -> CheckResult:
     package_roots = tuple(package_spec.submodule_search_locations or ()) if package_spec else ()
     if not package_roots:
         return warning(
-            "tmpython_stdout_pipe_risk",
-            "TMPython package source is unavailable, so the worker stdout-print hypothesis was not inspected.",
+            "tmpython_stdout_safety",
+            "TMPython package source is unavailable, so the worker stdout-print check was not run.",
         )
 
     risky_sources = []
@@ -310,22 +321,17 @@ def check_tmpython_stdout_pipe_risk() -> CheckResult:
             if pattern.search(source):
                 risky_sources.append(str(source_path))
     if risky_sources:
-        return warning(
-            "tmpython_stdout_pipe_risk",
+        return fail(
+            "tmpython_stdout_safety",
             (
-                "TMPython worker source prints the complete input dictionary to stdout. "
-                "Cleanroom evidence suggests, but does not yet prove, that repeated calls can "
-                "block if the parent does not drain that pipe. Preserve input/result logs and "
-                "restart TestMaster if a call stops before statement execution starts."
+                "unsafe vendor stdout print is present; run "
+                f"{sys.executable} patch_tmpython_stdout.py and restart TestMaster"
             ),
             {"matching_sources": risky_sources},
         )
     return ok(
-        "tmpython_stdout_pipe_risk",
-        (
-            "The known print(pformat(self.input_params)) worker pattern was not found. "
-            "This source check does not independently prove that stdout is continuously drained."
-        ),
+        "tmpython_stdout_safety",
+        "statement inputs are logged without writing to the launcher stdout pipe",
     )
 
 

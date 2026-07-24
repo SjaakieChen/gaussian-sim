@@ -1,6 +1,6 @@
 # Common YASE, TMPython, JSON, and Image-Bridge Mistakes
 
-Last updated: 2026-07-23
+Last updated: 2026-07-23 16:51
 
 Record every confirmed integration mistake here when it is discovered. Include
 the visible error, actual cause, correction, and a prevention check. Machine
@@ -248,34 +248,102 @@ support final verification. The returned cleanroom note also references a
 snapshot. Do not rely on that control until its source is copied back, reviewed,
 and tested.
 
-## 16. Hypothesis: TMPython can block when its stdout pipe fills
+## 16. TMPython can block when its stdout pipe fills
 
-Observed on 2026-07-23: V6 stopped inside `TMPython_ExecuteScript` during
-transition `2.1_to_2.4`. The input file existed, but neither expected result
-file existed. The same pure Python transition calculation completed in about
-`0.002 s`.
+Observed twice on 2026-07-23: V6 stopped indefinitely inside
+`TMPython_ExecuteScript` during transition `2.1_to_2.4`. Both runs stopped at
+the same boundary. The input file existed, but neither expected result file
+existed. The same pure Python transition calculation completed in about
+`0.002 s`, so the transition planner itself was not still loading and no
+transition move had been issued.
 
-The current hypothesis is that the installed TMPython worker prints every
-complete input dictionary to stdout before starting the statement:
+Confirmed cause with the installed `testmaster-pyexec 2020.1.10+7804`: the
+TMPython worker prints every complete input dictionary to stdout before it
+starts the statement:
 
 ```python
 print(pformat(self.input_params))
 ```
 
-If the parent does not continuously drain stdout, repeated calls may fill the
-pipe and block before statement execution starts. Accumulated TMPython host
-processes may contribute. Neither point is yet proven as the root cause.
+TestMaster uses stdout for the initial host connection information but does
+not continuously drain the pipe afterward. Repeated Python calls can
+therefore fill it; the worker then blocks in `print()` before producing a
+result, while YASE waits inside `TMPython_ExecuteScript`. This matches the log
+stopping after `Statement execution thread instance initialized` and before
+`Statement execution thread started`.
+
+Applied fix: the unsafe `print()` is removed from the installed TMPython
+package with `patch_tmpython_stdout.py` (in the migration's Python working
+directory); the existing file-based debug logger still records the input.
+Re-run this script after any virtual environment rebuild or package
+reinstall, then restart TestMaster once, because an already-running host has
+the old adapter loaded in memory. The V6 cleanroom runtime check now reports
+`tmpython_stdout_safety: ok` only when the active package is patched, and
+`fail` (not just a warning) when the unsafe print is still present.
 
 Diagnostics and recovery:
 
 - Check that the input JSON exists while both result files are absent.
 - Inspect the newest `tmpython_*.log`; note whether it stops between thread
   initialization and thread start.
-- Run the same pure Python workflow function outside TMPython.
+- Run the same pure Python workflow function outside TMPython and confirm it
+  returns promptly.
 - Check for accumulated `python.exe -m tmpython.lv_interfaces` processes.
 - Abort the sequence and verify that no stage is moving. If the call does not
-  release, restart TestMaster to close its TMPython hosts.
+  release, restart TestMaster to close its TMPython hosts. Before restarting
+  the full main workflow, account for the current physical state; do not
+  blindly start from the beginning while a ball is still held.
 
-The V6 cleanroom runtime check reports whether the installed package contains
-the known input-print pattern. Do not patch vendor stdout handling until the
-hypothesis and proposed fix have been tested on the machine.
+## 17. The vision review window can go blank/"Not Responding" even though the code is correct
+
+Observed on 2026-07-23: `SUB_V6CaptureReviewRecord_2.4.1_ReadOnly.xseq` (and
+any other capture review step) reached `TMPython_ExecuteScript` for
+`V6VisionReviewRecordStep`, opened a `Vision Recognition Lab v3` window with a
+blank/black canvas, and Windows marked it `(Not Responding)`. The TMPython log
+showed the call had started normally with no exception, and issue 16's stdout
+fix was already applied and verified safe, so the worker was not blocked on
+the stdout pipe.
+
+Cause confirmed on 2026-07-23: TestMaster's TMPython bridge (`tmpython`)
+always calls statement code from a background worker thread
+(`TMPythonSTMTThread`), never the process's true main thread.
+`open_v6_vision_review_ui` in `python_vision_geometry/v6_offset_workflow.py`
+used to call `run_vision_recognition_lab_session` in-process, so the review
+window's `tkinter` `root.mainloop()` ran on that background thread. Tkinter's
+`mainloop()` is unreliable off the true process main thread on Windows: the
+window can be created and even draw once, but the OS message pump for it
+stops being serviced reliably, which is exactly the
+blank-canvas-then-"Not Responding" symptom. Replaying the exact same call
+(the saved `*_capture_input.json` files under `python_env/log` are exact
+replays) confirmed it: called from the main thread the window worked every
+time; called from a background thread the window was created but Windows
+immediately reported it as not responding, with no Python-level exception or
+deadlock in the review code itself.
+
+Applied fix: `open_v6_vision_review_ui` no longer calls
+`run_vision_recognition_lab_session` in-process. It launches
+`_vision_review_subprocess_runner.py` as a fresh subprocess via
+`subprocess.run([sys.executable, ...])`, passing the call arguments through a
+temporary JSON file and reading the result back the same way. `sys.executable`
+guarantees the correct interpreter, and the subprocess gets its own real main
+thread, so `mainloop()` always runs where Tkinter expects it. The function's
+return value and the existing `roi_output_path`/`result_output_path`
+file-writing contract are unchanged; only the mechanism used to reach the GUI
+changed.
+
+Prevention:
+
+- Any TMPython statement that opens a `tkinter` window must run that window in
+  its own subprocess (`sys.executable`, not a bare `"python"` string), not on
+  the calling thread. TMPython statement code always executes on a background
+  thread, never the process main thread.
+- Do not treat a blank/black review window plus Windows "Not Responding" as
+  proof of an infinite loop or a bad image; reproduce the exact call outside
+  TestMaster first (the saved `*_capture_input.json` files in `python_env/log`
+  are exact replays) before assuming the recognizer or capture logic is at
+  fault.
+- If a second, wrongly-interpreted `tmpython.lv_interfaces` process appears as
+  a child of the correctly-configured `.venv` worker, do not assume it is the
+  cause of a given hang without checking the TMPython log's `Actual
+  interpreter` line for that specific call first; that has turned out to be a
+  real, separate anomaly unrelated to this freeze.

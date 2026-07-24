@@ -11,6 +11,8 @@ import copy
 import json
 import math
 import os
+import subprocess
+import sys
 import tempfile
 import time
 import traceback
@@ -2743,17 +2745,50 @@ def open_v6_vision_review_ui(
     roi_output_path: Any = None,
     result_output_path: Any = None,
 ) -> JsonDict:
-    try:
-        from migrations.migration_v6.vision_recognition_lab import run_vision_recognition_lab_session
-    except ImportError:
-        from vision_recognition_lab import run_vision_recognition_lab_session  # type: ignore[no-redef]
-    return run_vision_recognition_lab_session(
-        image_path,
-        roi_output_path=roi_output_path,
-        result_output_path=result_output_path,
-        initial_session=initial_session,
-        capture_id=capture_id,
-    )
+    """Run the review GUI in its own subprocess with its own main thread.
+
+    TestMaster's TMPython bridge calls this from a background worker thread.
+    Tkinter's mainloop() is unreliable off the main thread on Windows and can
+    leave the review window blank and "Not Responding" with no exception
+    raised. Running it in a dedicated subprocess (launched with
+    sys.executable, so the interpreter is never ambiguous) sidesteps that.
+    Confirmed on the cleanroom machine on 2026-07-23; see COMMON_MISTAKES.md.
+    """
+    runner_script = Path(__file__).resolve().parents[1] / "_vision_review_subprocess_runner.py"
+    python_env_dir = Path(__file__).resolve().parents[1]
+
+    args_payload = {
+        "image_path": image_path,
+        "capture_id": capture_id,
+        "initial_session": initial_session,
+        "roi_output_path": str(roi_output_path) if roi_output_path else None,
+        "result_output_path": str(result_output_path) if result_output_path else None,
+    }
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        args_path = Path(tmp_dir) / "args.json"
+        out_path = Path(tmp_dir) / "out.json"
+        args_path.write_text(json.dumps(args_payload), encoding="utf-8")
+
+        proc = subprocess.run(
+            [sys.executable, str(runner_script), str(args_path), str(out_path)],
+            cwd=str(python_env_dir),
+            capture_output=True,
+            text=True,
+        )
+
+        if not out_path.exists():
+            raise RuntimeError(
+                "vision review subprocess produced no result "
+                f"(exit code {proc.returncode}); stderr: {proc.stderr[-4000:]}"
+            )
+        payload = json.loads(out_path.read_text(encoding="utf-8"))
+
+    if not payload.get("ok"):
+        raise RuntimeError(
+            f"vision review subprocess failed: {payload.get('error')}\n{payload.get('traceback', '')}"
+        )
+    return payload["result"]
 
 
 def mirror_roi_for_session(
