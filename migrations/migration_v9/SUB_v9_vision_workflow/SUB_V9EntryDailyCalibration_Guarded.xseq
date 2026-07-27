@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
-   <Comment>SUB_V9DailyCalibration_Guarded</Comment>
+   <Comment>SUB_V9EntryDailyCalibration_Guarded</Comment>
    <Comment>Once-per-day v9 memory init plus tower_1/tower_2 arm calibration (TRANSITION_LOGIC.md Step 1/Step 3). Run only after manually positioning and engaging both towers&#x27; vacuums - this sequence never moves either tower itself.</Comment>
    <Comment>Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9DailyCalibration_Guarded" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9EntryDailyCalibration_Guarded" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_SequenceName" />
    </Statement>
@@ -60,7 +60,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
    <Statement Label="L_Success" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9DailyCalibration_Guarded complete for today. Run SUB_V9Ball1Workflow_Guarded and SUB_V9Ball2Workflow_Guarded next, in either order; do not rerun this subsequence again today." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9EntryDailyCalibration_Guarded complete for today. Run SUB_V9EntryBall1Workflow_Guarded and SUB_V9EntryBall2Workflow_Guarded next, in either order; do not rerun this subsequence again today." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
@@ -157,8 +157,7 @@
    <SequenceTags>
    </SequenceTags>
    <History>
-      <Sequence-Description>Once-per-day v9 memory init plus tower_1/tower_2 arm calibration (TRANSITION_LOGIC.md Step 1/Step 3).</Sequence-Description>
+      <Sequence-Description>Once-per-day v9 memory init plus tower_1/tower_2 arm calibration (TRANSITION_LOGIC.md Step 1/Step 3). Run only after manually positioning and engaging both towers&#x27; vacuums - this sequence never moves either tower itself.</Sequence-Description>
       <Entry>2026-07-22 Generated for migration v9 guarded vision workflow</Entry>
-      <Entry>2026-07-23 Completed V9 reviewed vision alignment workflow</Entry>
    </History>
 </Sequence>

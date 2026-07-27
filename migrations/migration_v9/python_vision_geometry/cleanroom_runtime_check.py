@@ -95,11 +95,11 @@ YASE_JSON_STATEMENT_PATH_MARKER = r"#SM_ROOT#\Functions\JSON\JSON_Statements"
 # the current generator output.
 EXPECTED_YASE_WORKFLOW_FILES = (
     "SUB_V9SequenceMemoryInit_ReadOnly.xseq",
-    "SUB_V9DailyCalibration_Guarded.xseq",
-    "SUB_V9Ball1Workflow_Guarded.xseq",
-    "SUB_V9Ball2Workflow_Guarded.xseq",
-    "SUB_V9FinalPlacement_Guarded.xseq",
-    "SUB_V9FinalVerification_ReadOnly.xseq",
+    "SUB_V9EntryDailyCalibration_Guarded.xseq",
+    "SUB_V9EntryBall1Workflow_Guarded.xseq",
+    "SUB_V9EntryBall2Workflow_Guarded.xseq",
+    "SUB_V9EntryFinalPlacement_Guarded.xseq",
+    "SUB_V9EntryFinalVerification_ReadOnly.xseq",
     "SUB_V9ArmCalibration_tower_1_ReadOnly.xseq",
     "SUB_V9ArmCalibration_tower_2_ReadOnly.xseq",
     "SUB_V9ArmCalibrationCorrection_tower_1_Guarded.xseq",
@@ -107,9 +107,17 @@ EXPECTED_YASE_WORKFLOW_FILES = (
     "SUB_V9ApplyApproachMove_Guarded.xseq",
     "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq",
 )
-# Superseded by the split above (removed 2026-07-27) - present means this machine's
-# SUB_v9_vision_workflow deployment predates the split and must be re-copied.
-REMOVED_YASE_WORKFLOW_FILES = ("SUB_V9MainWorkflow_Guarded.xseq",)
+# Superseded entrypoint names - present means this machine's
+# SUB_v9_vision_workflow deployment predates the current generated output and
+# must be re-copied/saved in YASE.
+REMOVED_YASE_WORKFLOW_FILES = (
+    "SUB_V9MainWorkflow_Guarded.xseq",
+    "SUB_V9DailyCalibration_Guarded.xseq",
+    "SUB_V9Ball1Workflow_Guarded.xseq",
+    "SUB_V9Ball2Workflow_Guarded.xseq",
+    "SUB_V9FinalPlacement_Guarded.xseq",
+    "SUB_V9FinalVerification_ReadOnly.xseq",
+)
 
 
 @dataclass(frozen=True)
@@ -497,8 +505,8 @@ def check_v9_workflow_contract(workflow_module: Any) -> list[CheckResult]:
         results.append(fail("v9_init_smoke", f"{type(exc).__name__}: {exc}", {"traceback": traceback.format_exc()}))
 
     # require_fresh_arm_calibration / next_arm_calibration_correction were added for the
-    # once-per-day calibration split (SUB_V9DailyCalibration_Guarded.xseq +
-    # SUB_V9Ball1Workflow_Guarded.xseq/SUB_V9Ball2Workflow_Guarded.xseq). Confirm each is
+    # once-per-day calibration split (SUB_V9EntryDailyCalibration_Guarded.xseq +
+    # SUB_V9EntryBall1Workflow_Guarded.xseq/SUB_V9EntryBall2Workflow_Guarded.xseq). Confirm each is
     # dispatched by run_v9_vision_workflow (not the "command must be ..." unsupported-command
     # fallback) using a deliberately missing memory file - this only proves the command name
     # is wired in, not that a real calibration exists.

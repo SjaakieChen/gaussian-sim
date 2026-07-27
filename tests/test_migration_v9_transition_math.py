@@ -7,6 +7,7 @@ the laser-clearing Z move, and the tracked final Y descent. Also covers the
 """
 
 import copy
+import math
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,7 @@ from migrations.migration_v9.python_vision_geometry.v9_offset_workflow import (
     record_y_tracking,
     require_fresh_arm_calibration,
     right_short_edge_feature,
+    top_ball_measurement,
     tracked_current_y_um,
     trench_drop_y_move,
     trench_rise_y_move,
@@ -41,11 +43,11 @@ from migrations.migration_v9.python_vision_geometry.v9_offset_workflow import (
 
 WORKFLOW_DIR = Path(__file__).resolve().parents[1] / "migrations" / "migration_v9" / "SUB_v9_vision_workflow"
 STANDARD_POSITIONS_DIR = Path(__file__).resolve().parents[1] / "migrations" / "migration_v9" / "SUB_v9_standard_positions"
-DAILY_CALIBRATION_PATH = WORKFLOW_DIR / "SUB_V9DailyCalibration_Guarded.xseq"
-FINAL_PLACEMENT_PATH = WORKFLOW_DIR / "SUB_V9FinalPlacement_Guarded.xseq"
+DAILY_CALIBRATION_PATH = WORKFLOW_DIR / "SUB_V9EntryDailyCalibration_Guarded.xseq"
+FINAL_PLACEMENT_PATH = WORKFLOW_DIR / "SUB_V9EntryFinalPlacement_Guarded.xseq"
 BALL_WORKFLOW_PATHS = {
-    "ball_1": WORKFLOW_DIR / "SUB_V9Ball1Workflow_Guarded.xseq",
-    "ball_2": WORKFLOW_DIR / "SUB_V9Ball2Workflow_Guarded.xseq",
+    "ball_1": WORKFLOW_DIR / "SUB_V9EntryBall1Workflow_Guarded.xseq",
+    "ball_2": WORKFLOW_DIR / "SUB_V9EntryBall2Workflow_Guarded.xseq",
 }
 CALIBRATION_CORRECTION_PATHS = {
     "tower_1": WORKFLOW_DIR / "SUB_V9ArmCalibrationCorrection_tower_1_Guarded.xseq",
@@ -116,6 +118,35 @@ def _top_view_session(*, ball_x, ball_y, chip_edge_x, target="ball_1", rect_x1=0
         ]
     )
     return session
+
+
+def _rotated_rectangle_session(*, center, long_axis, long_px=300.0, short_px=50.0):
+    cx, cy = center
+    ux, uy = long_axis
+    length = math.hypot(ux, uy)
+    ux, uy = ux / length, uy / length
+    # Positive machine Z is image-up relative to the rectangle's long axis.
+    zx, zy = uy, -ux
+    hx = 0.5 * long_px
+    hz = 0.5 * short_px
+    corners = [
+        {"x": cx - hx * ux - hz * zx, "y": cy - hx * uy - hz * zy},
+        {"x": cx + hx * ux - hz * zx, "y": cy + hx * uy - hz * zy},
+        {"x": cx + hx * ux + hz * zx, "y": cy + hx * uy + hz * zy},
+        {"x": cx - hx * ux + hz * zx, "y": cy - hx * uy + hz * zy},
+    ]
+    return {
+        "selected_recognition": {
+            "roi_1": [
+                {
+                    "shape_kind": "rectangle",
+                    "feature_role": "laser_reference",
+                    "selection_index": 1,
+                    "shape": {"corners": corners},
+                }
+            ]
+        }
+    }
 
 
 def _side_view_session(*, ball_y_raw, top_y_raw=500.0, floor_y_raw=200.0, target="ball_1", roi=(0.0, 100.0, 1000.0, 600.0)):
@@ -215,6 +246,83 @@ def test_clear_laser_z_move_ball_1_targets_above_the_rectangle_ball_2_below():
     memory_2 = _memory_with_records({"4.1.1": _record("4.1.1", session_2)})
     result_2 = clear_laser_z_move(memory_2, "4.1.1", "ball_2", {})
     assert result_2["target_ball_y_px"] == pytest.approx(425.0 + 10.0)
+
+
+def test_top_ball_measurement_matches_image_axes_for_axis_aligned_rectangle():
+    reference_session = _wide_rectangle_session(x1=0.0, x2=300.0, y1=400.0, y2=450.0)
+    ball_session = {
+        "selected_recognition": {
+            "roi_1": [
+                {
+                    "shape_kind": "circle",
+                    "feature_role": "ball_1_top_ball",
+                    "selection_index": 1,
+                    "shape": {"x": 170.0, "y": 418.0, "radius": 25.0},
+                }
+            ]
+        }
+    }
+    memory = _memory_with_records(
+        {
+            "2.4.1": _record("2.4.1", reference_session),
+            "2.5.1": _record("2.5.1", ball_session),
+        }
+    )
+    measurement = top_ball_measurement(
+        memory,
+        reference_capture_id="2.4.1",
+        ball_capture_id="2.5.1",
+        target="ball_1",
+    )
+    # Rectangle center is (150, 425), scale is 500/50 = 10 um/px.
+    assert measurement["measured_machine_x_um"] == pytest.approx(200.0)
+    assert measurement["measured_machine_z_um"] == pytest.approx(70.0)
+
+
+def test_top_ball_measurement_uses_laser_rectangle_local_axes_when_slanted():
+    center = (400.0, 300.0)
+    x_axis = (0.8, 0.6)
+    z_axis = (0.6, -0.8)
+    scale_um_per_px = 10.0
+    desired_x_um = 200.0
+    desired_z_um = 100.0
+    local_x_px = desired_x_um / scale_um_per_px
+    local_z_px = desired_z_um / scale_um_per_px
+    ball_x = center[0] + local_x_px * x_axis[0] + local_z_px * z_axis[0]
+    ball_y = center[1] + local_x_px * x_axis[1] + local_z_px * z_axis[1]
+    reference_session = _rotated_rectangle_session(center=center, long_axis=x_axis)
+    ball_session = {
+        "selected_recognition": {
+            "roi_1": [
+                {
+                    "shape_kind": "circle",
+                    "feature_role": "ball_1_top_ball",
+                    "selection_index": 1,
+                    "shape": {"x": ball_x, "y": ball_y, "radius": 25.0},
+                }
+            ]
+        }
+    }
+    memory = _memory_with_records(
+        {
+            "2.4.1": _record("2.4.1", reference_session),
+            "2.5.1": _record("2.5.1", ball_session),
+        }
+    )
+    measurement = top_ball_measurement(
+        memory,
+        reference_capture_id="2.4.1",
+        ball_capture_id="2.5.1",
+        target="ball_1",
+    )
+    assert measurement["scale_context"]["measurement_frame"] == "laser_rectangle_local_axes"
+    assert measurement["rectangle_local_delta_px"]["machine_x_axis_px"] == pytest.approx(local_x_px)
+    assert measurement["rectangle_local_delta_px"]["machine_z_axis_px"] == pytest.approx(local_z_px)
+    assert measurement["measured_machine_x_um"] == pytest.approx(desired_x_um)
+    assert measurement["measured_machine_z_um"] == pytest.approx(desired_z_um)
+    # Old raster-axis math would have reported x=220um and z=-40um here.
+    assert measurement["image_delta_ball_minus_reference_px"]["image_x_px"] * scale_um_per_px == pytest.approx(220.0)
+    assert -measurement["image_delta_ball_minus_reference_px"]["image_y_px"] * scale_um_per_px == pytest.approx(-40.0)
 
 
 def test_y_tracking_and_final_descent_settle_to_zero():
@@ -509,9 +617,9 @@ def test_ball_workflows_do_not_call_each_others_chain_or_final_steps():
     assert "4.1_to_4.2" not in ball_1_text
     assert "2.1_to_2.2" not in ball_2_text
     for text in (ball_1_text, ball_2_text):
-        assert 'Name="SEQ::SUB_V9FinalVerification_ReadOnly"' not in text
+        assert 'Name="SEQ::SUB_V9EntryFinalVerification_ReadOnly"' not in text
         # The final Y descent (X.5_to_final) is deliberately not called from
-        # either ball workflow - it moves via SUB_V9FinalPlacement_Guarded.xseq
+        # either ball workflow - it moves via SUB_V9EntryFinalPlacement_Guarded.xseq
         # once both balls have reached their X.5.1 holding height, so neither
         # ball is ever seated at its exact final height while the other
         # ball's workflow might still be doing gross motion nearby.
@@ -531,7 +639,7 @@ def test_final_placement_workflow_settles_both_balls_and_only_that():
     four_five_index = text.index('Name="SEQ::SUB_V9TransitionMove_4.5_to_final_Guarded"')
     assert two_five_index >= 0 and four_five_index >= 0
     # Nothing else - verification stays a separate, manually-run step.
-    assert 'Name="SEQ::SUB_V9FinalVerification_ReadOnly"' not in text
+    assert 'Name="SEQ::SUB_V9EntryFinalVerification_ReadOnly"' not in text
     assert "SUB_V9MoveToPosition" not in text
 
 

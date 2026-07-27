@@ -36,6 +36,17 @@ is, so the calibration scale doesn't shift depending on ball position. This
 needs a distinct edge-selection function (e.g. "rightmost midpoint x") rather
 than reusing `selected_rectangle_short_edge()` as-is.
 
+**Fine/final rectangle slant rule:** the coarse transition moves below still
+use the simple right-edge/midpoint indicators because small slant is acceptable
+there. For fine X/Z convergence and final verification, the slant of the
+reviewed laser rectangle matters. `top_ball_measurement()` therefore builds a
+local frame from the reviewed rectangle corners: local `machine_x_um` follows
+the rectangle's long axis, and local `machine_z_um` follows the perpendicular
+image-up normal. The ball delta and any camera-position compensation are
+projected into that local frame before comparing against the final targets.
+For an axis-aligned rectangle this reduces to the original image-right /
+image-up mapping.
+
 ## Axis mapping: image pixels are not machine axes
 
 Pixel-space and machine-space use different origins, directions, and (for
@@ -120,11 +131,11 @@ absolute* coordinates that the rest of the chain still depends on.
 
 **Implemented as a once-per-day subprocess, outside the per-ball workflows.**
 Ball 1 and ball 2 are separate guarded workflows
-(`SUB_V9Ball1Workflow_Guarded.xseq` / `SUB_V9Ball2Workflow_Guarded.xseq`), and
+(`SUB_V9EntryBall1Workflow_Guarded.xseq` / `SUB_V9EntryBall2Workflow_Guarded.xseq`), and
 each can be run on its own, in either order. Step 1/Step 3 calibration does
 not belong to either one individually — it's a property of *the day*, not of
 a given ball's run — so it lives in its own subprocess,
-`SUB_V9DailyCalibration_Guarded.xseq`, run exactly once at the start of the
+`SUB_V9EntryDailyCalibration_Guarded.xseq`, run exactly once at the start of the
 day before either ball workflow. That subprocess (re)initializes v9 memory
 and then runs `SUB_V9ArmCalibration_tower_1_ReadOnly.xseq` and
 `SUB_V9ArmCalibration_tower_2_ReadOnly.xseq` in turn, recording each tower's
@@ -144,7 +155,7 @@ It fails closed — no motion, no capture — unless memory already contains an
 on today's UTC calendar date. This is what makes "once per day" an enforced
 property instead of an operator convention: a ball workflow started without
 that day's calibration already recorded stops immediately with a message to
-run `SUB_V9DailyCalibration_Guarded.xseq` first, rather than silently reusing
+run `SUB_V9EntryDailyCalibration_Guarded.xseq` first, rather than silently reusing
 a stale or missing offset. If only one tower's calibration needs a mid-day
 refresh (for example after a dropped ball), rerun just that tower's
 `SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq` directly — it updates only
@@ -374,9 +385,9 @@ per the `2.3→2.4→2.5` section above).
 
 **Operational note (2026-07-27):** the math above still treats `2.5_to_final`
 as the last step of each ball's chain, and that's still correct as *math*.
-Operationally, though, `SUB_V9Ball1Workflow_Guarded.xseq`/
-`SUB_V9Ball2Workflow_Guarded.xseq` stop at `X.5.1` convergence and do not call
-`X.5_to_final` themselves - it runs from a separate `SUB_V9FinalPlacement_Guarded.xseq`,
+Operationally, though, `SUB_V9EntryBall1Workflow_Guarded.xseq`/
+`SUB_V9EntryBall2Workflow_Guarded.xseq` stop at `X.5.1` convergence and do not call
+`X.5_to_final` themselves - it runs from a separate `SUB_V9EntryFinalPlacement_Guarded.xseq`,
 once *both* ball workflows have reached their `X.5.1` holding point (see
 `README.md`'s "Operator Entry Points"). This also removed a stale guard,
 `validate_no_ball_1_reentry_after_ball_2`, that assumed ball_1 always

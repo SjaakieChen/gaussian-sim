@@ -18,7 +18,7 @@ def _check_by_name(payload):
 
 def test_v9_cleanroom_runtime_check_dispatches_the_calibration_commands():
     # Added 2026-07-27 for the once-per-day calibration split
-    # (SUB_V9DailyCalibration_Guarded.xseq + require_fresh_arm_calibration /
+    # (SUB_V9EntryDailyCalibration_Guarded.xseq + require_fresh_arm_calibration /
     # next_arm_calibration_correction). Confirms the command names are wired
     # into run_v9_vision_workflow, not the "command must be ..." fallback.
     payload = run_checks(V9, require_tmpython=False, check_tk=False)

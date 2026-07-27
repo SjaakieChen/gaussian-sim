@@ -39,6 +39,26 @@
         "shape_kind": "circle",
         "source": "hand_drawn"
       },
+      "chip_reference": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1249.0,
+          "x2": 1876.0,
+          "y1": 731.0,
+          "y2": 790.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9997957553115568,
+          "x1": 1875.998834279424,
+          "x2": 1601.000827073223,
+          "y1": 772.8150455324476,
+          "y2": 772.4217290580077
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
       "laser_reference": {
         "roi": {
           "kind": "rectangle",
@@ -97,6 +117,46 @@
         },
         "shape_kind": "line",
         "source": "hand_drawn"
+      },
+      "trench_side_left": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1386.0,
+          "x2": 1410.0,
+          "y1": 334.0,
+          "y2": 783.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9998658616558311,
+          "x1": 1398.001996432787,
+          "x2": 1395.2262232256994,
+          "y1": 467.00939626721015,
+          "y2": 763.011498964179
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_right": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1710.0,
+          "x2": 1744.0,
+          "y1": 232.0,
+          "y2": 794.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9997046276496925,
+          "x1": 1725.5125343963082,
+          "x2": 1725.261342292979,
+          "y1": 606.9976647924855,
+          "y2": 767.0004102874614
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
       },
       "trench_top_surface": {
         "roi": {
@@ -180,6 +240,67 @@
         "source": "skimage_hough_sized"
       }
     },
+    "2.2.2": {
+      "ball_1_side_ball": {
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1251.0,
+          "x2": 1653.0,
+          "y1": 483.0,
+          "y2": 852.0
+        },
+        "shape": {
+          "label": "skimage hough size-prior",
+          "radius": 145.0,
+          "score": 0.47448973118473803,
+          "x": 1501.0,
+          "y": 665.0
+        },
+        "shape_kind": "circle",
+        "source": "skimage_hough_sized"
+      },
+      "trench_bottom_floor": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": -3.0,
+          "x2": 2283.0,
+          "y1": 309.0,
+          "y2": 354.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.16201779573154027,
+          "x1": 1188.0,
+          "x2": 818.0,
+          "y1": 342.0,
+          "y2": 336.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      "trench_top_surface": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": -3.0,
+          "x2": 1188.0,
+          "y1": 504.0,
+          "y2": 561.0
+        },
+        "shape": {
+          "label": "horizontal",
+          "score": 0.42746913580246915,
+          "x1": 1.0,
+          "x2": 1142.0,
+          "y1": 532.5,
+          "y2": 532.5
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    },
     "2.3.1": {
       "ball_1_gross_ball": {
         "roi": {
@@ -218,6 +339,26 @@
         },
         "shape_kind": "circle",
         "source": "hand_drawn"
+      },
+      "chip_reference": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1310.0,
+          "x2": 1774.0,
+          "y1": 752.0,
+          "y2": 786.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.17205645108791062,
+          "x1": 1601.0,
+          "x2": 1681.0,
+          "y1": 773.0,
+          "y2": 772.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
       },
       "laser_reference": {
         "roi": {
@@ -274,6 +415,46 @@
           "x2": 757.0520859495631,
           "y1": 1306.7323170040297,
           "y2": 1304.436223208143
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_left": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1382.0,
+          "x2": 1408.0,
+          "y1": 308.0,
+          "y2": 784.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9998981987623992,
+          "x1": 1399.8820699475948,
+          "x2": 1397.5846236350412,
+          "y1": 307.9991638028725,
+          "y2": 632.0112359632245
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_right": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1710.0,
+          "x2": 1736.0,
+          "y1": 322.0,
+          "y2": 779.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9978048571769715,
+          "x1": 1727.6106728292982,
+          "x2": 1729.7217712698023,
+          "y1": 491.05150570484113,
+          "y2": 588.9844410851553
         },
         "shape_kind": "line",
         "source": "skimage_hough_sized"
@@ -461,6 +642,26 @@
         "shape_kind": "circle",
         "source": "hand_drawn"
       },
+      "chip_reference": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1307.0,
+          "x2": 1744.0,
+          "y1": 722.0,
+          "y2": 774.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.28999029008045024,
+          "x1": 1737.0,
+          "x2": 1610.0,
+          "y1": 761.0,
+          "y2": 759.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
       "laser_reference": {
         "roi": {
           "kind": "rectangle",
@@ -516,6 +717,46 @@
           "x2": 863.0,
           "y1": 1302.0,
           "y2": 1302.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_left": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1386.5,
+          "x2": 1423.0,
+          "y1": 526.5,
+          "y2": 776.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9930725974322893,
+          "x1": 1393.3409827231762,
+          "x2": 1396.1838533874572,
+          "y1": 527.0332618469635,
+          "y2": 754.2979179679614
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_right": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1711.0,
+          "x2": 1732.0,
+          "y1": 539.5,
+          "y2": 765.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9995938637628209,
+          "x1": 1719.827393441683,
+          "x2": 1719.2344083381367,
+          "y1": 596.9940055483372,
+          "y2": 712.9909741645241
         },
         "shape_kind": "line",
         "source": "skimage_hough_sized"
@@ -641,6 +882,26 @@
         "shape_kind": "circle",
         "source": "hand_drawn"
       },
+      "chip_reference": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 718.0,
+          "x2": 1358.0,
+          "y1": 722.0,
+          "y2": 774.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.997588763158834,
+          "x1": 923.9927289122123,
+          "x2": 754.9990697338621,
+          "y1": 757.8916031803868,
+          "y2": 757.2420125346393
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
       "laser_reference": {
         "roi": {
           "kind": "rectangle",
@@ -699,6 +960,46 @@
         },
         "shape_kind": "line",
         "source": "skimage_hough_sized"
+      },
+      "trench_side_left": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1374.0,
+          "x2": 1404.0,
+          "y1": 88.0,
+          "y2": 380.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.22866894197952217,
+          "x1": 1389.0,
+          "x2": 1389.0,
+          "y1": 271.0,
+          "y2": 204.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      "trench_side_right": {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1677.0,
+          "x2": 1743.0,
+          "y1": 132.0,
+          "y2": 477.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20811255522999644,
+          "x1": 1717.0,
+          "x2": 1718.0,
+          "y1": 368.0,
+          "y2": 296.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
       },
       "trench_top_surface": {
         "roi": {

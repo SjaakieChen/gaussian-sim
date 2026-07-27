@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
-   <Comment>SUB_V9FinalPlacement_Guarded</Comment>
-   <Comment>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9Ball1Workflow_Guarded.xseq and SUB_V9Ball2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Comment>
+   <Comment>SUB_V9EntryFinalPlacement_Guarded</Comment>
+   <Comment>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Comment>
    <Comment>Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9FinalPlacement_Guarded" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9EntryFinalPlacement_Guarded" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_SequenceName" />
    </Statement>
@@ -48,7 +48,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
    <Statement Label="L_Success" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9FinalPlacement_Guarded complete - both balls settled to final height. Run SUB_V9FinalVerification_ReadOnly.xseq to confirm." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_V9EntryFinalPlacement_Guarded complete - both balls settled to final height. Run SUB_V9EntryFinalVerification_ReadOnly.xseq to confirm." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
@@ -73,7 +73,7 @@
    <SequenceTags>
    </SequenceTags>
    <History>
-      <Sequence-Description>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9Ball1Workflow_Guarded.xseq and SUB_V9Ball2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Sequence-Description>
+      <Sequence-Description>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Sequence-Description>
       <Entry>2026-07-22 Generated for migration v9 guarded vision workflow</Entry>
    </History>
 </Sequence>

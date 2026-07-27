@@ -70,7 +70,7 @@ TRANSITIONS = [
 ]
 # Ball 1 and ball 2 are separate guarded workflows (each tower can hold and place
 # its own ball independently) so either can be run on its own, in either order,
-# after the once-per-day SUB_V9DailyCalibration_Guarded.xseq subprocess.
+# after the once-per-day SUB_V9EntryDailyCalibration_Guarded.xseq subprocess.
 BALL_WORKFLOW_TOWER = {"ball_1": "tower_1", "ball_2": "tower_2"}
 BALL_WORKFLOW_LABEL = {"ball_1": "Ball1", "ball_2": "Ball2"}
 BALL_WORKFLOW_CHAIN_PREFIX = {"ball_1": "2", "ball_2": "4"}
@@ -81,9 +81,9 @@ CAMERA_SETTINGS_SOURCE_OVERRIDE = {"2.2.2": "2.6", "4.2.2": "4.6.2"}
 EDITOR_SAVED_FILES = {
     "SUB_V9ApplyApproachMove_Guarded.xseq",
     "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq",
-    "SUB_V9DailyCalibration_Guarded.xseq",
-    "SUB_V9Ball1Workflow_Guarded.xseq",
-    "SUB_V9Ball2Workflow_Guarded.xseq",
+    "SUB_V9EntryDailyCalibration_Guarded.xseq",
+    "SUB_V9EntryBall1Workflow_Guarded.xseq",
+    "SUB_V9EntryBall2Workflow_Guarded.xseq",
     "SUB_V9SequenceMemoryInit_ReadOnly.xseq",
 }
 
@@ -614,11 +614,11 @@ def generate_final_verification_sequence() -> str:
 
 
 def daily_calibration_workflow_path() -> Path:
-    return WORKFLOW_DIR / "SUB_V9DailyCalibration_Guarded.xseq"
+    return WORKFLOW_DIR / "SUB_V9EntryDailyCalibration_Guarded.xseq"
 
 
 def ball_workflow_path(ball: str) -> Path:
-    return WORKFLOW_DIR / f"SUB_V9{BALL_WORKFLOW_LABEL[ball]}Workflow_Guarded.xseq"
+    return WORKFLOW_DIR / f"SUB_V9Entry{BALL_WORKFLOW_LABEL[ball]}Workflow_Guarded.xseq"
 
 
 def generate_daily_calibration_workflow() -> str:
@@ -642,7 +642,7 @@ def generate_daily_calibration_workflow() -> str:
     manually-achieved position.
 
     Run this exactly once at the start of each day's session, before either
-    SUB_V9Ball1Workflow_Guarded.xseq or SUB_V9Ball2Workflow_Guarded.xseq, with
+    SUB_V9EntryBall1Workflow_Guarded.xseq or SUB_V9EntryBall2Workflow_Guarded.xseq, with
     both towers' vacuums already manually engaged. Memory init clears all
     capture/convergence/transition history, so rerunning this mid-day would
     discard progress already made on either ball. If a single tower's
@@ -653,7 +653,7 @@ def generate_daily_calibration_workflow() -> str:
     of memory, and without requiring the other tower to also be re-engaged.
     """
 
-    sequence_name = "SUB_V9DailyCalibration_Guarded"
+    sequence_name = "SUB_V9EntryDailyCalibration_Guarded"
     calls = [
         ("SUB_V9SequenceMemoryInit_ReadOnly", "process\\SUB_v9_vision_workflow"),
         (arm_calibration_sequence_path("tower_1").stem, "process\\SUB_v9_vision_workflow"),
@@ -668,8 +668,8 @@ def generate_daily_calibration_workflow() -> str:
         success_and_error_end(
             sequence_name,
             success_text=(
-                "SUB_V9DailyCalibration_Guarded complete for today. Run "
-                "SUB_V9Ball1Workflow_Guarded and SUB_V9Ball2Workflow_Guarded next, "
+                "SUB_V9EntryDailyCalibration_Guarded complete for today. Run "
+                "SUB_V9EntryBall1Workflow_Guarded and SUB_V9EntryBall2Workflow_Guarded next, "
                 "in either order; do not rerun this subsequence again today."
             ),
         )
@@ -778,7 +778,7 @@ def generate_calibration_gate_statements(tower: str) -> list[str]:
     """Fail closed unless today's arm calibration for this tower is already
     recorded (see require_fresh_arm_calibration in v9_offset_workflow.py).
     Calibration itself lives in the separate once-per-day
-    SUB_V9DailyCalibration_Guarded.xseq subprocess, not inside every ball run."""
+    SUB_V9EntryDailyCalibration_Guarded.xseq subprocess, not inside every ball run."""
 
     payload = {
         "schema_version": SCHEMA_VERSION,
@@ -806,13 +806,13 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
     Ball 1 and ball 2 are picked up by different towers (tower_1/tower_2) and
     placed through mirrored but independent position/capture/transition chains
     (2.x for ball 1, 4.x for ball 2), so either can be run on its own, in
-    either order, once SUB_V9DailyCalibration_Guarded.xseq has recorded that
+    either order, once SUB_V9EntryDailyCalibration_Guarded.xseq has recorded that
     tower's calibration for today.
 
     Stops at the X.5.1 fine convergence - deliberately short of the final Y
     descent (X.5_to_final), which settles the ball from ~100 um above its
     resting height down to 0. That last step is not called from here: it
-    moves via SUB_V9FinalPlacement_Guarded.xseq once both balls have reached
+    moves via SUB_V9EntryFinalPlacement_Guarded.xseq once both balls have reached
     this point, so neither ball is ever seated at its exact final height
     while the other ball's workflow might still be doing gross motion nearby.
     """
@@ -820,7 +820,7 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
     tower = BALL_WORKFLOW_TOWER[ball]
     label = BALL_WORKFLOW_LABEL[ball]
     prefix = BALL_WORKFLOW_CHAIN_PREFIX[ball]
-    sequence_name = f"SUB_V9{label}Workflow_Guarded"
+    sequence_name = f"SUB_V9Entry{label}Workflow_Guarded"
     calls = [
         (standard_position_path(position_by_id(positions, f"{prefix}.1")).stem, "process\\SUB_v9_standard_positions"),
         (arm_calibration_correction_sequence_path(tower).stem, "process\\SUB_v9_vision_workflow"),
@@ -846,7 +846,7 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
             sequence_name,
             success_text=(
                 f"{sequence_name} complete ({ball} holding ~100 um above final height). "
-                "Run SUB_V9FinalPlacement_Guarded.xseq once both ball workflows have "
+                "Run SUB_V9EntryFinalPlacement_Guarded.xseq once both ball workflows have "
                 "reached this point."
             ),
         )
@@ -857,7 +857,7 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
             "38.0",
             (
                 f"{tower} arm calibration is missing or was not recorded today. "
-                "Run SUB_V9DailyCalibration_Guarded.xseq once before either ball "
+                "Run SUB_V9EntryDailyCalibration_Guarded.xseq once before either ball "
                 "workflow, then retry."
             ),
         )
@@ -869,14 +869,14 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
         (
             f"V9 guarded {ball} workflow ({prefix}.x chain up to fine convergence, "
             f"not the final descent). Requires "
-            f"SUB_V9DailyCalibration_Guarded.xseq to have already recorded today's "
+            f"SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today's "
             f"{tower} arm calibration."
         ),
     )
 
 
 def final_placement_workflow_path() -> Path:
-    return WORKFLOW_DIR / "SUB_V9FinalPlacement_Guarded.xseq"
+    return WORKFLOW_DIR / "SUB_V9EntryFinalPlacement_Guarded.xseq"
 
 
 def generate_final_placement_workflow() -> str:
@@ -885,11 +885,11 @@ def generate_final_placement_workflow() -> str:
     existing X.5_to_final transitions - now called from here instead of from
     each ball's own workflow, so neither ball is ever seated at its exact
     final height while the other ball's workflow might still be doing gross
-    motion nearby. Run once both SUB_V9Ball1Workflow_Guarded.xseq and
-    SUB_V9Ball2Workflow_Guarded.xseq have completed, in either order. Run
-    SUB_V9FinalVerification_ReadOnly.xseq afterward to confirm the result."""
+    motion nearby. Run once both SUB_V9EntryBall1Workflow_Guarded.xseq and
+    SUB_V9EntryBall2Workflow_Guarded.xseq have completed, in either order. Run
+    SUB_V9EntryFinalVerification_ReadOnly.xseq afterward to confirm the result."""
 
-    sequence_name = "SUB_V9FinalPlacement_Guarded"
+    sequence_name = "SUB_V9EntryFinalPlacement_Guarded"
     calls = [
         (transition_sequence_path("2.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
         (transition_sequence_path("4.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
@@ -903,8 +903,8 @@ def generate_final_placement_workflow() -> str:
         return_success_end(
             sequence_name,
             success_text=(
-                "SUB_V9FinalPlacement_Guarded complete - both balls settled to final "
-                "height. Run SUB_V9FinalVerification_ReadOnly.xseq to confirm."
+                "SUB_V9EntryFinalPlacement_Guarded complete - both balls settled to final "
+                "height. Run SUB_V9EntryFinalVerification_ReadOnly.xseq to confirm."
             ),
         )
     )
@@ -914,8 +914,8 @@ def generate_final_placement_workflow() -> str:
         statements,
         (
             "Final Y descent for both balls together (2.5_to_final then 4.5_to_final). "
-            "Requires both SUB_V9Ball1Workflow_Guarded.xseq and "
-            "SUB_V9Ball2Workflow_Guarded.xseq to have already reached their X.5.1 "
+            "Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and "
+            "SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 "
             "convergence."
         ),
     )
@@ -1679,7 +1679,7 @@ def convergence_sequence_path(capture_id: str) -> Path:
 
 
 def final_verification_sequence_path() -> Path:
-    return WORKFLOW_DIR / "SUB_V9FinalVerification_ReadOnly.xseq"
+    return WORKFLOW_DIR / "SUB_V9EntryFinalVerification_ReadOnly.xseq"
 
 
 def transition_sequence_path(transition_id: str) -> Path:

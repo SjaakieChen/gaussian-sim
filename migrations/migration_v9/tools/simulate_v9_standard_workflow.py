@@ -404,7 +404,7 @@ class V9StandardWorkflowSimulator:
         self.add_step(
             {
                 "kind": "final_verification",
-                "subsequence": "SUB_V9FinalVerification_ReadOnly",
+                "subsequence": "SUB_V9EntryFinalVerification_ReadOnly",
                 "result": result,
                 "machine_positions_um": deepcopy_json(self.machine_positions_um),
                 "explanation": "Read-only proof of 289 um, 989 um, and 700 um center spacing.",

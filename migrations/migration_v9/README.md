@@ -41,14 +41,14 @@ The active V9 machine interface is
 Four stages, run in this order:
 
 ```text
-1. SUB_v9_vision_workflow\SUB_V9DailyCalibration_Guarded.xseq   (once per day)
-2. SUB_v9_vision_workflow\SUB_V9Ball1Workflow_Guarded.xseq      (either order,
-   SUB_v9_vision_workflow\SUB_V9Ball2Workflow_Guarded.xseq       independent)
-3. SUB_v9_vision_workflow\SUB_V9FinalPlacement_Guarded.xseq     (after both)
-4. SUB_v9_vision_workflow\SUB_V9FinalVerification_ReadOnly.xseq (after 3)
+1. SUB_v9_vision_workflow\SUB_V9EntryDailyCalibration_Guarded.xseq   (once per day)
+2. SUB_v9_vision_workflow\SUB_V9EntryBall1Workflow_Guarded.xseq      (either order,
+   SUB_v9_vision_workflow\SUB_V9EntryBall2Workflow_Guarded.xseq       independent)
+3. SUB_v9_vision_workflow\SUB_V9EntryFinalPlacement_Guarded.xseq     (after both)
+4. SUB_v9_vision_workflow\SUB_V9EntryFinalVerification_ReadOnly.xseq (after 3)
 ```
 
-`SUB_V9DailyCalibration_Guarded.xseq` (re)initializes v9 memory and then runs
+`SUB_V9EntryDailyCalibration_Guarded.xseq` (re)initializes v9 memory and then runs
 `TRANSITION_LOGIC.md`'s Step 1/Step 3 arm calibration for both towers.
 **It never moves either tower itself.** Before running it, manually position
 and physically engage the vacuum on both towers - `1.1` for ball 1 on
@@ -83,12 +83,12 @@ calendar date), instead of silently reusing a stale offset. **Each ball
 workflow stops at its `X.5.1` fine convergence, holding ~100 um above its
 final resting height - it does not do the final Y descent.** That last step
 is deliberately not part of either ball's own workflow: it runs from
-`SUB_V9FinalPlacement_Guarded.xseq`, which settles *both* balls (`2.5_to_final`
+`SUB_V9EntryFinalPlacement_Guarded.xseq`, which settles *both* balls (`2.5_to_final`
 then `4.5_to_final`) only once both ball workflows have reached their `X.5.1`
 holding point. This keeps either ball from ever being seated at its exact
 final height while the other ball's workflow might still be doing gross
-motion nearby. Run `SUB_V9FinalVerification_ReadOnly.xseq` last, once
-`SUB_V9FinalPlacement_Guarded.xseq` has completed; it validates that every
+motion nearby. Run `SUB_V9EntryFinalVerification_ReadOnly.xseq` last, once
+`SUB_V9EntryFinalPlacement_Guarded.xseq` has completed; it validates that every
 capture, convergence, and transition for *both* balls exists before reporting
 a result.
 
@@ -99,7 +99,7 @@ a result.
   planned move before it runs.
 - `SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq`: day-to-day arm
   calibration (`TRANSITION_LOGIC.md`'s Step 1/Step 3), called once per day
-  from `SUB_V9DailyCalibration_Guarded.xseq`. Run after manually engaging the
+  from `SUB_V9EntryDailyCalibration_Guarded.xseq`. Run after manually engaging the
   vacuum at position `1.1`/`3.1`. Takes a picture first (for the operator's
   own record), then reads the live tower X/Z directly and records
   `today_actual - default` into memory as `arm_calibration_offset`.
@@ -123,17 +123,17 @@ a result.
   move (new - see below). Both are driven by the same generic
   `next_transition_move` command; the `kind` field on each
   `TRANSITION_SPECS` entry selects which.
-- `SUB_V9FinalVerification_ReadOnly.xseq`: verify both final ball centers
+- `SUB_V9EntryFinalVerification_ReadOnly.xseq`: verify both final ball centers
   and their spacing without moving hardware.
-- `SUB_V9DailyCalibration_Guarded.xseq`: the once-per-day entry point above -
+- `SUB_V9EntryDailyCalibration_Guarded.xseq`: the once-per-day entry point above -
   memory init plus both towers' Step 1/Step 3 arm calibration.
-- `SUB_V9Ball1Workflow_Guarded.xseq` / `SUB_V9Ball2Workflow_Guarded.xseq`: the
+- `SUB_V9EntryBall1Workflow_Guarded.xseq` / `SUB_V9EntryBall2Workflow_Guarded.xseq`: the
   per-ball entry points above - a calibration-freshness gate
   (`require_fresh_arm_calibration`), the plain `2.1`/`4.1` move, the
   calibration correction step, then that ball's full
   capture/transition/convergence chain up to `X.5.1` fine convergence. Does
   **not** include the `X.5_to_final` descent.
-- `SUB_V9FinalPlacement_Guarded.xseq`: the final Y descent for both balls,
+- `SUB_V9EntryFinalPlacement_Guarded.xseq`: the final Y descent for both balls,
   `2.5_to_final` then `4.5_to_final` - see "Operator Entry Points" above for
   why this is split out from the per-ball workflows.
 
@@ -142,8 +142,8 @@ subsequence validates against memory-file content plus a current-pose-matches-
 recorded-pose check, never against "did some orchestrator call me in order."
 That is also what makes splitting ball 1 and ball 2 into separate workflows
 safe: each one only ever reads/writes its own tower's captures, corrections,
-and transitions, so running `SUB_V9Ball1Workflow_Guarded.xseq` and
-`SUB_V9Ball2Workflow_Guarded.xseq` in either order, or rerunning just one of
+and transitions, so running `SUB_V9EntryBall1Workflow_Guarded.xseq` and
+`SUB_V9EntryBall2Workflow_Guarded.xseq` in either order, or rerunning just one of
 them, cannot disturb the other ball's already-recorded progress. Camera-only
 manual adjustment between subsequence runs needs no special support - every
 capture subsequence re-anchors with a fresh grab. Whether the operator can jog
@@ -173,10 +173,10 @@ ball_2_*`):
 2.3 (capture 2.3.1 confirmation)
   -> 2.3_to_2.4 -> 2.4 (capture 2.4.1) -> 2.4_to_2.5 -> 2.5 (capture 2.5.1,
      converges fine X/Z)              [camera_only, no vision math]
-     ^ SUB_V9Ball1Workflow_Guarded.xseq stops here (holding ~100 um above
-       final height); SUB_V9Ball2Workflow_Guarded.xseq stops the same way
+     ^ SUB_V9EntryBall1Workflow_Guarded.xseq stops here (holding ~100 um above
+       final height); SUB_V9EntryBall2Workflow_Guarded.xseq stops the same way
        at 4.5.1. Only once BOTH have reached this point:
-  -> 2.5_to_final  [vision_final_descent, from SUB_V9FinalPlacement_Guarded.xseq]
+  -> 2.5_to_final  [vision_final_descent, from SUB_V9EntryFinalPlacement_Guarded.xseq]
        Settles Y to the tracked value from 2.2.2 down to 0 (ball center level
        with the trench top / laser surface), using the analytically-tracked
        Y position - no fresh side-view capture, since the chain never
@@ -190,10 +190,14 @@ not a fresh capture.
 
 Implemented in `python_vision_geometry/v9_offset_workflow.py`:
 `chip_edge_x_move`, `trench_drop_y_move`, `trench_rise_y_move`,
-`clear_laser_z_move`, `final_descent_y_move`, `right_short_edge_feature`
+`clear_laser_z_move`, `final_descent_y_move`, `laser_rectangle_top_frame`,
+`right_short_edge_feature`
 (always the right short edge of the laser rectangle - deliberately different
 from `selected_rectangle_short_edge()`'s ball-proximal rule, since a
 transition needs a physical anchor that doesn't shift with the ball).
+Fine X/Z convergence and final verification use the laser rectangle's local
+frame, so a slanted reviewed rectangle rotates the final ball-coordinate
+measurement instead of being treated as an axis-aligned raster feature.
 
 ## Capture Review And Memory
 
@@ -246,8 +250,8 @@ system:
   `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq` - called right
   after the plain `SUB_V9MoveToPosition_2.1`/`4.1` move and before that
   ball's first vision convergence loop. `require_fresh_arm_calibration`
-  (called by both `SUB_V9Ball1Workflow_Guarded.xseq` and
-  `SUB_V9Ball2Workflow_Guarded.xseq`) still only checks that today's offset
+  (called by both `SUB_V9EntryBall1Workflow_Guarded.xseq` and
+  `SUB_V9EntryBall2Workflow_Guarded.xseq`) still only checks that today's offset
   was *recorded* on the correct date - the underlying assumption (that a
   constant X/Z shift measured at `1.1`/`3.1` applies identically to the
   `2.1`/`4.1` target) and the sign convention are not yet confirmed with a

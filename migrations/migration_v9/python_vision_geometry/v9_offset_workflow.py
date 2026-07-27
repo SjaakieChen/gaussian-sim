@@ -290,7 +290,7 @@ CORRECTION_PREREQUISITES: dict[str, JsonDict] = {
     # each ball's fine step (2.5.1/4.5.1) needs only that same ball's own
     # earlier records/convergence/transitions. Neither ball's chain ever
     # completes its own X.5_to_final descent on its own (that runs later,
-    # from SUB_V9FinalPlacement_Guarded.xseq, only once both balls have
+    # from SUB_V9EntryFinalPlacement_Guarded.xseq, only once both balls have
     # reached X.5.1), so neither entry may depend on it.
     "2.1.1": {},
     "2.5.1": {
@@ -517,7 +517,7 @@ def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
     if "offset_machine_x_um" not in offset or "offset_machine_z_um" not in offset:
         raise ValueError(
             f"{tower} has no recorded arm_calibration_offset; "
-            "run SUB_V9DailyCalibration_Guarded.xseq before this correction"
+            "run SUB_V9EntryDailyCalibration_Guarded.xseq before this correction"
         )
     position_id = ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]
     standard_positions = load_standard_positions(params_in)
@@ -590,8 +590,8 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
     was already recorded for this tower.
 
     Ball 1 and ball 2 now run as separate guarded workflows
-    (SUB_V9Ball1Workflow_Guarded.xseq / SUB_V9Ball2Workflow_Guarded.xseq) and no
-    longer perform arm calibration themselves. SUB_V9DailyCalibration_Guarded.xseq
+    (SUB_V9EntryBall1Workflow_Guarded.xseq / SUB_V9EntryBall2Workflow_Guarded.xseq) and no
+    longer perform arm calibration themselves. SUB_V9EntryDailyCalibration_Guarded.xseq
     is the once-per-day subprocess that records it for both towers. Each ball
     workflow calls this command first so it fails closed - with a clear operator
     message - instead of silently reusing a missing or stale offset.
@@ -613,7 +613,7 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
             "ok": False,
             "action": CALIBRATION_FRESHNESS_ACTION,
             "status": (
-                "v9 memory does not exist yet; run SUB_V9DailyCalibration_Guarded.xseq "
+                "v9 memory does not exist yet; run SUB_V9EntryDailyCalibration_Guarded.xseq "
                 "once before either ball workflow today"
             ),
             "tower": tower,
@@ -629,7 +629,7 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
             "action": CALIBRATION_FRESHNESS_ACTION,
             "status": (
                 f"{tower} arm calibration has not been recorded today ({today}); "
-                "run SUB_V9DailyCalibration_Guarded.xseq before this ball workflow"
+                "run SUB_V9EntryDailyCalibration_Guarded.xseq before this ball workflow"
             ),
             "tower": tower,
             "today_utc_date": today,
@@ -1107,28 +1107,104 @@ def top_ball_measurement(
         "image_x_px": ball.center_px["x"] - rectangle.center_px["x"],
         "image_y_px": ball.center_px["y"] - rectangle.center_px["y"],
     }
-    measured_machine_x_um = camera_compensation["machine_x_um"] + image_delta["image_x_px"] * rectangle.um_per_pixel
-    measured_machine_z_um = camera_compensation["machine_z_um"] - image_delta["image_y_px"] * rectangle.um_per_pixel
+    frame = laser_rectangle_top_frame(rectangle)
+    camera_delta_px = {
+        "image_x_px": camera_compensation["machine_x_um"] / rectangle.um_per_pixel,
+        "image_y_px": -camera_compensation["machine_z_um"] / rectangle.um_per_pixel,
+    }
+    compensated_delta = {
+        "image_x_px": image_delta["image_x_px"] + camera_delta_px["image_x_px"],
+        "image_y_px": image_delta["image_y_px"] + camera_delta_px["image_y_px"],
+    }
+    local_delta = project_image_delta_to_top_frame(compensated_delta, frame)
+    measured_machine_x_um = local_delta["machine_x_axis_px"] * rectangle.um_per_pixel
+    measured_machine_z_um = local_delta["machine_z_axis_px"] * rectangle.um_per_pixel
     return {
         "reference_center_px": image_point(rectangle.center_px),
         "ball_center_px": image_point(ball.center_px),
         "image_delta_ball_minus_reference_px": image_delta,
+        "camera_compensation_px_equivalent": camera_delta_px,
+        "image_delta_camera_compensated_px": compensated_delta,
+        "rectangle_local_delta_px": local_delta,
         "camera_compensation_um": camera_compensation,
         "measured_machine_x_um": measured_machine_x_um,
         "measured_machine_z_um": measured_machine_z_um,
+        "laser_rectangle_frame": frame,
         "scale_context": {
             "view": "fine_top_xz",
+            "measurement_frame": "laser_rectangle_local_axes",
             "zoom_um": zoom_value(reference_pose),
-            "source": "laser_rectangle_short_edge",
+            "source": "laser_rectangle_short_edge_local_frame",
             "known_distance_um": DEFAULT_LASER_RECTANGLE_SHORT_EDGE_UM,
             "measured_pixels": rectangle.short_edge_length_px,
             "um_per_pixel": rectangle.um_per_pixel,
         },
         "view_mapping": {
-            "image_right": {"machine_axis": "machine_x_um", "sign": 1.0},
-            "image_up": {"machine_axis": "machine_z_um", "sign": 1.0},
-            "image_y_down": {"machine_axis": "machine_z_um", "sign": -1.0},
+            "laser_rectangle_long_axis": {"machine_axis": "machine_x_um", "sign": 1.0},
+            "laser_rectangle_up_normal": {"machine_axis": "machine_z_um", "sign": 1.0},
         },
+    }
+
+
+def laser_rectangle_top_frame(rectangle: RectangleFeature) -> JsonDict:
+    """Local top-view frame for final X/Z alignment.
+
+    The final ball positions are relative to the reviewed laser rectangle, not
+    the image raster. If the rectangle is slanted, local X follows its long
+    edge and local Z follows the perpendicular "up" normal. With an axis-aligned
+    rectangle this is identical to the old image-right/image-up convention.
+    """
+
+    corners = tuple(rectangle.corners_px)
+    if len(corners) != 4:
+        raise ValueError("laser rectangle frame requires four reviewed corners")
+    edges = []
+    for index, start in enumerate(corners):
+        end = corners[(index + 1) % len(corners)]
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        length = math.hypot(dx, dy)
+        if length <= 0.0 or not math.isfinite(length):
+            raise ValueError("laser rectangle has an invalid edge length")
+        edges.append({"index": index, "dx": dx, "dy": dy, "length_px": length})
+    long_edge = max(edges, key=lambda edge: edge["length_px"])
+    ux = finite_float(long_edge["dx"], "laser_rectangle.long_edge.dx") / finite_float(
+        long_edge["length_px"], "laser_rectangle.long_edge.length_px"
+    )
+    uy = finite_float(long_edge["dy"], "laser_rectangle.long_edge.dy") / finite_float(
+        long_edge["length_px"], "laser_rectangle.long_edge.length_px"
+    )
+    if ux < 0.0 or (abs(ux) <= 1e-12 and uy > 0.0):
+        ux = -ux
+        uy = -uy
+    # Image Y grows down, so positive machine Z is the upward normal to the
+    # local long-axis direction.
+    zx = uy
+    zy = -ux
+    return {
+        "source": "reviewed_laser_rectangle_corners",
+        "center_px": image_point(rectangle.center_px),
+        "corners_px": [{"x": x, "y": y} for x, y in corners],
+        "long_edge_index": int(long_edge["index"]),
+        "long_edge_length_px": long_edge["length_px"],
+        "short_edge_length_px": rectangle.short_edge_length_px,
+        "machine_x_axis_image_unit": {"x": ux, "y": uy},
+        "machine_z_axis_image_unit": {"x": zx, "y": zy},
+    }
+
+
+def project_image_delta_to_top_frame(delta_px: JsonDict, frame: JsonDict) -> JsonDict:
+    dx = finite_float(delta_px.get("image_x_px"), "image_delta.image_x_px")
+    dy = finite_float(delta_px.get("image_y_px"), "image_delta.image_y_px")
+    x_axis = as_dict(frame.get("machine_x_axis_image_unit"))
+    z_axis = as_dict(frame.get("machine_z_axis_image_unit"))
+    ux = finite_float(x_axis.get("x"), "machine_x_axis_image_unit.x")
+    uy = finite_float(x_axis.get("y"), "machine_x_axis_image_unit.y")
+    zx = finite_float(z_axis.get("x"), "machine_z_axis_image_unit.x")
+    zy = finite_float(z_axis.get("y"), "machine_z_axis_image_unit.y")
+    return {
+        "machine_x_axis_px": dx * ux + dy * uy,
+        "machine_z_axis_px": dx * zx + dy * zy,
     }
 
 

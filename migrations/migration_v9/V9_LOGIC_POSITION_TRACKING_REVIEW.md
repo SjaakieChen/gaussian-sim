@@ -68,7 +68,7 @@ The repository-side v9 logic is internally consistent:
 - Coarse correction tolerance is 10 um and fine correction tolerance is 2 um.
 - `2.2.2` and `4.2.2` now have v9-local standard images and baselines, so the
   role setter and machine review mode no longer use stand-in image labels.
-- Final Y descent is split into `SUB_V9FinalPlacement_Guarded.xseq` and is
+- Final Y descent is split into `SUB_V9EntryFinalPlacement_Guarded.xseq` and is
   gated on both balls having reached their `X.5.1` fine holding state.
 
 The main remaining risks are physical commissioning risks, not missing Python
@@ -91,22 +91,22 @@ logic:
 The intended entry-point order is:
 
 ```text
-1. SUB_V9DailyCalibration_Guarded.xseq
-2. SUB_V9Ball1Workflow_Guarded.xseq and SUB_V9Ball2Workflow_Guarded.xseq
+1. SUB_V9EntryDailyCalibration_Guarded.xseq
+2. SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq
    in either order
-3. SUB_V9FinalPlacement_Guarded.xseq
-4. SUB_V9FinalVerification_ReadOnly.xseq
+3. SUB_V9EntryFinalPlacement_Guarded.xseq
+4. SUB_V9EntryFinalVerification_ReadOnly.xseq
 ```
 
 Generated workflow call order was inspected from the current `.xseq` files:
 
 ```text
-SUB_V9DailyCalibration_Guarded
+SUB_V9EntryDailyCalibration_Guarded
   -> SUB_V9SequenceMemoryInit_ReadOnly
   -> SUB_V9ArmCalibration_tower_1_ReadOnly
   -> SUB_V9ArmCalibration_tower_2_ReadOnly
 
-SUB_V9Ball1Workflow_Guarded
+SUB_V9EntryBall1Workflow_Guarded
   -> require_fresh_arm_calibration(tower_1)
   -> SUB_V9MoveToPosition_2.1_dual_view_focus
   -> SUB_V9ArmCalibrationCorrection_tower_1_Guarded
@@ -121,7 +121,7 @@ SUB_V9Ball1Workflow_Guarded
   -> SUB_V9TransitionMove_2.4_to_2.5_Guarded
   -> SUB_V9Converge_2.5.1_Guarded
 
-SUB_V9Ball2Workflow_Guarded
+SUB_V9EntryBall2Workflow_Guarded
   -> require_fresh_arm_calibration(tower_2)
   -> SUB_V9MoveToPosition_4.1_dual_view_focus_ball
   -> SUB_V9ArmCalibrationCorrection_tower_2_Guarded
@@ -136,7 +136,7 @@ SUB_V9Ball2Workflow_Guarded
   -> SUB_V9TransitionMove_4.4_to_4.5_Guarded
   -> SUB_V9Converge_4.5.1_Guarded
 
-SUB_V9FinalPlacement_Guarded
+SUB_V9EntryFinalPlacement_Guarded
   -> SUB_V9TransitionMove_2.5_to_final_Guarded
   -> SUB_V9TransitionMove_4.5_to_final_Guarded
 ```
