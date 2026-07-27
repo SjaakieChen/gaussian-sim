@@ -64,7 +64,8 @@
           "y": 80.0
         },
         "shape_kind": "circle",
-        "source": "circle"
+        "source": "circle",
+        "feature_role": "ball_1_gross_ball"
       }
     ]
   },

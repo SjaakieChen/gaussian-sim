@@ -76,7 +76,7 @@
       "id": "2.2",
       "label": "side_height_dual",
       "source_note": "IMG_4317.jpeg",
-      "captured_images": ["newhead/2.2.1.PNG"],
+      "captured_images": ["newhead/2.2.1.PNG", "newhead/2.2.2.PNG"],
       "machine_positions_um": {
         "tower_1": { "x": 6331, "y": 12091, "z": 12998 },
         "tower_2": { "x": null, "y": null, "z": null },
@@ -181,8 +181,8 @@
       "captured_images": [],
       "machine_positions_um": {
         "tower_1": { "x": null, "y": null, "z": null },
-        "tower_2": { "x": 35746, "y": 11099, "z": -32200 },
-        "camera": { "x": -3500, "y": -43995, "z": -119194 }
+        "tower_2": { "x": 35740, "y": 11099, "z": -32200 },
+        "camera": { "x": -3599, "y": -43995, "z": -119194 }
       },
       "camera_settings": {
         "exposure": { "value": 11000, "as_written": "1.1E4", "units": null },
@@ -212,7 +212,7 @@
       "id": "4.2",
       "label": "dual_view_side_in_trench",
       "source_note": "IMG_4318.jpeg",
-      "captured_images": ["newhead/4.2.1.PNG"],
+      "captured_images": ["newhead/4.2.1.PNG", "newhead/4.2.2.PNG"],
       "machine_positions_um": {
         "tower_1": { "x": null, "y": null, "z": null },
         "tower_2": { "x": -60, "y": 11600, "z": -13140 },

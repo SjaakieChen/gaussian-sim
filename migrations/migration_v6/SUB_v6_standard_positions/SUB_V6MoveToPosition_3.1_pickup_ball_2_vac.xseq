@@ -151,7 +151,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="calc" Library="Standard">
-      <Parameter Name="Number 1 in" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-3500.0" StringValue="-3500.0" />
+      <Parameter Name="Number 1 in" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-3599.0" StringValue="-3599.0" />
       <Parameter Name="Operation" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="--" />
       <Parameter Name="Number 2 in" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentUm" />
       <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_DeltaUm" />
@@ -183,7 +183,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_X" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Camera_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-3500.0" StringValue="-3500.0" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-3599.0" StringValue="-3599.0" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -421,7 +421,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="calc" Library="Standard">
-      <Parameter Name="Number 1 in" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="35746.0" StringValue="35746.0" />
+      <Parameter Name="Number 1 in" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="35740.0" StringValue="35740.0" />
       <Parameter Name="Operation" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="--" />
       <Parameter Name="Number 2 in" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentUm" />
       <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_DeltaUm" />
@@ -453,7 +453,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_X2" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="35746.0" StringValue="35746.0" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="35740.0" StringValue="35740.0" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>

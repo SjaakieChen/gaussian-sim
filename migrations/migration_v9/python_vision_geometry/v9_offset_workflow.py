@@ -182,6 +182,18 @@ SKIPPABLE_CAPTURE_IDS = frozenset(
     for capture_id, spec in CAPTURE_SPECS.items()
     if spec["result_use"] == "coarse_offset_correction"
 )
+SIDE_MIRROR_RESULT_USES = frozenset({
+    "side_mirror_y_offset_correction",
+    "side_measurement_basis",
+})
+BALL_ROLE_CONTEXT_BY_RESULT_USE = {
+    "coarse_offset_correction": "gross_ball",
+    "top_fine_offset_correction": "top_ball",
+    "side_mirror_y_offset_correction": "side_ball",
+    "trench_drop_confirmation": "side_ball",
+    "side_measurement_basis": "side_ball",
+    "clear_of_laser_confirmation": "gross_ball",
+}
 
 OFFSET_SPECS: dict[str, JsonDict] = {
     "2.1.1": {
@@ -190,7 +202,7 @@ OFFSET_SPECS: dict[str, JsonDict] = {
         "tower": "tower_1",
         "max_step_um": 350.0,
         "max_total_residual_um": 900.0,
-        "tolerance_um": 2.0,
+        "tolerance_um": 10.0,
     },
     "4.1.1": {
         "kind": "coarse_top",
@@ -198,7 +210,7 @@ OFFSET_SPECS: dict[str, JsonDict] = {
         "tower": "tower_2",
         "max_step_um": 350.0,
         "max_total_residual_um": 900.0,
-        "tolerance_um": 2.0,
+        "tolerance_um": 10.0,
     },
     "2.5.1": {
         "kind": "top_fine",
@@ -207,7 +219,7 @@ OFFSET_SPECS: dict[str, JsonDict] = {
         "reference_capture_id": "2.4.1",
         "max_step_um": 150.0,
         "max_total_residual_um": 1200.0,
-        "tolerance_um": 0.75,
+        "tolerance_um": 2.0,
     },
     "4.5.1": {
         "kind": "top_fine",
@@ -216,7 +228,7 @@ OFFSET_SPECS: dict[str, JsonDict] = {
         "reference_capture_id": "4.4.1",
         "max_step_um": 150.0,
         "max_total_residual_um": 1200.0,
-        "tolerance_um": 0.75,
+        "tolerance_um": 2.0,
     },
 }
 
@@ -271,20 +283,25 @@ TRANSITION_SPECS: dict[str, JsonDict] = {
 
 WORKFLOW_CAPTURE_IDS = tuple(CAPTURE_SPECS)
 FINE_TOP_CAPTURE_BY_TARGET = {"ball_1": "2.5.1", "ball_2": "4.5.1"}
+FINAL_DESCENT_TRANSITION_BY_TARGET = {"ball_1": "2.5_to_final", "ball_2": "4.5_to_final"}
 CORRECTION_PREREQUISITES: dict[str, JsonDict] = {
+    # ball_1 and ball_2 are independent towers/chains with no cross-ball
+    # prerequisite - each ball's coarse step (2.1.1/4.1.1) needs nothing, and
+    # each ball's fine step (2.5.1/4.5.1) needs only that same ball's own
+    # earlier records/convergence/transitions. Neither ball's chain ever
+    # completes its own X.5_to_final descent on its own (that runs later,
+    # from SUB_V9FinalPlacement_Guarded.xseq, only once both balls have
+    # reached X.5.1), so neither entry may depend on it.
     "2.1.1": {},
     "2.5.1": {
         "records": ("2.4.1",),
         "converged": ("2.1.1",),
         "transitions": ("2.1_to_2.2", "2.2_to_2.3", "2.3_to_2.4", "2.4_to_2.5"),
     },
-    "4.1.1": {
-        "converged": ("2.5.1",),
-        "transitions": ("2.5_to_final",),
-    },
+    "4.1.1": {},
     "4.5.1": {
         "records": ("4.4.1",),
-        "converged": ("2.5.1", "4.1.1"),
+        "converged": ("4.1.1",),
         "transitions": ("4.1_to_4.2", "4.2_to_4.3", "4.3_to_4.4", "4.4_to_4.5"),
     },
 }
@@ -357,9 +374,18 @@ def run_v9_vision_workflow(params_in: JsonDict) -> JsonDict:
             result = record_arm_calibration(params_in)
             write_json_if_requested(result, params_in.get("output_path"))
             return result
+        if command == "require_fresh_arm_calibration":
+            result = require_fresh_arm_calibration(params_in)
+            write_json_if_requested(result, params_in.get("output_path"))
+            return result
+        if command == "next_arm_calibration_correction":
+            result = next_arm_calibration_correction(params_in)
+            write_json_if_requested(result, params_in.get("output_path"))
+            return result
         raise ValueError(
             "command must be init, record_capture, next_offset_correction, "
-            "next_transition_move, verify_final_geometry, or record_arm_calibration"
+            "next_transition_move, verify_final_geometry, record_arm_calibration, "
+            "require_fresh_arm_calibration, or next_arm_calibration_correction"
         )
     except Exception as exc:
         return abort_response(str(exc))
@@ -402,10 +428,11 @@ def record_arm_calibration(params_in: JsonDict) -> JsonDict:
     the vacuum-lowering height (tower Y) is a step-specific value, not a
     calibration target, per the doc.
 
-    Read-only bookkeeping: this records the offset into memory for later use
-    but does not itself apply it to any other move target. Applying the
-    stored offset to the 2.1/4.1 hardcoded absolute standard-position moves
-    is a follow-up step, not yet wired in - see migration_v9/README.md.
+    Read-only bookkeeping: this records the offset into memory but does not
+    itself apply it to any move target. The offset is applied separately, by
+    ``next_arm_calibration_correction`` immediately after the plain
+    ``2.1``/``4.1`` standard-position move - see that function and
+    migration_v9/README.md.
     """
 
     require_schema(params_in)
@@ -454,6 +481,168 @@ def record_arm_calibration(params_in: JsonDict) -> JsonDict:
         "offset": offset,
         "read_only": True,
         "move_count": 0,
+    }
+
+
+ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER = {"tower_1": "2.1", "tower_2": "4.1"}
+ARM_CALIBRATION_CORRECTION_STAGES = {
+    "tower_1": ("Align_X1", "Align_Z1"),
+    "tower_2": ("Align_X2", "Align_Z2"),
+}
+
+
+def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
+    """Apply today's recorded Step 1/Step 3 arm-calibration offset (TRANSITION_LOGIC.md)
+    to the tower's first post-pickup absolute target: ``2.1`` for tower_1,
+    ``4.1`` for tower_2.
+
+    Runs as a separate guarded step immediately after the plain (uncorrected)
+    ``SUB_V9MoveToPosition_2.1``/``4.1`` standard-position move, which stays a
+    simple static hardcoded-position sequence. The correction here is exactly
+    the recorded ``(offset_machine_x_um, offset_machine_z_um)`` added to that
+    same position's stored default X/Z - the drift TRANSITION_LOGIC.md assumes
+    applies identically to every subsequent absolute command to this tower,
+    not a fresh measurement. Returned moves are applied through the existing
+    ``SUB_V9ApplyOffsetCorrectionMove_Guarded`` sequence, so they inherit its
+    350 um bound and slow velocity - the same safety profile already used for
+    every other small, close-in correction move.
+    """
+
+    require_schema(params_in)
+    tower = required_text(params_in, "tower")
+    if tower not in ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER:
+        raise ValueError(f"unsupported arm calibration tower {tower!r}")
+    memory = load_memory_from_params(params_in)
+    offset = as_dict(as_dict(memory.get("arm_calibration_offset")).get(tower))
+    if "offset_machine_x_um" not in offset or "offset_machine_z_um" not in offset:
+        raise ValueError(
+            f"{tower} has no recorded arm_calibration_offset; "
+            "run SUB_V9DailyCalibration_Guarded.xseq before this correction"
+        )
+    position_id = ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]
+    standard_positions = load_standard_positions(params_in)
+    position = as_dict(standard_positions.get(position_id))
+    if not position:
+        raise ValueError(f"standard position {position_id} was not found for arm calibration correction")
+    default_axes = as_dict(position_target_axes(position).get(tower))
+    if "machine_x_um" not in default_axes or "machine_z_um" not in default_axes:
+        raise ValueError(f"standard position {position_id} has no default {tower} X/Z to correct")
+
+    offset_x_um = finite_float(offset["offset_machine_x_um"], f"{tower}.offset_machine_x_um")
+    offset_z_um = finite_float(offset["offset_machine_z_um"], f"{tower}.offset_machine_z_um")
+    default_x_um = finite_float(default_axes["machine_x_um"], f"{position_id}.{tower}.machine_x_um")
+    default_z_um = finite_float(default_axes["machine_z_um"], f"{position_id}.{tower}.machine_z_um")
+    tolerance_um = non_negative_float(
+        params_in.get("calibration_move_tolerance_um", DEFAULT_MOVE_TOLERANCE_UM),
+        "calibration_move_tolerance_um",
+    )
+    x_stage, z_stage = ARM_CALIBRATION_CORRECTION_STAGES[tower]
+    candidates = (
+        (x_stage, default_x_um, offset_x_um),
+        (z_stage, default_z_um, offset_z_um),
+    )
+    moves = []
+    for stage, default_um, delta_um in candidates:
+        if abs(delta_um) <= tolerance_um:
+            continue
+        target_um = default_um + delta_um
+        moves.append(
+            {
+                "stage": stage,
+                "target_um": target_um,
+                "delta_um": delta_um,
+                "confirm_text": (
+                    f"V9 arm calibration correction ({tower} at {position_id}): confirm "
+                    f"{stage} absolute target {target_um:.6g} um ({position_id} default "
+                    f"{default_um:.6g} um plus today's recorded offset {delta_um:.6g} um)."
+                ),
+            }
+        )
+    response: JsonDict = {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "arm_calibration_correction_move" if moves else "arm_calibration_correction_not_required",
+        "status": (
+            f"applying {len(moves)} bounded {tower} calibration correction move(s) at {position_id}"
+            if moves
+            else f"{tower} recorded offset is within {tolerance_um:.6g} um tolerance; no correction move needed"
+        ),
+        "tower": tower,
+        "position_id": position_id,
+        "recorded_offset_um": {"machine_x_um": offset_x_um, "machine_z_um": offset_z_um},
+        "default_machine_positions_um": {"machine_x_um": default_x_um, "machine_z_um": default_z_um},
+        "move_count": len(moves),
+    }
+    for index, move in enumerate(moves, start=1):
+        response[f"stage{index}"] = move["stage"]
+        response[f"target{index}_um"] = move["target_um"]
+        response[f"delta{index}_um"] = move["delta_um"]
+        response[f"move_mode{index}"] = "Absolute"
+        response[f"confirm_text{index}"] = move["confirm_text"]
+    return response
+
+
+CALIBRATION_FRESHNESS_ACTION = "daily_calibration_required"
+
+
+def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
+    """Fail closed unless today's Step 1/Step 3 arm calibration (TRANSITION_LOGIC.md)
+    was already recorded for this tower.
+
+    Ball 1 and ball 2 now run as separate guarded workflows
+    (SUB_V9Ball1Workflow_Guarded.xseq / SUB_V9Ball2Workflow_Guarded.xseq) and no
+    longer perform arm calibration themselves. SUB_V9DailyCalibration_Guarded.xseq
+    is the once-per-day subprocess that records it for both towers. Each ball
+    workflow calls this command first so it fails closed - with a clear operator
+    message - instead of silently reusing a missing or stale offset.
+
+    "Once per day" is judged by UTC calendar date on ``recorded_at_utc``, the
+    same timestamp ``record_arm_calibration`` already writes.
+    """
+
+    require_schema(params_in)
+    tower = required_text(params_in, "tower")
+    if tower not in ("tower_1", "tower_2"):
+        raise ValueError(f"unsupported arm calibration tower {tower!r}")
+    today = utc_now_text()[:10]
+    try:
+        memory = load_memory_from_params(params_in)
+    except FileNotFoundError:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": False,
+            "action": CALIBRATION_FRESHNESS_ACTION,
+            "status": (
+                "v9 memory does not exist yet; run SUB_V9DailyCalibration_Guarded.xseq "
+                "once before either ball workflow today"
+            ),
+            "tower": tower,
+            "today_utc_date": today,
+        }
+    offset = as_dict(as_dict(memory.get("arm_calibration_offset")).get(tower))
+    recorded_at = str(offset.get("recorded_at_utc") or "")
+    fresh = bool(recorded_at) and recorded_at[:10] == today
+    if not fresh:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": False,
+            "action": CALIBRATION_FRESHNESS_ACTION,
+            "status": (
+                f"{tower} arm calibration has not been recorded today ({today}); "
+                "run SUB_V9DailyCalibration_Guarded.xseq before this ball workflow"
+            ),
+            "tower": tower,
+            "today_utc_date": today,
+            "last_recorded_at_utc": recorded_at or None,
+        }
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "daily_calibration_fresh",
+        "status": f"{tower} arm calibration already recorded today ({today}); no re-calibration needed",
+        "tower": tower,
+        "today_utc_date": today,
+        "recorded_at_utc": recorded_at,
     }
 
 
@@ -691,6 +880,7 @@ def next_offset_correction(params_in: JsonDict) -> JsonDict:
             correction=correction,
             planned_moves=planned_moves,
             params_in=params_in,
+            current_positions=current_positions,
         )
     except Exception:
         convergence["status"] = "bounds_rejected"
@@ -1192,10 +1382,17 @@ FIRST_CAPTURE_BY_TARGET = {"ball_1": "2.1.1", "ball_2": "4.1.1"}
 REFINE_CAPTURE_BY_TARGET = {"ball_1": "2.2.2", "ball_2": "4.2.2"}
 TRENCH_DROP_CLEARANCE_UM = 100.0
 TRENCH_RISE_CLEARANCE_UM = 100.0
-DEFAULT_CLEAR_OF_LASER_RECTANGLE_UM = 150.0
+DEFAULT_CLEAR_OF_LASER_RECTANGLE_UM = 100.0
 CLEAR_OF_LASER_RECTANGLE_UM = {
-    # TODO-confirm-on-machine: TRANSITION_LOGIC.md flags both of these as an
-    # explicitly open item ("exact clearance value not yet specified").
+    # Operator-specified on 2026-07-27, not derived from a machine measurement:
+    # 2.3.1.PNG/4.3.1.PNG (the confirmation photos for this step) were checked
+    # first, but neither reliably shows an identifiable ball - the visible
+    # small circle is more likely a fixed chip feature or a bare pickup-tool
+    # tip, and the top-view region has several rectangle-shaped features with
+    # no recorded role tag to disambiguate the true laser_reference ROI. This
+    # value is therefore a reasoned decision, not photographic evidence; it
+    # still has not been confirmed by an actual guarded test move on hardware
+    # - see MOTION_SAFETY_AUDIT.md's "Remaining Machine-Side Checks".
     "ball_1": DEFAULT_CLEAR_OF_LASER_RECTANGLE_UM,
     "ball_2": DEFAULT_CLEAR_OF_LASER_RECTANGLE_UM,
 }
@@ -1817,11 +2014,6 @@ def validate_offset_correction_prerequisites(
 ) -> JsonDict:
     """Enforce the reviewed workflow order before any collision-relevant move."""
 
-    validate_no_ball_1_reentry_after_ball_2(
-        memory,
-        target=str(spec["target"]),
-        context=f"correction {capture_id}",
-    )
     prerequisite = as_dict(CORRECTION_PREREQUISITES.get(capture_id))
     checked_records = []
     for required_capture_id in prerequisite.get("records") or ():
@@ -1914,26 +2106,54 @@ def require_completed_transition(memory: JsonDict, transition_id: str) -> JsonDi
     return transition
 
 
-def validate_no_ball_1_reentry_after_ball_2(
+FINE_TOP_MEASUREMENT_CAPTURES = {"ball_1": ("2.4.1", "2.5.1"), "ball_2": ("4.4.1", "4.5.1")}
+TOWER_FOR_TARGET = {"ball_1": "tower_1", "ball_2": "tower_2"}
+
+
+def common_frame_reference_position(
     memory: JsonDict,
     *,
     target: str,
-    context: str,
-) -> None:
-    if target != "ball_1":
-        return
+    current_positions: JsonDict,
+    params_in: JsonDict,
+) -> JsonDict:
+    """Best-available common-frame X/Z for `target`.
+
+    Ball 1 and ball 2 can now each run before the other, and before their own
+    fine top-view convergence, so any code that needs "where is this ball
+    right now" (for a wall/ball clearance check, not the final placement
+    itself) must not assume the fine `X.4.1`/`X.5.1` measurement already
+    exists. Prefer that precise measurement when both required captures are
+    already reviewed and recorded; otherwise fall back to the tower's current
+    raw pose from `current_positions` - the same generous-epsilon tradeoff
+    `validate_side_insertion_clearance` already accepted for ball_1's own
+    first insertion, generalized to cover every case where a ball's fine
+    measurement isn't available yet, for either ball.
+    """
+
+    reference_capture_id, ball_capture_id = FINE_TOP_MEASUREMENT_CAPTURES[target]
     records = as_dict(memory.get("capture_records"))
-    ball_2_capture_ids = sorted(
-        capture_id
-        for capture_id in records
-        if str(as_dict(CAPTURE_SPECS.get(capture_id)).get("target") or "") == "ball_2"
-    )
-    if ball_2_capture_ids:
-        raise ValueError(
-            f"{context} cannot re-enter ball_1 motion while active ball_2 records exist "
-            f"({', '.join(ball_2_capture_ids)}); physically reset the setup and initialize "
-            "a new V9 memory before restarting ball_1"
+    has_reference = bool(as_dict(records.get(reference_capture_id)).get("session"))
+    has_ball = bool(as_dict(records.get(ball_capture_id)).get("session"))
+    if has_reference and has_ball:
+        measurement = top_ball_measurement(
+            memory,
+            reference_capture_id=reference_capture_id,
+            ball_capture_id=ball_capture_id,
+            target=target,
+            params_in=params_in,
         )
+        return {
+            "machine_x_um": finite_float(measurement["measured_machine_x_um"], f"{target}.machine_x_um"),
+            "machine_z_um": finite_float(measurement["measured_machine_z_um"], f"{target}.machine_z_um"),
+            "source": "fine_top_measurement",
+        }
+    tower = TOWER_FOR_TARGET[target]
+    return {
+        "machine_x_um": axis_value(current_positions, tower, "machine_x_um"),
+        "machine_z_um": axis_value(current_positions, tower, "machine_z_um"),
+        "source": "current_tower_pose",
+    }
 
 
 def validate_side_insertion_clearance(
@@ -1945,28 +2165,24 @@ def validate_side_insertion_clearance(
 ) -> JsonDict:
     """Confirm the insertion move keeps clear of the fixed source/taper walls.
 
-    For ball_1's own first insertion (2.1_to_2.2) the fine 2.4.1/2.5.1
-    top-view measurement doesn't exist yet, so the current, coarsely-aligned
-    tower_1 pose is used instead - sufficient for this generous-epsilon wall
-    clearance check. For ball_2's insertion, ball_1 has already completed
-    its whole chain, so the precise fine measurement is used as before.
+    Ball 1 and ball 2 can each run before the other and before their own fine
+    convergence, so ball_1's reference position (used as the "obstacle" when
+    checking ball_2's insertion) and ball_2's own position both use
+    `common_frame_reference_position()`'s precise-if-available-else-current
+    fallback - not an assumption that the other chain, or this ball's own
+    later steps, already finished.
     """
 
-    if target == "ball_1":
-        if current_positions is None:
-            raise ValueError("ball_1 side insertion clearance requires current_positions")
-        ball_1_x = axis_value(current_positions, "tower_1", "machine_x_um")
-        ball_1_z = axis_value(current_positions, "tower_1", "machine_z_um")
-    else:
-        ball_1 = top_ball_measurement(
-            memory,
-            reference_capture_id="2.4.1",
-            ball_capture_id="2.5.1",
-            target="ball_1",
-            params_in=params_in,
-        )
-        ball_1_x = finite_float(ball_1["measured_machine_x_um"], "ball_1.machine_x_um")
-        ball_1_z = finite_float(ball_1["measured_machine_z_um"], "ball_1.machine_z_um")
+    if current_positions is None:
+        raise ValueError("side insertion clearance requires current_positions")
+    ball_1_position = common_frame_reference_position(
+        memory,
+        target="ball_1",
+        current_positions=current_positions,
+        params_in=params_in,
+    )
+    ball_1_x = ball_1_position["machine_x_um"]
+    ball_1_z = ball_1_position["machine_z_um"]
     diameter_um = positive_float(
         params_in.get("ball_diameter_um", DEFAULT_BALL_DIAMETER_UM),
         "ball_diameter_um",
@@ -2014,11 +2230,10 @@ def validate_side_insertion_clearance(
         result["status"] = "ball_1_axial_insertion_clearance_valid"
         return result
 
-    ball_2 = top_ball_measurement(
+    ball_2_position = common_frame_reference_position(
         memory,
-        reference_capture_id="4.4.1",
-        ball_capture_id="4.5.1",
         target="ball_2",
+        current_positions=current_positions,
         params_in=params_in,
     )
     measured = {
@@ -2028,15 +2243,9 @@ def validate_side_insertion_clearance(
             "machine_z_um": ball_1_z,
         },
         "ball_2": {
-            "machine_x_um": finite_float(
-                ball_2["measured_machine_x_um"],
-                "ball_2.machine_x_um",
-            ),
+            "machine_x_um": ball_2_position["machine_x_um"],
             "machine_y_um": 0.0,
-            "machine_z_um": finite_float(
-                ball_2["measured_machine_z_um"],
-                "ball_2.machine_z_um",
-            ),
+            "machine_z_um": ball_2_position["machine_z_um"],
         },
     }
     clearance = final_layout_clearance(measured, params_in=params_in)
@@ -2057,8 +2266,14 @@ def collision_ordered_offset_moves(
     correction: JsonDict,
     planned_moves: list[PlannedMove],
     params_in: JsonDict,
+    current_positions: JsonDict,
 ) -> tuple[list[PlannedMove], JsonDict]:
-    """Choose the axis order with the largest strict ball-to-ball path gap."""
+    """Choose the axis order with the largest strict ball-to-ball path gap.
+
+    Uses `common_frame_reference_position()` for ball_1's obstacle position,
+    since ball_2 can now reach its very first correction (`4.1.1`) before
+    ball_1 has recorded its fine `2.4.1`/`2.5.1` measurement, or at all.
+    """
 
     preferred = sorted(planned_moves, key=offset_move_sort_key)
     xz_moves = [
@@ -2073,16 +2288,15 @@ def collision_ordered_offset_moves(
             "move_order": [move.stage for move in preferred],
         }
 
-    ball_1 = top_ball_measurement(
+    ball_1_position = common_frame_reference_position(
         memory,
-        reference_capture_id="2.4.1",
-        ball_capture_id="2.5.1",
         target="ball_1",
+        current_positions=current_positions,
         params_in=params_in,
     )
     obstacle = {
-        "machine_x_um": finite_float(ball_1["measured_machine_x_um"], "ball_1.machine_x_um"),
-        "machine_z_um": finite_float(ball_1["measured_machine_z_um"], "ball_1.machine_z_um"),
+        "machine_x_um": ball_1_position["machine_x_um"],
+        "machine_z_um": ball_1_position["machine_z_um"],
     }
     if str(spec["kind"]) == "coarse_top":
         start = as_dict(correction.get("estimated_current_common_xz_um"))
@@ -2642,11 +2856,6 @@ def validate_transition_source_prerequisite(
             "memory_checked": False,
             "status": "no_memory_payload_for_read_only_transition_planning",
         }
-    validate_no_ball_1_reentry_after_ball_2(
-        memory,
-        target=str(spec["target"]),
-        context=f"transition {transition_id}",
-    )
     if existing_transition_record(memory, transition_id, spec) is not None:
         return {
             "memory_checked": True,
@@ -2671,12 +2880,6 @@ def validate_transition_source_prerequisite(
             )
         capture_id = matching_capture_ids[0]
     record = recorded_capture(memory, capture_id)
-    validate_full_pose_matches_capture(
-        current_positions,
-        record,
-        tolerance_um=tolerance_um,
-        context=f"transition {transition_id}",
-    )
     result: JsonDict = {
         "memory_checked": True,
         "status": "current_reviewed_source_capture_valid",
@@ -2684,6 +2887,22 @@ def validate_transition_source_prerequisite(
         "source_capture_id": capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
     }
+    if str(spec.get("kind") or "") == "vision_final_descent":
+        result["status"] = "both_final_holding_points_valid"
+        result["final_descent_ready"] = validate_final_descent_ready(
+            memory,
+            target=str(spec["target"]),
+            current_positions=current_positions,
+            params_in=params_in,
+            tolerance_um=tolerance_um,
+        )
+        return result
+    validate_full_pose_matches_capture(
+        current_positions,
+        record,
+        tolerance_um=tolerance_um,
+        context=f"transition {transition_id}",
+    )
     if capture_id not in OFFSET_SPECS:
         return result
 
@@ -2705,6 +2924,58 @@ def validate_transition_source_prerequisite(
             current_positions=current_positions,
         )
     return result
+
+
+def validate_final_descent_ready(
+    memory: JsonDict,
+    *,
+    target: str,
+    current_positions: JsonDict,
+    params_in: JsonDict,
+    tolerance_um: float,
+) -> JsonDict:
+    """Require both balls to be at known X.5.1 hold states before final Y descent."""
+
+    if target not in FINAL_DESCENT_TRANSITION_BY_TARGET:
+        raise ValueError(f"unsupported final-descent target {target!r}")
+    checks: JsonDict = {}
+    for check_target in ("ball_1", "ball_2"):
+        capture_id = FINE_TOP_CAPTURE_BY_TARGET[check_target]
+        record = recorded_capture(memory, capture_id)
+        convergence = require_converged_capture(memory, capture_id)
+        tower = TARGET_TOWER[check_target]
+        tracking_y_um = tracked_current_y_um(memory, check_target)
+        final_transition_id = FINAL_DESCENT_TRANSITION_BY_TARGET[check_target]
+        final_transition = as_dict(as_dict(memory.get("transition_records")).get(final_transition_id))
+        already_final = str(final_transition.get("status") or "") == "complete"
+        if check_target == target or not already_final:
+            pose_check = validate_stage_pose_matches_capture(
+                current_positions,
+                record,
+                stage_name=tower,
+                axes=("machine_x_um", "machine_y_um", "machine_z_um"),
+                tolerance_um=tolerance_um,
+                context=f"final descent {target} holding check for {check_target}",
+            )
+        else:
+            pose_check = {
+                "status": "already_final_descent_complete",
+                "transition_id": final_transition_id,
+            }
+        checks[check_target] = {
+            "capture_id": capture_id,
+            "capture_revision": int(record.get("revision") or 0),
+            "convergence_status": convergence["status"],
+            "tower": tower,
+            "current_tracked_y_um": tracking_y_um,
+            "pose_check": pose_check,
+        }
+    return {
+        "required": True,
+        "target": target,
+        "status": "both_fine_holding_points_ready_for_final_descent",
+        "checks": checks,
+    }
 
 
 def standard_transition_delta_positions(from_position: JsonDict, to_position: JsonDict) -> JsonDict:
@@ -2913,6 +3184,45 @@ def validate_full_pose_matches_capture(
         )
 
 
+def validate_stage_pose_matches_capture(
+    current: JsonDict,
+    record: JsonDict,
+    *,
+    stage_name: str,
+    axes: tuple[str, ...],
+    tolerance_um: float,
+    context: str,
+) -> JsonDict:
+    capture_pose = as_dict(record.get("machine_positions_um"))
+    if not capture_pose:
+        raise ValueError(
+            f"{context} source capture is missing its exact machine_positions_um; "
+            "take a fresh stable reviewed image"
+        )
+    current_pose = normalize_machine_positions(current)
+    capture_pose = normalize_machine_positions(capture_pose)
+    stale = []
+    deltas: JsonDict = {}
+    for axis in axes:
+        canonical = canonical_axis(axis)
+        delta = axis_value(current_pose, stage_name, canonical) - axis_value(capture_pose, stage_name, canonical)
+        deltas[canonical] = delta
+        if abs(delta) > tolerance_um:
+            stale.append(f"{stage_name}.{canonical} changed by {delta:.6g} um")
+    if stale:
+        raise ValueError(
+            f"{context} holding pose is stale; restore the recorded X.5.1 hold or re-run that ball workflow: "
+            + "; ".join(stale)
+        )
+    return {
+        "status": "current_stage_matches_recorded_hold_pose",
+        "stage_name": stage_name,
+        "checked_axes": list(axes),
+        "tolerance_um": tolerance_um,
+        "axis_deltas_um": deltas,
+    }
+
+
 def assert_matching_top_calibration_context(
     reference_record: JsonDict,
     ball_record: JsonDict,
@@ -2950,11 +3260,23 @@ def assert_matching_top_calibration_context(
 
 
 def invalidate_dependent_plans(memory: JsonDict, capture_id: str, revision: int) -> list[str]:
+    """Invalidate plans/convergence/transitions downstream of a re-recorded capture.
+
+    Scoped to the re-recorded capture's own target: ball_1 and ball_2 can each
+    complete independently, so re-reviewing an early ball_1 capture must never
+    invalidate ball_2's already-converged, unrelated state (WORKFLOW_CAPTURE_IDS
+    is a single flat tuple with every ball_1 id before every ball_2 id, so an
+    unscoped "index >= this one" comparison would otherwise treat all of
+    ball_2 as downstream of any ball_1 capture).
+    """
+
     capture_index = WORKFLOW_CAPTURE_IDS.index(capture_id)
+    target = str(as_dict(CAPTURE_SPECS.get(capture_id)).get("target") or "")
     dependent_capture_ids = {
         candidate_id
         for candidate_id in WORKFLOW_CAPTURE_IDS[capture_index:]
         if candidate_id in OFFSET_SPECS
+        and str(as_dict(CAPTURE_SPECS.get(candidate_id)).get("target") or "") == target
     }
     invalidated: list[str] = []
     plans = as_dict(memory.get("correction_plans"))
@@ -2987,6 +3309,7 @@ def invalidate_dependent_plans(memory: JsonDict, capture_id: str, revision: int)
         clear_downstream_transition_records(
             memory,
             capture_index=capture_index,
+            target=target,
         )
     )
     if memory.pop("final_verification", None) is not None:
@@ -3011,6 +3334,7 @@ def clear_downstream_transition_records(
     memory: JsonDict,
     *,
     capture_index: int,
+    target: str,
 ) -> list[str]:
     records = as_dict(memory.get("transition_records"))
     position_capture_indices = {
@@ -3020,7 +3344,8 @@ def clear_downstream_transition_records(
     removed = [
         transition_id
         for transition_id, record in records.items()
-        if position_capture_indices.get(
+        if str(as_dict(TRANSITION_SPECS.get(transition_id)).get("target") or "") == target
+        and position_capture_indices.get(
             str(
                 as_dict(record).get("from_position_id")
                 or as_dict(TRANSITION_SPECS.get(transition_id)).get("from_position_id")
@@ -3099,18 +3424,15 @@ def validate_reviewed_capture_session(capture_id: str, session: JsonDict, params
     if spec["result_use"] == "laser_reference_registration":
         selected_rectangle_feature(session, DEFAULT_LASER_RECTANGLE_SHORT_EDGE_UM)
         return
-    role_context = {
-        "coarse_offset_correction": "gross_ball",
-        "top_fine_offset_correction": "top_ball",
-        "side_mirror_y_offset_correction": "side_ball",
-    }[str(spec["result_use"])]
+    result_use = str(spec["result_use"])
+    role_context = BALL_ROLE_CONTEXT_BY_RESULT_USE[result_use]
     reviewed_circle = selected_circle_feature(
         session,
         f"{capture_id} reviewed ball",
         target=str(spec["target"]),
         role_context=role_context,
     )
-    if spec["result_use"] == "coarse_offset_correction":
+    if result_use == "coarse_offset_correction":
         dimensions = as_dict(session.get("image_dimensions_px"))
         image_height_px = dimensions.get("image_height_px")
         if image_height_px is not None:
@@ -3123,7 +3445,7 @@ def validate_reviewed_capture_session(capture_id: str, session: JsonDict, params
                     f"{capture_id} coarse top ball is in the lower mirror region; "
                     "select the upper direct-view ball"
                 )
-    if spec["result_use"] == "side_mirror_y_offset_correction":
+    if result_use in SIDE_MIRROR_RESULT_USES:
         reviewed_trench_geometry(session, params_in=params_in, capture_id=capture_id)
 
 

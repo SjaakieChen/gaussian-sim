@@ -68,6 +68,12 @@ TRANSITIONS = [
     "2.1_to_2.2", "2.2_to_2.3", "2.3_to_2.4", "2.4_to_2.5", "2.5_to_final",
     "4.1_to_4.2", "4.2_to_4.3", "4.3_to_4.4", "4.4_to_4.5", "4.5_to_final",
 ]
+# Ball 1 and ball 2 are separate guarded workflows (each tower can hold and place
+# its own ball independently) so either can be run on its own, in either order,
+# after the once-per-day SUB_V9DailyCalibration_Guarded.xseq subprocess.
+BALL_WORKFLOW_TOWER = {"ball_1": "tower_1", "ball_2": "tower_2"}
+BALL_WORKFLOW_LABEL = {"ball_1": "Ball1", "ball_2": "Ball2"}
+BALL_WORKFLOW_CHAIN_PREFIX = {"ball_1": "2", "ball_2": "4"}
 # 2.2.2/4.2.2 are a refined re-look at the same position, reusing 2.6/4.6.2's
 # more-zoomed-in camera settings (TRANSITION_LOGIC.md's "no separate final 2.6
 # revisit needed" section) instead of 2.2/4.2's own coarser settings.
@@ -75,7 +81,9 @@ CAMERA_SETTINGS_SOURCE_OVERRIDE = {"2.2.2": "2.6", "4.2.2": "4.6.2"}
 EDITOR_SAVED_FILES = {
     "SUB_V9ApplyApproachMove_Guarded.xseq",
     "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq",
-    "SUB_V9MainWorkflow_Guarded.xseq",
+    "SUB_V9DailyCalibration_Guarded.xseq",
+    "SUB_V9Ball1Workflow_Guarded.xseq",
+    "SUB_V9Ball2Workflow_Guarded.xseq",
     "SUB_V9SequenceMemoryInit_ReadOnly.xseq",
 }
 
@@ -94,6 +102,7 @@ def main() -> None:
     write_text(WORKFLOW_DIR / "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq", generate_apply_move_sequence("offset"))
     for tower in ("tower_1", "tower_2"):
         write_text(arm_calibration_sequence_path(tower), generate_arm_calibration_sequence(tower, positions))
+        write_text(arm_calibration_correction_sequence_path(tower), generate_arm_calibration_correction_sequence(tower))
     for capture_id in CAPTURE_IDS:
         write_text(capture_sequence_path(capture_id), generate_capture_sequence(capture_id, positions))
     for capture_id in OFFSET_CAPTURE_IDS:
@@ -102,7 +111,10 @@ def main() -> None:
     for transition_id in TRANSITIONS:
         write_text(transition_sequence_path(transition_id), generate_transition_sequence(transition_id, positions))
     write_text(final_verification_sequence_path(), generate_final_verification_sequence())
-    write_text(WORKFLOW_DIR / "SUB_V9MainWorkflow_Guarded.xseq", generate_main_workflow(positions))
+    write_text(daily_calibration_workflow_path(), generate_daily_calibration_workflow())
+    for ball in ("ball_1", "ball_2"):
+        write_text(ball_workflow_path(ball), generate_ball_workflow(ball, positions))
+    write_text(final_placement_workflow_path(), generate_final_placement_workflow())
 
 
 def remove_stale_generated_files(positions: list[dict[str, Any]]) -> None:
@@ -114,9 +126,13 @@ def remove_stale_generated_files(positions: list[dict[str, Any]]) -> None:
     expected.add("SUB_V9ApplyApproachMove_Guarded.xseq")
     expected.add("SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq")
     expected.add(final_verification_sequence_path().name)
-    expected.add("SUB_V9MainWorkflow_Guarded.xseq")
+    expected.add(daily_calibration_workflow_path().name)
+    expected.add(final_placement_workflow_path().name)
+    for ball in ("ball_1", "ball_2"):
+        expected.add(ball_workflow_path(ball).name)
     for tower in ("tower_1", "tower_2"):
         expected.add(arm_calibration_sequence_path(tower).name)
+        expected.add(arm_calibration_correction_sequence_path(tower).name)
     for capture_id in CAPTURE_IDS:
         expected.add(capture_sequence_path(capture_id).name)
     for capture_id in OFFSET_CAPTURE_IDS:
@@ -235,6 +251,10 @@ ARM_CALIBRATION_STAGES = {
     "tower_1": ("Align_X1", "Align_Z1"),
     "tower_2": ("Align_X2", "Align_Z2"),
 }
+# Mirrors v9_offset_workflow.py's ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER -
+# this generator does not import that runtime module, so the small position-id
+# mapping is duplicated here, same as ARM_CALIBRATION_POSITION_BY_TOWER above.
+ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER = {"tower_1": "2.1", "tower_2": "4.1"}
 
 
 def arm_calibration_sequence_path(tower: str) -> Path:
@@ -593,49 +613,312 @@ def generate_final_verification_sequence() -> str:
     )
 
 
-def generate_main_workflow(positions: list[dict[str, Any]]) -> str:
-    sequence_name = "SUB_V9MainWorkflow_Guarded"
+def daily_calibration_workflow_path() -> Path:
+    return WORKFLOW_DIR / "SUB_V9DailyCalibration_Guarded.xseq"
+
+
+def ball_workflow_path(ball: str) -> Path:
+    return WORKFLOW_DIR / f"SUB_V9{BALL_WORKFLOW_LABEL[ball]}Workflow_Guarded.xseq"
+
+
+def generate_daily_calibration_workflow() -> str:
+    """Once-per-day subprocess: (re)initialize v9 memory, then TRANSITION_LOGIC.md's
+    Step 1/Step 3 arm calibration for both towers.
+
+    Deliberately does NOT drive either tower to the 1.1/3.1 pickup position
+    itself. The whole point of calibration is to measure how far today's real,
+    manually-engaged vacuum position has drifted from the stored default - an
+    automatic MoveStage to that same stored default before measuring would
+    make the reading trivially ~0 every time and defeat the calibration
+    entirely. The operator must manually jog/position each tower and physically
+    engage the vacuum on its ball BEFORE running this sequence (optionally
+    using SUB_V9MoveToPosition_1.0/1.1/3.0/3.1_...xseq individually for a rough
+    approach, then fine-adjusting by hand - never as an automatic step in a
+    guarded sequence, which cannot pause mid-sequence for manual jogging: a
+    modal popup would block the manual controls it's asking the operator to
+    use, and a non-blocking status line does not pause execution at all).
+    SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq itself never moves anything
+    either - it only grabs a picture and queries the current, already
+    manually-achieved position.
+
+    Run this exactly once at the start of each day's session, before either
+    SUB_V9Ball1Workflow_Guarded.xseq or SUB_V9Ball2Workflow_Guarded.xseq, with
+    both towers' vacuums already manually engaged. Memory init clears all
+    capture/convergence/transition history, so rerunning this mid-day would
+    discard progress already made on either ball. If a single tower's
+    calibration needs refreshing later the same day (for example after a
+    dropped ball), manually re-position and re-engage that tower, then rerun
+    only SUB_V9ArmCalibration_tower_1/2_ReadOnly.xseq directly instead of this
+    whole sequence - that updates just the offset without touching the rest
+    of memory, and without requiring the other tower to also be re-engaged.
+    """
+
+    sequence_name = "SUB_V9DailyCalibration_Guarded"
     calls = [
         ("SUB_V9SequenceMemoryInit_ReadOnly", "process\\SUB_v9_vision_workflow"),
-        (standard_position_path(position_by_id(positions, "1.0")).stem, "process\\SUB_v9_standard_positions"),
-        (standard_position_path(position_by_id(positions, "1.1")).stem, "process\\SUB_v9_standard_positions"),
         (arm_calibration_sequence_path("tower_1").stem, "process\\SUB_v9_vision_workflow"),
-        (standard_position_path(position_by_id(positions, "2.1")).stem, "process\\SUB_v9_standard_positions"),
-        (convergence_sequence_path("2.1.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("2.1_to_2.2").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("2.2.1").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("2.2.2").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("2.2_to_2.3").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("2.3.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("2.3_to_2.4").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("2.4.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("2.4_to_2.5").stem, "process\\SUB_v9_vision_workflow"),
-        (convergence_sequence_path("2.5.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("2.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
-        (standard_position_path(position_by_id(positions, "3.0")).stem, "process\\SUB_v9_standard_positions"),
-        (standard_position_path(position_by_id(positions, "3.1")).stem, "process\\SUB_v9_standard_positions"),
         (arm_calibration_sequence_path("tower_2").stem, "process\\SUB_v9_vision_workflow"),
-        (standard_position_path(position_by_id(positions, "4.1")).stem, "process\\SUB_v9_standard_positions"),
-        (convergence_sequence_path("4.1.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("4.1_to_4.2").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("4.2.1").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("4.2.2").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("4.2_to_4.3").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("4.3.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("4.3_to_4.4").stem, "process\\SUB_v9_vision_workflow"),
-        (capture_sequence_path("4.4.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("4.4_to_4.5").stem, "process\\SUB_v9_vision_workflow"),
-        (convergence_sequence_path("4.5.1").stem, "process\\SUB_v9_vision_workflow"),
-        (transition_sequence_path("4.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
-        (final_verification_sequence_path().stem, "process\\SUB_v9_vision_workflow"),
     ]
     statements = common_sequence_start(sequence_name)
     for call_name, library in calls:
         statements.append(subsequence_call(call_name, library))
         statements.append(ifnum_statement("d_ErrorType", "<>", "0.0"))
         statements.append(goto_statement("L_End"))
-    statements.extend(success_and_error_end(sequence_name, success_text="SUB_V9MainWorkflow_Guarded complete."))
-    return sequence_document(sequence_name, statements, "Full v9 guarded macro workflow.")
+    statements.extend(
+        success_and_error_end(
+            sequence_name,
+            success_text=(
+                "SUB_V9DailyCalibration_Guarded complete for today. Run "
+                "SUB_V9Ball1Workflow_Guarded and SUB_V9Ball2Workflow_Guarded next, "
+                "in either order; do not rerun this subsequence again today."
+            ),
+        )
+    )
+    return sequence_document(
+        sequence_name,
+        statements,
+        (
+            "Once-per-day v9 memory init plus tower_1/tower_2 arm calibration "
+            "(TRANSITION_LOGIC.md Step 1/Step 3). Run only after manually "
+            "positioning and engaging both towers' vacuums - this sequence "
+            "never moves either tower itself."
+        ),
+    )
+
+
+def arm_calibration_correction_sequence_path(tower: str) -> Path:
+    return WORKFLOW_DIR / f"SUB_V9ArmCalibrationCorrection_{tower}_Guarded.xseq"
+
+
+def generate_arm_calibration_correction_sequence(tower: str) -> str:
+    """Apply today's recorded Step 1/Step 3 arm-calibration offset
+    (TRANSITION_LOGIC.md) to the tower's 2.1/4.1 absolute target as up to two
+    bounded guarded moves (X, then Z), reusing
+    SUB_V9ApplyOffsetCorrectionMove_Guarded's existing 350 um bound and slow
+    velocity rather than a new guarded-move mechanism. Runs once, right after
+    the plain uncorrected SUB_V9MoveToPosition_2.1/4.1 move and before that
+    ball's first vision convergence loop, so the vision correction that
+    follows starts from the best-known absolute position instead of the raw
+    uncorrected default."""
+
+    sequence_name = arm_calibration_correction_sequence_path(tower).stem
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "next_arm_calibration_correction",
+        "tower": tower,
+        "memory_path": MEMORY_PATH,
+        "standard_positions_path": STANDARD_POSITIONS_MACHINE_PATH,
+        "output_path": f"{LOG_DIR}/v9_arm_calibration_correction_{tower}_result.json",
+    }
+    statements = common_sequence_start(sequence_name)
+    statements.extend(stage_check_statements("L_Error_Fiducial"))
+    statements.extend(json_builder_statements(payload, [], "s_PythonInputJson"))
+    statements.append(
+        write_file_statement(
+            rf"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_arm_calibration_correction_{tower}_input.json",
+            "s_PythonInputJson",
+            f"b_V9ArmCalCorrection{tower}InputWritten",
+        )
+    )
+    statements.append(tmpython_statement("V9VisionWorkflowStep"))
+    statements.append(display_status_variable("s_PythonResultJson"))
+    statements.extend(parse_python_ok_or_error("L_Error_Python", parse_schema=True))
+    statements.append(json_get("Numeric", "move_count", "d_MoveCount"))
+    statements.append(ifnum_statement("d_MoveCount", ">=", "1.0"))
+    statements.append(goto_statement("L_ParseMove1"))
+    statements.append(goto_statement("L_Success"))
+    statements.extend(
+        parse_one_move_block(
+            "L_ParseMove1",
+            1,
+            "SUB_V9ApplyOffsetCorrectionMove_Guarded",
+            "process\\SUB_v9_vision_workflow",
+            max_single_move_um="350.0",
+        )
+    )
+    statements.append(ifnum_statement("d_MoveCount", ">=", "2.0"))
+    statements.append(goto_statement("L_ParseMove2"))
+    statements.append(goto_statement("L_Success"))
+    statements.extend(
+        parse_one_move_block(
+            "L_ParseMove2",
+            2,
+            "SUB_V9ApplyOffsetCorrectionMove_Guarded",
+            "process\\SUB_v9_vision_workflow",
+            max_single_move_um="350.0",
+        )
+    )
+    statements.extend(return_success_end(sequence_name, success_text=f"{sequence_name} complete."))
+    statements.extend(
+        simple_error_label(
+            "L_Error_Fiducial",
+            "31.0",
+            "Stages are not fiducialed. Aborted before v9 arm calibration correction.",
+        )
+    )
+    statements.extend(
+        simple_error_label(
+            "L_Error_Python",
+            "41.0",
+            "Python arm calibration correction returned ok=false or unsupported schema. No move was applied.",
+        )
+    )
+    statements.extend(final_return_end())
+    return sequence_document(
+        sequence_name,
+        statements,
+        (
+            f"Apply today's recorded {tower} arm-calibration offset to its "
+            f"{ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]} target as up to two bounded guarded moves."
+        ),
+    )
+
+
+def generate_calibration_gate_statements(tower: str) -> list[str]:
+    """Fail closed unless today's arm calibration for this tower is already
+    recorded (see require_fresh_arm_calibration in v9_offset_workflow.py).
+    Calibration itself lives in the separate once-per-day
+    SUB_V9DailyCalibration_Guarded.xseq subprocess, not inside every ball run."""
+
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "require_fresh_arm_calibration",
+        "tower": tower,
+        "memory_path": MEMORY_PATH,
+    }
+    statements = json_builder_statements(payload, [], "s_PythonInputJson")
+    statements.append(
+        write_file_statement(
+            rf"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_{safe_id(tower)}_calibration_gate_input.json",
+            "s_PythonInputJson",
+            f"b_V9CalibrationGate{safe_id(tower)}InputWritten",
+        )
+    )
+    statements.append(tmpython_statement("V9VisionWorkflowStep"))
+    statements.append(display_status_variable("s_PythonResultJson"))
+    statements.extend(parse_python_ok_or_error("L_Error_Calibration", parse_schema=True))
+    return statements
+
+
+def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
+    """Independent guarded workflow for one ball's chip-placement chain.
+
+    Ball 1 and ball 2 are picked up by different towers (tower_1/tower_2) and
+    placed through mirrored but independent position/capture/transition chains
+    (2.x for ball 1, 4.x for ball 2), so either can be run on its own, in
+    either order, once SUB_V9DailyCalibration_Guarded.xseq has recorded that
+    tower's calibration for today.
+
+    Stops at the X.5.1 fine convergence - deliberately short of the final Y
+    descent (X.5_to_final), which settles the ball from ~100 um above its
+    resting height down to 0. That last step is not called from here: it
+    moves via SUB_V9FinalPlacement_Guarded.xseq once both balls have reached
+    this point, so neither ball is ever seated at its exact final height
+    while the other ball's workflow might still be doing gross motion nearby.
+    """
+
+    tower = BALL_WORKFLOW_TOWER[ball]
+    label = BALL_WORKFLOW_LABEL[ball]
+    prefix = BALL_WORKFLOW_CHAIN_PREFIX[ball]
+    sequence_name = f"SUB_V9{label}Workflow_Guarded"
+    calls = [
+        (standard_position_path(position_by_id(positions, f"{prefix}.1")).stem, "process\\SUB_v9_standard_positions"),
+        (arm_calibration_correction_sequence_path(tower).stem, "process\\SUB_v9_vision_workflow"),
+        (convergence_sequence_path(f"{prefix}.1.1").stem, "process\\SUB_v9_vision_workflow"),
+        (transition_sequence_path(f"{prefix}.1_to_{prefix}.2").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.2.1").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.2.2").stem, "process\\SUB_v9_vision_workflow"),
+        (transition_sequence_path(f"{prefix}.2_to_{prefix}.3").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.3.1").stem, "process\\SUB_v9_vision_workflow"),
+        (transition_sequence_path(f"{prefix}.3_to_{prefix}.4").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.4.1").stem, "process\\SUB_v9_vision_workflow"),
+        (transition_sequence_path(f"{prefix}.4_to_{prefix}.5").stem, "process\\SUB_v9_vision_workflow"),
+        (convergence_sequence_path(f"{prefix}.5.1").stem, "process\\SUB_v9_vision_workflow"),
+    ]
+    statements = common_sequence_start(sequence_name)
+    statements.extend(generate_calibration_gate_statements(tower))
+    for call_name, library in calls:
+        statements.append(subsequence_call(call_name, library))
+        statements.append(ifnum_statement("d_ErrorType", "<>", "0.0"))
+        statements.append(goto_statement("L_End"))
+    statements.extend(
+        return_success_end(
+            sequence_name,
+            success_text=(
+                f"{sequence_name} complete ({ball} holding ~100 um above final height). "
+                "Run SUB_V9FinalPlacement_Guarded.xseq once both ball workflows have "
+                "reached this point."
+            ),
+        )
+    )
+    statements.extend(
+        simple_error_label(
+            "L_Error_Calibration",
+            "38.0",
+            (
+                f"{tower} arm calibration is missing or was not recorded today. "
+                "Run SUB_V9DailyCalibration_Guarded.xseq once before either ball "
+                "workflow, then retry."
+            ),
+        )
+    )
+    statements.extend(final_return_end())
+    return sequence_document(
+        sequence_name,
+        statements,
+        (
+            f"V9 guarded {ball} workflow ({prefix}.x chain up to fine convergence, "
+            f"not the final descent). Requires "
+            f"SUB_V9DailyCalibration_Guarded.xseq to have already recorded today's "
+            f"{tower} arm calibration."
+        ),
+    )
+
+
+def final_placement_workflow_path() -> Path:
+    return WORKFLOW_DIR / "SUB_V9FinalPlacement_Guarded.xseq"
+
+
+def generate_final_placement_workflow() -> str:
+    """The last motion step for both balls: settle each one from its X.5.1
+    holding height (~100 um above final) down to its exact final Y, via the
+    existing X.5_to_final transitions - now called from here instead of from
+    each ball's own workflow, so neither ball is ever seated at its exact
+    final height while the other ball's workflow might still be doing gross
+    motion nearby. Run once both SUB_V9Ball1Workflow_Guarded.xseq and
+    SUB_V9Ball2Workflow_Guarded.xseq have completed, in either order. Run
+    SUB_V9FinalVerification_ReadOnly.xseq afterward to confirm the result."""
+
+    sequence_name = "SUB_V9FinalPlacement_Guarded"
+    calls = [
+        (transition_sequence_path("2.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
+        (transition_sequence_path("4.5_to_final").stem, "process\\SUB_v9_vision_workflow"),
+    ]
+    statements = common_sequence_start(sequence_name)
+    for call_name, library in calls:
+        statements.append(subsequence_call(call_name, library))
+        statements.append(ifnum_statement("d_ErrorType", "<>", "0.0"))
+        statements.append(goto_statement("L_End"))
+    statements.extend(
+        return_success_end(
+            sequence_name,
+            success_text=(
+                "SUB_V9FinalPlacement_Guarded complete - both balls settled to final "
+                "height. Run SUB_V9FinalVerification_ReadOnly.xseq to confirm."
+            ),
+        )
+    )
+    statements.extend(final_return_end())
+    return sequence_document(
+        sequence_name,
+        statements,
+        (
+            "Final Y descent for both balls together (2.5_to_final then 4.5_to_final). "
+            "Requires both SUB_V9Ball1Workflow_Guarded.xseq and "
+            "SUB_V9Ball2Workflow_Guarded.xseq to have already reached their X.5.1 "
+            "convergence."
+        ),
+    )
 
 
 def common_sequence_start(sequence_name: str) -> list[str]:

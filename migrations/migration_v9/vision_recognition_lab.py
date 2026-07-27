@@ -752,11 +752,14 @@ def _iter_batch_dirs(
     if not root.is_dir():
         return ()
     allowed_batches = None if batch_names is None else {str(batch).lower() for batch in batch_names}
-    if root.name.lower().startswith("v"):
+    is_direct_batch = (root / "standard_positions.json").is_file()
+    if is_direct_batch:
+        candidates = (root,)
+    elif root.name.lower().startswith("v"):
         candidates = (root,)
     else:
         candidates = tuple(path for path in root.iterdir() if path.is_dir() and path.name.lower().startswith("v"))
-    if allowed_batches is not None:
+    if allowed_batches is not None and not is_direct_batch:
         candidates = tuple(path for path in candidates if path.name.lower() in allowed_batches)
     return tuple(
         sorted(
@@ -4301,6 +4304,13 @@ class VisionRecognitionLab(tk.Toplevel):
 
     def save_v5_sequence_memory(
         self,
+        # Unsupported/legacy in the v9 pipeline: only this lab's own standalone
+        # UI calls this, never the production review flow (open_v9_vision_review_ui
+        # -> vision_role_setter.py). Its lazy _v5_sequence_memory_api() import
+        # falls back to a local python_vision_geometry.sequence_memory_workflow
+        # module that migration_v9 no longer ships - this method will raise
+        # ImportError if actually invoked. Kept only because deleting this method
+        # would touch code outside today's dead-file cleanup scope.
         *,
         official_baseline: bool = False,
         session_payload: dict[str, Any] | None = None,

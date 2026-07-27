@@ -88,6 +88,29 @@ REQUIRED_RUNTIME_FILES = (
 DEFAULT_SEQUENCER_INI_PATH = Path(r"D:\TestMasterData\config\Sequencer.ini")
 YASE_JSON_STATEMENT_PATH_MARKER = r"#SM_ROOT#\Functions\JSON\JSON_Statements"
 
+# The 4-stage operator entry points (README.md "Operator Entry Points") plus the
+# supporting guarded sequences they call directly. Not exhaustive of every generated
+# .xseq (per-capture/per-transition files aren't listed individually) - this checks
+# the pieces most likely to indicate a machine deployment that was never updated with
+# the current generator output.
+EXPECTED_YASE_WORKFLOW_FILES = (
+    "SUB_V9SequenceMemoryInit_ReadOnly.xseq",
+    "SUB_V9DailyCalibration_Guarded.xseq",
+    "SUB_V9Ball1Workflow_Guarded.xseq",
+    "SUB_V9Ball2Workflow_Guarded.xseq",
+    "SUB_V9FinalPlacement_Guarded.xseq",
+    "SUB_V9FinalVerification_ReadOnly.xseq",
+    "SUB_V9ArmCalibration_tower_1_ReadOnly.xseq",
+    "SUB_V9ArmCalibration_tower_2_ReadOnly.xseq",
+    "SUB_V9ArmCalibrationCorrection_tower_1_Guarded.xseq",
+    "SUB_V9ArmCalibrationCorrection_tower_2_Guarded.xseq",
+    "SUB_V9ApplyApproachMove_Guarded.xseq",
+    "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq",
+)
+# Superseded by the split above (removed 2026-07-27) - present means this machine's
+# SUB_v9_vision_workflow deployment predates the split and must be re-copied.
+REMOVED_YASE_WORKFLOW_FILES = ("SUB_V9MainWorkflow_Guarded.xseq",)
+
 
 @dataclass(frozen=True)
 class CheckResult:
@@ -168,6 +191,7 @@ def run_checks(
     check_tk: bool = True,
     sequencer_ini_path: str | Path | None = None,
     require_yase_json_statements: bool = False,
+    yase_workflow_dir: str | Path | None = None,
 ) -> JsonDict:
     root = Path(runtime_root).resolve() if runtime_root is not None else runtime_root_from_module()
     sequencer_path = (
@@ -175,6 +199,7 @@ def run_checks(
         if sequencer_ini_path is not None
         else DEFAULT_SEQUENCER_INI_PATH
     )
+    workflow_dir = Path(yase_workflow_dir) if yase_workflow_dir is not None else None
     checks: list[CheckResult] = []
 
     checks.extend(check_required_files(root))
@@ -187,6 +212,7 @@ def run_checks(
             required=require_yase_json_statements,
         )
     )
+    checks.extend(check_yase_workflow_sequences(workflow_dir))
 
     lab_module = None
     workflow_module = None
@@ -243,6 +269,7 @@ def run_checks(
         "check_tk": check_tk,
         "sequencer_ini_path": str(sequencer_path),
         "require_yase_json_statements": require_yase_json_statements,
+        "yase_workflow_dir": str(workflow_dir) if workflow_dir is not None else None,
         "failure_count": len(failed),
         "warning_count": len(warned),
         "checks": [check.payload() for check in checks],
@@ -468,6 +495,47 @@ def check_v9_workflow_contract(workflow_module: Any) -> list[CheckResult]:
             results.append(fail("v9_init_smoke", "init command returned unexpected result", {"result": init_result}))
     except Exception as exc:  # pragma: no cover - exercised by machine failures
         results.append(fail("v9_init_smoke", f"{type(exc).__name__}: {exc}", {"traceback": traceback.format_exc()}))
+
+    # require_fresh_arm_calibration / next_arm_calibration_correction were added for the
+    # once-per-day calibration split (SUB_V9DailyCalibration_Guarded.xseq +
+    # SUB_V9Ball1Workflow_Guarded.xseq/SUB_V9Ball2Workflow_Guarded.xseq). Confirm each is
+    # dispatched by run_v9_vision_workflow (not the "command must be ..." unsupported-command
+    # fallback) using a deliberately missing memory file - this only proves the command name
+    # is wired in, not that a real calibration exists.
+    for command_name in ("require_fresh_arm_calibration", "next_arm_calibration_correction"):
+        sample_payload = {
+            "schema_version": 2,
+            "command": command_name,
+            "tower": "tower_1",
+            "memory_path": "__cleanroom_check_missing_memory__.json",
+        }
+        try:
+            result = workflow_module.run_v9_vision_workflow(sample_payload)
+            status_text = str(result.get("status") or "")
+            if status_text.startswith("command must be"):
+                results.append(
+                    fail(
+                        f"v9_command_dispatch:{command_name}",
+                        "command is not recognized by run_v9_vision_workflow",
+                        {"result": result},
+                    )
+                )
+            else:
+                results.append(
+                    ok(
+                        f"v9_command_dispatch:{command_name}",
+                        "command is recognized and dispatched",
+                        {"result": result},
+                    )
+                )
+        except Exception as exc:  # pragma: no cover - exercised by machine failures
+            results.append(
+                fail(
+                    f"v9_command_dispatch:{command_name}",
+                    f"{type(exc).__name__}: {exc}",
+                    {"traceback": traceback.format_exc()},
+                )
+            )
     return results
 
 
@@ -506,6 +574,50 @@ def check_standard_runtime_assets(runtime_root: Path, workflow_module: Any) -> l
     return results
 
 
+def check_yase_workflow_sequences(workflow_dir: Path | None) -> list[CheckResult]:
+    """Confirm the deployed SUB_v9_vision_workflow directory matches the current split.
+
+    This is a Python-only preflight (see module docstring: it does not call YASE), so
+    it has no default location for the deployed .xseq files - they live under the
+    TestMaster process folder (e.g. SUB_v9_vision_workflow), not python_env. Skips with
+    a warning unless --yase-workflow-dir is given explicitly.
+    """
+
+    if workflow_dir is None:
+        return [
+            warning(
+                "yase_workflow_sequences",
+                "no --yase-workflow-dir given; skipped checking the deployed "
+                "SUB_v9_vision_workflow .xseq files on this machine",
+            )
+        ]
+    if not workflow_dir.is_dir():
+        return [fail("yase_workflow_sequences", f"YASE workflow directory not found: {workflow_dir}")]
+    results = []
+    for filename in EXPECTED_YASE_WORKFLOW_FILES:
+        path = workflow_dir / filename
+        if path.is_file():
+            results.append(ok(f"yase_file:{filename}", "present"))
+        else:
+            results.append(fail(f"yase_file:{filename}", f"missing required generated sequence: {path}"))
+    for filename in REMOVED_YASE_WORKFLOW_FILES:
+        path = workflow_dir / filename
+        if path.is_file():
+            results.append(
+                fail(
+                    f"yase_file_removed:{filename}",
+                    (
+                        f"stale file from the pre-split workflow is still present: {path} - "
+                        "this machine's SUB_v9_vision_workflow deployment was not updated "
+                        "with the current generator output"
+                    ),
+                )
+            )
+        else:
+            results.append(ok(f"yase_file_removed:{filename}", "correctly absent"))
+    return results
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Check the copied V9 cleanroom Python runtime.")
     parser.add_argument(
@@ -538,6 +650,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Fail unless Sequencer.ini registers the installed JSON statement folder.",
     )
+    parser.add_argument(
+        "--yase-workflow-dir",
+        type=Path,
+        default=None,
+        help=(
+            "Deployed SUB_v9_vision_workflow directory to check for the expected "
+            "SUB_V9*.xseq files (e.g. D:\\TestMasterData\\Process\\Python_Automation\\"
+            "SUB_v9_vision_workflow). Not under python_env, so there is no default - "
+            "omit to skip this check with a warning."
+        ),
+    )
     parser.add_argument("--json-output", type=Path, default=None, help="Optional JSON report path.")
     return parser.parse_args(argv)
 
@@ -550,6 +673,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         check_tk=not args.skip_tk,
         sequencer_ini_path=args.sequencer_ini,
         require_yase_json_statements=args.require_yase_json_statements,
+        yase_workflow_dir=args.yase_workflow_dir,
     )
     text = json.dumps(payload, indent=2, sort_keys=True)
     print(text)

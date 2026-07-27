@@ -36,16 +36,61 @@ V9 replaces migration_v8 with three changes, all in one pass:
 The active V9 machine interface is
 `python_vision_geometry.v9_offset_workflow`.
 
-## Operator Entry Point
+## Operator Entry Points
 
-For a normal complete run, start:
+Four stages, run in this order:
 
 ```text
-SUB_v9_vision_workflow\SUB_V9MainWorkflow_Guarded.xseq
+1. SUB_v9_vision_workflow\SUB_V9DailyCalibration_Guarded.xseq   (once per day)
+2. SUB_v9_vision_workflow\SUB_V9Ball1Workflow_Guarded.xseq      (either order,
+   SUB_v9_vision_workflow\SUB_V9Ball2Workflow_Guarded.xseq       independent)
+3. SUB_v9_vision_workflow\SUB_V9FinalPlacement_Guarded.xseq     (after both)
+4. SUB_v9_vision_workflow\SUB_V9FinalVerification_ReadOnly.xseq (after 3)
 ```
 
-Do not rerun the memory initializer between normal steps. Reinitializing clears
-the active records, history, convergence state, and anchored transition plans.
+`SUB_V9DailyCalibration_Guarded.xseq` (re)initializes v9 memory and then runs
+`TRANSITION_LOGIC.md`'s Step 1/Step 3 arm calibration for both towers.
+**It never moves either tower itself.** Before running it, manually position
+and physically engage the vacuum on both towers - `1.1` for ball 1 on
+`tower_1`, `3.1` for ball 2 on `tower_2` (optionally using
+`SUB_V9MoveToPosition_1.0`/`1.1`/`3.0`/`3.1_....xseq` individually for a rough
+approach, then fine-adjusting by hand). This is deliberate, not an
+oversight: calibration measures how far today's real engaged position has
+drifted from the stored default, so an automatic move to that same default
+right before measuring would make every reading ~0 and defeat the whole
+point. A guarded sequence also can't pause mid-run for manual jogging - a
+modal popup would block the very manual controls it's asking the operator to
+use (see `COMMON_MISTAKES.md` item 14), and a non-blocking status line
+doesn't pause execution at all - so the manual positioning has to happen
+*before* the sequence starts, not inside it.
+
+**Run it exactly once per day, before either ball workflow.** Memory init
+clears the active records, history, convergence state, and anchored
+transition plans, so rerunning it mid-day would discard whichever ball's
+progress has already been recorded. If a single tower's calibration needs
+refreshing later the same day (for example after a dropped ball), manually
+re-position and re-engage that tower, then rerun only that tower's
+`SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq` directly - it updates just
+the offset without reinitializing memory, and without needing the other
+tower re-engaged too.
+
+Ball 1 and ball 2 are separate guarded workflows - each tower picks up and
+places its own ball independently, so either can be run on its own, in either
+order, and rerunning one does not touch the other's recorded progress. Each
+one calls `require_fresh_arm_calibration` first and fails closed (error
+`38.0`) if its tower's calibration is missing or was not recorded today (UTC
+calendar date), instead of silently reusing a stale offset. **Each ball
+workflow stops at its `X.5.1` fine convergence, holding ~100 um above its
+final resting height - it does not do the final Y descent.** That last step
+is deliberately not part of either ball's own workflow: it runs from
+`SUB_V9FinalPlacement_Guarded.xseq`, which settles *both* balls (`2.5_to_final`
+then `4.5_to_final`) only once both ball workflows have reached their `X.5.1`
+holding point. This keeps either ball from ever being seated at its exact
+final height while the other ball's workflow might still be doing gross
+motion nearby. Run `SUB_V9FinalVerification_ReadOnly.xseq` last, once
+`SUB_V9FinalPlacement_Guarded.xseq` has completed; it validates that every
+capture, convergence, and transition for *both* balls exists before reporting
+a result.
 
 ## Independent Subsequence Types
 
@@ -53,12 +98,18 @@ the active records, history, convergence state, and anchored transition plans.
   apply its zoom/exposure/illumination. No dialog; a status line shows the
   planned move before it runs.
 - `SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq`: day-to-day arm
-  calibration (`TRANSITION_LOGIC.md`'s Step 1/Step 3). Run after manually
-  engaging the vacuum at position `1.1`/`3.1`. Takes a picture first (for the
-  operator's own record), then reads the live tower X/Z directly and records
-  `today_actual - default` into memory as `arm_calibration_offset`. See
-  "Known Follow-Up Items" - this offset is recorded but not yet applied
-  anywhere automatically.
+  calibration (`TRANSITION_LOGIC.md`'s Step 1/Step 3), called once per day
+  from `SUB_V9DailyCalibration_Guarded.xseq`. Run after manually engaging the
+  vacuum at position `1.1`/`3.1`. Takes a picture first (for the operator's
+  own record), then reads the live tower X/Z directly and records
+  `today_actual - default` into memory as `arm_calibration_offset`.
+- `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq`: applies that
+  recorded offset. Called by each ball workflow right after its plain
+  `SUB_V9MoveToPosition_2.1`/`4.1` move and before that ball's first vision
+  convergence loop - up to two bounded moves (X, then Z) through the existing
+  `SUB_V9ApplyOffsetCorrectionMove_Guarded` sequence. See "Known Follow-Up
+  Items" - the offset is now applied, but the underlying assumption and sign
+  convention are not yet confirmed with a real guarded test move.
 - `SUB_V9CaptureReviewRecord_*_ReadOnly.xseq`: query the pose, grab the
   image, query the pose again, and open the review UI. Taking the picture is
   the first physical action after only the fiducial check and re-applying
@@ -74,15 +125,31 @@ the active records, history, convergence state, and anchored transition plans.
   `TRANSITION_SPECS` entry selects which.
 - `SUB_V9FinalVerification_ReadOnly.xseq`: verify both final ball centers
   and their spacing without moving hardware.
+- `SUB_V9DailyCalibration_Guarded.xseq`: the once-per-day entry point above -
+  memory init plus both towers' Step 1/Step 3 arm calibration.
+- `SUB_V9Ball1Workflow_Guarded.xseq` / `SUB_V9Ball2Workflow_Guarded.xseq`: the
+  per-ball entry points above - a calibration-freshness gate
+  (`require_fresh_arm_calibration`), the plain `2.1`/`4.1` move, the
+  calibration correction step, then that ball's full
+  capture/transition/convergence chain up to `X.5.1` fine convergence. Does
+  **not** include the `X.5_to_final` descent.
+- `SUB_V9FinalPlacement_Guarded.xseq`: the final Y descent for both balls,
+  `2.5_to_final` then `4.5_to_final` - see "Operator Entry Points" above for
+  why this is split out from the per-ball workflows.
 
 These pieces are independently runnable after manual positioning: every
 subsequence validates against memory-file content plus a current-pose-matches-
-recorded-pose check, never against "did MainWorkflow call me in order."
-Camera-only manual adjustment between subsequence runs needs no special
-support - every capture subsequence re-anchors with a fresh grab. Whether the
-operator can jog the camera *while* the review UI's subprocess window is open
-is untested; the safe fallback that always works is to cancel the review,
-adjust manually, and rerun the same capture subsequence.
+recorded-pose check, never against "did some orchestrator call me in order."
+That is also what makes splitting ball 1 and ball 2 into separate workflows
+safe: each one only ever reads/writes its own tower's captures, corrections,
+and transitions, so running `SUB_V9Ball1Workflow_Guarded.xseq` and
+`SUB_V9Ball2Workflow_Guarded.xseq` in either order, or rerunning just one of
+them, cannot disturb the other ball's already-recorded progress. Camera-only
+manual adjustment between subsequence runs needs no special support - every
+capture subsequence re-anchors with a fresh grab. Whether the operator can jog
+the camera *while* the review UI's subprocess window is open is untested; the
+safe fallback that always works is to cancel the review, adjust manually, and
+rerun the same capture subsequence.
 
 ## Placement Math (replaces migration_v8's fixed-rebase transitions)
 
@@ -106,7 +173,10 @@ ball_2_*`):
 2.3 (capture 2.3.1 confirmation)
   -> 2.3_to_2.4 -> 2.4 (capture 2.4.1) -> 2.4_to_2.5 -> 2.5 (capture 2.5.1,
      converges fine X/Z)              [camera_only, no vision math]
-  -> 2.5_to_final  [vision_final_descent]
+     ^ SUB_V9Ball1Workflow_Guarded.xseq stops here (holding ~100 um above
+       final height); SUB_V9Ball2Workflow_Guarded.xseq stops the same way
+       at 4.5.1. Only once BOTH have reached this point:
+  -> 2.5_to_final  [vision_final_descent, from SUB_V9FinalPlacement_Guarded.xseq]
        Settles Y to the tracked value from 2.2.2 down to 0 (ball center level
        with the trench top / laser surface), using the analytically-tracked
        Y position - no fresh side-view capture, since the chain never
@@ -168,30 +238,49 @@ mirror-corrected vertical   -> machine_y_um          -> Align_Y*
 Flagged explicitly rather than guessed at, since this is a physical-motion
 system:
 
-- **Arm calibration is recorded but not applied.** `record_arm_calibration`
-  stores `arm_calibration_offset[tower]` in memory, but nothing yet adds that
-  offset to the hardcoded absolute `2.1`/`4.1` standard-position targets that
-  `TRANSITION_LOGIC.md` says need it. Until this is wired in, the day-to-day
-  drift calibration is informational only.
-- **Two unspecified clearance constants.** `CLEAR_OF_LASER_RECTANGLE_UM`
-  (how far "just above"/"just below" the laser rectangle actually is, in the
-  `2.2_to_2.3`/`4.2_to_4.3` Z-clear step) uses a placeholder default
-  (150 um) - `TRANSITION_LOGIC.md` itself flags this as not yet specified.
-  Confirm against the real machine before relying on it.
+- **Arm calibration is now applied, but not yet machine-confirmed.**
+  `next_arm_calibration_correction` adds the recorded
+  `arm_calibration_offset[tower]` to the stored `2.1`/`4.1` default and
+  applies up to two bounded moves (X, then Z) through the existing
+  `SUB_V9ApplyOffsetCorrectionMove_Guarded` sequence, via the new
+  `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq` - called right
+  after the plain `SUB_V9MoveToPosition_2.1`/`4.1` move and before that
+  ball's first vision convergence loop. `require_fresh_arm_calibration`
+  (called by both `SUB_V9Ball1Workflow_Guarded.xseq` and
+  `SUB_V9Ball2Workflow_Guarded.xseq`) still only checks that today's offset
+  was *recorded* on the correct date - the underlying assumption (that a
+  constant X/Z shift measured at `1.1`/`3.1` applies identically to the
+  `2.1`/`4.1` target) and the sign convention are not yet confirmed with a
+  real guarded test move.
+- **Laser-rectangle clearance is operator-specified, not machine-confirmed.**
+  `CLEAR_OF_LASER_RECTANGLE_UM` (how far "just above"/"just below" the laser
+  rectangle each ball is moved, in the `2.2_to_2.3`/`4.2_to_4.3` Z-clear step)
+  is set to 100 um for both balls, decided by the operator on 2026-07-27 -
+  not derived from a machine measurement. `2.3.1.PNG`/`4.3.1.PNG` (the
+  confirmation photos for this step) were checked first as a possible source
+  of a measured value, but neither reliably shows an identifiable ball, so
+  the value is a reasoned decision rather than photographic evidence.
+  Confirm it against the real machine with a guarded test move before relying
+  on it operationally.
 - **Move ordering safety** (X-before-Y-drop, Y-rise-before-Z-clear) follows
   from the existing generic transition sort key, but per
   `TRANSITION_LOGIC.md`, still needs confirming against the real machine.
 - **Photo needed at `3.1`** (`pickup_ball_2_vac`) before the ball-2 arm
   calibration reference can be used - none exists yet.
-- Everything in `MOTION_SAFETY_AUDIT.md`'s "Remaining Machine-Side Checks"
-  still applies unchanged (soft limits, clearance-Y safety, collision
-  envelopes, axis sign confirmation via small guarded moves).
+- `MOTION_SAFETY_AUDIT.md`'s "Remaining Machine-Side Checks" still applies
+  for soft limits, clearance-Y safety, collision envelopes, and the wait-
+  timeout/duration-budget margins. Image-right/`Align_X*`, image-up/
+  `Align_Z*`, and the side-view mirror Y sign are now confirmed (2026-07-27,
+  real guarded test move) - see that file's "Axis Conclusions".
 
 ## Commissioning Boundary
 
 Repository validation covers Python tests, XML parsing, and configured
-settings. It is not physical machine validation. Actual correction signs,
-soft limits, collision clearance Y, gripper/trench/camera swept volumes, wait
+settings. It is not physical machine validation. The core image-right/
+image-up/mirror-Y correction signs are now machine-confirmed (see
+`MOTION_SAFETY_AUDIT.md`), but the arm-calibration offset's sign convention
+is a separate, still-unconfirmed item (see "Known Follow-Up Items" above).
+Soft limits, collision clearance Y, gripper/trench/camera swept volumes, wait
 timing, camera stability tolerance, and mirror Y behavior must be
 commissioned with guarded small moves on the target machine before
 operational use.

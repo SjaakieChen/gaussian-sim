@@ -47,10 +47,12 @@ full image Y -> mirror-local Y -> vertical flip
 flipped ball-to-trench-top residual -> tower machine Y correction
 ```
 
-The side-view sign remains a machine-check item. Repository evidence cannot
-prove the physical direction of the target machine. V9 logs the full transform
-and fails closed for missing, duplicate, reversed, out-of-ROI, or implausibly
-separated ruler features.
+**Confirmed on the real machine on 2026-07-27** with a deliberately small
+guarded test move: the image-right/`Align_X*`, image-up/`Align_Z*`, and the
+mirror-corrected-vertical/`Align_Y*` sign conventions above all match the
+observed physical direction. V9 still logs the full transform and fails
+closed for missing, duplicate, reversed, out-of-ROI, or implausibly separated
+ruler features regardless.
 
 ## Movement-Order Conclusions
 
@@ -136,7 +138,10 @@ volume from code alone.
 - Confirm that the observed `45 s` wait timeout still applies and that the
   `40 s` pre-move duration budget is sufficient for acceleration and settling
   on every axis.
-- Confirm image-right/`Align_X*` and image-up/`Align_Z*` correction signs with
-  deliberately small guarded moves.
-- Confirm the side-view mirror Y sign with a deliberately small reviewed test
-  move before using side-view Y correction operationally.
+- A photo is still missing at `3.1` (`pickup_ball_2_vac`) - see `README.md`'s
+  "Known Follow-Up Items" - so the ball_2 arm-calibration reference cannot
+  actually be used yet.
+
+Confirmed (2026-07-27, real small guarded test move): image-right/`Align_X*`
+and image-up/`Align_Z*` correction signs, and the side-view mirror Y sign —
+all match the documented convention above.

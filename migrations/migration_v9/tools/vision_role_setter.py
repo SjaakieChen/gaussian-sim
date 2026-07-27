@@ -1,19 +1,23 @@
-"""Vision role defaults setter.
+"""Vision role defaults setter, and the production V9 capture review UI.
 
-A standalone, dev-only Tk tool for recording each vision role's default
-(expected) shape and pixel coordinates per standard position. It reuses the
-detection algorithms, dataclasses, and role tables from
-``migrations.migration_v9.vision_recognition_lab`` unchanged, so recorded
-defaults stay consistent with the real review tool, but it does not touch
-any capture/session/baseline review state at all.
+This module grew two purposes:
 
-This tool is not migrated to the TestMaster machine (see the ``tools/``
-convention used elsewhere in this repo) -- it is purely a way to author
-``standard_positions_v4/vision_role_defaults.json``, which a future reviewed
-vision lab can read to draw a "this is where the feature normally is" guide.
-
-Usage:
-    python migrations/migration_v9/tools/vision_role_setter.py [--image-root PATH]
+1. A standalone, dev-only Tk tool (``VisionRoleSetter``, run via
+   ``python migrations/migration_v9/tools/vision_role_setter.py [--image-root PATH]``)
+   for recording each vision role's default (expected) shape and pixel
+   coordinates per standard position, authoring
+   ``standard_positions_v4/vision_role_defaults.json``. It reuses the
+   detection algorithms, dataclasses, and role tables from
+   ``migrations.migration_v9.vision_recognition_lab`` unchanged, but does not
+   touch any capture/session/baseline review state.
+2. ``run_v9_vision_review_session()`` - the module IS now migrated to the
+   TestMaster machine: this is the actual production review backend that
+   ``open_v9_vision_review_ui()`` (in ``python_vision_geometry/v9_offset_workflow.py``)
+   launches via ``_vision_review_subprocess_runner.py`` for every real
+   reviewed capture. It preloads the prior session's selections into the
+   same zoom/hand-drawn review UI. Do not remove this module thinking it is
+   dev-only - only the standalone ``VisionRoleSetter`` CLI entry point above
+   is.
 """
 
 from __future__ import annotations
@@ -68,6 +72,7 @@ from migrations.migration_v9.vision_recognition_lab import (  # noqa: E402
 
 DEFAULTS_SCHEMA_VERSION = 1
 DEFAULTS_PATH = Path(__file__).resolve().parents[1] / "standard_positions_v4" / "vision_role_defaults.json"
+V9_STANDARD_POSITION_IMAGE_ROOT = Path(__file__).resolve().parents[1] / "standard_positions_v4"
 
 # The user's own rule: ball roles are always circles; laser/trench roles are
 # always lines/rectangles. This mapping decides which drawing tool and which
@@ -79,10 +84,9 @@ LINE_ROLES = frozenset({
 })
 RECTANGLE_ROLES = frozenset({"laser_reference"})
 
-# 2.2.2/4.2.2 reuse 2.6/4.6.2's camera settings (TRANSITION_LOGIC.md's "no
-# separate final 2.6 revisit needed") and haven't been physically
-# photographed yet - show the stand-in photo instead of "image not found".
-CAPTURE_IMAGE_FALLBACK = {"2.2.2": "2.6.1", "4.2.2": "4.6.2"}
+# The v9-local standard image set aliases old side-close photos under the
+# workflow capture ids, so these now load as normal captures instead of stand-ins.
+CAPTURE_IMAGE_FALLBACK: dict[str, str] = {}
 
 ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f", "rectangle": "#ff4fd8"}
 DETECTED_COLOR = "#39ff6a"
@@ -258,7 +262,7 @@ class VisionRoleSetter(tk.Tk):
         elif image_root is not None:
             self.library = load_standard_position_library(image_root)
         else:
-            self.library = load_standard_position_library()
+            self.library = load_standard_position_library(V9_STANDARD_POSITION_IMAGE_ROOT)
         self.capture_ids = () if review_mode else in_scope_capture_ids()
         self.defaults = load_role_defaults()
 

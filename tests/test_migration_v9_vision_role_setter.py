@@ -25,6 +25,7 @@ from migrations.migration_v9.vision_recognition_lab import (
     VisionROI,
     VisionRectangle,
     feature_role_options_for_capture,
+    load_standard_position_library,
 )
 
 
@@ -106,8 +107,10 @@ def test_roi_kind_for_shape_kind_mapping():
         ("2.1.1", ("circle", "edges", "rectangle")),  # dual view: top ball+laser, side ball+trench
         ("2.4.1", ("rectangle",)),
         ("2.5.1", ("circle",)),
+        ("2.2.2", ("circle", "edges")),
         ("2.6.1", ("circle", "edges")),
         ("4.1.1", ("circle", "edges", "rectangle")),
+        ("4.2.2", ("circle", "edges")),
         ("4.4.1", ("rectangle",)),
         ("4.5.1", ("circle",)),
         ("4.6.1", ("circle", "edges")),
@@ -208,21 +211,22 @@ def test_setter_detects_coarse_ball_and_saves_default(tmp_path, monkeypatch):
         app.destroy()
 
 
-@pytest.mark.parametrize("capture_id, stand_in_id", sorted(CAPTURE_IMAGE_FALLBACK.items()))
-def test_not_yet_photographed_captures_show_their_stand_in_photo(capture_id, stand_in_id):
-    """2.2.2/4.2.2 reuse 2.6/4.6.2's camera settings and have no photo of
-    their own yet; the setter should show the stand-in photo rather than
-    "image not found", while still saving any defaults under the real id."""
+def test_refined_side_captures_load_real_v9_renamed_images():
+    assert CAPTURE_IMAGE_FALLBACK == {}
+
+    library = load_standard_position_library(setter_module.V9_STANDARD_POSITION_IMAGE_ROOT)
+    image_paths = {image.path.name for image in library.images}
+    assert {"2.2.2.PNG", "4.2.2.PNG"} <= image_paths
 
     app = _make_setter_or_skip()
     try:
         app.withdraw()
-        app._load_capture(capture_id)
-        assert app._capture_id == capture_id
-        assert app._source_gray_image is not None
-        assert stand_in_id in app.capture_title_var.get()
-        assert stand_in_id in app.status_var.get()
-        assert capture_id in app.status_var.get()
+        for capture_id in ("2.2.2", "4.2.2"):
+            app._load_capture(capture_id)
+            assert app._capture_id == capture_id
+            assert app._source_gray_image is not None
+            assert "[STAND-IN" not in app.capture_title_var.get()
+            assert "stand-in" not in app.status_var.get().lower()
     finally:
         app.destroy()
 
@@ -867,7 +871,7 @@ def test_2_3_and_4_3_offer_the_same_eight_roles_as_the_first_dual_view(capture_i
     assert set(roi_kinds_for_capture(capture_id)) == {"circle", "edges", "rectangle"}
 
 
-@pytest.mark.parametrize("capture_id", ["2.2.1", "2.3.1", "4.2.1", "4.3.1"])
+@pytest.mark.parametrize("capture_id", ["2.2.1", "2.2.2", "2.3.1", "4.2.1", "4.2.2", "4.3.1"])
 def test_new_captures_load_their_real_images_and_run_trench_ruler_detection(tmp_path, monkeypatch, capture_id):
     monkeypatch.setattr(setter_module, "DEFAULTS_PATH", tmp_path / "vision_role_defaults.json")
     app = _make_setter_or_skip()

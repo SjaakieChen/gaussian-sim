@@ -16,22 +16,41 @@ from migrations.migration_v9.python_vision_geometry.v9_offset_workflow import (
     OFFSET_SPECS,
     SCHEMA_VERSION,
     TRANSITION_SPECS,
+    PlannedMove,
     chip_edge_x_move,
     chip_reference_line_for_session,
     clear_laser_z_move,
+    collision_ordered_offset_moves,
+    common_frame_reference_position,
     final_descent_y_move,
     initialize_v9_memory,
+    invalidate_dependent_plans,
+    next_arm_calibration_correction,
     record_arm_calibration,
     record_y_tracking,
+    require_fresh_arm_calibration,
     right_short_edge_feature,
     tracked_current_y_um,
     trench_drop_y_move,
     trench_rise_y_move,
+    utc_now_text,
+    validate_side_insertion_clearance,
+    validate_transition_source_prerequisite,
     vision_placement_target_positions,
 )
 
 WORKFLOW_DIR = Path(__file__).resolve().parents[1] / "migrations" / "migration_v9" / "SUB_v9_vision_workflow"
 STANDARD_POSITIONS_DIR = Path(__file__).resolve().parents[1] / "migrations" / "migration_v9" / "SUB_v9_standard_positions"
+DAILY_CALIBRATION_PATH = WORKFLOW_DIR / "SUB_V9DailyCalibration_Guarded.xseq"
+FINAL_PLACEMENT_PATH = WORKFLOW_DIR / "SUB_V9FinalPlacement_Guarded.xseq"
+BALL_WORKFLOW_PATHS = {
+    "ball_1": WORKFLOW_DIR / "SUB_V9Ball1Workflow_Guarded.xseq",
+    "ball_2": WORKFLOW_DIR / "SUB_V9Ball2Workflow_Guarded.xseq",
+}
+CALIBRATION_CORRECTION_PATHS = {
+    "tower_1": WORKFLOW_DIR / "SUB_V9ArmCalibrationCorrection_tower_1_Guarded.xseq",
+    "tower_2": WORKFLOW_DIR / "SUB_V9ArmCalibrationCorrection_tower_2_Guarded.xseq",
+}
 
 
 def _pose():
@@ -186,16 +205,16 @@ def test_trench_rise_y_move_computes_rise_and_measured_y_below_top():
 
 
 def test_clear_laser_z_move_ball_1_targets_above_the_rectangle_ball_2_below():
-    # Rectangle right edge at (300, 425), um_per_pixel = 10. Clearance 150um = 15px.
+    # Rectangle right edge at (300, 425), um_per_pixel = 10. Clearance 100um = 10px.
     session_1 = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
     memory_1 = _memory_with_records({"2.1.1": _record("2.1.1", session_1)})
     result_1 = clear_laser_z_move(memory_1, "2.1.1", "ball_1", {})
-    assert result_1["target_ball_y_px"] == pytest.approx(425.0 - 15.0)
+    assert result_1["target_ball_y_px"] == pytest.approx(425.0 - 10.0)
 
     session_2 = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_2")
     memory_2 = _memory_with_records({"4.1.1": _record("4.1.1", session_2)})
     result_2 = clear_laser_z_move(memory_2, "4.1.1", "ball_2", {})
-    assert result_2["target_ball_y_px"] == pytest.approx(425.0 + 15.0)
+    assert result_2["target_ball_y_px"] == pytest.approx(425.0 + 10.0)
 
 
 def test_y_tracking_and_final_descent_settle_to_zero():
@@ -267,6 +286,129 @@ def test_record_arm_calibration_rejects_unknown_tower():
         )
 
 
+def test_require_fresh_arm_calibration_ok_when_recorded_today():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["arm_calibration_offset"] = {
+        "tower_1": {
+            "recorded_at_utc": utc_now_text(),
+            "offset_machine_x_um": 23.0,
+            "offset_machine_z_um": 12.0,
+        }
+    }
+    result = require_fresh_arm_calibration(
+        {"schema_version": SCHEMA_VERSION, "tower": "tower_1", "memory": memory}
+    )
+    assert result["ok"] is True
+    assert result["action"] == "daily_calibration_fresh"
+
+
+def test_require_fresh_arm_calibration_fails_closed_when_offset_is_stale():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["arm_calibration_offset"] = {
+        "tower_1": {
+            "recorded_at_utc": "2000-01-01T00:00:00Z",
+            "offset_machine_x_um": 23.0,
+            "offset_machine_z_um": 12.0,
+        }
+    }
+    result = require_fresh_arm_calibration(
+        {"schema_version": SCHEMA_VERSION, "tower": "tower_1", "memory": memory}
+    )
+    assert result["ok"] is False
+    assert result["action"] == "daily_calibration_required"
+
+
+def test_require_fresh_arm_calibration_fails_closed_when_never_recorded():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    result = require_fresh_arm_calibration(
+        {"schema_version": SCHEMA_VERSION, "tower": "tower_2", "memory": memory}
+    )
+    assert result["ok"] is False
+    assert result["action"] == "daily_calibration_required"
+
+
+def test_require_fresh_arm_calibration_fails_closed_when_memory_file_is_missing(tmp_path):
+    missing_path = tmp_path / "does_not_exist.json"
+    result = require_fresh_arm_calibration(
+        {"schema_version": SCHEMA_VERSION, "tower": "tower_1", "memory_path": str(missing_path)}
+    )
+    assert result["ok"] is False
+    assert result["action"] == "daily_calibration_required"
+
+
+def test_require_fresh_arm_calibration_rejects_unknown_tower():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    with pytest.raises(ValueError):
+        require_fresh_arm_calibration(
+            {"schema_version": SCHEMA_VERSION, "tower": "tower_3", "memory": memory}
+        )
+
+
+def test_next_arm_calibration_correction_returns_bounded_moves_for_both_axes():
+    # Standard 2.1 default for tower_1 is x=5331, z=12998 um.
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["arm_calibration_offset"] = {
+        "tower_1": {
+            "recorded_at_utc": utc_now_text(),
+            "offset_machine_x_um": 23.0,
+            "offset_machine_z_um": 12.0,
+        }
+    }
+    result = next_arm_calibration_correction(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "tower": "tower_1",
+            "memory": memory,
+            "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+        }
+    )
+    assert result["ok"] is True
+    assert result["position_id"] == "2.1"
+    assert result["move_count"] == 2
+    assert result["stage1"] == "Align_X1"
+    assert result["target1_um"] == pytest.approx(5331.0 + 23.0)
+    assert result["stage2"] == "Align_Z1"
+    assert result["target2_um"] == pytest.approx(12998.0 + 12.0)
+
+
+def test_next_arm_calibration_correction_skips_moves_within_tolerance():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["arm_calibration_offset"] = {
+        "tower_2": {
+            "recorded_at_utc": utc_now_text(),
+            "offset_machine_x_um": 0.2,
+            "offset_machine_z_um": -0.3,
+        }
+    }
+    result = next_arm_calibration_correction(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "tower": "tower_2",
+            "memory": memory,
+            "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+        }
+    )
+    assert result["ok"] is True
+    assert result["move_count"] == 0
+    assert result["action"] == "arm_calibration_correction_not_required"
+
+
+def test_next_arm_calibration_correction_requires_a_recorded_offset():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    with pytest.raises(ValueError):
+        next_arm_calibration_correction(
+            {"schema_version": SCHEMA_VERSION, "tower": "tower_1", "memory": memory}
+        )
+
+
+def test_next_arm_calibration_correction_rejects_unknown_tower():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    with pytest.raises(ValueError):
+        next_arm_calibration_correction(
+            {"schema_version": SCHEMA_VERSION, "tower": "tower_3", "memory": memory}
+        )
+
+
 def test_arm_calibration_sequences_take_the_picture_before_python_call():
     for tower in ("tower_1", "tower_2"):
         path = WORKFLOW_DIR / f"SUB_V9ArmCalibration_{tower}_ReadOnly.xseq"
@@ -316,3 +458,289 @@ def test_capture_sequences_take_the_picture_immediately_after_setup():
         preamble = text[:grab_index]
         assert "MoveStage" not in preamble
         assert "DisplayExtdSelectionDialog" not in preamble
+
+
+def test_main_workflow_xseq_was_removed_in_favor_of_the_split_workflows():
+    assert not (WORKFLOW_DIR / "SUB_V9MainWorkflow_Guarded.xseq").exists()
+
+
+def test_daily_calibration_workflow_inits_memory_and_calibrates_both_towers_exactly_once():
+    text = DAILY_CALIBRATION_PATH.read_text(encoding="ISO-8859-1")
+    assert text.count('Name="SEQ::SUB_V9ArmCalibration_tower_1_ReadOnly"') == 1
+    assert text.count('Name="SEQ::SUB_V9ArmCalibration_tower_2_ReadOnly"') == 1
+    assert 'Name="SEQ::SUB_V9SequenceMemoryInit_ReadOnly"' in text
+    # Per-ball placement chains do not belong in the once-per-day subprocess.
+    assert "SUB_V9Converge_2.1.1_Guarded" not in text
+    assert "SUB_V9Converge_4.1.1_Guarded" not in text
+
+
+def test_daily_calibration_workflow_never_auto_positions_either_tower():
+    # Regression: this sequence used to call SUB_V9MoveToPosition_1.0/1.1/3.0/3.1
+    # before each tower's calibration read, which drove the tower to the exact
+    # stored default it was supposed to be measuring drift *against* - making
+    # the recorded offset ~0 every time and defeating calibration entirely.
+    # The operator must manually position and engage each tower's vacuum
+    # before running this sequence; it must never move a stage itself.
+    text = DAILY_CALIBRATION_PATH.read_text(encoding="ISO-8859-1")
+    assert "SUB_V9MoveToPosition" not in text
+    assert 'Name="MoveStage"' not in text
+
+
+@pytest.mark.parametrize("ball,tower,prefix", [("ball_1", "tower_1", "2"), ("ball_2", "tower_2", "4")])
+def test_ball_workflow_call_order_is_gate_then_move_then_correction_then_convergence(ball, tower, prefix):
+    assert CALIBRATION_CORRECTION_PATHS[tower].is_file()
+    text = BALL_WORKFLOW_PATHS[ball].read_text(encoding="ISO-8859-1")
+    assert f"&quot;tower&quot;:&quot;{tower}&quot;" in text
+    gate_index = text.index("require_fresh_arm_calibration")
+    move_index = text.index(f'Name="SEQ::SUB_V9MoveToPosition_{prefix}.1_')
+    correction_index = text.index(f'Name="SEQ::SUB_V9ArmCalibrationCorrection_{tower}_Guarded"')
+    convergence_index = text.index(f'Name="SEQ::SUB_V9Converge_{prefix}.1.1_Guarded"')
+    assert gate_index < move_index < correction_index < convergence_index
+    # Calibration and memory init are the once-per-day subprocess's job, not
+    # repeated inside every ball run.
+    assert "SUB_V9ArmCalibration_tower_1_ReadOnly" not in text
+    assert "SUB_V9ArmCalibration_tower_2_ReadOnly" not in text
+    assert "SUB_V9SequenceMemoryInit_ReadOnly" not in text
+
+
+def test_ball_workflows_do_not_call_each_others_chain_or_final_steps():
+    ball_1_text = BALL_WORKFLOW_PATHS["ball_1"].read_text(encoding="ISO-8859-1")
+    ball_2_text = BALL_WORKFLOW_PATHS["ball_2"].read_text(encoding="ISO-8859-1")
+    assert "4.1_to_4.2" not in ball_1_text
+    assert "2.1_to_2.2" not in ball_2_text
+    for text in (ball_1_text, ball_2_text):
+        assert 'Name="SEQ::SUB_V9FinalVerification_ReadOnly"' not in text
+        # The final Y descent (X.5_to_final) is deliberately not called from
+        # either ball workflow - it moves via SUB_V9FinalPlacement_Guarded.xseq
+        # once both balls have reached their X.5.1 holding height, so neither
+        # ball is ever seated at its exact final height while the other
+        # ball's workflow might still be doing gross motion nearby.
+        assert "5_to_final" not in text
+
+
+def test_arm_calibration_correction_applies_moves_through_the_slow_offset_guard():
+    for path in CALIBRATION_CORRECTION_PATHS.values():
+        text = path.read_text(encoding="ISO-8859-1")
+        assert "SUB_V9ApplyOffsetCorrectionMove_Guarded" in text
+        assert "SUB_V9ApplyApproachMove_Guarded" not in text
+
+
+def test_final_placement_workflow_settles_both_balls_and_only_that():
+    text = FINAL_PLACEMENT_PATH.read_text(encoding="ISO-8859-1")
+    two_five_index = text.index('Name="SEQ::SUB_V9TransitionMove_2.5_to_final_Guarded"')
+    four_five_index = text.index('Name="SEQ::SUB_V9TransitionMove_4.5_to_final_Guarded"')
+    assert two_five_index >= 0 and four_five_index >= 0
+    # Nothing else - verification stays a separate, manually-run step.
+    assert 'Name="SEQ::SUB_V9FinalVerification_ReadOnly"' not in text
+    assert "SUB_V9MoveToPosition" not in text
+
+
+def test_final_descent_transition_requires_both_fine_holds_before_any_descent():
+    ball_1_hold = _pose()
+    ball_1_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
+    memory = _memory_with_records({
+        "2.5.1": _record("2.5.1", ball_1_session, pose=ball_1_hold),
+    })
+    memory["convergence"] = {
+        "2.5.1": {"status": "converged", "capture_revision": 1},
+    }
+    memory["y_position_tracking"] = {
+        "ball_1": {"current_estimated_y_um": 90.0},
+    }
+    with pytest.raises(ValueError, match="4\\.5\\.1"):
+        validate_transition_source_prerequisite(
+            memory,
+            transition_id="2.5_to_final",
+            spec=TRANSITION_SPECS["2.5_to_final"],
+            current_positions=ball_1_hold,
+            params_in={},
+            tolerance_um=5.0,
+        )
+
+
+def test_final_descent_transition_accepts_last_finished_ball_camera_pose():
+    ball_1_hold = _pose()
+    ball_1_hold["camera"] = {"machine_x_um": -38997.0, "machine_y_um": -44996.0, "machine_z_um": -93995.0}
+    ball_1_hold["tower_1"] = {"machine_x_um": 120.0, "machine_y_um": 12291.0, "machine_z_um": 15198.0}
+    ball_2_hold = copy.deepcopy(ball_1_hold)
+    ball_2_hold["camera"] = {"machine_x_um": -38997.0, "machine_y_um": -44843.0, "machine_z_um": -94696.0}
+    ball_2_hold["tower_2"] = {"machine_x_um": 989.0, "machine_y_um": 11900.0, "machine_z_um": -12000.0}
+    current_positions = copy.deepcopy(ball_2_hold)
+    current_positions["tower_1"] = copy.deepcopy(ball_1_hold["tower_1"])
+    ball_1_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
+    ball_2_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_2")
+    memory = _memory_with_records({
+        "2.5.1": _record("2.5.1", ball_1_session, pose=ball_1_hold),
+        "4.5.1": _record("4.5.1", ball_2_session, pose=ball_2_hold),
+    })
+    memory["convergence"] = {
+        "2.5.1": {"status": "converged", "capture_revision": 1},
+        "4.5.1": {"status": "converged", "capture_revision": 1},
+    }
+    memory["y_position_tracking"] = {
+        "ball_1": {"current_estimated_y_um": 90.0},
+        "ball_2": {"current_estimated_y_um": 85.0},
+    }
+    result = validate_transition_source_prerequisite(
+        memory,
+        transition_id="2.5_to_final",
+        spec=TRANSITION_SPECS["2.5_to_final"],
+        current_positions=current_positions,
+        params_in={},
+        tolerance_um=5.0,
+    )
+    assert result["status"] == "both_final_holding_points_valid"
+    checks = result["final_descent_ready"]["checks"]
+    assert checks["ball_1"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
+    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
+
+
+def test_second_final_descent_allows_first_ball_already_settled():
+    ball_1_hold = _pose()
+    ball_1_hold["tower_1"] = {"machine_x_um": 120.0, "machine_y_um": 12291.0, "machine_z_um": 15198.0}
+    ball_2_hold = copy.deepcopy(ball_1_hold)
+    ball_2_hold["tower_2"] = {"machine_x_um": 989.0, "machine_y_um": 11900.0, "machine_z_um": -12000.0}
+    current_positions = copy.deepcopy(ball_2_hold)
+    current_positions["tower_1"] = copy.deepcopy(ball_1_hold["tower_1"])
+    current_positions["tower_1"]["machine_y_um"] -= 90.0
+    ball_1_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
+    ball_2_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_2")
+    memory = _memory_with_records({
+        "2.5.1": _record("2.5.1", ball_1_session, pose=ball_1_hold),
+        "4.5.1": _record("4.5.1", ball_2_session, pose=ball_2_hold),
+    })
+    memory["convergence"] = {
+        "2.5.1": {"status": "converged", "capture_revision": 1},
+        "4.5.1": {"status": "converged", "capture_revision": 1},
+    }
+    memory["transition_records"] = {
+        "2.5_to_final": {"status": "complete"},
+    }
+    memory["y_position_tracking"] = {
+        "ball_1": {"current_estimated_y_um": 0.0},
+        "ball_2": {"current_estimated_y_um": 85.0},
+    }
+    result = validate_transition_source_prerequisite(
+        memory,
+        transition_id="4.5_to_final",
+        spec=TRANSITION_SPECS["4.5_to_final"],
+        current_positions=current_positions,
+        params_in={},
+        tolerance_um=5.0,
+    )
+    checks = result["final_descent_ready"]["checks"]
+    assert checks["ball_1"]["pose_check"]["status"] == "already_final_descent_complete"
+    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
+
+
+def test_ball_1_transitions_are_not_blocked_by_pre_existing_ball_2_records():
+    # Regression test: v9 used to carry migration_v6's
+    # validate_no_ball_1_reentry_after_ball_2 guard, which blocked any ball_1
+    # transition once memory contained any ball_2 capture record at all. That
+    # was correct only under the old single-MainWorkflow design (ball_1
+    # always fully finished before ball_2 started); it incorrectly blocked
+    # the "ball_2 first, then ball_1" order the split workflows now support,
+    # so it was removed from v9 (v6 keeps its own copy - v6 still runs
+    # strictly in order). This confirms ball_2 records alone no longer raise.
+    session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
+    memory = _memory_with_records(
+        {
+            "2.1.1": _record("2.1.1", session),
+            "4.1.1": _record("4.1.1", _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_2")),
+        }
+    )
+    memory["convergence"] = {"2.1.1": {"status": "converged", "capture_revision": 1}}
+    result = validate_transition_source_prerequisite(
+        memory,
+        transition_id="2.1_to_2.2",
+        spec=TRANSITION_SPECS["2.1_to_2.2"],
+        current_positions=_pose(),
+        params_in={},
+        tolerance_um=5.0,
+    )
+    assert result["memory_checked"] is True
+
+
+def test_common_frame_reference_position_falls_back_to_current_pose_when_fine_capture_missing():
+    memory = _memory_with_records({})
+    current_positions = _pose()
+    current_positions["tower_1"] = {"machine_x_um": 289.0, "machine_y_um": 17000.0, "machine_z_um": 5.0}
+    position = common_frame_reference_position(
+        memory, target="ball_1", current_positions=current_positions, params_in={}
+    )
+    assert position["source"] == "current_tower_pose"
+    assert position["machine_x_um"] == pytest.approx(289.0)
+    assert position["machine_z_um"] == pytest.approx(5.0)
+
+
+def test_common_frame_reference_position_prefers_fine_measurement_when_available():
+    session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_1")
+    memory = _memory_with_records({"2.4.1": _record("2.4.1", session), "2.5.1": _record("2.5.1", session)})
+    position = common_frame_reference_position(
+        memory, target="ball_1", current_positions=_pose(), params_in={}
+    )
+    assert position["source"] == "fine_top_measurement"
+
+
+def test_validate_side_insertion_clearance_does_not_require_ball_1_fine_capture():
+    # Regression: ball_2's side-insertion clearance check used to require
+    # ball_1's 2.4.1/2.5.1 fine captures unconditionally, and ball_2's own
+    # 4.4.1/4.5.1 unconditionally too - both impossible this early in either
+    # ball's chain if it runs before the other, or before its own fine
+    # convergence. With no captures recorded at all, both should now fall
+    # back to current_positions.
+    memory = _memory_with_records({})
+    current_positions = _pose()
+    current_positions["tower_1"] = {"machine_x_um": 289.0, "machine_y_um": 17000.0, "machine_z_um": 0.0}
+    current_positions["tower_2"] = {"machine_x_um": 989.0, "machine_y_um": 13000.0, "machine_z_um": 0.0}
+    result = validate_side_insertion_clearance(
+        memory, target="ball_2", params_in={}, current_positions=current_positions
+    )
+    assert result["status"] == "two_ball_axial_insertion_clearance_valid"
+    assert result["ball_1_common_xz_um"]["machine_x_um"] == pytest.approx(289.0)
+
+
+def test_collision_ordered_offset_moves_does_not_require_ball_1_fine_capture():
+    # Regression: this is ball_2's very first correction (4.1.1) - the
+    # earliest point ball_2's chain could fail if it runs before ball_1.
+    memory = _memory_with_records({})
+    current_positions = _pose()
+    current_positions["tower_1"] = {"machine_x_um": 289.0, "machine_y_um": 17000.0, "machine_z_um": 0.0}
+    planned_moves = [
+        PlannedMove(stage="Align_X2", target_um=1000.0, delta_um=10.0, phase="test"),
+        PlannedMove(stage="Align_Z2", target_um=2000.0, delta_um=10.0, phase="test"),
+    ]
+    correction = {"estimated_current_common_xz_um": {"machine_x_um": 989.0, "machine_z_um": 0.0}}
+    ordered, collision_path = collision_ordered_offset_moves(
+        memory,
+        capture_id="4.1.1",
+        spec=OFFSET_SPECS["4.1.1"],
+        correction=correction,
+        planned_moves=planned_moves,
+        params_in={},
+        current_positions=current_positions,
+    )
+    assert collision_path["required"] is True
+    assert collision_path["status"] == "strict_projected_ball_clearance_valid"
+    assert len(ordered) == 2
+
+
+def test_invalidate_dependent_plans_does_not_touch_the_other_balls_state():
+    # Regression: WORKFLOW_CAPTURE_IDS is one flat tuple with every ball_1 id
+    # before every ball_2 id, so an unscoped invalidation used to treat all
+    # of ball_2 as "downstream" of any re-recorded ball_1 capture. Confirm
+    # re-recording an early ball_1 capture leaves ball_2's independently
+    # recorded convergence/transition state untouched.
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["convergence"] = {
+        "2.1.1": {"status": "converged", "capture_revision": 1},
+        "4.1.1": {"status": "converged", "capture_revision": 1},
+    }
+    memory["transition_records"] = {
+        "4.1_to_4.2": {"status": "complete", "from_position_id": "4.1", "to_position_id": "4.2"},
+    }
+    invalidated = invalidate_dependent_plans(memory, "2.1.1", revision=2)
+    assert "convergence:4.1.1" not in invalidated
+    assert memory["convergence"]["4.1.1"]["status"] == "converged"
+    assert "transition:4.1_to_4.2" not in invalidated
+    assert memory["transition_records"]["4.1_to_4.2"]["status"] == "complete"

@@ -87,7 +87,7 @@ and every subsequent absolute-coordinate move is off by the same amount.
 | Ball | Capture | Status |
 | --- | --- | --- |
 | Ball 1 | `1.1` (`pickup_b1_lowered_vacuum`) | Already has a photo (`1.1.1.PNG`); default `tower_1` = `x: -26223, z: 49998` (from `standard_positions.json`). |
-| Ball 2 | `3.1` (`pickup_ball_2_vac`) | **No photo exists yet** — needs a new capture before this can be used, same situation as `2.2.2`/`4.2.2` earlier. Default `tower_2` = `x: 35746, z: -32200`. |
+| Ball 2 | `3.1` (`pickup_ball_2_vac`) | **No photo exists yet** - needs a new capture before this can be used. Default `tower_2` = `x: 35740, z: -32200`. |
 
 **X/Z only, explicitly not Y:** the height axis (`tower_1.y`/`tower_2.y`,
 the vacuum-lowering height) is intentionally excluded from this drift
@@ -118,8 +118,66 @@ self-consistent per day because it measures everything live from the
 current image. This calibration step is specifically for the *stored
 absolute* coordinates that the rest of the chain still depends on.
 
-**Not implemented yet — documentation only, per instruction.** Nothing
-added to the setter or any code for this section.
+**Implemented as a once-per-day subprocess, outside the per-ball workflows.**
+Ball 1 and ball 2 are separate guarded workflows
+(`SUB_V9Ball1Workflow_Guarded.xseq` / `SUB_V9Ball2Workflow_Guarded.xseq`), and
+each can be run on its own, in either order. Step 1/Step 3 calibration does
+not belong to either one individually — it's a property of *the day*, not of
+a given ball's run — so it lives in its own subprocess,
+`SUB_V9DailyCalibration_Guarded.xseq`, run exactly once at the start of the
+day before either ball workflow. That subprocess (re)initializes v9 memory
+and then runs `SUB_V9ArmCalibration_tower_1_ReadOnly.xseq` and
+`SUB_V9ArmCalibration_tower_2_ReadOnly.xseq` in turn, recording each tower's
+`offset_machine_x_um`/`offset_machine_z_um` into memory as
+`arm_calibration_offset[tower]` with a `recorded_at_utc` timestamp.
+**It never issues a `MoveStage` itself, for either tower** - both towers must
+already be manually positioned with the vacuum physically engaged at
+`1.1`/`3.1` before this sequence runs. Measuring drift *against* the stored
+default only means something if the tower got there by the operator's own,
+uncorrected positioning; an automatic move to that same stored default right
+before reading the position would make the reading ~0 every time.
+
+Each ball workflow calls a new read-only check, `require_fresh_arm_calibration`
+(`python_vision_geometry/v9_offset_workflow.py`), before doing anything else.
+It fails closed — no motion, no capture — unless memory already contains an
+`arm_calibration_offset` for that ball's tower whose `recorded_at_utc` falls
+on today's UTC calendar date. This is what makes "once per day" an enforced
+property instead of an operator convention: a ball workflow started without
+that day's calibration already recorded stops immediately with a message to
+run `SUB_V9DailyCalibration_Guarded.xseq` first, rather than silently reusing
+a stale or missing offset. If only one tower's calibration needs a mid-day
+refresh (for example after a dropped ball), rerun just that tower's
+`SUB_V9ArmCalibration_tower_{1,2}_ReadOnly.xseq` directly — it updates only
+that tower's offset without reinitializing memory, unlike rerunning the full
+daily-calibration subprocess.
+
+**Applied as a bounded guarded step right after `2.1`/`4.1`.** Once the
+tower's daily offset is confirmed fresh, each ball workflow calls
+`next_arm_calibration_correction`, which reads that offset plus the same
+stored `2.1`/`4.1` default this section describes, and returns up to two
+moves — `default_machine_x_um + offset_machine_x_um` on the X stage, then
+`default_machine_z_um + offset_machine_z_um` on the Z stage (an axis is
+skipped if its offset is within `DEFAULT_MOVE_TOLERANCE_UM`, 1 um). These
+moves are applied through the existing `SUB_V9ApplyOffsetCorrectionMove_Guarded`
+sequence — the same 350 um bound and slow velocity already used for every
+other close-in correction — via a new
+`SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq`, called
+immediately after the plain (still-uncorrected) `SUB_V9MoveToPosition_2.1`/
+`4.1` move and before that ball's first vision convergence loop
+(`SUB_V9Converge_2.1.1_Guarded`/`4.1.1`). That ordering matters: the vision
+convergence that follows should start from the best-known absolute position,
+not the raw stored default.
+
+This only pays off the "recorded but not applied" gap for the `2.1`/`4.1`
+approach itself. Nothing later in either chain (`2.2`→`2.5`/`4.2`→`4.5`) uses
+a stored absolute tower target any more — those are all either vision-computed
+transitions (which query the live position every time, so they're
+self-correcting) or camera-only reconfigurations — so no further wiring is
+needed downstream of `2.1`/`4.1` for this offset. `require_fresh_arm_calibration`
+still only checks that today's offset was *recorded*; the physical correctness
+of adding it to the `2.1`/`4.1` default (the sign convention and the
+constant-shift assumption itself) is a commissioning item - see
+`MOTION_SAFETY_AUDIT.md`.
 
 ## 2.1 → 2.2 (ball 1). Mirrored for 4.1 → 4.2 (ball 2)
 
@@ -207,12 +265,11 @@ at zero motion cost.
   `CAPTURE_REVIEW_CONTEXT_LABELS`, and the trench-ruler capture set), same
   three side-view roles as `2.2.1` (`ball_1_side_ball`, `trench_top_surface`,
   `trench_bottom_floor`) — it sorts correctly between `2.2.1` and `2.3.1` in
-  the picker automatically, no special-casing needed. **No image exists yet**
-  at `Standard position images/v4/newhead/2.2.2.PNG` — this position hasn't
-  been physically photographed on the machine yet, so selecting it in the
-  setter currently shows "image not found" until that capture is taken.
-- Mirrored for ball 2: `4.2.2`, using `4.6.2`'s camera settings — also added
-  to the setter the same way.
+  the picker automatically, no special-casing needed. In the v9-local standard
+  image set, `2.6.1.PNG` is copied to `2.2.2.PNG` so the refined capture ID has
+  a real review/baseline image under the workflow name.
+- Mirrored for ball 2: `4.2.2`, using `4.6.2`'s camera settings. In the v9-local
+  standard image set, `4.6.2.PNG` is copied to `4.2.2.PNG` the same way.
 
 **This replaces `2.2.1` as the side-view measurement basis going forward.**
 From this point on (the Step 1 calculation below, and anything later that
@@ -270,9 +327,13 @@ Symmetric to the drop performed in 2.1 → 2.2, just measured against the
    top view and machine-Z hasn't moved since 2.1).
 2. Target: ball should end up positioned in the image just above the laser
    rectangle — clear of it (not overlapping/blocking it) but still inside
-   the camera's field of view. **Exact clearance value not yet specified** —
-   flagging as open, unlike the side-view step which now has a concrete
-   100 um target.
+   the camera's field of view. Clearance is **100 um**, same target value as
+   the side-view step above. This is an operator-specified value, not a
+   machine measurement — `2.3.1.PNG` (the confirmation photo for this step)
+   was checked as a possible source of a measured value, but it doesn't
+   reliably show an identifiable ball, so 100 um is a reasoned decision
+   pending confirmation with a real guarded test move, not photographic
+   evidence.
 3. `delta_px = target_ball_y_px - ball_y_px_at_2.1.1` (image-y, signed).
 4. Axis mapping: image down (+y) → `machine_z_um`, sign -1 (per the table
    above). So `delta_machine_z_um = -delta_px * um_per_pixel_top`.
@@ -310,6 +371,16 @@ the end of the sequence anymore.
 
 The sequence ends at `2.5`/`4.5.1` (fine top view, ball only, camera-only
 per the `2.3→2.4→2.5` section above).
+
+**Operational note (2026-07-27):** the math above still treats `2.5_to_final`
+as the last step of each ball's chain, and that's still correct as *math*.
+Operationally, though, `SUB_V9Ball1Workflow_Guarded.xseq`/
+`SUB_V9Ball2Workflow_Guarded.xseq` stop at `X.5.1` convergence and do not call
+`X.5_to_final` themselves - it runs from a separate `SUB_V9FinalPlacement_Guarded.xseq`,
+once *both* ball workflows have reached their `X.5.1` holding point (see
+`README.md`'s "Operator Entry Points"). This also removed a stale guard,
+`validate_no_ball_1_reentry_after_ball_2`, that assumed ball_1 always
+finished before ball_2 started; see `COMMON_MISTAKES.md` item 19.
 
 ## Ball 2 chain: 4.1 → 4.2 → 4.2.2 → 4.3 → 4.4 → 4.5
 
@@ -371,8 +442,9 @@ top-view-only concern.
    laser rectangle — the mirrored target compared to ball 1's "just above" —
    clear of it but still inside the camera's field of view, so the pickup
    tube (on ball 2's opposite side) doesn't collide with anything near the
-   rectangle. **Exact clearance value not yet specified**, same open item as
-   ball 1's equivalent step.
+   rectangle. Clearance is **100 um**, same operator-specified value as
+   ball 1's equivalent step (see that section's caveat — not yet confirmed
+   with a real guarded test move).
 3. `delta_px = target_ball_y_px - ball_y_px_at_4.1.1` (image-y, signed) —
    same formula as ball 1; only the target position differs, which the
    formula naturally picks up as an opposite-signed delta without needing
@@ -393,12 +465,19 @@ ball/tower motion, no vision measurement, nothing new to compute.
 Both `2.1 → 2.5` and `4.1 → 4.5` are fully written down, plus the Step
 1/Step 3 arm-calibration prerequisite. Remaining open items:
 
-- The two explicitly-flagged unspecified clearance values (how far "just
-  above"/"just below" the laser rectangle actually is, in um, for the Step 2
-  top-view moves in both chains).
+- The laser-rectangle clearance (how far "just above"/"just below" the
+  rectangle, for the Step 2 top-view moves in both chains) is now set to
+  100 um, but that number is operator-specified, not machine-measured -
+  `2.3.1.PNG`/`4.3.1.PNG` were checked as a possible source of a measured
+  value and didn't reliably show an identifiable ball. Still needs
+  confirming with a real guarded test move.
 - The safety confirmation on move ordering against the real machine.
 - A photo needs to be captured at `3.1` (`pickup_ball_2_vac`) before the
   ball-2 arm-calibration reference can actually be used — it doesn't exist
   yet (only `3.0` has one).
-- The arm-calibration section itself is documentation only — nothing has
-  been implemented in the setter or anywhere else for it yet.
+- The recorded arm-calibration offset is now applied to the `2.1`/`4.1`
+  approach target (`next_arm_calibration_correction`,
+  `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq`), but the sign
+  convention and the "constant shift applies identically to every subsequent
+  absolute command" assumption itself are still unconfirmed on real
+  hardware — see `MOTION_SAFETY_AUDIT.md`.
