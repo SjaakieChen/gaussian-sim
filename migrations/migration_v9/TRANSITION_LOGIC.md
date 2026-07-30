@@ -14,7 +14,8 @@ each, because the mirror optics are not the same as the direct top optics:
 
 | View | Known reference | Known distance |
 | --- | --- | --- |
-| Top (gross, dual, fine) | short **right** edge of the reviewed laser rectangle | 500 um |
+| Top coarse chip-X | reviewed gross ball diameter | 500 um |
+| Top laser-clearance/fine/final XZ | short **right** edge of the reviewed laser rectangle | 500 um |
 | Side (mirror) | vertical separation between `trench_top_surface` and `trench_bottom_floor` | 300 um |
 
 Both constants already exist in `measurement_plan.json`
@@ -38,7 +39,7 @@ than reusing `selected_rectangle_short_edge()` as-is.
 
 **Fine/final rectangle slant rule:** the coarse transition moves below still
 use the simple right-edge/midpoint indicators because small slant is acceptable
-there. For fine X/Z convergence and final verification, the slant of the
+there. For fine X/Z correction and final verification, the slant of the
 reviewed laser rectangle matters. `top_ball_measurement()` therefore builds a
 local frame from the reviewed rectangle corners: local `machine_x_um` follows
 the rectangle's long axis, and local `machine_z_um` follows the perpendicular
@@ -84,9 +85,9 @@ recorded in `standard_positions.json`, and those can drift slightly day to
 day (vacuum tip wear, minor repositioning, etc.).
 
 **Purpose:** `standard_positions.json` already has a recorded `tower_1`/
-`tower_2` X/Z coordinate for the position where each ball is picked up. On a
-new day, the *actual* position where the vacuum engages the ball may differ
-slightly from that recorded default. Since the entire `2.x` chain (steps
+`tower_2` X/Y/Z coordinate for the position where each ball is picked up. On a
+new day, the *actual* position and pickup height where the vacuum engages the
+ball may differ slightly from that recorded default. Since the entire `2.x` chain (steps
 `2.1`→`2.5`) relies on `tower_1`'s stored absolute coordinates, and the
 entire `4.x` chain relies on `tower_2`'s, any such drift needs to be
 measured once and then applied as a constant shift to every absolute target
@@ -97,26 +98,26 @@ and every subsequent absolute-coordinate move is off by the same amount.
 
 | Ball | Capture | Status |
 | --- | --- | --- |
-| Ball 1 | `1.1` (`pickup_b1_lowered_vacuum`) | Already has a photo (`1.1.1.PNG`); default `tower_1` = `x: -26223, z: 49998` (from `standard_positions.json`). |
-| Ball 2 | `3.1` (`pickup_ball_2_vac`) | **No photo exists yet** - needs a new capture before this can be used. Default `tower_2` = `x: 35740, z: -32200`. |
+| Ball 1 | `1.1` (`pickup_b1_lowered_vacuum`) | Already has a photo (`1.1.1.PNG`); default `tower_1` = `x: -26223, y: 11710, z: 49998` (from `standard_positions.json`). |
+| Ball 2 | `3.1` (`pickup_ball_2_vac`) | **No photo exists yet** - needs a new capture before this can be used. Default `tower_2` = `x: 35740, y: 11099, z: -32200`. |
 
-**X/Z only, explicitly not Y:** the height axis (`tower_1.y`/`tower_2.y`,
-the vacuum-lowering height) is intentionally excluded from this drift
-comparison — it's handled as its own step-specific value, not a
-calibration-offset target. Only the top-plane `x`/`z` coordinates are
-compared and shifted.
+**X/Y/Z calibration:** the height axis (`tower_1.y`/`tower_2.y`, the
+vacuum-lowering height) is now recorded and corrected the same way as X and Z.
+That makes the entry calibration a complete pickup-pose offset, not only a
+top-plane drift estimate.
 
 **Calculation:**
 
-1. Read the controller's live `tower_1` (or `tower_2`) `x`/`z` position at
+1. Read the controller's live `tower_1` (or `tower_2`) `x`/`y`/`z` position at
    the moment the vacuum engages — this *is* "the beginning coords" for
    today's session.
 2. `offset_x_um = today_actual_tower_x_um - default_tower_x_um` (default
    from `standard_positions.json` at `1.1`/`3.1`).
-3. `offset_z_um = today_actual_tower_z_um - default_tower_z_um`.
+3. `offset_y_um = today_actual_tower_y_um - default_tower_y_um`.
+4. `offset_z_um = today_actual_tower_z_um - default_tower_z_um`.
 
-**Application:** add `(offset_x_um, offset_z_um)` to every stored absolute
-`tower_1` X/Z target used throughout the `2.x` chain (or `tower_2` for the
+**Application:** add `(offset_x_um, offset_y_um, offset_z_um)` to every stored absolute
+`tower_1` X/Y/Z target used throughout the `2.x` chain (or `tower_2` for the
 `4.x` chain) before commanding any move to it. This is what lets `2.2`
 (→ the whole rest of the `2.x` chain) and `4.2` (→ the whole rest of the
 `4.x` chain) actually reach the *physically* correct position, rather than
@@ -139,7 +140,7 @@ a given ball's run — so it lives in its own subprocess,
 day before either ball workflow. That subprocess (re)initializes v9 memory
 and then runs `SUB_V9ArmCalibration_tower_1_ReadOnly.xseq` and
 `SUB_V9ArmCalibration_tower_2_ReadOnly.xseq` in turn, recording each tower's
-`offset_machine_x_um`/`offset_machine_z_um` into memory as
+`offset_machine_x_um`/`offset_machine_y_um`/`offset_machine_z_um` into memory as
 `arm_calibration_offset[tower]` with a `recorded_at_utc` timestamp.
 **It never issues a `MoveStage` itself, for either tower** - both towers must
 already be manually positioned with the vacuum physically engaged at
@@ -165,19 +166,20 @@ daily-calibration subprocess.
 **Applied as a bounded guarded step right after `2.1`/`4.1`.** Once the
 tower's daily offset is confirmed fresh, each ball workflow calls
 `next_arm_calibration_correction`, which reads that offset plus the same
-stored `2.1`/`4.1` default this section describes, and returns up to two
-moves — `default_machine_x_um + offset_machine_x_um` on the X stage, then
-`default_machine_z_um + offset_machine_z_um` on the Z stage (an axis is
-skipped if its offset is within `DEFAULT_MOVE_TOLERANCE_UM`, 1 um). These
+stored `2.1`/`4.1` default this section describes, and returns up to three
+moves — an upward Y correction first if needed, then Z, then X, then a
+downward Y correction last if needed (an axis is skipped if its offset is
+within `DEFAULT_MOVE_TOLERANCE_UM`, 1 um). These
 moves are applied through the existing `SUB_V9ApplyOffsetCorrectionMove_Guarded`
 sequence — the same 350 um bound and slow velocity already used for every
 other close-in correction — via a new
 `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq`, called
 immediately after the plain (still-uncorrected) `SUB_V9MoveToPosition_2.1`/
-`4.1` move and before that ball's first vision convergence loop
-(`SUB_V9Converge_2.1.1_Guarded`/`4.1.1`). That ordering matters: the vision
-convergence that follows should start from the best-known absolute position,
-not the raw stored default.
+`4.1` move and before that ball's first one-pass vision correction
+(`SUB_V9CaptureReviewRecord_2.1.1_ReadOnly` plus
+`SUB_V9OffsetCorrection_2.1.1_Guarded`, mirrored for `4.1.1`). That ordering
+matters: the vision correction that follows should start from the best-known
+absolute position, not the raw stored default.
 
 This only pays off the "recorded but not applied" gap for the `2.1`/`4.1`
 approach itself. Nothing later in either chain (`2.2`→`2.5`/`4.2`→`4.5`) uses
@@ -204,16 +206,16 @@ needed here.
 | Role | Shape | Used for |
 | --- | --- | --- |
 | `ball_1_gross_ball` | circle | current ball center, top view |
-| `laser_reference` | rectangle | top-view calibration scale (500 um, right short edge) |
+| `laser_reference` | rectangle | laser-clearance anchor (500 um, right short edge) |
 | `chip_reference` | line | chip edge position, top view |
 | `ball_1_side_ball` | circle | current ball center, side view |
 | `trench_top_surface` / `trench_bottom_floor` | line | side-view calibration scale (300 um) and floor reference |
 
 ### Step 1 — top view: move ball center to the chip edge (machine X)
 
-1. `um_per_pixel_top = 500 / right_short_edge_length_px` (right edge of the
-   reviewed `laser_reference` rectangle in this image — see the divergence
-   note above).
+1. `um_per_pixel_top = 500 / reviewed_ball_diameter_px` from the selected
+   gross-ball circle. The chip edge is a reviewed `chip_reference` line
+   indicator, not a whole-edge fit.
 2. `delta_px = chip_edge_x_px - ball_center_x_px` (image-x, signed).
 3. `delta_machine_x_um = delta_px * um_per_pixel_top` (image-right → `+machine_x_um`,
    sign +1, no flip needed).
@@ -386,7 +388,7 @@ per the `2.3→2.4→2.5` section above).
 **Operational note (2026-07-27):** the math above still treats `2.5_to_final`
 as the last step of each ball's chain, and that's still correct as *math*.
 Operationally, though, `SUB_V9EntryBall1Workflow_Guarded.xseq`/
-`SUB_V9EntryBall2Workflow_Guarded.xseq` stop at `X.5.1` convergence and do not call
+`SUB_V9EntryBall2Workflow_Guarded.xseq` stop after `X.5.1` one-pass correction is accepted and do not call
 `X.5_to_final` themselves - it runs from a separate `SUB_V9EntryFinalPlacement_Guarded.xseq`,
 once *both* ball workflows have reached their `X.5.1` holding point (see
 `README.md`'s "Operator Entry Points"). This also removed a stale guard,
@@ -419,7 +421,7 @@ side as ball 1 would put ball 2's holding tube where the rectangle is.
 | Role at `4.1.1` | Shape | Used for |
 | --- | --- | --- |
 | `ball_2_gross_ball` | circle | current ball center, top view |
-| `laser_reference` | rectangle | top-view calibration scale (500 um, right short edge) |
+| `laser_reference` | rectangle | laser-clearance anchor (500 um, right short edge) |
 | `chip_reference` | line | chip edge position, top view |
 | `ball_2_side_ball` | circle | current ball center, side view |
 | `trench_top_surface` / `trench_bottom_floor` | line | side-view calibration scale (300 um) and floor reference |

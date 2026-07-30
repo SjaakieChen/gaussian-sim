@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
    <Comment>SUB_V9EntryFinalPlacement_Guarded</Comment>
-   <Comment>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Comment>
+   <Comment>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 one-pass correction.</Comment>
    <Comment>Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
@@ -73,7 +73,7 @@
    <SequenceTags>
    </SequenceTags>
    <History>
-      <Sequence-Description>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 convergence.</Sequence-Description>
+      <Sequence-Description>Final Y descent for both balls together (2.5_to_final then 4.5_to_final). Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 one-pass correction.</Sequence-Description>
       <Entry>2026-07-22 Generated for migration v9 guarded vision workflow</Entry>
    </History>
 </Sequence>

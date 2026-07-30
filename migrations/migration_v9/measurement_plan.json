@@ -113,9 +113,9 @@
       "revision",
       "recorded_at_utc"
     ],
-    "replacement_rule": "A re-recorded capture replaces its active record, archives the prior revision, and invalidates all downstream correction plans, convergence states, transitions, and final verification.",
+    "replacement_rule": "A re-recorded capture replaces its active record, archives the prior revision, and invalidates all downstream correction plans, offset-acceptance states, transitions, and final verification.",
     "cancel_rule": "Review cancellation does not update memory.",
-    "modal_capture_confirmation_rule": "The YASE capture dialog does not permit manual positioning. Capture only when the current image is already ready; otherwise cancel, confirm no motion, adjust after the dialog closes, and rerun that capture or convergence subsequence with the same memory.",
+    "modal_capture_confirmation_rule": "The YASE capture dialog does not permit manual positioning. Capture only when the current image is already ready; otherwise cancel, confirm no motion, adjust after the dialog closes, and rerun that capture or offset-correction subsequence with the same memory.",
     "testing_bypass_rule": "Sessions marked TEST BYPASS or testing_bypass are rejected and cannot enter guarded V9 memory.",
     "skip_policy": {
       "allowed_capture_ids": [
@@ -125,7 +125,7 @@
       "operator_action": "assume_current_coarse_position_is_correct",
       "vision_measurement_used": false,
       "motion_requested": false,
-      "convergence_rule": "The normal next_offset_correction command must still validate exact pose, safe height, and workflow prerequisites before recording zero-motion coarse convergence.",
+      "acceptance_rule": "The normal next_offset_correction command must still validate exact pose, safe height, and workflow prerequisites before recording zero-motion coarse offset acceptance.",
       "forbidden_uses": [
         "fine-top reference",
         "fine-top ball measurement",
@@ -136,10 +136,10 @@
     "stability_rule": "All camera, zoom, and tower axes are queried before and after the grab; excessive motion rejects the capture.",
     "settings_rule": "Standard exposure and three light outputs are reapplied before capture confirmation and stored as commanded values; the operator must not change them because analog readback is not claimed."
   },
-  "convergence": {
-    "fresh_capture_required_after_each_move": true,
-    "max_correction_attempts": 8,
-    "max_reviewed_captures_including_final_check": 9,
+  "offset_acceptance": {
+    "fresh_capture_required_after_each_move": false,
+    "max_generated_corrections_per_capture_revision": 1,
+    "post_move_acceptance_source": "YASE-reported stage pose after guarded MoveStage targets",
     "abort_on_increasing_residual": true,
     "coarse_max_step_um": 350.0,
     "fine_top_max_step_um": 150.0,
@@ -166,12 +166,10 @@
     "side_insertion_order": "Validate strict common-frame insertion clearance before starting the top-to-side transition, then require that completed transition before any image-derived machine Y correction."
   },
   "workflow_prerequisites": {
-    "2.5.1": ["2.1.1 converged", "2.1_to_2.4 complete", "2.4_to_2.5 complete"],
-    "2.6.1": ["2.5.1 converged", "2.5_to_2.6 complete"],
-    "4.1.1": ["2.6.1 converged"],
-    "4.5.1": ["2.6.1 converged", "4.1.1 converged", "4.1_to_4.4 complete", "4.4_to_4.5 complete"],
-    "4.6.2": ["2.6.1 converged", "4.5.1 converged", "4.5_to_4.6.2 complete"],
-    "final_verification": ["all six correction captures converged at their active revisions", "all six transitions complete"]
+    "2.5.1": ["2.1.1 offset accepted", "2.1_to_2.2 complete", "2.2_to_2.3 complete", "2.3_to_2.4 complete", "2.4_to_2.5 complete"],
+    "4.1.1": [],
+    "4.5.1": ["4.1.1 offset accepted", "4.1_to_4.2 complete", "4.2_to_4.3 complete", "4.3_to_4.4 complete", "4.4_to_4.5 complete"],
+    "final_verification": ["all four offset-corrected captures accepted at their active revisions", "all active transitions complete"]
   },
   "steps": [
     {
@@ -181,32 +179,35 @@
       "target": "ball_1",
       "view": "gross_top_xz",
       "result_use": "coarse_frame_correction",
-      "human_selection": ["ball_1_gross_ball"]
+      "human_selection": [
+        "ball_1_gross_ball",
+        "chip_reference",
+        "mirror ROI",
+        "ball_1_side_ball",
+        "trench_top_surface",
+        "trench_bottom_floor"
+      ]
     },
     {
       "order": 2,
-      "capture_id": "2.4.1",
-      "position_id": "2.4",
+      "capture_id": "2.2.1",
+      "position_id": "2.2",
       "target": "ball_1",
-      "view": "fine_top_xz",
-      "result_use": "laser_rectangle_reference",
-      "human_selection": ["laser_reference_rectangle"]
+      "view": "mirror_side_y",
+      "result_use": "side_height_confirmation",
+      "human_selection": [
+        "mirror ROI",
+        "ball_1_side_ball",
+        "trench_top_surface",
+        "trench_bottom_floor"
+      ]
     },
     {
       "order": 3,
-      "capture_id": "2.5.1",
-      "position_id": "2.5",
+      "capture_id": "2.2.2",
+      "position_id": "2.2",
       "target": "ball_1",
-      "view": "fine_top_xz",
-      "result_use": "ball_1_machine_x_and_machine_z",
-      "human_selection": ["ball_1_top_ball"]
-    },
-    {
-      "order": 4,
-      "capture_id": "2.6.1",
-      "position_id": "2.6",
-      "target": "ball_1",
-      "view": "mirror_side_y",
+      "view": "mirror_side_y_refined_zoom",
       "result_use": "ball_1_machine_y",
       "human_selection": [
         "mirror ROI",
@@ -216,16 +217,87 @@
       ]
     },
     {
+      "order": 4,
+      "capture_id": "2.3.1",
+      "position_id": "2.3",
+      "target": "ball_1",
+      "view": "top_clearance_confirmation",
+      "result_use": "laser_clearance_confirmation",
+      "human_selection": ["ball_1_top_ball"]
+    },
+    {
       "order": 5,
+      "capture_id": "2.4.1",
+      "position_id": "2.4",
+      "target": "ball_1",
+      "view": "fine_top_xz",
+      "result_use": "laser_rectangle_reference",
+      "human_selection": ["laser_reference_rectangle"]
+    },
+    {
+      "order": 6,
+      "capture_id": "2.5.1",
+      "position_id": "2.5",
+      "target": "ball_1",
+      "view": "fine_top_xz",
+      "result_use": "ball_1_machine_x_and_machine_z",
+      "human_selection": ["ball_1_top_ball"]
+    },
+    {
+      "order": 7,
       "capture_id": "4.1.1",
       "position_id": "4.1",
       "target": "ball_2",
       "view": "gross_top_xz",
       "result_use": "coarse_frame_correction",
-      "human_selection": ["ball_2_gross_ball"]
+      "human_selection": [
+        "ball_2_gross_ball",
+        "chip_reference",
+        "mirror ROI",
+        "ball_2_side_ball",
+        "trench_top_surface",
+        "trench_bottom_floor"
+      ]
     },
     {
-      "order": 6,
+      "order": 8,
+      "capture_id": "4.2.1",
+      "position_id": "4.2",
+      "target": "ball_2",
+      "view": "mirror_side_y",
+      "result_use": "side_height_confirmation",
+      "human_selection": [
+        "mirror ROI",
+        "ball_2_side_ball",
+        "trench_top_surface",
+        "trench_bottom_floor"
+      ]
+    },
+    {
+      "order": 9,
+      "capture_id": "4.2.2",
+      "position_id": "4.2",
+      "target": "ball_2",
+      "view": "mirror_side_y_refined_zoom",
+      "result_use": "ball_2_machine_y",
+      "human_selection": [
+        "mirror ROI",
+        "ball_2_side_ball",
+        "trench_top_surface",
+        "trench_bottom_floor"
+      ]
+    },
+    {
+      "order": 10,
+      "capture_id": "4.3.1",
+      "position_id": "4.3",
+      "target": "ball_2",
+      "view": "top_clearance_confirmation",
+      "result_use": "laser_clearance_confirmation",
+      "human_selection": ["ball_2_top_ball"]
+    },
+    {
+      "order": 11,
       "capture_id": "4.4.1",
       "position_id": "4.4",
       "target": "ball_2",
@@ -234,27 +306,13 @@
       "human_selection": ["laser_reference_rectangle"]
     },
     {
-      "order": 7,
+      "order": 12,
       "capture_id": "4.5.1",
       "position_id": "4.5",
       "target": "ball_2",
       "view": "fine_top_xz",
       "result_use": "ball_2_machine_x_and_machine_z",
       "human_selection": ["ball_2_top_ball"]
-    },
-    {
-      "order": 8,
-      "capture_id": "4.6.2",
-      "position_id": "4.6.2",
-      "target": "ball_2",
-      "view": "mirror_side_y",
-      "result_use": "ball_2_machine_y",
-      "human_selection": [
-        "mirror ROI",
-        "ball_2_side_ball",
-        "trench_top_surface",
-        "trench_bottom_floor"
-      ]
     }
   ],
   "fail_closed_requirements": [
@@ -263,14 +321,14 @@
     "No side Y correction for missing, duplicate, reversed, out-of-ROI, or implausibly separated mirror ruler features.",
     "No correction outside the configured total residual or per-step bound.",
     "No repeated correction from the same capture revision.",
-    "No continued convergence when the residual increases.",
+    "No repeated generated correction from the same capture revision after one move is planned or accepted.",
     "No lateral tower correction below the reviewed standard-position machine Y boundary.",
-    "No side insertion before the active top-view capture is converged and its top-to-side transition is complete.",
+    "No side insertion before the active top-view capture has accepted offset correction and its top-to-side transition is complete.",
     "No top-to-side lowering transition unless the reviewed top geometry preserves strict source, ball, taper, and trench-floor clearance.",
     "No second-ball X/Z correction when neither bounded axis order preserves a strictly positive projected ball-to-ball surface gap.",
     "No backward re-entry into ball 1 correction or transition motion while active ball 2 records remain in memory.",
     "No final pass unless source, ball-to-ball, taper, and trench-floor surface gaps are strictly positive.",
-    "No YASE transition anchor without a current reviewed source capture and a matching converged revision when that source has an offset correction.",
+    "No YASE transition anchor without a current reviewed source capture and a matching accepted offset revision when that source has an offset correction.",
     "No guarded capture record from a session marked TEST BYPASS or testing_bypass.",
     "No MoveStage when the predicted constant-speed duration exceeds the 40 second pre-move budget.",
     "No direct hardware motion from Python."

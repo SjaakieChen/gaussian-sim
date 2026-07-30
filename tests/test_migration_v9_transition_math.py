@@ -7,17 +7,20 @@ the laser-clearing Z move, and the tracked final Y descent. Also covers the
 """
 
 import copy
+import json
 import math
 from pathlib import Path
 
 import pytest
 
 from migrations.migration_v9.python_vision_geometry.v9_offset_workflow import (
+    AXIS_FOR_STAGE,
     CAPTURE_SPECS,
     OFFSET_SPECS,
     SCHEMA_VERSION,
     TRANSITION_SPECS,
     PlannedMove,
+    accept_offset_correction,
     chip_edge_x_move,
     chip_reference_line_for_session,
     clear_laser_z_move,
@@ -27,9 +30,13 @@ from migrations.migration_v9.python_vision_geometry.v9_offset_workflow import (
     initialize_v9_memory,
     invalidate_dependent_plans,
     next_arm_calibration_correction,
+    next_offset_correction,
+    review_and_record_capture,
     record_arm_calibration,
     record_y_tracking,
     require_fresh_arm_calibration,
+    save_position_image_archive,
+    COARSE_SKIP_ACTION,
     right_short_edge_feature,
     top_ball_measurement,
     tracked_current_y_um,
@@ -80,6 +87,27 @@ def _memory_with_records(records):
     memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
     memory["capture_records"] = copy.deepcopy(records)
     return memory
+
+
+def _accepted_offset(capture_id, *, revision=1, pose=None, estimate=None, status="accepted_without_move"):
+    result = {
+        "status": status,
+        "capture_revision": revision,
+        "single_pass_offset": True,
+    }
+    if pose is not None:
+        result["post_move_positions_um"] = copy.deepcopy(pose)
+    if estimate is not None:
+        result["estimated_post_correction_coordinates_um"] = copy.deepcopy(estimate)
+    return result
+
+
+def _pose_after_moves(pose, moves):
+    result = copy.deepcopy(pose)
+    for move in moves:
+        stage_name, axis = AXIS_FOR_STAGE[move["stage"]]
+        result[stage_name][axis] = move["target_um"]
+    return result
 
 
 def _wide_rectangle_session(*, x1=0.0, x2=300.0, y1=400.0, y2=450.0, role="laser_reference"):
@@ -199,6 +227,32 @@ def test_chip_edge_x_move_moves_ball_center_to_the_chip_edge():
     memory = _memory_with_records({"2.1.1": _record("2.1.1", session)})
     result = chip_edge_x_move(memory, "2.1.1", "ball_1", {})
     assert result["image_delta_px"] == pytest.approx(50.0)
+    assert result["delta_machine_x_um"] == pytest.approx(500.0)
+
+
+def test_chip_edge_x_move_uses_indicator_line_and_ball_scale_without_rectangle():
+    session = {
+        "selected_recognition": {
+            "roi_1": [
+                {
+                    "shape_kind": "circle",
+                    "feature_role": "ball_1_gross_ball",
+                    "selection_index": 1,
+                    "shape": {"x": 250.0, "y": 425.0, "radius": 25.0},
+                },
+                {
+                    "shape_kind": "line",
+                    "feature_role": "chip_reference",
+                    "selection_index": 2,
+                    "shape": {"x1": 297.0, "y1": 390.0, "x2": 303.0, "y2": 460.0},
+                },
+            ]
+        }
+    }
+    memory = _memory_with_records({"2.1.1": _record("2.1.1", session)})
+    result = chip_edge_x_move(memory, "2.1.1", "ball_1", {})
+    assert result["chip_edge_x_px"] == pytest.approx(300.0)
+    assert result["scale_source"] == "reviewed_gross_ball_diameter"
     assert result["delta_machine_x_um"] == pytest.approx(500.0)
 
 
@@ -369,6 +423,7 @@ def test_record_arm_calibration_computes_offset_against_the_stored_default():
             "tower": "tower_1",
             "memory": memory,
             "machine_x_um": -26200.0,
+            "machine_y_um": 11725.0,
             "machine_z_um": 50010.0,
             "standard_positions_path": "migrations/migration_v9/standard_positions.json",
         }
@@ -376,7 +431,40 @@ def test_record_arm_calibration_computes_offset_against_the_stored_default():
     assert result["ok"] is True
     assert result["move_count"] == 0
     assert result["offset"]["offset_machine_x_um"] == pytest.approx(23.0)
+    assert result["offset"]["offset_machine_y_um"] == pytest.approx(15.0)
     assert result["offset"]["offset_machine_z_um"] == pytest.approx(12.0)
+
+
+def test_record_arm_calibration_saves_picture_and_metadata_folder(tmp_path):
+    image_path = tmp_path / "python_vision_input.bmp"
+    image_path.write_bytes(b"BMv9 arm calibration evidence")
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+
+    result = record_arm_calibration(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "tower": "tower_1",
+            "memory": memory,
+            "machine_x_um": -26200.0,
+            "machine_y_um": 11725.0,
+            "machine_z_um": 50010.0,
+            "machine_positions_um": _pose(),
+            "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+            "image_path": str(image_path),
+            "record_folder_root": str(tmp_path / "evidence"),
+            "camera_settings": {"exposure": 11000.0, "Illu_Coax": 0.9, "Illu_1": 0.9, "Illu_2": 0.9},
+        }
+    )
+
+    artifacts = result["offset"]["record_artifacts"]
+    saved_image = Path(artifacts["saved_image_path"])
+    metadata = json.loads(Path(artifacts["saved_metadata_path"]).read_text(encoding="utf-8"))
+    assert saved_image.read_bytes() == image_path.read_bytes()
+    assert artifacts["source_image_sha256"] == artifacts["saved_image_sha256"]
+    assert metadata["record_type"] == "v9_arm_calibration"
+    assert metadata["coordinates_um"]["offset"]["machine_y_um"] == pytest.approx(15.0)
+    assert metadata["coordinates_um"]["machine_positions"]["camera"]["machine_x_um"] == pytest.approx(-38000.0)
+    assert metadata["lighting_settings"] == {"Illu_1": 0.9, "Illu_2": 0.9, "Illu_Coax": 0.9}
 
 
 def test_record_arm_calibration_rejects_unknown_tower():
@@ -388,8 +476,165 @@ def test_record_arm_calibration_rejects_unknown_tower():
                 "tower": "tower_3",
                 "memory": memory,
                 "machine_x_um": 0.0,
+                "machine_y_um": 0.0,
                 "machine_z_um": 0.0,
                 "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+            }
+        )
+
+
+def test_reviewed_capture_saves_picture_and_coordinates_metadata_folder(tmp_path):
+    image_path = tmp_path / "python_vision_input.bmp"
+    image_path.write_bytes(b"BMv9 capture evidence")
+    memory_path = tmp_path / "v9_vision_memory.json"
+
+    result = review_and_record_capture(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "capture_id": "2.1.1",
+            "memory_path": str(memory_path),
+            "memory_output_path": str(memory_path),
+            "image_path": str(image_path),
+            "machine_positions_um": _pose(),
+            "review_session": {
+                "ok": True,
+                "action": COARSE_SKIP_ACTION,
+                "skip_assume_aligned": True,
+                "image_dimensions_px": {"image_width_px": 20, "image_height_px": 10},
+            },
+            "record_folder_root": str(tmp_path / "evidence"),
+            "camera_settings": {
+                "exposure": 11000.0,
+                "Illu_Coax": 0.9,
+                "Illu_1": 0.9,
+                "Illu_2": 0.9,
+                "source": "test_settings",
+            },
+        }
+    )
+
+    artifacts = result["record_artifacts"]
+    saved_image = Path(artifacts["saved_image_path"])
+    metadata = json.loads(Path(artifacts["saved_metadata_path"]).read_text(encoding="utf-8"))
+    memory = json.loads(memory_path.read_text(encoding="utf-8"))
+    record = memory["capture_records"]["2.1.1"]
+    assert saved_image.read_bytes() == image_path.read_bytes()
+    assert artifacts["source_image_sha256"] == artifacts["saved_image_sha256"]
+    assert record["record_artifacts"]["saved_metadata_path"] == artifacts["saved_metadata_path"]
+    assert metadata["record_type"] == "v9_capture"
+    assert metadata["coordinates_um"]["recorded"]["tower_1"]["machine_z_um"] == pytest.approx(2000.0)
+    assert metadata["camera_settings"]["exposure"] == pytest.approx(11000.0)
+    assert metadata["lighting_settings"] == {"Illu_1": 0.9, "Illu_2": 0.9, "Illu_Coax": 0.9}
+
+
+def test_save_position_image_archive_creates_copy_numbered_folder_and_metadata(tmp_path):
+    image_path = tmp_path / "python_vision_input.bmp"
+    image_path.write_bytes(b"BMv9 save position evidence")
+    archive_root = tmp_path / "archive"
+
+    result = save_position_image_archive(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "selected_save_label": "2.2.2",
+            "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+            "image_path": str(image_path),
+            "archive_root": str(archive_root),
+            "machine_positions_um": _pose(),
+            "camera_settings": {"source": "test_readback"},
+            "camera_exposure": 11000.0,
+            "camera_exposure_last_change_time": 1.0,
+            "illu_coax": 0.9,
+            "illu_coax_last_change_time": 2.0,
+            "illu_1": 0.8,
+            "illu_1_last_change_time": 3.0,
+            "illu_2": 0.7,
+            "illu_2_last_change_time": 4.0,
+        }
+    )
+
+    assert result["ok"] is True
+    assert result["action"] == "save_position_image_archived"
+    assert result["copy_number"] == 1
+    metadata = json.loads(Path(result["saved_metadata_path"]).read_text(encoding="utf-8"))
+    assert Path(result["saved_image_path"]).read_bytes() == image_path.read_bytes()
+    assert result["source_image_sha256"] == result["saved_image_sha256"]
+    assert metadata["record_type"] == "v9_saved_position_image"
+    assert metadata["save_label"] == "2.2.2"
+    assert metadata["position_id"] == "2.2"
+    assert metadata["settings_source_position_id"] == "2.6"
+    assert metadata["legacy_replaced_position_ids"] == ["2.6", "2.6.1"]
+    assert metadata["machine_positions_um"]["tower_1"]["machine_y_um"] == pytest.approx(17000.0)
+    assert metadata["camera_settings"]["zoom_um"] == pytest.approx(4500.0)
+    assert metadata["camera_settings"]["exposure"] == pytest.approx(11000.0)
+    assert metadata["lighting_settings"] == {"Illu_1": 0.8, "Illu_2": 0.7, "Illu_Coax": 0.9}
+    assert metadata["analog_readbacks"]["cam_12_ExpTime"]["last_change_time"] == pytest.approx(1.0)
+
+
+def test_save_position_image_archive_increments_copy_number_per_label(tmp_path):
+    image_path = tmp_path / "python_vision_input.bmp"
+    image_path.write_bytes(b"BMv9 save position evidence")
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "selected_save_label": "4.2.2",
+        "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+        "image_path": str(image_path),
+        "archive_root": str(tmp_path / "archive"),
+        "machine_positions_um": _pose(),
+        "camera_exposure": 200000.0,
+        "illu_coax": 0.0,
+        "illu_1": 0.0,
+        "illu_2": 0.0,
+    }
+
+    first = save_position_image_archive(payload)
+    second = save_position_image_archive(payload)
+
+    assert first["copy_number"] == 1
+    assert second["copy_number"] == 2
+    assert Path(first["archive_folder"]).parent == Path(second["archive_folder"]).parent
+
+
+def test_save_position_image_archive_cancel_does_not_create_folder(tmp_path):
+    result = save_position_image_archive(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "ui_result": {"cancelled": True},
+            "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+            "machine_positions_um": _pose(),
+        }
+    )
+
+    assert result["ok"] is True
+    assert result["action"] == "save_position_image_cancelled"
+    assert not (tmp_path / "archive").exists()
+
+
+def test_save_position_image_archive_rejects_invalid_label(tmp_path):
+    image_path = tmp_path / "python_vision_input.bmp"
+    image_path.write_bytes(b"BMv9 save position evidence")
+    with pytest.raises(ValueError):
+        save_position_image_archive(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "selected_save_label": "2.6",
+                "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+                "image_path": str(image_path),
+                "archive_root": str(tmp_path / "archive"),
+                "machine_positions_um": _pose(),
+            }
+        )
+
+
+def test_save_position_image_archive_fails_when_image_is_missing(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        save_position_image_archive(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "selected_save_label": "2.1.1",
+                "standard_positions_path": "migrations/migration_v9/standard_positions.json",
+                "image_path": str(tmp_path / "missing.bmp"),
+                "archive_root": str(tmp_path / "archive"),
+                "machine_positions_um": _pose(),
             }
         )
 
@@ -400,6 +645,7 @@ def test_require_fresh_arm_calibration_ok_when_recorded_today():
         "tower_1": {
             "recorded_at_utc": utc_now_text(),
             "offset_machine_x_um": 23.0,
+            "offset_machine_y_um": 15.0,
             "offset_machine_z_um": 12.0,
         }
     }
@@ -416,6 +662,7 @@ def test_require_fresh_arm_calibration_fails_closed_when_offset_is_stale():
         "tower_1": {
             "recorded_at_utc": "2000-01-01T00:00:00Z",
             "offset_machine_x_um": 23.0,
+            "offset_machine_y_um": 15.0,
             "offset_machine_z_um": 12.0,
         }
     }
@@ -424,6 +671,23 @@ def test_require_fresh_arm_calibration_fails_closed_when_offset_is_stale():
     )
     assert result["ok"] is False
     assert result["action"] == "daily_calibration_required"
+
+
+def test_require_fresh_arm_calibration_fails_closed_when_y_offset_is_missing():
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["arm_calibration_offset"] = {
+        "tower_1": {
+            "recorded_at_utc": utc_now_text(),
+            "offset_machine_x_um": 23.0,
+            "offset_machine_z_um": 12.0,
+        }
+    }
+    result = require_fresh_arm_calibration(
+        {"schema_version": SCHEMA_VERSION, "tower": "tower_1", "memory": memory}
+    )
+    assert result["ok"] is False
+    assert result["action"] == "daily_calibration_required"
+    assert result["missing_offsets"] == ["offset_machine_y_um"]
 
 
 def test_require_fresh_arm_calibration_fails_closed_when_never_recorded():
@@ -452,13 +716,14 @@ def test_require_fresh_arm_calibration_rejects_unknown_tower():
         )
 
 
-def test_next_arm_calibration_correction_returns_bounded_moves_for_both_axes():
-    # Standard 2.1 default for tower_1 is x=5331, z=12998 um.
+def test_next_arm_calibration_correction_returns_bounded_moves_for_all_axes_in_safe_order():
+    # Standard 2.1 default for tower_1 is x=5331, y=13290, z=12998 um.
     memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
     memory["arm_calibration_offset"] = {
         "tower_1": {
             "recorded_at_utc": utc_now_text(),
             "offset_machine_x_um": 23.0,
+            "offset_machine_y_um": -15.0,
             "offset_machine_z_um": 12.0,
         }
     }
@@ -472,11 +737,14 @@ def test_next_arm_calibration_correction_returns_bounded_moves_for_both_axes():
     )
     assert result["ok"] is True
     assert result["position_id"] == "2.1"
-    assert result["move_count"] == 2
-    assert result["stage1"] == "Align_X1"
-    assert result["target1_um"] == pytest.approx(5331.0 + 23.0)
-    assert result["stage2"] == "Align_Z1"
-    assert result["target2_um"] == pytest.approx(12998.0 + 12.0)
+    assert result["move_count"] == 3
+    # Existing offset ordering: Z, X, then downward Y. Upward Y would sort first.
+    assert result["stage1"] == "Align_Z1"
+    assert result["target1_um"] == pytest.approx(12998.0 + 12.0)
+    assert result["stage2"] == "Align_X1"
+    assert result["target2_um"] == pytest.approx(5331.0 + 23.0)
+    assert result["stage3"] == "Align_Y1"
+    assert result["target3_um"] == pytest.approx(13290.0 - 15.0)
 
 
 def test_next_arm_calibration_correction_skips_moves_within_tolerance():
@@ -485,6 +753,7 @@ def test_next_arm_calibration_correction_skips_moves_within_tolerance():
         "tower_2": {
             "recorded_at_utc": utc_now_text(),
             "offset_machine_x_um": 0.2,
+            "offset_machine_y_um": 0.4,
             "offset_machine_z_um": -0.3,
         }
     }
@@ -595,15 +864,20 @@ def test_daily_calibration_workflow_never_auto_positions_either_tower():
 
 
 @pytest.mark.parametrize("ball,tower,prefix", [("ball_1", "tower_1", "2"), ("ball_2", "tower_2", "4")])
-def test_ball_workflow_call_order_is_gate_then_move_then_correction_then_convergence(ball, tower, prefix):
+def test_ball_workflow_call_order_is_gate_then_move_then_one_pass_correction(ball, tower, prefix):
     assert CALIBRATION_CORRECTION_PATHS[tower].is_file()
     text = BALL_WORKFLOW_PATHS[ball].read_text(encoding="ISO-8859-1")
     assert f"&quot;tower&quot;:&quot;{tower}&quot;" in text
     gate_index = text.index("require_fresh_arm_calibration")
     move_index = text.index(f'Name="SEQ::SUB_V9MoveToPosition_{prefix}.1_')
     correction_index = text.index(f'Name="SEQ::SUB_V9ArmCalibrationCorrection_{tower}_Guarded"')
-    convergence_index = text.index(f'Name="SEQ::SUB_V9Converge_{prefix}.1.1_Guarded"')
-    assert gate_index < move_index < correction_index < convergence_index
+    coarse_capture_index = text.index(f'Name="SEQ::SUB_V9CaptureReviewRecord_{prefix}.1.1_ReadOnly"')
+    coarse_offset_index = text.index(f'Name="SEQ::SUB_V9OffsetCorrection_{prefix}.1.1_Guarded"')
+    fine_capture_index = text.index(f'Name="SEQ::SUB_V9CaptureReviewRecord_{prefix}.5.1_ReadOnly"')
+    fine_offset_index = text.index(f'Name="SEQ::SUB_V9OffsetCorrection_{prefix}.5.1_Guarded"')
+    assert gate_index < move_index < correction_index < coarse_capture_index < coarse_offset_index
+    assert fine_capture_index < fine_offset_index
+    assert "SUB_V9Converge_" not in text
     # Calibration and memory init are the once-per-day subprocess's job, not
     # repeated inside every ball run.
     assert "SUB_V9ArmCalibration_tower_1_ReadOnly" not in text
@@ -631,6 +905,98 @@ def test_arm_calibration_correction_applies_moves_through_the_slow_offset_guard(
         text = path.read_text(encoding="ISO-8859-1")
         assert "SUB_V9ApplyOffsetCorrectionMove_Guarded" in text
         assert "SUB_V9ApplyApproachMove_Guarded" not in text
+        assert "L_ParseMove3" in text
+
+
+def test_generated_capture_and_calibration_records_request_evidence_folder():
+    record_root = "D:/TestMasterData/Process/Python_Automation/python_env/log/v9_recorded_evidence"
+    for path in WORKFLOW_DIR.glob("SUB_V9CaptureReviewRecord_*_ReadOnly.xseq"):
+        text = path.read_text(encoding="ISO-8859-1")
+        assert f"&quot;record_folder_root&quot;:&quot;{record_root}&quot;" in text
+        assert 'Name="IMAQWriteFile"' in text
+        assert 'Name="FileName" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="python_vision_input.bmp"' in text
+        assert 'Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP"' in text
+    for path in WORKFLOW_DIR.glob("SUB_V9ArmCalibration_*_ReadOnly.xseq"):
+        text = path.read_text(encoding="ISO-8859-1")
+        assert f"&quot;record_folder_root&quot;:&quot;{record_root}&quot;" in text
+        assert "&quot;camera_machine_x_um&quot;" in text
+        assert "&quot;machine_y_um&quot;" in text
+        assert "&quot;Illu_Coax&quot;:0.9" in text
+
+
+def test_entry_save_position_sequence_is_separate_read_only_and_records_live_settings():
+    path = WORKFLOW_DIR / "SUB_V9EntrySavePosition_ReadOnly.xseq"
+    assert path.is_file()
+    text = path.read_text(encoding="ISO-8859-1")
+    assert 'Name="MoveStage"' not in text
+    assert 'Name="SetAnalogOut"' not in text
+    assert 'Name="GetAnalogOut"' in text
+    assert 'Name="Value" Description="" Type="DBL" Direction="Output"' in text
+    assert 'Name="LastChangeTime" Description="" Type="DBL" Direction="Output"' in text
+    assert 'Name="IMAQWriteFile"' in text
+    assert 'Name="FileName" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="python_vision_input.bmp"' in text
+    assert 'Name="Class" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="V9EntrySavePositionStep"' in text
+    assert 'Name="ParamIn" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonInputJson"' in text
+    assert 'Name="ParamOut" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJson"' in text
+    assert "&quot;archive_root&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/v9_saved_position_images&quot;" in text
+
+
+def test_one_pass_offset_acceptance_unblocks_transition_without_converge_capture(tmp_path):
+    current_pose = _pose()
+    standard_session = _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0)
+    live_session = _top_view_session(ball_x=247.0, ball_y=425.0, chip_edge_x=300.0)
+    memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
+    memory["standard_baselines"] = {"2.1.1": standard_session}
+    memory["capture_records"] = {
+        "2.1.1": _record("2.1.1", live_session, pose=current_pose),
+    }
+    memory_path = tmp_path / "v9_memory.json"
+    memory_path.write_text(json.dumps(memory), encoding="utf-8")
+
+    result = next_offset_correction(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "capture_id": "2.1.1",
+            "memory_path": str(memory_path),
+            "machine_positions_um": current_pose,
+        }
+    )
+
+    assert result["ok"] is True
+    assert result["action"] == "offset_correction_move"
+    assert result["move_count"] == 1
+    assert "one-pass offset correction" in result["status"]
+
+    moved_pose = _pose_after_moves(current_pose, result["planned_moves"])
+    accepted = accept_offset_correction(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "capture_id": "2.1.1",
+            "memory_path": str(memory_path),
+            "machine_positions_um": moved_pose,
+        }
+    )
+
+    assert accepted["ok"] is True
+    assert accepted["action"] == "offset_correction_accepted"
+    persisted = json.loads(memory_path.read_text(encoding="utf-8"))
+    assert persisted["convergence"]["2.1.1"]["status"] == "accepted_after_single_correction"
+    assert persisted["convergence"]["2.1.1"]["post_move_positions_um"] == moved_pose
+
+    source_check = validate_transition_source_prerequisite(
+        persisted,
+        transition_id="2.1_to_2.2",
+        spec=TRANSITION_SPECS["2.1_to_2.2"],
+        current_positions=moved_pose,
+        params_in={
+            "layout_source_machine_x_um": -10000.0,
+            "layout_taper_machine_x_um": 10000.0,
+        },
+        tolerance_um=5.0,
+    )
+
+    assert source_check["status"] == "current_reviewed_source_capture_and_offset_acceptance_valid"
+    assert source_check["offset_acceptance_pose_check"]["status"] == "current_pose_matches_accepted_offset_reference"
 
 
 def test_final_placement_workflow_settles_both_balls_and_only_that():
@@ -650,7 +1016,7 @@ def test_final_descent_transition_requires_both_fine_holds_before_any_descent():
         "2.5.1": _record("2.5.1", ball_1_session, pose=ball_1_hold),
     })
     memory["convergence"] = {
-        "2.5.1": {"status": "converged", "capture_revision": 1},
+        "2.5.1": _accepted_offset("2.5.1"),
     }
     memory["y_position_tracking"] = {
         "ball_1": {"current_estimated_y_um": 90.0},
@@ -682,8 +1048,8 @@ def test_final_descent_transition_accepts_last_finished_ball_camera_pose():
         "4.5.1": _record("4.5.1", ball_2_session, pose=ball_2_hold),
     })
     memory["convergence"] = {
-        "2.5.1": {"status": "converged", "capture_revision": 1},
-        "4.5.1": {"status": "converged", "capture_revision": 1},
+        "2.5.1": _accepted_offset("2.5.1", pose=ball_1_hold),
+        "4.5.1": _accepted_offset("4.5.1", pose=ball_2_hold),
     }
     memory["y_position_tracking"] = {
         "ball_1": {"current_estimated_y_um": 90.0},
@@ -699,8 +1065,8 @@ def test_final_descent_transition_accepts_last_finished_ball_camera_pose():
     )
     assert result["status"] == "both_final_holding_points_valid"
     checks = result["final_descent_ready"]["checks"]
-    assert checks["ball_1"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
-    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
+    assert checks["ball_1"]["pose_check"]["status"] == "current_stage_matches_accepted_offset_reference"
+    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_accepted_offset_reference"
 
 
 def test_second_final_descent_allows_first_ball_already_settled():
@@ -718,8 +1084,8 @@ def test_second_final_descent_allows_first_ball_already_settled():
         "4.5.1": _record("4.5.1", ball_2_session, pose=ball_2_hold),
     })
     memory["convergence"] = {
-        "2.5.1": {"status": "converged", "capture_revision": 1},
-        "4.5.1": {"status": "converged", "capture_revision": 1},
+        "2.5.1": _accepted_offset("2.5.1", pose=ball_1_hold),
+        "4.5.1": _accepted_offset("4.5.1", pose=ball_2_hold),
     }
     memory["transition_records"] = {
         "2.5_to_final": {"status": "complete"},
@@ -738,7 +1104,7 @@ def test_second_final_descent_allows_first_ball_already_settled():
     )
     checks = result["final_descent_ready"]["checks"]
     assert checks["ball_1"]["pose_check"]["status"] == "already_final_descent_complete"
-    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_recorded_hold_pose"
+    assert checks["ball_2"]["pose_check"]["status"] == "current_stage_matches_accepted_offset_reference"
 
 
 def test_ball_1_transitions_are_not_blocked_by_pre_existing_ball_2_records():
@@ -757,7 +1123,7 @@ def test_ball_1_transitions_are_not_blocked_by_pre_existing_ball_2_records():
             "4.1.1": _record("4.1.1", _top_view_session(ball_x=250.0, ball_y=425.0, chip_edge_x=300.0, target="ball_2")),
         }
     )
-    memory["convergence"] = {"2.1.1": {"status": "converged", "capture_revision": 1}}
+    memory["convergence"] = {"2.1.1": _accepted_offset("2.1.1")}
     result = validate_transition_source_prerequisite(
         memory,
         transition_id="2.1_to_2.2",
@@ -795,7 +1161,7 @@ def test_validate_side_insertion_clearance_does_not_require_ball_1_fine_capture(
     # ball_1's 2.4.1/2.5.1 fine captures unconditionally, and ball_2's own
     # 4.4.1/4.5.1 unconditionally too - both impossible this early in either
     # ball's chain if it runs before the other, or before its own fine
-    # convergence. With no captures recorded at all, both should now fall
+    # one-pass correction. With no captures recorded at all, both should now fall
     # back to current_positions.
     memory = _memory_with_records({})
     current_positions = _pose()
@@ -838,17 +1204,17 @@ def test_invalidate_dependent_plans_does_not_touch_the_other_balls_state():
     # before every ball_2 id, so an unscoped invalidation used to treat all
     # of ball_2 as "downstream" of any re-recorded ball_1 capture. Confirm
     # re-recording an early ball_1 capture leaves ball_2's independently
-    # recorded convergence/transition state untouched.
+    # recorded offset-acceptance/transition state untouched.
     memory = initialize_v9_memory({"schema_version": SCHEMA_VERSION})
     memory["convergence"] = {
-        "2.1.1": {"status": "converged", "capture_revision": 1},
-        "4.1.1": {"status": "converged", "capture_revision": 1},
+        "2.1.1": _accepted_offset("2.1.1"),
+        "4.1.1": _accepted_offset("4.1.1", status="accepted_after_single_correction", pose=_pose()),
     }
     memory["transition_records"] = {
         "4.1_to_4.2": {"status": "complete", "from_position_id": "4.1", "to_position_id": "4.2"},
     }
     invalidated = invalidate_dependent_plans(memory, "2.1.1", revision=2)
-    assert "convergence:4.1.1" not in invalidated
-    assert memory["convergence"]["4.1.1"]["status"] == "converged"
+    assert "offset_acceptance:4.1.1" not in invalidated
+    assert memory["convergence"]["4.1.1"]["status"] == "accepted_after_single_correction"
     assert "transition:4.1_to_4.2" not in invalidated
     assert memory["transition_records"]["4.1_to_4.2"]["status"] == "complete"

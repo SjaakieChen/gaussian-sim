@@ -76,7 +76,8 @@ logic:
 
 - Arm calibration offset application is not yet machine-confirmed.
 - The operator must put the correct tower/ball in the correct calibration
-  pose before recording calibration; Python cannot prove that from X/Z alone.
+  pose before recording calibration; Python cannot prove that from live
+  coordinates alone.
 - `3.1` has no standard photo, so ball-2 calibration has weaker visual
   reference evidence than ball 1.
 - The constant-offset assumption from pickup calibration (`1.1`/`3.1`) to
@@ -110,7 +111,8 @@ SUB_V9EntryBall1Workflow_Guarded
   -> require_fresh_arm_calibration(tower_1)
   -> SUB_V9MoveToPosition_2.1_dual_view_focus
   -> SUB_V9ArmCalibrationCorrection_tower_1_Guarded
-  -> SUB_V9Converge_2.1.1_Guarded
+  -> SUB_V9CaptureReviewRecord_2.1.1_ReadOnly
+  -> SUB_V9OffsetCorrection_2.1.1_Guarded
   -> SUB_V9TransitionMove_2.1_to_2.2_Guarded
   -> SUB_V9CaptureReviewRecord_2.2.1_ReadOnly
   -> SUB_V9CaptureReviewRecord_2.2.2_ReadOnly
@@ -119,13 +121,15 @@ SUB_V9EntryBall1Workflow_Guarded
   -> SUB_V9TransitionMove_2.3_to_2.4_Guarded
   -> SUB_V9CaptureReviewRecord_2.4.1_ReadOnly
   -> SUB_V9TransitionMove_2.4_to_2.5_Guarded
-  -> SUB_V9Converge_2.5.1_Guarded
+  -> SUB_V9CaptureReviewRecord_2.5.1_ReadOnly
+  -> SUB_V9OffsetCorrection_2.5.1_Guarded
 
 SUB_V9EntryBall2Workflow_Guarded
   -> require_fresh_arm_calibration(tower_2)
   -> SUB_V9MoveToPosition_4.1_dual_view_focus_ball
   -> SUB_V9ArmCalibrationCorrection_tower_2_Guarded
-  -> SUB_V9Converge_4.1.1_Guarded
+  -> SUB_V9CaptureReviewRecord_4.1.1_ReadOnly
+  -> SUB_V9OffsetCorrection_4.1.1_Guarded
   -> SUB_V9TransitionMove_4.1_to_4.2_Guarded
   -> SUB_V9CaptureReviewRecord_4.2.1_ReadOnly
   -> SUB_V9CaptureReviewRecord_4.2.2_ReadOnly
@@ -134,7 +138,8 @@ SUB_V9EntryBall2Workflow_Guarded
   -> SUB_V9TransitionMove_4.3_to_4.4_Guarded
   -> SUB_V9CaptureReviewRecord_4.4.1_ReadOnly
   -> SUB_V9TransitionMove_4.4_to_4.5_Guarded
-  -> SUB_V9Converge_4.5.1_Guarded
+  -> SUB_V9CaptureReviewRecord_4.5.1_ReadOnly
+  -> SUB_V9OffsetCorrection_4.5.1_Guarded
 
 SUB_V9EntryFinalPlacement_Guarded
   -> SUB_V9TransitionMove_2.5_to_final_Guarded
@@ -146,15 +151,15 @@ This ordering matches the current design:
 - Daily calibration initializes memory once and records both tower offsets.
 - Each ball workflow first proves that its tower has today's calibration.
 - Each ball then moves to the first coarse approach, applies its recorded
-  calibration correction, and only then starts vision convergence.
-- Each ball stops at `X.5.1` fine convergence, holding above final height.
+  calibration correction, and only then starts one-pass vision correction.
+- Each ball stops after `X.5.1` fine one-pass correction is accepted, holding above final height.
 - Final placement moves both balls down only after both fine holds exist.
 
 ## Arm Calibration Review
 
 ### What Calibration Records
 
-`record_arm_calibration()` uses the current live tower X/Z and compares it to
+`record_arm_calibration()` uses the current live tower X/Y/Z and compares it to
 the stored default for:
 
 ```text
@@ -166,11 +171,12 @@ It records:
 
 ```text
 offset_machine_x_um = live_machine_x_um - default_machine_x_um
+offset_machine_y_um = live_machine_y_um - default_machine_y_um
 offset_machine_z_um = live_machine_z_um - default_machine_z_um
 ```
 
-It intentionally ignores tower Y. Y is the vacuum-lowering height and is
-treated as a step-specific height, not an X/Z pickup drift calibration axis.
+Tower Y is included, so entry calibration records the complete pickup-pose
+offset rather than only top-plane drift.
 
 The calibration read-only sequence takes a picture first, but the Python
 calibration calculation does not recognize the image. The picture is
@@ -183,15 +189,15 @@ Each ball workflow performs:
 ```text
 plain hardcoded move to 2.1 or 4.1
 then arm calibration correction
-then first vision convergence
+then first one-pass vision correction
 ```
 
 `next_arm_calibration_correction()` adds the recorded offset to the stored
 first coarse placement target:
 
 ```text
-tower_1 offset -> position 2.1 X/Z
-tower_2 offset -> position 4.1 X/Z
+tower_1 offset -> position 2.1 X/Y/Z
+tower_2 offset -> position 4.1 X/Y/Z
 ```
 
 The returned correction is applied through
@@ -205,7 +211,7 @@ move path and the 350 um move bound.
 | Daily calibration skipped | Ball workflow calls `require_fresh_arm_calibration` and fails closed. | Uses UTC date, so late local sessions near midnight can surprise operators. |
 | Daily calibration rerun mid-day | Memory init clears active progress. README warns not to rerun it mid-day. | Operator can still run it manually and erase progress. |
 | Only one tower correctly positioned before daily calibration | Python records both offsets anyway. | Wrong tower can receive a plausible but wrong offset if the operator put it in the wrong pose. |
-| Tower not actually at `1.1`/`3.1` when calibration is recorded | Python cannot prove this from X/Z alone. | If the resulting offset is within the 350 um correction bound, it could be applied as if valid. |
+| Tower not actually at `1.1`/`3.1` when calibration is recorded | Python cannot prove this from coordinates alone. | If the resulting offset is within the 350 um correction bound, it could be applied as if valid. |
 | Offset exceeds 350 um | Guarded apply sequence rejects the move. | This prevents a large correction but does not diagnose the root cause automatically. |
 | Wrong sign or non-constant offset from pickup to placement | Not proven by repository tests. | Must be commissioned with a small guarded real-machine test. |
 | Missing ball-2 `3.1` photo | The numeric default exists, but visual reference evidence is weak. | Higher operator-positioning risk for tower_2 calibration. |
@@ -242,7 +248,7 @@ image down  -> -machine_z_um
 
 The code computes residuals so that a ball right of target produces a
 negative X correction and a ball lower in the image produces a positive Z
-correction. Tests cover the sign convention and convergence behavior.
+correction. Tests cover the sign convention and one-pass acceptance behavior.
 
 ### Drop Into The Trench
 
@@ -372,7 +378,7 @@ capture_records
 capture_history
 correction_plans
 correction_history
-convergence
+convergence (legacy key; stores one-pass offset acceptance state)
 transition_records
 y_position_tracking
 arm_calibration_offset
@@ -400,14 +406,16 @@ Important fail-closed behavior:
 
 - Requesting correction twice from the same capture revision after a move was
   already planned raises an error.
-- If a fresh capture after a planned move has a larger residual, convergence
-  is marked `diverged` and the sequence fails closed.
-- Correction attempts are capped.
+- If an operator deliberately records a fresh capture after a planned move and
+  the residual is larger, the offset state is marked `diverged` and the request
+  fails closed.
+- Generated workflows do not repeat images for a correction loop; they plan at most
+  one capture-derived correction and then require post-move acceptance.
 - Re-recording a capture archives the old record and invalidates downstream
-  same-target correction/convergence/transition/final-verification state.
+  same-target correction/offset-acceptance/transition/final-verification state.
 - Transition targets are anchored once in memory and reused until complete,
   avoiding repeated rebasing after one-axis moves.
-- Final descent requires both fine captures to be converged and at their
+- Final descent requires both fine captures to have accepted offsets and to be at their
   expected hold poses.
 
 One important design tradeoff:
@@ -452,7 +460,7 @@ the operator's act of running the named guarded subsequence is the confirmation.
 | Lateral motion while low | X/Z move below reviewed safe Y | Lateral-height prerequisite and clearance move before lateral transition | Confirm derived clearance Y on machine |
 | Ball 2 collision | Ball 2 X/Z path crosses ball 1 | Projected common-frame clearance, choose safer axis order | Full swept-volume commissioning |
 | Final descent | One ball seated before other is ready | Final placement split, both fine holds required | Operator must run final placement only after both workflows |
-| Final verification | Missing records or incomplete transitions | Requires all convergences/transitions | It is read-only; does not physically measure Y again |
+| Final verification | Missing records or incomplete transitions | Requires all accepted offsets/transitions | It is read-only; does not physically measure Y again |
 | TMPython/Tk | Tk mainloop hangs under TMPython worker thread | Review UI runs in subprocess | Must verify on cleanroom copy |
 | Deployment | Local repo differs from copied machine files | Cleanroom check and XML parse available | Run on machine with `--require-tmpython` and saved YASE files |
 

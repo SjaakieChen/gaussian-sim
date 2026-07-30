@@ -19,7 +19,7 @@ V9 replaces migration_v8 with three changes, all in one pass:
    show is still displayed, just via non-blocking `DisplayStatus`, so the
    operator still sees stage/target/delta/predicted-time - it just never
    blocks manual positioning. Every real safety check (fiducial validation,
-   stage allowlist, bounded deltas, timeout budget, convergence caps,
+   stage allowlist, bounded deltas, timeout budget, one-pass acceptance gates,
    collision ordering, pose-staleness) is untouched and still fails closed;
    none of it ever depended on the popups. The operator's act of running a
    specific guarded subsequence after manual positioning is now the
@@ -65,7 +65,7 @@ doesn't pause execution at all - so the manual positioning has to happen
 *before* the sequence starts, not inside it.
 
 **Run it exactly once per day, before either ball workflow.** Memory init
-clears the active records, history, convergence state, and anchored
+clears the active records, history, offset-acceptance state, and anchored
 transition plans, so rerunning it mid-day would discard whichever ball's
 progress has already been recorded. If a single tower's calibration needs
 refreshing later the same day (for example after a dropped ball), manually
@@ -80,7 +80,7 @@ order, and rerunning one does not touch the other's recorded progress. Each
 one calls `require_fresh_arm_calibration` first and fails closed (error
 `38.0`) if its tower's calibration is missing or was not recorded today (UTC
 calendar date), instead of silently reusing a stale offset. **Each ball
-workflow stops at its `X.5.1` fine convergence, holding ~100 um above its
+workflow stops after its `X.5.1` fine one-pass correction is accepted, holding ~100 um above its
 final resting height - it does not do the final Y descent.** That last step
 is deliberately not part of either ball's own workflow: it runs from
 `SUB_V9EntryFinalPlacement_Guarded.xseq`, which settles *both* balls (`2.5_to_final`
@@ -89,7 +89,7 @@ holding point. This keeps either ball from ever being seated at its exact
 final height while the other ball's workflow might still be doing gross
 motion nearby. Run `SUB_V9EntryFinalVerification_ReadOnly.xseq` last, once
 `SUB_V9EntryFinalPlacement_Guarded.xseq` has completed; it validates that every
-capture, convergence, and transition for *both* balls exists before reporting
+capture, accepted offset correction, and transition for *both* balls exists before reporting
 a result.
 
 ## Independent Subsequence Types
@@ -101,23 +101,37 @@ a result.
   calibration (`TRANSITION_LOGIC.md`'s Step 1/Step 3), called once per day
   from `SUB_V9EntryDailyCalibration_Guarded.xseq`. Run after manually engaging the
   vacuum at position `1.1`/`3.1`. Takes a picture first (for the operator's
-  own record), then reads the live tower X/Z directly and records
-  `today_actual - default` into memory as `arm_calibration_offset`.
+  own record), then reads the live tower X/Y/Z directly and records
+  `today_actual - default` into memory as `arm_calibration_offset`. The same
+  Python record step also saves the picture and a metadata sidecar under
+  `python_env/log/v9_recorded_evidence/arm_calibration/...`.
 - `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq`: applies that
   recorded offset. Called by each ball workflow right after its plain
   `SUB_V9MoveToPosition_2.1`/`4.1` move and before that ball's first vision
-  convergence loop - up to two bounded moves (X, then Z) through the existing
+  one-pass vision correction - up to three bounded moves (upward Y if needed,
+  then Z, then X, then downward Y if needed) through the existing
   `SUB_V9ApplyOffsetCorrectionMove_Guarded` sequence. See "Known Follow-Up
   Items" - the offset is now applied, but the underlying assumption and sign
   convention are not yet confirmed with a real guarded test move.
+- `SUB_V9EntrySavePosition_ReadOnly.xseq`: independent operator archive
+  tool. It queries the current pose, reads live `cam_12_ExpTime`, `Illu_Coax`,
+  `Illu_1`, and `Illu_2` with `GetAnalogOut`, grabs one CAM_12 BMP through the
+  verified `IMAQWriteFile` bridge, then opens a subprocess Python UI for the
+  operator to choose the V9 save label. It writes `image.bmp` plus
+  `metadata.json` under
+  `python_env/log/v9_saved_position_images/<save_label>/copy_###_<utc_time>/`
+  and does not update standard positions, V9 memory, or calibration data.
 - `SUB_V9CaptureReviewRecord_*_ReadOnly.xseq`: query the pose, grab the
   image, query the pose again, and open the review UI. Taking the picture is
   the first physical action after only the fiducial check and re-applying
-  the position's exposure/illumination - no popup gates it.
-- `SUB_V9OffsetCorrection_*_Guarded.xseq` / `SUB_V9Converge_*_Guarded.xseq`:
-  unchanged in kind from migration_v8 - bounded slow corrections from the
-  latest reviewed capture, repeated until convergence, divergence, a bound
-  rejection, or eight attempts.
+  the position's exposure/illumination - no popup gates it. On successful
+  record, Python copies the exact BMP and writes coordinate/lighting metadata
+  under `python_env/log/v9_recorded_evidence/captures/...`.
+- `SUB_V9OffsetCorrection_*_Guarded.xseq`: bounded slow correction from the
+  latest reviewed capture. It plans at most one capture-derived X/Z correction,
+  lets YASE apply the guarded move, then records offset acceptance from the
+  reported post-move stage pose. There is no generated correction-repeat loop and no
+  fresh post-move image in the main workflow.
 - `SUB_V9TransitionMove_*_Guarded.xseq`: either a camera-only reconfiguration
   (rebased fixed defaults, unchanged from v8) or a vision-computed placement
   move (new - see below). Both are driven by the same generic
@@ -131,7 +145,7 @@ a result.
   per-ball entry points above - a calibration-freshness gate
   (`require_fresh_arm_calibration`), the plain `2.1`/`4.1` move, the
   calibration correction step, then that ball's full
-  capture/transition/convergence chain up to `X.5.1` fine convergence. Does
+  capture/transition/one-pass-correction chain up to accepted `X.5.1` fine positioning. Does
   **not** include the `X.5_to_final` descent.
 - `SUB_V9EntryFinalPlacement_Guarded.xseq`: the final Y descent for both balls,
   `2.5_to_final` then `4.5_to_final` - see "Operator Entry Points" above for
@@ -157,7 +171,7 @@ Ball 1's chain, mirrored for ball 2 (`2.x` -> `4.x`, roles `ball_1_* ->
 ball_2_*`):
 
 ```text
-2.1 (coarse capture 2.1.1, converges X/Z)
+2.1 (coarse capture 2.1.1, one-pass X/Z correction)
   -> 2.1_to_2.2  [vision_chip_edge_and_trench_drop]
        Step 1: top view, move ball center to the chip edge (machine X)
        Step 2: side view, drop to 100 um above the trench floor (machine Y)
@@ -172,7 +186,7 @@ ball_2_*`):
        Y completes before Z.
 2.3 (capture 2.3.1 confirmation)
   -> 2.3_to_2.4 -> 2.4 (capture 2.4.1) -> 2.4_to_2.5 -> 2.5 (capture 2.5.1,
-     converges fine X/Z)              [camera_only, no vision math]
+     one-pass fine X/Z correction)    [camera_only, no vision math]
      ^ SUB_V9EntryBall1Workflow_Guarded.xseq stops here (holding ~100 um above
        final height); SUB_V9EntryBall2Workflow_Guarded.xseq stops the same way
        at 4.5.1. Only once BOTH have reached this point:
@@ -192,10 +206,12 @@ Implemented in `python_vision_geometry/v9_offset_workflow.py`:
 `chip_edge_x_move`, `trench_drop_y_move`, `trench_rise_y_move`,
 `clear_laser_z_move`, `final_descent_y_move`, `laser_rectangle_top_frame`,
 `right_short_edge_feature`
-(always the right short edge of the laser rectangle - deliberately different
-from `selected_rectangle_short_edge()`'s ball-proximal rule, since a
-transition needs a physical anchor that doesn't shift with the ball).
-Fine X/Z convergence and final verification use the laser rectangle's local
+(for laser-clearance anchoring, always the right short edge of the laser
+rectangle - deliberately different from `selected_rectangle_short_edge()`'s
+ball-proximal rule). Coarse chip-edge X uses the reviewed gross-ball diameter
+for scale and the `chip_reference` line as an edge indicator, not a whole-edge
+rectangle fit.
+Fine X/Z correction and final verification use the laser rectangle's local
 frame, so a slanted reviewed rectangle rotates the final ball-coordinate
 measurement instead of being treated as an axis-aligned raster feature.
 
@@ -214,8 +230,42 @@ review** (no memory update), or - for the two coarse captures `2.1.1`/`4.1.1`
 only - **Skip - assume aligned**.
 
 Re-recording the same capture ID moves the old active record into history and
-invalidates all downstream correction plans, convergence states, transitions,
+invalidates all downstream correction plans, offset-acceptance states, transitions,
 and final verification.
+
+Each successful capture record now has a durable evidence folder:
+
+```text
+D:\TestMasterData\Process\Python_Automation\python_env\log\v9_recorded_evidence\
+|-- captures\<capture_id>\revision_###\
+|   |-- image.bmp
+|   `-- metadata.json
+`-- arm_calibration\<tower>\recorded_<utc_time>\
+    |-- image.bmp
+    `-- metadata.json
+
+D:\TestMasterData\Process\Python_Automation\python_env\log\v9_saved_position_images\
+`-- <save_label>\copy_###_<utc_time>\
+    |-- image.bmp
+    `-- metadata.json
+```
+
+This deliberately keeps the documented image bridge unchanged: YASE grabs
+`CAM_12`, writes the current in-memory `r_Image_Ref` with
+`IMAQWriteFile(FileName=python_vision_input.bmp, FileType=BMP)`, and passes
+`D:/TestMasterData/data/Python_Automation/python_vision_input.bmp` to Python.
+Python then creates the permanent evidence folder, copies that BMP, verifies
+the copied SHA-256 hash, and writes `metadata.json`. The metadata sidecar
+contains the recorded machine coordinates, the before/after capture pose for
+normal captures, configured exposure/zoom, `Illu_Coax`, `Illu_1`, `Illu_2`,
+and the saved image hash. If the requested evidence folder is configured but
+the BMP cannot be copied or the hash does not match, the Python record call
+fails and v9 memory is not updated.
+
+The saved-position archive is separate from reviewed workflow evidence. Its
+metadata records the operator-selected V9 label, copy number, timestamp, all
+queried stage coordinates, zoom, live exposure/light readbacks, and image
+hashes, but it never changes workflow memory or standard-position JSON.
 
 ## Canonical Axes
 
@@ -245,15 +295,16 @@ system:
 - **Arm calibration is now applied, but not yet machine-confirmed.**
   `next_arm_calibration_correction` adds the recorded
   `arm_calibration_offset[tower]` to the stored `2.1`/`4.1` default and
-  applies up to two bounded moves (X, then Z) through the existing
+  applies up to three bounded moves (upward Y if needed, then Z, then X, then
+  downward Y if needed) through the existing
   `SUB_V9ApplyOffsetCorrectionMove_Guarded` sequence, via the new
   `SUB_V9ArmCalibrationCorrection_tower_{1,2}_Guarded.xseq` - called right
   after the plain `SUB_V9MoveToPosition_2.1`/`4.1` move and before that
-  ball's first vision convergence loop. `require_fresh_arm_calibration`
+  ball's first one-pass vision correction. `require_fresh_arm_calibration`
   (called by both `SUB_V9EntryBall1Workflow_Guarded.xseq` and
   `SUB_V9EntryBall2Workflow_Guarded.xseq`) still only checks that today's offset
   was *recorded* on the correct date - the underlying assumption (that a
-  constant X/Z shift measured at `1.1`/`3.1` applies identically to the
+  constant X/Y/Z shift measured at `1.1`/`3.1` applies identically to the
   `2.1`/`4.1` target) and the sign convention are not yet confirmed with a
   real guarded test move.
 - **Laser-rectangle clearance is operator-specified, not machine-confirmed.**

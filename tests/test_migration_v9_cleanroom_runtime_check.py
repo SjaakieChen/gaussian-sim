@@ -16,15 +16,16 @@ def _check_by_name(payload):
     return {check["name"]: check for check in payload["checks"]}
 
 
-def test_v9_cleanroom_runtime_check_dispatches_the_calibration_commands():
-    # Added 2026-07-27 for the once-per-day calibration split
-    # (SUB_V9EntryDailyCalibration_Guarded.xseq + require_fresh_arm_calibration /
-    # next_arm_calibration_correction). Confirms the command names are wired
-    # into run_v9_vision_workflow, not the "command must be ..." fallback.
+def test_v9_cleanroom_runtime_check_dispatches_late_added_commands():
+    # Confirms the post-split calibration commands and the one-pass offset
+    # acceptance command are wired into run_v9_vision_workflow, not the
+    # "command must be ..." fallback.
     payload = run_checks(V9, require_tmpython=False, check_tk=False)
     checks = _check_by_name(payload)
     assert checks["v9_command_dispatch:require_fresh_arm_calibration"]["status"] == "ok"
     assert checks["v9_command_dispatch:next_arm_calibration_correction"]["status"] == "ok"
+    assert checks["v9_command_dispatch:accept_offset_correction"]["status"] == "ok"
+    assert checks["v9_command_dispatch:save_position_image_archive"]["status"] == "ok"
 
 
 def test_v9_cleanroom_runtime_check_skips_yase_workflow_check_without_a_dir():

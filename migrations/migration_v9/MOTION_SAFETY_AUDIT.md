@@ -110,8 +110,8 @@ stacked `SUB_SysCheckAxisMove` call was removed.
 Image-derived lateral correction is allowed only while the active tower is at
 or above the reviewed standard-position Y for that view. Smaller machine Y is
 treated as downward. A side Y correction is not planned until the top-view
-correction for that ball has converged and the top-to-side transition is
-recorded complete.
+correction for that ball has an accepted one-pass offset correction and the
+top-to-side transition is recorded complete.
 
 For ball 2, Python projects each bounded X/Z segment into the common final
 rectangle-relative frame. It evaluates both Z-then-X and X-then-Z, rejects any

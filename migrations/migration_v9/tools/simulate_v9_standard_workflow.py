@@ -64,28 +64,40 @@ FULL_MAIN_SEQUENCE: list[tuple[str, str]] = [
     ("move", "1.0"),
     ("move", "1.1"),
     ("move", "2.1"),
-    ("converge", "2.1.1"),
-    ("transition", "2.1_to_2.4"),
+    ("capture", "2.1.1"),
+    ("offset", "2.1.1"),
+    ("transition", "2.1_to_2.2"),
+    ("capture", "2.2.1"),
+    ("capture", "2.2.2"),
+    ("transition", "2.2_to_2.3"),
+    ("capture", "2.3.1"),
+    ("transition", "2.3_to_2.4"),
     ("capture", "2.4.1"),
     ("transition", "2.4_to_2.5"),
-    ("converge", "2.5.1"),
-    ("transition", "2.5_to_2.6"),
-    ("converge", "2.6.1"),
+    ("capture", "2.5.1"),
+    ("offset", "2.5.1"),
     ("move", "3.0"),
     ("move", "3.1"),
     ("move", "4.1"),
-    ("converge", "4.1.1"),
-    ("transition", "4.1_to_4.4"),
+    ("capture", "4.1.1"),
+    ("offset", "4.1.1"),
+    ("transition", "4.1_to_4.2"),
+    ("capture", "4.2.1"),
+    ("capture", "4.2.2"),
+    ("transition", "4.2_to_4.3"),
+    ("capture", "4.3.1"),
+    ("transition", "4.3_to_4.4"),
     ("capture", "4.4.1"),
     ("transition", "4.4_to_4.5"),
-    ("converge", "4.5.1"),
-    ("transition", "4.5_to_4.6.2"),
-    ("converge", "4.6.2"),
+    ("capture", "4.5.1"),
+    ("offset", "4.5.1"),
+    ("transition", "2.5_to_final"),
+    ("transition", "4.5_to_final"),
     ("verify", ""),
 ]
 
-BALL_1_IDS = {"1.0", "1.1", "2.1", "2.4", "2.5", "2.6"}
-BALL_2_IDS = {"3.0", "3.1", "4.1", "4.4", "4.5", "4.6.2"}
+BALL_1_IDS = {"1.0", "1.1", "2.1", "2.2", "2.3", "2.4", "2.5"}
+BALL_2_IDS = {"3.0", "3.1", "4.1", "4.2", "4.3", "4.4", "4.5"}
 
 
 @dataclass
@@ -192,8 +204,6 @@ class V9StandardWorkflowSimulator:
                 self.capture_review_record(value)
             elif kind == "offset":
                 self.offset_correction(value)
-            elif kind == "converge":
-                self.convergence_loop(value)
             elif kind == "transition":
                 self.transition_move_loop(value)
             elif kind == "verify":
@@ -351,6 +361,7 @@ class V9StandardWorkflowSimulator:
             }
         )
         applied = []
+        acceptance_result = None
         if result.get("ok") is True and result.get("action") == "offset_correction_move":
             for move in result.get("planned_moves", []):
                 if self.viewer is not None:
@@ -362,6 +373,21 @@ class V9StandardWorkflowSimulator:
                     )
                 applied.append(self.apply_planned_move(move, velocity_class="slow_offset_correction"))
             self.update_pixel_residuals_from_offset(capture_id, result)
+            acceptance_result = run_v9_vision_workflow(
+                {
+                    "schema_version": SCHEMA_VERSION,
+                    "command": "accept_offset_correction",
+                    "capture_id": capture_id,
+                    "memory_path": str(self.config.memory_path),
+                    "machine_positions_um": deepcopy_json(self.machine_positions_um),
+                }
+            )
+            if acceptance_result.get("ok") is not True:
+                raise RuntimeError(
+                    str(acceptance_result.get("status") or f"{capture_id} offset acceptance failed")
+                )
+        elif result.get("ok") is not True:
+            raise RuntimeError(str(result.get("status") or f"{capture_id} offset correction failed"))
         self.add_step(
             {
                 "kind": "offset_correction",
@@ -369,26 +395,13 @@ class V9StandardWorkflowSimulator:
                 "capture_id": capture_id,
                 "target": target,
                 "result": result,
+                "acceptance_result": acceptance_result,
                 "applied_moves": applied,
                 "pixel_residuals_before": before,
                 "pixel_residuals_after": self.residuals[target].snapshot(),
                 "machine_positions_after_um": deepcopy_json(self.machine_positions_um),
-                "explanation": "Python proposes bounded moves; the simulator applies them to the in-memory tower model.",
+                "explanation": "Python proposes one bounded correction pass; the simulator applies it and records one-pass acceptance.",
             }
-        )
-
-    def convergence_loop(self, capture_id: str) -> None:
-        for attempt in range(1, 10):
-            self.capture_review_record(capture_id)
-            self.offset_correction(capture_id)
-            result = as_dict(self.trace[-1].get("result"))
-            if result.get("action") == "no_offset_correction_required":
-                return
-            if result.get("ok") is not True:
-                raise RuntimeError(str(result.get("status") or f"{capture_id} convergence failed"))
-        raise RuntimeError(
-            f"{capture_id} did not converge after eight correction attempts "
-            "and a final fresh verification capture"
         )
 
     def final_verification(self) -> None:
@@ -589,7 +602,7 @@ class WorkflowPopupViewer:
             proceed_text="Capture current",
             details=[
                 "The real YASE dialog is modal and does not permit manual positioning.",
-                "Cancel it if adjustment is needed, then rerun only the capture/convergence step.",
+                "Cancel it if adjustment is needed, then rerun only the capture or one-pass correction step.",
                 "The machine sequence reapplies standard exposure/lights before confirmation.",
                 "The simulator uses this standard image as the captured CAM_12 frame:",
                 str(image_path),
@@ -851,8 +864,6 @@ def filtered_sequence(workflow_target: str) -> list[tuple[str, str]]:
             filtered.append((kind, value))
         elif kind == "offset" and OFFSET_SPECS[value]["target"] == workflow_target:
             filtered.append((kind, value))
-        elif kind == "converge" and OFFSET_SPECS[value]["target"] == workflow_target:
-            filtered.append((kind, value))
         elif kind == "transition" and transition_target(value) == workflow_target:
             filtered.append((kind, value))
         elif kind == "verify" and workflow_target == "all":
@@ -970,7 +981,7 @@ def shifted_live_session(capture_id: str, baseline: JsonDict, residual: TargetPi
         shift_selected_circles(session, dx=residual.coarse_x_px, dy=residual.coarse_y_px)
     elif capture_id in {"2.5.1", "4.5.1"}:
         shift_selected_circles(session, dx=residual.fine_x_px, dy=residual.fine_y_px)
-    elif capture_id in {"2.6.1", "4.6.2"}:
+    elif capture_id in {"2.2.1", "2.2.2", "4.2.1", "4.2.2"}:
         shift_selected_circles(session, dx=0.0, dy=residual.side_full_y_px)
     return session
 
@@ -1206,7 +1217,7 @@ def capture_gate_text(capture_id: str) -> str:
         "not available while it is open. Standard exposure and lights are already "
         "applied; do not change them or zoom. Cancel if adjustment is needed, then "
         "position manually after the dialog closes and rerun only this capture or "
-        "convergence step with the same V9 memory. Capture current only when the image "
+        "one-pass correction step with the same V9 memory. Capture current only when the image "
         "is already ready and all motion has stopped."
     )
 

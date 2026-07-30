@@ -25,6 +25,8 @@ PYTHON_ENV = "D:/TestMasterData/Process/Python_Automation/python_env"
 LOG_DIR = f"{PYTHON_ENV}/log"
 DATA_DIR = "D:/TestMasterData/data/Python_Automation"
 MEMORY_PATH = f"{LOG_DIR}/v9_vision_memory.json"
+RECORD_ROOT = f"{LOG_DIR}/v9_recorded_evidence"
+SAVE_POSITION_ARCHIVE_ROOT = f"{LOG_DIR}/v9_saved_position_images"
 STANDARD_POSITIONS_MACHINE_PATH = f"{PYTHON_ENV}/standard_positions_v4/standard_positions.json"
 STANDARD_BASELINE_MACHINE_DIR = f"{PYTHON_ENV}/standard_positions_v4/vision_baselines"
 IMAGE_PATH = f"{DATA_DIR}/python_vision_input.bmp"
@@ -59,6 +61,7 @@ QUERY_STAGES = [
     ("Align_Z2", "Tower2ZUm", "tower_2_machine_z_um"),
     ("Zoom", "ZoomUm", "zoom_um"),
 ]
+QUERY_STAGE_SUFFIX_BY_STAGE = {stage: variable_suffix for stage, variable_suffix, _field in QUERY_STAGES}
 CAPTURE_IDS = [
     "2.1.1", "2.2.1", "2.2.2", "2.3.1", "2.4.1", "2.5.1",
     "4.1.1", "4.2.1", "4.2.2", "4.3.1", "4.4.1", "4.5.1",
@@ -78,9 +81,16 @@ BALL_WORKFLOW_CHAIN_PREFIX = {"ball_1": "2", "ball_2": "4"}
 # more-zoomed-in camera settings (TRANSITION_LOGIC.md's "no separate final 2.6
 # revisit needed" section) instead of 2.2/4.2's own coarser settings.
 CAMERA_SETTINGS_SOURCE_OVERRIDE = {"2.2.2": "2.6", "4.2.2": "4.6.2"}
+SAVE_POSITION_ANALOG_READBACKS = [
+    ("cam_12_ExpTime", "CameraExposure", "camera_exposure", "camera_exposure_last_change_time"),
+    ("Illu_Coax", "IlluCoax", "illu_coax", "illu_coax_last_change_time"),
+    ("Illu_1", "Illu1", "illu_1", "illu_1_last_change_time"),
+    ("Illu_2", "Illu2", "illu_2", "illu_2_last_change_time"),
+]
 EDITOR_SAVED_FILES = {
     "SUB_V9ApplyApproachMove_Guarded.xseq",
     "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq",
+    "SUB_V9EntrySavePosition_ReadOnly.xseq",
     "SUB_V9EntryDailyCalibration_Guarded.xseq",
     "SUB_V9EntryBall1Workflow_Guarded.xseq",
     "SUB_V9EntryBall2Workflow_Guarded.xseq",
@@ -100,6 +110,7 @@ def main() -> None:
     write_text(WORKFLOW_DIR / "SUB_V9SequenceMemoryInit_ReadOnly.xseq", generate_init_sequence())
     write_text(WORKFLOW_DIR / "SUB_V9ApplyApproachMove_Guarded.xseq", generate_apply_move_sequence("approach"))
     write_text(WORKFLOW_DIR / "SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq", generate_apply_move_sequence("offset"))
+    write_text(entry_save_position_sequence_path(), generate_entry_save_position_sequence())
     for tower in ("tower_1", "tower_2"):
         write_text(arm_calibration_sequence_path(tower), generate_arm_calibration_sequence(tower, positions))
         write_text(arm_calibration_correction_sequence_path(tower), generate_arm_calibration_correction_sequence(tower))
@@ -107,7 +118,6 @@ def main() -> None:
         write_text(capture_sequence_path(capture_id), generate_capture_sequence(capture_id, positions))
     for capture_id in OFFSET_CAPTURE_IDS:
         write_text(offset_sequence_path(capture_id), generate_offset_sequence(capture_id))
-        write_text(convergence_sequence_path(capture_id), generate_convergence_sequence(capture_id))
     for transition_id in TRANSITIONS:
         write_text(transition_sequence_path(transition_id), generate_transition_sequence(transition_id, positions))
     write_text(final_verification_sequence_path(), generate_final_verification_sequence())
@@ -125,6 +135,7 @@ def remove_stale_generated_files(positions: list[dict[str, Any]]) -> None:
     expected.add("SUB_V9SequenceMemoryInit_ReadOnly.xseq")
     expected.add("SUB_V9ApplyApproachMove_Guarded.xseq")
     expected.add("SUB_V9ApplyOffsetCorrectionMove_Guarded.xseq")
+    expected.add(entry_save_position_sequence_path().name)
     expected.add(final_verification_sequence_path().name)
     expected.add(daily_calibration_workflow_path().name)
     expected.add(final_placement_workflow_path().name)
@@ -137,7 +148,6 @@ def remove_stale_generated_files(positions: list[dict[str, Any]]) -> None:
         expected.add(capture_sequence_path(capture_id).name)
     for capture_id in OFFSET_CAPTURE_IDS:
         expected.add(offset_sequence_path(capture_id).name)
-        expected.add(convergence_sequence_path(capture_id).name)
     for transition_id in TRANSITIONS:
         expected.add(transition_sequence_path(transition_id).name)
     for directory in (STANDARD_POSITION_DIR, WORKFLOW_DIR):
@@ -246,10 +256,80 @@ def generate_init_sequence() -> str:
     return sequence_document(sequence_name, statements, "Initialize v9 vision workflow memory.")
 
 
+def entry_save_position_sequence_path() -> Path:
+    return WORKFLOW_DIR / "SUB_V9EntrySavePosition_ReadOnly.xseq"
+
+
+def generate_entry_save_position_sequence() -> str:
+    sequence_name = entry_save_position_sequence_path().stem
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "save_position_image_archive",
+        "image_path": IMAGE_PATH,
+        "archive_root": SAVE_POSITION_ARCHIVE_ROOT,
+        "standard_positions_path": STANDARD_POSITIONS_MACHINE_PATH,
+        "output_path": f"{LOG_DIR}/v9_entry_save_position_result.json",
+        "camera_settings": {
+            "source": "live_get_analog_out_before_save_position_archive",
+        },
+    }
+    numeric_fields = [
+        (field_name, f"d_Current{variable_suffix}")
+        for _stage, variable_suffix, field_name in QUERY_STAGES
+    ]
+    for _line, suffix, value_field, time_field in SAVE_POSITION_ANALOG_READBACKS:
+        numeric_fields.append((value_field, f"d_{suffix}Value"))
+        numeric_fields.append((time_field, f"d_{suffix}LastChangeTime"))
+
+    statements = common_sequence_start(sequence_name)
+    statements.extend(stage_check_statements("L_Error_Fiducial"))
+    statements.extend(
+        display_status_literal(
+            (
+                "V9 save position/image archive: querying current stages and light/exposure, "
+                "then taking one CAM_12 picture before opening the Python save UI."
+            ),
+            "s_SaveArchiveStatusText",
+        )
+    )
+    statements.extend(query_stage_statements("Current"))
+    for line, suffix, _value_field, _time_field in SAVE_POSITION_ANALOG_READBACKS:
+        statements.append(get_analog_out_statement(line, f"d_{suffix}Value", f"d_{suffix}LastChangeTime"))
+    statements.append(grab_statement())
+    statements.append(imaq_write_statement())
+    statements.extend(json_builder_statements(payload, numeric_fields, "s_PythonInputJson"))
+    statements.append(
+        write_file_statement(
+            r"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_entry_save_position_input.json",
+            "s_PythonInputJson",
+            "b_V9SavePositionArchiveInputWritten",
+        )
+    )
+    statements.append(tmpython_statement("V9EntrySavePositionStep"))
+    statements.append(display_status_variable("s_PythonResultJson"))
+    statements.append(
+        write_file_statement(
+            r"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_entry_save_position_result_from_yase.json",
+            "s_PythonResultJson",
+            "b_V9SavePositionArchiveResultWritten",
+        )
+    )
+    statements.extend(parse_python_ok_or_error("L_Error_Python", parse_schema=True))
+    statements.extend(return_success_end(sequence_name))
+    statements.extend(simple_error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Aborted before v9 save-position archive."))
+    statements.extend(simple_error_label("L_Error_Python", "41.0", "Python save-position archive returned ok=false or unsupported schema."))
+    statements.extend(final_return_end())
+    return sequence_document(
+        sequence_name,
+        statements,
+        "Read-only V9 position/image archive with operator-selected V9 save label.",
+    )
+
+
 ARM_CALIBRATION_POSITION_BY_TOWER = {"tower_1": "1.1", "tower_2": "3.1"}
 ARM_CALIBRATION_STAGES = {
-    "tower_1": ("Align_X1", "Align_Z1"),
-    "tower_2": ("Align_X2", "Align_Z2"),
+    "tower_1": ("Align_X1", "Align_Y1", "Align_Z1"),
+    "tower_2": ("Align_X2", "Align_Y2", "Align_Z2"),
 }
 # Mirrors v9_offset_workflow.py's ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER -
 # this generator does not import that runtime module, so the small position-id
@@ -262,7 +342,7 @@ def arm_calibration_sequence_path(tower: str) -> Path:
 
 
 def generate_arm_calibration_sequence(tower: str, positions: list[dict[str, Any]]) -> str:
-    """TRANSITION_LOGIC.md's Step 1/Step 3: record today's tower X/Z offset at the
+    """TRANSITION_LOGIC.md's Step 1/Step 3: record today's tower X/Y/Z offset at the
     manually-engaged vacuum pose, against the stored 1.1/3.1 default. Independently
     runnable after manual positioning, like every other v9 subsequence - no popup,
     and the picture is taken first (for the operator's own record), though the
@@ -271,7 +351,7 @@ def generate_arm_calibration_sequence(tower: str, positions: list[dict[str, Any]
     sequence_name = arm_calibration_sequence_path(tower).stem
     position_id = ARM_CALIBRATION_POSITION_BY_TOWER[tower]
     position = position_by_id(positions, position_id)
-    x_stage, z_stage = ARM_CALIBRATION_STAGES[tower]
+    x_stage, y_stage, z_stage = ARM_CALIBRATION_STAGES[tower]
     payload = {
         "schema_version": SCHEMA_VERSION,
         "command": "record_arm_calibration",
@@ -280,9 +360,25 @@ def generate_arm_calibration_sequence(tower: str, positions: list[dict[str, Any]
         "memory_output_path": MEMORY_PATH,
         "standard_positions_path": STANDARD_POSITIONS_MACHINE_PATH,
         "image_path": IMAGE_PATH,
+        "record_folder_root": RECORD_ROOT,
         "output_path": f"{LOG_DIR}/v9_arm_calibration_{tower}_result.json",
+        "camera_settings": {
+            "exposure": setting_value(position, "exposure"),
+            "Illu_Coax": 0.9,
+            "Illu_1": 0.9,
+            "Illu_2": 0.9,
+            "source": "reapplied_arm_calibration_position_before_picture",
+        },
     }
-    numeric_fields = [("machine_x_um", "d_LiveXUm"), ("machine_z_um", "d_LiveZUm")]
+    numeric_fields = [
+        ("machine_x_um", f"d_Current{QUERY_STAGE_SUFFIX_BY_STAGE[x_stage]}"),
+        ("machine_y_um", f"d_Current{QUERY_STAGE_SUFFIX_BY_STAGE[y_stage]}"),
+        ("machine_z_um", f"d_Current{QUERY_STAGE_SUFFIX_BY_STAGE[z_stage]}"),
+        *[
+            (field_name, f"d_Current{variable_suffix}")
+            for _stage, variable_suffix, field_name in QUERY_STAGES
+        ],
+    ]
     statements = common_sequence_start(sequence_name)
     statements.extend(stage_check_statements("L_Error_Fiducial"))
     statements.extend(setting_statements(position))
@@ -297,30 +393,7 @@ def generate_arm_calibration_sequence(tower: str, positions: list[dict[str, Any]
     )
     statements.append(grab_statement())
     statements.append(imaq_write_statement())
-    statements.append(
-        statement(
-            "QueryStage",
-            "Stage",
-            params=[
-                param("Stage", "String", "Input", string=x_stage),
-                param("Query", "Enum Word", "Input", string="Absolute"),
-                param("Position [um]", "DBL", "Output", variable="d_LiveXUm"),
-                param("Message", "String", "Output", variable="s_QueryStageMessage"),
-            ],
-        )
-    )
-    statements.append(
-        statement(
-            "QueryStage",
-            "Stage",
-            params=[
-                param("Stage", "String", "Input", string=z_stage),
-                param("Query", "Enum Word", "Input", string="Absolute"),
-                param("Position [um]", "DBL", "Output", variable="d_LiveZUm"),
-                param("Message", "String", "Output", variable="s_QueryStageMessage"),
-            ],
-        )
-    )
+    statements.extend(query_stage_statements("Current"))
     statements.extend(json_builder_statements(payload, numeric_fields, "s_PythonInputJson"))
     statements.append(write_file_statement(rf"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_arm_calibration_{tower}_input.json", "s_PythonInputJson", f"b_V9ArmCalibration{tower}InputWritten"))
     statements.append(tmpython_statement("V9VisionWorkflowStep"))
@@ -356,6 +429,7 @@ def generate_capture_sequence(capture_id: str, positions: list[dict[str, Any]]) 
         "standard_positions_path": STANDARD_POSITIONS_MACHINE_PATH,
         "standard_baseline_dir": STANDARD_BASELINE_MACHINE_DIR,
         "image_path": IMAGE_PATH,
+        "record_folder_root": RECORD_ROOT,
         "roi_output_path": f"{LOG_DIR}/v9_{capture_id}_reviewed_rois.json",
         "review_session_output_path": f"{LOG_DIR}/v9_{capture_id}_reviewed_session.json",
         "result_output_path": f"{LOG_DIR}/v9_{capture_id}_capture_record_result.json",
@@ -419,12 +493,24 @@ def generate_offset_sequence(capture_id: str) -> str:
         "standard_baseline_dir": STANDARD_BASELINE_MACHINE_DIR,
         "output_path": f"{LOG_DIR}/v9_{capture_id}_offset_result.json",
     }
+    acceptance_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "accept_offset_correction",
+        "capture_id": capture_id,
+        "memory_path": MEMORY_PATH,
+        "memory_output_path": MEMORY_PATH,
+        "output_path": f"{LOG_DIR}/v9_{capture_id}_offset_acceptance_result.json",
+    }
     numeric_fields = [
         (field_name, f"d_Current{variable_suffix}")
         for _stage, variable_suffix, field_name in QUERY_STAGES
     ]
+    after_move_fields = [
+        (field_name, f"d_AfterMove{variable_suffix}")
+        for _stage, variable_suffix, field_name in QUERY_STAGES
+    ]
     statements = common_sequence_start(sequence_name)
-    statements.append(set_num("d_Converged", "0.0"))
+    statements.append(set_num("d_OffsetAccepted", "0.0"))
     statements.extend(stage_check_statements("L_Error_Fiducial"))
     statements.extend(query_stage_statements("Current"))
     statements.extend(json_builder_statements(payload, numeric_fields, "s_PythonInputJson"))
@@ -438,17 +524,26 @@ def generate_offset_sequence(capture_id: str) -> str:
     statements.append(ifstring_statement("s_NextAction", "=", "offset_correction_move"))
     statements.append(goto_statement("L_MaybeMove1"))
     statements.append(ifstring_statement("s_NextAction", "=", "no_offset_correction_required"))
-    statements.append(goto_statement("L_SetConverged"))
+    statements.append(goto_statement("L_SetOffsetAccepted"))
     statements.append(goto_statement("L_Error_Action"))
     for index in (1, 2, 3):
-        statements.extend(offset_apply_block(index))
-    statements.append(set_num("d_Converged", "1.0", label="L_SetConverged"))
+        statements.extend(offset_apply_block(index, done_label="L_AcceptCorrection"))
+    statements.extend(query_stage_statements("AfterMove", label="L_AcceptCorrection"))
+    statements.extend(json_builder_statements(acceptance_payload, after_move_fields, "s_PythonAcceptanceInputJson", label="L_BuildPythonAcceptanceInput"))
+    statements.append(write_file_statement(rf"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_{safe_capture_id}_offset_acceptance_input.json", "s_PythonAcceptanceInputJson", f"b_V9Offset{safe_capture_id}AcceptanceInputWritten"))
+    statements.append(tmpython_statement("V9VisionWorkflowStep", input_var="s_PythonAcceptanceInputJson", label="L_CallPythonAcceptance"))
+    statements.append(display_status_variable("s_PythonResultJson"))
+    statements.append(write_file_statement(rf"D:\TestMasterData\Process\Python_Automation\python_env\log\v9_{safe_capture_id}_offset_acceptance_result_from_yase.json", "s_PythonResultJson", f"b_V9Offset{safe_capture_id}AcceptanceResultWritten"))
+    statements.extend(parse_python_ok_or_error("L_Error_Acceptance", parse_schema=True))
+    statements.append(goto_statement("L_SetOffsetAccepted"))
+    statements.append(set_num("d_OffsetAccepted", "1.0", label="L_SetOffsetAccepted"))
     statements.extend(return_success_end(sequence_name))
     statements.extend(simple_error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Aborted before v9 offset correction."))
     statements.extend(simple_error_label("L_Error_Python", "41.0", "Python offset correction returned ok=false or unsupported schema. No move was applied."))
     statements.extend(simple_error_label("L_Error_Action", "42.0", "Python returned an unsupported v9 offset action. No move was applied."))
-    statements.extend(final_return_end(extra_returns=[("Converged", "DBL", "d_Converged")]))
-    return sequence_document(sequence_name, statements, f"Calculate and apply v9 offset correction for {capture_id}.")
+    statements.extend(simple_error_label("L_Error_Acceptance", "44.0", "Python did not accept the completed one-pass offset correction. Downstream workflow remains blocked."))
+    statements.extend(final_return_end(extra_returns=[("OffsetAccepted", "DBL", "d_OffsetAccepted")]))
+    return sequence_document(sequence_name, statements, f"Capture-derived one-pass v9 offset correction for {capture_id}.")
 
 
 def generate_transition_sequence(transition_id: str, positions: list[dict[str, Any]]) -> str:
@@ -507,66 +602,6 @@ def generate_transition_sequence(transition_id: str, positions: list[dict[str, A
     statements.extend(simple_error_label("L_Error_Action", "42.0", "Python returned an unsupported v9 transition action."))
     statements.extend(final_return_end())
     return sequence_document(sequence_name, statements, f"Rebased v9 transition {transition_id}.")
-
-
-def generate_convergence_sequence(capture_id: str) -> str:
-    sequence_name = convergence_sequence_path(capture_id).stem
-    statements = common_sequence_start(sequence_name)
-    statements.append(set_num("d_AttemptCount", "0.0"))
-    statements.append(
-        statement(
-            "calc",
-            "Standard",
-            label="L_CaptureLoop",
-            params=[
-                param("Number 1 in", "DBL", "Input", variable="d_AttemptCount"),
-                param("Operation", "Enum Word", "Input", string="+"),
-                param("Number 2 in", "DBL", "Input", string="1.0", numeric="1.0"),
-                param("Number out", "DBL", "Output", variable="d_AttemptCount"),
-            ],
-        )
-    )
-    statements.append(ifnum_statement("d_AttemptCount", ">", "9.0"))
-    statements.append(goto_statement("L_Error_MaxAttempts"))
-    statements.append(subsequence_call(capture_sequence_path(capture_id).stem, "process\\SUB_v9_vision_workflow"))
-    statements.append(ifnum_statement("d_ErrorType", "<>", "0.0"))
-    statements.append(goto_statement("L_End"))
-    statements.append(
-        statement(
-            f"SEQ::{offset_sequence_path(capture_id).stem}",
-            "process\\SUB_v9_vision_workflow",
-            params=[
-                param("ErrorType", "DBL", "Output", variable="d_ErrorType"),
-                param("ErrorMessage", "String", "Output", variable="s_ErrorMessage"),
-                param("Converged", "DBL", "Output", variable="d_Converged"),
-            ],
-        )
-    )
-    statements.append(ifnum_statement("d_ErrorType", "<>", "0.0"))
-    statements.append(goto_statement("L_End"))
-    statements.append(ifnum_statement("d_Converged", "=", "1.0"))
-    statements.append(goto_statement("L_Success"))
-    statements.append(goto_statement("L_CaptureLoop"))
-    statements.extend(return_success_end(sequence_name, success_text=f"{sequence_name} converged."))
-    statements.extend(
-        simple_error_label(
-            "L_Error_MaxAttempts",
-            "43.0",
-            (
-                f"{capture_id} did not converge after eight correction attempts "
-                "and a final fresh verification capture."
-            ),
-        )
-    )
-    statements.extend(final_return_end())
-    return sequence_document(
-        sequence_name,
-        statements,
-        (
-            f"Independently runnable reviewed capture/correct loop for {capture_id}: "
-            "maximum eight moves plus one final fresh verification capture."
-        ),
-    )
 
 
 def generate_final_verification_sequence() -> str:
@@ -644,7 +679,7 @@ def generate_daily_calibration_workflow() -> str:
     Run this exactly once at the start of each day's session, before either
     SUB_V9EntryBall1Workflow_Guarded.xseq or SUB_V9EntryBall2Workflow_Guarded.xseq, with
     both towers' vacuums already manually engaged. Memory init clears all
-    capture/convergence/transition history, so rerunning this mid-day would
+    capture/offset-acceptance/transition history, so rerunning this mid-day would
     discard progress already made on either ball. If a single tower's
     calibration needs refreshing later the same day (for example after a
     dropped ball), manually re-position and re-engage that tower, then rerun
@@ -692,12 +727,12 @@ def arm_calibration_correction_sequence_path(tower: str) -> Path:
 
 def generate_arm_calibration_correction_sequence(tower: str) -> str:
     """Apply today's recorded Step 1/Step 3 arm-calibration offset
-    (TRANSITION_LOGIC.md) to the tower's 2.1/4.1 absolute target as up to two
-    bounded guarded moves (X, then Z), reusing
+    (TRANSITION_LOGIC.md) to the tower's 2.1/4.1 absolute target as up to three
+    bounded guarded moves (Y-up if needed, then Z, X, Y-down if needed), reusing
     SUB_V9ApplyOffsetCorrectionMove_Guarded's existing 350 um bound and slow
     velocity rather than a new guarded-move mechanism. Runs once, right after
     the plain uncorrected SUB_V9MoveToPosition_2.1/4.1 move and before that
-    ball's first vision convergence loop, so the vision correction that
+    ball's first one-pass vision correction, so the vision correction that
     follows starts from the best-known absolute position instead of the raw
     uncorrected default."""
 
@@ -724,30 +759,19 @@ def generate_arm_calibration_correction_sequence(tower: str) -> str:
     statements.append(display_status_variable("s_PythonResultJson"))
     statements.extend(parse_python_ok_or_error("L_Error_Python", parse_schema=True))
     statements.append(json_get("Numeric", "move_count", "d_MoveCount"))
-    statements.append(ifnum_statement("d_MoveCount", ">=", "1.0"))
-    statements.append(goto_statement("L_ParseMove1"))
-    statements.append(goto_statement("L_Success"))
-    statements.extend(
-        parse_one_move_block(
-            "L_ParseMove1",
-            1,
-            "SUB_V9ApplyOffsetCorrectionMove_Guarded",
-            "process\\SUB_v9_vision_workflow",
-            max_single_move_um="350.0",
+    for index in (1, 2, 3):
+        statements.append(ifnum_statement("d_MoveCount", ">=", f"{index}.0"))
+        statements.append(goto_statement(f"L_ParseMove{index}"))
+        statements.append(goto_statement("L_Success"))
+        statements.extend(
+            parse_one_move_block(
+                f"L_ParseMove{index}",
+                index,
+                "SUB_V9ApplyOffsetCorrectionMove_Guarded",
+                "process\\SUB_v9_vision_workflow",
+                max_single_move_um="350.0",
+            )
         )
-    )
-    statements.append(ifnum_statement("d_MoveCount", ">=", "2.0"))
-    statements.append(goto_statement("L_ParseMove2"))
-    statements.append(goto_statement("L_Success"))
-    statements.extend(
-        parse_one_move_block(
-            "L_ParseMove2",
-            2,
-            "SUB_V9ApplyOffsetCorrectionMove_Guarded",
-            "process\\SUB_v9_vision_workflow",
-            max_single_move_um="350.0",
-        )
-    )
     statements.extend(return_success_end(sequence_name, success_text=f"{sequence_name} complete."))
     statements.extend(
         simple_error_label(
@@ -769,7 +793,7 @@ def generate_arm_calibration_correction_sequence(tower: str) -> str:
         statements,
         (
             f"Apply today's recorded {tower} arm-calibration offset to its "
-            f"{ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]} target as up to two bounded guarded moves."
+            f"{ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]} target as up to three bounded guarded moves."
         ),
     )
 
@@ -809,7 +833,7 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
     either order, once SUB_V9EntryDailyCalibration_Guarded.xseq has recorded that
     tower's calibration for today.
 
-    Stops at the X.5.1 fine convergence - deliberately short of the final Y
+    Stops at the X.5.1 fine one-pass offset correction - deliberately short of the final Y
     descent (X.5_to_final), which settles the ball from ~100 um above its
     resting height down to 0. That last step is not called from here: it
     moves via SUB_V9EntryFinalPlacement_Guarded.xseq once both balls have reached
@@ -824,7 +848,8 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
     calls = [
         (standard_position_path(position_by_id(positions, f"{prefix}.1")).stem, "process\\SUB_v9_standard_positions"),
         (arm_calibration_correction_sequence_path(tower).stem, "process\\SUB_v9_vision_workflow"),
-        (convergence_sequence_path(f"{prefix}.1.1").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.1.1").stem, "process\\SUB_v9_vision_workflow"),
+        (offset_sequence_path(f"{prefix}.1.1").stem, "process\\SUB_v9_vision_workflow"),
         (transition_sequence_path(f"{prefix}.1_to_{prefix}.2").stem, "process\\SUB_v9_vision_workflow"),
         (capture_sequence_path(f"{prefix}.2.1").stem, "process\\SUB_v9_vision_workflow"),
         (capture_sequence_path(f"{prefix}.2.2").stem, "process\\SUB_v9_vision_workflow"),
@@ -833,7 +858,8 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
         (transition_sequence_path(f"{prefix}.3_to_{prefix}.4").stem, "process\\SUB_v9_vision_workflow"),
         (capture_sequence_path(f"{prefix}.4.1").stem, "process\\SUB_v9_vision_workflow"),
         (transition_sequence_path(f"{prefix}.4_to_{prefix}.5").stem, "process\\SUB_v9_vision_workflow"),
-        (convergence_sequence_path(f"{prefix}.5.1").stem, "process\\SUB_v9_vision_workflow"),
+        (capture_sequence_path(f"{prefix}.5.1").stem, "process\\SUB_v9_vision_workflow"),
+        (offset_sequence_path(f"{prefix}.5.1").stem, "process\\SUB_v9_vision_workflow"),
     ]
     statements = common_sequence_start(sequence_name)
     statements.extend(generate_calibration_gate_statements(tower))
@@ -867,7 +893,7 @@ def generate_ball_workflow(ball: str, positions: list[dict[str, Any]]) -> str:
         sequence_name,
         statements,
         (
-            f"V9 guarded {ball} workflow ({prefix}.x chain up to fine convergence, "
+            f"V9 guarded {ball} workflow ({prefix}.x chain up to fine one-pass correction, "
             f"not the final descent). Requires "
             f"SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today's "
             f"{tower} arm calibration."
@@ -916,7 +942,7 @@ def generate_final_placement_workflow() -> str:
             "Final Y descent for both balls together (2.5_to_final then 4.5_to_final). "
             "Requires both SUB_V9EntryBall1Workflow_Guarded.xseq and "
             "SUB_V9EntryBall2Workflow_Guarded.xseq to have already reached their X.5.1 "
-            "convergence."
+            "one-pass correction."
         ),
     )
 
@@ -1123,13 +1149,14 @@ def move_popup_statements() -> list[str]:
     ]
 
 
-def query_stage_statements(variable_prefix: str) -> list[str]:
+def query_stage_statements(variable_prefix: str, *, label: str | None = None) -> list[str]:
     statements = []
-    for stage, variable_suffix, _field in QUERY_STAGES:
+    for index, (stage, variable_suffix, _field) in enumerate(QUERY_STAGES):
         statements.append(
             statement(
                 "QueryStage",
                 "Stage",
+                label=(label or "") if index == 0 else "",
                 params=[
                     param("Stage", "String", "Input", string=stage),
                     param("Query", "Enum Word", "Input", string="Absolute"),
@@ -1141,7 +1168,13 @@ def query_stage_statements(variable_prefix: str) -> list[str]:
     return statements
 
 
-def json_builder_statements(payload: dict[str, Any], numeric_fields: list[tuple[str, str]], output_var: str) -> list[str]:
+def json_builder_statements(
+    payload: dict[str, Any],
+    numeric_fields: list[tuple[str, str]],
+    output_var: str,
+    *,
+    label: str = "L_BuildPythonInput",
+) -> list[str]:
     statements = []
     if not numeric_fields:
         statements.append(
@@ -1161,7 +1194,7 @@ def json_builder_statements(payload: dict[str, Any], numeric_fields: list[tuple[
         statement(
             "SetString",
             "Standard",
-            label="L_BuildPythonInput",
+            label=label,
             params=[
                 param("String 1", "String", "Input", string=prefix),
                 param("String 2", "String", "Input", string=""),
@@ -1205,13 +1238,13 @@ def parse_action_and_move_count() -> list[str]:
     return [json_get("String", "action", "s_NextAction"), json_get("Numeric", "move_count", "d_MoveCount")]
 
 
-def offset_apply_block(index: int) -> list[str]:
+def offset_apply_block(index: int, *, done_label: str) -> list[str]:
     label = f"L_MaybeMove{index}"
-    next_label = f"L_MaybeMove{index + 1}" if index < 3 else "L_End"
+    next_label = f"L_MaybeMove{index + 1}" if index < 3 else done_label
     statements = [
         ifnum_statement("d_MoveCount", ">=", f"{index}.0", label=label),
         goto_statement(f"L_ParseMove{index}"),
-        goto_statement("L_End"),
+        goto_statement(done_label),
     ]
     statements.extend(
         parse_one_move_block(
@@ -1222,8 +1255,7 @@ def offset_apply_block(index: int) -> list[str]:
             max_single_move_um="350.0",
         )
     )
-    if index < 3:
-        statements.append(goto_statement(next_label))
+    statements.append(goto_statement(next_label))
     return statements
 
 
@@ -1486,6 +1518,14 @@ def set_analog_statement(line: str, value: str, *, label: str = "") -> str:
     ])
 
 
+def get_analog_out_statement(line: str, value_var: str, last_change_time_var: str, *, label: str = "") -> str:
+    return statement("GetAnalogOut", "IO", label=label, params=[
+        param("Analog Line", "String", "Input", string=line),
+        param("Value", "DBL", "Output", variable=value_var),
+        param("LastChangeTime", "DBL", "Output", variable=last_change_time_var),
+    ])
+
+
 def write_file_statement(path: str, data_var: str, success_var: str) -> str:
     return statement("WriteToFile", "FileIO", params=[
         param("File Path", "String", "Input", string=path),
@@ -1495,12 +1535,12 @@ def write_file_statement(path: str, data_var: str, success_var: str) -> str:
     ])
 
 
-def tmpython_statement(class_name: str) -> str:
-    return statement("TMPython_ExecuteScript", "", label="L_CallPython", params=[
+def tmpython_statement(class_name: str, *, input_var: str = "s_PythonInputJson", label: str = "L_CallPython") -> str:
+    return statement("TMPython_ExecuteScript", "", label=label, params=[
         param("Interpreter", "String", "Input", string=INTERPRETER),
         param("Module", "String", "Input", string=MODULE),
         param("Class", "String", "Input", string=class_name),
-        param("ParamIn", "String", "Input", variable="s_PythonInputJson"),
+        param("ParamIn", "String", "Input", variable=input_var),
         param("ParamOut", "String", "Output", variable="s_PythonResultJson"),
     ])
 
@@ -1674,10 +1714,6 @@ def offset_sequence_path(capture_id: str) -> Path:
     return WORKFLOW_DIR / f"SUB_V9OffsetCorrection_{capture_id}_Guarded.xseq"
 
 
-def convergence_sequence_path(capture_id: str) -> Path:
-    return WORKFLOW_DIR / f"SUB_V9Converge_{capture_id}_Guarded.xseq"
-
-
 def final_verification_sequence_path() -> Path:
     return WORKFLOW_DIR / "SUB_V9EntryFinalVerification_ReadOnly.xseq"
 
@@ -1786,6 +1822,19 @@ def preserve_editor_saved_content(path: Path, generated: str) -> str:
     )
     if existing_trailer and generated_trailer:
         trailer = existing_trailer.group(0)
+        generated_description = re.search(
+            r"<Sequence-Description>.*?</Sequence-Description>",
+            generated_trailer.group(0),
+            flags=re.DOTALL,
+        )
+        if generated_description:
+            trailer = re.sub(
+                r"<Sequence-Description>.*?</Sequence-Description>",
+                generated_description.group(0),
+                trailer,
+                count=1,
+                flags=re.DOTALL,
+            )
         entry = "      <Entry>2026-07-23 Completed V9 reviewed vision alignment workflow</Entry>"
         if entry not in trailer:
             trailer = trailer.replace("   </History>", f"{entry}\n   </History>")

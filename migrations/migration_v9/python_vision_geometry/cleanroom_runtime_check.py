@@ -80,6 +80,7 @@ REQUIRED_RUNTIME_FILES = (
     "vision_recognition_lab.py",
     "patch_tmpython_stdout.py",
     "_vision_review_subprocess_runner.py",
+    "_entry_save_position_subprocess_runner.py",
     "python_vision_geometry/__init__.py",
     "python_vision_geometry/v9_offset_workflow.py",
     "python_vision_geometry/cleanroom_runtime_check.py",
@@ -100,6 +101,7 @@ EXPECTED_YASE_WORKFLOW_FILES = (
     "SUB_V9EntryBall2Workflow_Guarded.xseq",
     "SUB_V9EntryFinalPlacement_Guarded.xseq",
     "SUB_V9EntryFinalVerification_ReadOnly.xseq",
+    "SUB_V9EntrySavePosition_ReadOnly.xseq",
     "SUB_V9ArmCalibration_tower_1_ReadOnly.xseq",
     "SUB_V9ArmCalibration_tower_2_ReadOnly.xseq",
     "SUB_V9ArmCalibrationCorrection_tower_1_Guarded.xseq",
@@ -117,6 +119,10 @@ REMOVED_YASE_WORKFLOW_FILES = (
     "SUB_V9Ball2Workflow_Guarded.xseq",
     "SUB_V9FinalPlacement_Guarded.xseq",
     "SUB_V9FinalVerification_ReadOnly.xseq",
+    "SUB_V9Converge_2.1.1_Guarded.xseq",
+    "SUB_V9Converge_2.5.1_Guarded.xseq",
+    "SUB_V9Converge_4.1.1_Guarded.xseq",
+    "SUB_V9Converge_4.5.1_Guarded.xseq",
 )
 
 
@@ -471,7 +477,14 @@ def check_tk_available() -> CheckResult:
 
 def check_v9_workflow_contract(workflow_module: Any) -> list[CheckResult]:
     results = []
-    for callable_name in ("V9VisionReviewRecordStep", "V9VisionWorkflowStep", "run_v9_vision_workflow", "validate_reviewed_capture_session"):
+    for callable_name in (
+        "V9VisionReviewRecordStep",
+        "V9VisionWorkflowStep",
+        "V9EntrySavePositionStep",
+        "run_v9_vision_workflow",
+        "validate_reviewed_capture_session",
+        "save_position_image_archive",
+    ):
         if callable(getattr(workflow_module, callable_name, None)):
             results.append(ok(f"v9_workflow_callable:{callable_name}", "available"))
         else:
@@ -504,18 +517,22 @@ def check_v9_workflow_contract(workflow_module: Any) -> list[CheckResult]:
     except Exception as exc:  # pragma: no cover - exercised by machine failures
         results.append(fail("v9_init_smoke", f"{type(exc).__name__}: {exc}", {"traceback": traceback.format_exc()}))
 
-    # require_fresh_arm_calibration / next_arm_calibration_correction were added for the
-    # once-per-day calibration split (SUB_V9EntryDailyCalibration_Guarded.xseq +
-    # SUB_V9EntryBall1Workflow_Guarded.xseq/SUB_V9EntryBall2Workflow_Guarded.xseq). Confirm each is
+    # These commands were added after the original V9 flow. Confirm each is
     # dispatched by run_v9_vision_workflow (not the "command must be ..." unsupported-command
     # fallback) using a deliberately missing memory file - this only proves the command name
-    # is wired in, not that a real calibration exists.
-    for command_name in ("require_fresh_arm_calibration", "next_arm_calibration_correction"):
+    # is wired in, not that real machine state exists.
+    dispatch_samples = (
+        {"command": "require_fresh_arm_calibration", "tower": "tower_1"},
+        {"command": "next_arm_calibration_correction", "tower": "tower_1"},
+        {"command": "accept_offset_correction", "capture_id": "2.1.1"},
+        {"command": "save_position_image_archive", "selected_save_label": "2.1.1"},
+    )
+    for sample in dispatch_samples:
+        command_name = str(sample["command"])
         sample_payload = {
             "schema_version": 2,
-            "command": command_name,
-            "tower": "tower_1",
             "memory_path": "__cleanroom_check_missing_memory__.json",
+            **sample,
         }
         try:
             result = workflow_module.run_v9_vision_workflow(sample_payload)

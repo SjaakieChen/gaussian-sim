@@ -8,9 +8,11 @@ machine-motion boundary and confirms every image-derived move.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -69,6 +71,11 @@ DEFAULT_LAYOUT_TAPER_MACHINE_X_UM = 1278.0
 DEFAULT_ATOMIC_REPLACE_ATTEMPTS = 20
 DEFAULT_ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 TRANSITION_STATUSES = {"in_progress", "complete"}
+OFFSET_ACCEPTED_STATUSES = {
+    "accepted_without_move",
+    "accepted_after_single_correction",
+    "converged",  # legacy memory compatibility; no generated V9 workflow loops anymore.
+}
 COARSE_SKIP_ACTION = "vision_lab_skip_coarse_assume_aligned"
 
 MACHINE_AXES = ("machine_x_um", "machine_y_um", "machine_z_um")
@@ -177,6 +184,64 @@ CAPTURE_SPECS: dict[str, JsonDict] = {
         "result_use": "top_fine_offset_correction",
     },
 }
+SAVE_POSITION_STANDARD_LABELS: dict[str, JsonDict] = {
+    "1.0": {"position_id": "1.0", "source": "standard_position"},
+    "1.1": {"position_id": "1.1", "source": "standard_position"},
+    "3.0": {"position_id": "3.0", "source": "standard_position"},
+    "3.1": {"position_id": "3.1", "source": "standard_position"},
+}
+SAVE_POSITION_SPECS: dict[str, JsonDict] = {
+    "1.0": copy.deepcopy(SAVE_POSITION_STANDARD_LABELS["1.0"]),
+    "1.1": copy.deepcopy(SAVE_POSITION_STANDARD_LABELS["1.1"]),
+    **{
+        capture_id: {
+            "position_id": spec["position_id"],
+            "target": spec["target"],
+            "view": spec["view"],
+            "result_use": spec["result_use"],
+            "settings_source_position_id": spec.get("camera_settings_source_position_id") or spec["position_id"],
+            "source": "v9_capture_label",
+            **(
+                {
+                    "legacy_replaced_position_ids": ("2.6", "2.6.1"),
+                }
+                if capture_id == "2.2.2"
+                else {}
+            ),
+            **(
+                {
+                    "legacy_replaced_position_ids": ("4.6", "4.6.1", "4.6.2"),
+                }
+                if capture_id == "4.2.2"
+                else {}
+            ),
+        }
+        for capture_id, spec in CAPTURE_SPECS.items()
+        if capture_id.startswith("2.")
+    },
+    "3.0": copy.deepcopy(SAVE_POSITION_STANDARD_LABELS["3.0"]),
+    "3.1": copy.deepcopy(SAVE_POSITION_STANDARD_LABELS["3.1"]),
+    **{
+        capture_id: {
+            "position_id": spec["position_id"],
+            "target": spec["target"],
+            "view": spec["view"],
+            "result_use": spec["result_use"],
+            "settings_source_position_id": spec.get("camera_settings_source_position_id") or spec["position_id"],
+            "source": "v9_capture_label",
+            **(
+                {
+                    "legacy_replaced_position_ids": ("4.6", "4.6.1", "4.6.2"),
+                }
+                if capture_id == "4.2.2"
+                else {}
+            ),
+        }
+        for capture_id, spec in CAPTURE_SPECS.items()
+        if capture_id.startswith("4.")
+    },
+}
+SAVE_POSITION_LABELS = tuple(SAVE_POSITION_SPECS)
 SKIPPABLE_CAPTURE_IDS = frozenset(
     capture_id
     for capture_id, spec in CAPTURE_SPECS.items()
@@ -288,20 +353,20 @@ CORRECTION_PREREQUISITES: dict[str, JsonDict] = {
     # ball_1 and ball_2 are independent towers/chains with no cross-ball
     # prerequisite - each ball's coarse step (2.1.1/4.1.1) needs nothing, and
     # each ball's fine step (2.5.1/4.5.1) needs only that same ball's own
-    # earlier records/convergence/transitions. Neither ball's chain ever
+    # earlier records/one-pass offset acceptance/transitions. Neither ball's chain ever
     # completes its own X.5_to_final descent on its own (that runs later,
     # from SUB_V9EntryFinalPlacement_Guarded.xseq, only once both balls have
     # reached X.5.1), so neither entry may depend on it.
     "2.1.1": {},
     "2.5.1": {
         "records": ("2.4.1",),
-        "converged": ("2.1.1",),
+        "accepted_offsets": ("2.1.1",),
         "transitions": ("2.1_to_2.2", "2.2_to_2.3", "2.3_to_2.4", "2.4_to_2.5"),
     },
     "4.1.1": {},
     "4.5.1": {
         "records": ("4.4.1",),
-        "converged": ("4.1.1",),
+        "accepted_offsets": ("4.1.1",),
         "transitions": ("4.1_to_4.2", "4.2_to_4.3", "4.3_to_4.4", "4.4_to_4.5"),
     },
 }
@@ -346,6 +411,19 @@ class V9VisionReviewRecordStep(TMPythonStatementJ):
             return abort_response(f"V9VisionReviewRecordStep failed: {exc}", traceback_text=traceback.format_exc())
 
 
+class V9EntrySavePositionStep(TMPythonStatementJ):
+    """TMPython entrypoint that opens the entry save-position archive UI."""
+
+    def run(self, params_in: JsonDict) -> JsonDict:
+        try:
+            return save_position_image_archive(params_in)
+        except Exception as exc:  # pragma: no cover - machine fail-closed boundary
+            return abort_response(
+                f"V9EntrySavePositionStep failed: {exc}",
+                traceback_text=traceback.format_exc(),
+            )
+
+
 def run_v9_vision_workflow(params_in: JsonDict) -> JsonDict:
     """Run one schema-v2 V9 command and convert every failure to no-motion output."""
 
@@ -360,6 +438,10 @@ def run_v9_vision_workflow(params_in: JsonDict) -> JsonDict:
             return review_and_record_capture(params_in)
         if command == "next_offset_correction":
             result = next_offset_correction(params_in)
+            write_json_if_requested(result, params_in.get("output_path"))
+            return result
+        if command == "accept_offset_correction":
+            result = accept_offset_correction(params_in)
             write_json_if_requested(result, params_in.get("output_path"))
             return result
         if command == "next_transition_move":
@@ -382,10 +464,15 @@ def run_v9_vision_workflow(params_in: JsonDict) -> JsonDict:
             result = next_arm_calibration_correction(params_in)
             write_json_if_requested(result, params_in.get("output_path"))
             return result
+        if command == "save_position_image_archive":
+            result = save_position_image_archive(params_in)
+            write_json_if_requested(result, params_in.get("output_path"))
+            return result
         raise ValueError(
             "command must be init, record_capture, next_offset_correction, "
-            "next_transition_move, verify_final_geometry, record_arm_calibration, "
-            "require_fresh_arm_calibration, or next_arm_calibration_correction"
+            "accept_offset_correction, next_transition_move, verify_final_geometry, "
+            "record_arm_calibration, require_fresh_arm_calibration, or "
+            "next_arm_calibration_correction, or save_position_image_archive"
         )
     except Exception as exc:
         return abort_response(str(exc))
@@ -417,16 +504,16 @@ def initialize_v9_memory(params_in: JsonDict) -> JsonDict:
 
 
 ARM_CALIBRATION_POSITION_BY_TOWER = {"tower_1": "1.1", "tower_2": "3.1"}
+ARM_CALIBRATION_AXES = ("machine_x_um", "machine_y_um", "machine_z_um")
 
 
 def record_arm_calibration(params_in: JsonDict) -> JsonDict:
     """TRANSITION_LOGIC.md's Step 1/Step 3 day-to-day arm calibration.
 
-    Not vision-based: reads the live tower X/Z at the operator-confirmed
+    Not vision-based: reads the live tower X/Y/Z at the operator-confirmed
     vacuum-engaged pose and compares it against the stored default for that
-    position, so the day's actual pickup offset can be tracked. X/Z only -
-    the vacuum-lowering height (tower Y) is a step-specific value, not a
-    calibration target, per the doc.
+    position, so the day's actual pickup offset, including pickup height, can
+    be tracked.
 
     Read-only bookkeeping: this records the offset into memory but does not
     itself apply it to any move target. The offset is applied separately, by
@@ -446,23 +533,66 @@ def record_arm_calibration(params_in: JsonDict) -> JsonDict:
     if not position:
         raise ValueError(f"standard position {position_id} was not found for arm calibration")
     default_axes = as_dict(position_target_axes(position).get(tower))
-    if "machine_x_um" not in default_axes or "machine_z_um" not in default_axes:
-        raise ValueError(f"standard position {position_id} has no default {tower} X/Z to calibrate against")
-    live_x = finite_float(params_in.get("machine_x_um"), "machine_x_um")
-    live_z = finite_float(params_in.get("machine_z_um"), "machine_z_um")
-    default_x = finite_float(default_axes["machine_x_um"], f"{position_id}.{tower}.machine_x_um")
-    default_z = finite_float(default_axes["machine_z_um"], f"{position_id}.{tower}.machine_z_um")
+    missing_default = [axis for axis in ARM_CALIBRATION_AXES if axis not in default_axes]
+    if missing_default:
+        raise ValueError(
+            f"standard position {position_id} has no default {tower} "
+            f"{'/'.join(axis.replace('machine_', '').replace('_um', '').upper() for axis in missing_default)} "
+            "to calibrate against"
+        )
+    live = {
+        axis: finite_float(params_in.get(axis), axis)
+        for axis in ARM_CALIBRATION_AXES
+    }
+    default = {
+        axis: finite_float(default_axes[axis], f"{position_id}.{tower}.{axis}")
+        for axis in ARM_CALIBRATION_AXES
+    }
+    delta = {axis: live[axis] - default[axis] for axis in ARM_CALIBRATION_AXES}
+    machine_positions = normalize_machine_positions(
+        as_dict(params_in.get("machine_positions_um")) or machine_positions_from_flat_params(params_in)
+    )
+    if machine_positions:
+        require_complete_machine_pose(machine_positions, "arm_calibration_machine_positions_um")
+    camera_settings = camera_settings_payload_from_params(params_in, machine_positions or None)
+    recorded_at_utc = utc_now_text()
     offset = {
         "position_id": position_id,
         "reference_image_path": params_in.get("image_path"),
-        "default_machine_x_um": default_x,
-        "default_machine_z_um": default_z,
-        "live_machine_x_um": live_x,
-        "live_machine_z_um": live_z,
-        "offset_machine_x_um": live_x - default_x,
-        "offset_machine_z_um": live_z - default_z,
-        "recorded_at_utc": utc_now_text(),
+        **{f"default_{axis}": default[axis] for axis in ARM_CALIBRATION_AXES},
+        **{f"live_{axis}": live[axis] for axis in ARM_CALIBRATION_AXES},
+        **{f"offset_{axis}": delta[axis] for axis in ARM_CALIBRATION_AXES},
+        "recorded_at_utc": recorded_at_utc,
     }
+    if machine_positions:
+        offset["machine_positions_um"] = machine_positions
+    if camera_settings:
+        offset["camera_settings"] = camera_settings
+    evidence = save_record_evidence(
+        params_in=params_in,
+        category="arm_calibration",
+        record_id=tower,
+        folder_leaf=f"recorded_{safe_path_component(recorded_at_utc)}",
+        source_image_path=params_in.get("image_path"),
+        metadata={
+            "schema_version": SCHEMA_VERSION,
+            "record_type": "v9_arm_calibration",
+            "tower": tower,
+            "position_id": position_id,
+            "recorded_at_utc": recorded_at_utc,
+            "coordinates_um": {
+                "default": default,
+                "live": live,
+                "offset": delta,
+                "machine_positions": machine_positions,
+            },
+            "camera_settings": camera_settings,
+            "lighting_settings": lighting_settings_from_camera_settings(camera_settings),
+            "source_image_path": params_in.get("image_path"),
+        },
+    )
+    if evidence:
+        offset["record_artifacts"] = evidence
     calibrations = as_dict(memory.setdefault("arm_calibration_offset", {}))
     calibrations[tower] = offset
     memory["arm_calibration_offset"] = calibrations
@@ -486,8 +616,16 @@ def record_arm_calibration(params_in: JsonDict) -> JsonDict:
 
 ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER = {"tower_1": "2.1", "tower_2": "4.1"}
 ARM_CALIBRATION_CORRECTION_STAGES = {
-    "tower_1": ("Align_X1", "Align_Z1"),
-    "tower_2": ("Align_X2", "Align_Z2"),
+    "tower_1": {
+        "machine_x_um": "Align_X1",
+        "machine_y_um": "Align_Y1",
+        "machine_z_um": "Align_Z1",
+    },
+    "tower_2": {
+        "machine_x_um": "Align_X2",
+        "machine_y_um": "Align_Y2",
+        "machine_z_um": "Align_Z2",
+    },
 }
 
 
@@ -499,8 +637,8 @@ def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
     Runs as a separate guarded step immediately after the plain (uncorrected)
     ``SUB_V9MoveToPosition_2.1``/``4.1`` standard-position move, which stays a
     simple static hardcoded-position sequence. The correction here is exactly
-    the recorded ``(offset_machine_x_um, offset_machine_z_um)`` added to that
-    same position's stored default X/Z - the drift TRANSITION_LOGIC.md assumes
+    the recorded X/Y/Z offsets added to that same position's stored defaults -
+    the drift TRANSITION_LOGIC.md assumes
     applies identically to every subsequent absolute command to this tower,
     not a fresh measurement. Returned moves are applied through the existing
     ``SUB_V9ApplyOffsetCorrectionMove_Guarded`` sequence, so they inherit its
@@ -514,9 +652,10 @@ def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
         raise ValueError(f"unsupported arm calibration tower {tower!r}")
     memory = load_memory_from_params(params_in)
     offset = as_dict(as_dict(memory.get("arm_calibration_offset")).get(tower))
-    if "offset_machine_x_um" not in offset or "offset_machine_z_um" not in offset:
+    missing_offset = [f"offset_{axis}" for axis in ARM_CALIBRATION_AXES if f"offset_{axis}" not in offset]
+    if missing_offset:
         raise ValueError(
-            f"{tower} has no recorded arm_calibration_offset; "
+            f"{tower} has no complete X/Y/Z arm_calibration_offset; "
             "run SUB_V9EntryDailyCalibration_Guarded.xseq before this correction"
         )
     position_id = ARM_CALIBRATION_CORRECTION_POSITION_BY_TOWER[tower]
@@ -525,39 +664,39 @@ def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
     if not position:
         raise ValueError(f"standard position {position_id} was not found for arm calibration correction")
     default_axes = as_dict(position_target_axes(position).get(tower))
-    if "machine_x_um" not in default_axes or "machine_z_um" not in default_axes:
-        raise ValueError(f"standard position {position_id} has no default {tower} X/Z to correct")
+    missing_default = [axis for axis in ARM_CALIBRATION_AXES if axis not in default_axes]
+    if missing_default:
+        raise ValueError(f"standard position {position_id} has no default {tower} X/Y/Z to correct")
 
-    offset_x_um = finite_float(offset["offset_machine_x_um"], f"{tower}.offset_machine_x_um")
-    offset_z_um = finite_float(offset["offset_machine_z_um"], f"{tower}.offset_machine_z_um")
-    default_x_um = finite_float(default_axes["machine_x_um"], f"{position_id}.{tower}.machine_x_um")
-    default_z_um = finite_float(default_axes["machine_z_um"], f"{position_id}.{tower}.machine_z_um")
+    recorded_offset = {
+        axis: finite_float(offset[f"offset_{axis}"], f"{tower}.offset_{axis}")
+        for axis in ARM_CALIBRATION_AXES
+    }
+    defaults = {
+        axis: finite_float(default_axes[axis], f"{position_id}.{tower}.{axis}")
+        for axis in ARM_CALIBRATION_AXES
+    }
     tolerance_um = non_negative_float(
         params_in.get("calibration_move_tolerance_um", DEFAULT_MOVE_TOLERANCE_UM),
         "calibration_move_tolerance_um",
     )
-    x_stage, z_stage = ARM_CALIBRATION_CORRECTION_STAGES[tower]
-    candidates = (
-        (x_stage, default_x_um, offset_x_um),
-        (z_stage, default_z_um, offset_z_um),
-    )
     moves = []
-    for stage, default_um, delta_um in candidates:
+    for axis in ARM_CALIBRATION_AXES:
+        stage = ARM_CALIBRATION_CORRECTION_STAGES[tower][axis]
+        default_um = defaults[axis]
+        delta_um = recorded_offset[axis]
         if abs(delta_um) <= tolerance_um:
             continue
         target_um = default_um + delta_um
         moves.append(
-            {
-                "stage": stage,
-                "target_um": target_um,
-                "delta_um": delta_um,
-                "confirm_text": (
-                    f"V9 arm calibration correction ({tower} at {position_id}): confirm "
-                    f"{stage} absolute target {target_um:.6g} um ({position_id} default "
-                    f"{default_um:.6g} um plus today's recorded offset {delta_um:.6g} um)."
-                ),
-            }
+            PlannedMove(
+                stage=stage,
+                target_um=target_um,
+                delta_um=delta_um,
+                phase="v9_arm_calibration_correction",
+            )
         )
+    moves = sorted(moves, key=offset_move_sort_key)
     response: JsonDict = {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
@@ -569,16 +708,21 @@ def next_arm_calibration_correction(params_in: JsonDict) -> JsonDict:
         ),
         "tower": tower,
         "position_id": position_id,
-        "recorded_offset_um": {"machine_x_um": offset_x_um, "machine_z_um": offset_z_um},
-        "default_machine_positions_um": {"machine_x_um": default_x_um, "machine_z_um": default_z_um},
+        "recorded_offset_um": recorded_offset,
+        "default_machine_positions_um": defaults,
         "move_count": len(moves),
     }
     for index, move in enumerate(moves, start=1):
-        response[f"stage{index}"] = move["stage"]
-        response[f"target{index}_um"] = move["target_um"]
-        response[f"delta{index}_um"] = move["delta_um"]
+        default_um = defaults[AXIS_FOR_STAGE[move.stage][1]]
+        response[f"stage{index}"] = move.stage
+        response[f"target{index}_um"] = move.target_um
+        response[f"delta{index}_um"] = move.delta_um
         response[f"move_mode{index}"] = "Absolute"
-        response[f"confirm_text{index}"] = move["confirm_text"]
+        response[f"confirm_text{index}"] = (
+            f"V9 arm calibration correction ({tower} at {position_id}): confirm "
+            f"{move.stage} absolute target {move.target_um:.6g} um ({position_id} default "
+            f"{default_um:.6g} um plus today's recorded offset {move.delta_um:.6g} um)."
+        )
     return response
 
 
@@ -622,6 +766,7 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
     offset = as_dict(as_dict(memory.get("arm_calibration_offset")).get(tower))
     recorded_at = str(offset.get("recorded_at_utc") or "")
     fresh = bool(recorded_at) and recorded_at[:10] == today
+    missing_offset = [f"offset_{axis}" for axis in ARM_CALIBRATION_AXES if f"offset_{axis}" not in offset]
     if not fresh:
         return {
             "schema_version": SCHEMA_VERSION,
@@ -635,6 +780,20 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
             "today_utc_date": today,
             "last_recorded_at_utc": recorded_at or None,
         }
+    if missing_offset:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": False,
+            "action": CALIBRATION_FRESHNESS_ACTION,
+            "status": (
+                f"{tower} arm calibration recorded today does not include X/Y/Z offsets; "
+                "rerun SUB_V9EntryDailyCalibration_Guarded.xseq before this ball workflow"
+            ),
+            "tower": tower,
+            "today_utc_date": today,
+            "recorded_at_utc": recorded_at,
+            "missing_offsets": missing_offset,
+        }
     return {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
@@ -644,6 +803,214 @@ def require_fresh_arm_calibration(params_in: JsonDict) -> JsonDict:
         "today_utc_date": today,
         "recorded_at_utc": recorded_at,
     }
+
+
+def save_position_choices_payload(standard_positions: dict[str, JsonDict]) -> list[JsonDict]:
+    choices = []
+    for save_label, raw_spec in SAVE_POSITION_SPECS.items():
+        spec = deepcopy_json(raw_spec)
+        position_id = str(spec["position_id"])
+        position = as_dict(standard_positions.get(position_id))
+        position_label = str(position.get("label") or "").strip()
+        settings_source = str(spec.get("settings_source_position_id") or position_id)
+        display_label = f"{save_label} - {position_label}" if position_label else save_label
+        if settings_source != position_id:
+            display_label = f"{display_label} (settings source {settings_source})"
+        choices.append(
+            {
+                "save_label": save_label,
+                "position_id": position_id,
+                "position_label": position_label,
+                "display_label": display_label,
+                "settings_source_position_id": settings_source,
+                **spec,
+            }
+        )
+    return choices
+
+
+def validated_save_position_choice(save_label: Any, standard_positions: dict[str, JsonDict]) -> JsonDict:
+    label = str(save_label or "").strip()
+    if not label:
+        raise ValueError("selected_save_label is required")
+    if label not in SAVE_POSITION_SPECS:
+        raise ValueError(
+            f"unsupported save position label {label!r}; expected one of {', '.join(SAVE_POSITION_LABELS)}"
+        )
+    choices = {choice["save_label"]: choice for choice in save_position_choices_payload(standard_positions)}
+    return choices[label]
+
+
+def save_position_image_archive(params_in: JsonDict) -> JsonDict:
+    """Archive one live machine pose and the exact CAM_12 BMP selected by the operator.
+
+    This is intentionally independent of the V9 motion/review memory. It does
+    not update standard positions, calibration offsets, capture records, or
+    transition state; it only copies the image and writes a metadata sidecar.
+    """
+
+    require_schema(params_in)
+    ui_result = as_dict(params_in.get("ui_result"))
+    selected_label = (
+        params_in.get("selected_save_label")
+        or params_in.get("save_label")
+        or params_in.get("position_label")
+        or ui_result.get("selected_save_label")
+        or ui_result.get("save_label")
+    )
+    if not selected_label and truthy(ui_result.get("cancelled")):
+        return save_position_cancelled_response("operator cancelled save-position archive")
+
+    standard_positions = load_standard_positions(params_in)
+    machine_positions = required_machine_positions_payload(params_in)
+    camera_settings = camera_settings_payload_from_params(params_in, machine_positions)
+    choices = save_position_choices_payload(standard_positions)
+
+    if not selected_label:
+        ui_result = open_v9_save_position_image_ui(
+            required_text(params_in, "image_path"),
+            choices=choices,
+            machine_positions=machine_positions,
+            camera_settings=camera_settings,
+        )
+        if truthy(ui_result.get("cancelled")):
+            return save_position_cancelled_response("operator cancelled save-position archive")
+        selected_label = ui_result.get("selected_save_label") or ui_result.get("save_label")
+
+    choice = validated_save_position_choice(selected_label, standard_positions)
+    raw_root = params_in.get("archive_root") or params_in.get("save_archive_root")
+    if not raw_root:
+        raise ValueError("archive_root is required for save_position_image_archive")
+    root = Path(str(raw_root))
+    if not root.is_absolute():
+        root = Path.cwd() / root
+
+    source = Path(required_text(params_in, "image_path"))
+    if not source.is_absolute():
+        source = Path.cwd() / source
+    if not source.is_file():
+        raise FileNotFoundError(f"save-position image was not found at {source}")
+
+    saved_at_utc = utc_now_text()
+    label_folder = root / safe_path_component(choice["save_label"])
+    folder, copy_number = next_save_position_archive_folder(label_folder, saved_at_utc)
+    saved_image = folder / f"image{source.suffix or '.bmp'}"
+    metadata_path = folder / "metadata.json"
+
+    source_sha256 = sha256_file(source)
+    copy_file_atomic(source, saved_image)
+    saved_sha256 = sha256_file(saved_image)
+    if saved_sha256 != source_sha256:
+        raise ValueError(
+            f"save-position image hash mismatch for {source}: "
+            f"source {source_sha256}, saved {saved_sha256}"
+        )
+
+    analog_readbacks = analog_readbacks_payload(params_in)
+    metadata = {
+        "schema_version": SCHEMA_VERSION,
+        "record_type": "v9_saved_position_image",
+        "archive_type": "save_position_image",
+        "read_only": True,
+        "save_label": choice["save_label"],
+        "position_id": choice["position_id"],
+        "position_label": choice.get("position_label"),
+        "settings_source_position_id": choice.get("settings_source_position_id"),
+        "legacy_replaced_position_ids": list(choice.get("legacy_replaced_position_ids") or ()),
+        "copy_number": copy_number,
+        "saved_at_utc": saved_at_utc,
+        "source_image_path": machine_path_text(source),
+        "saved_image_path": machine_path_text(saved_image),
+        "saved_metadata_path": machine_path_text(metadata_path),
+        "archive_folder": machine_path_text(folder),
+        "coordinates_um": {"recorded": machine_positions},
+        "machine_positions_um": machine_positions,
+        "camera_settings": camera_settings,
+        "lighting_settings": lighting_settings_from_camera_settings(camera_settings),
+        "analog_readbacks": analog_readbacks,
+        "source_image_sha256": source_sha256,
+        "saved_image_sha256": saved_sha256,
+        "operator_selection": {
+            "selected_save_label": choice["save_label"],
+            "ui_result": deepcopy_json(ui_result),
+        },
+    }
+    write_json_if_requested(metadata, metadata_path)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "save_position_image_archived",
+        "status": (
+            f"saved V9 position/image archive {choice['save_label']} "
+            f"copy {copy_number:03d}"
+        ),
+        "read_only": True,
+        "move_count": 0,
+        "save_label": choice["save_label"],
+        "position_id": choice["position_id"],
+        "copy_number": copy_number,
+        "archive_folder": machine_path_text(folder),
+        "saved_image_path": machine_path_text(saved_image),
+        "saved_metadata_path": machine_path_text(metadata_path),
+        "source_image_sha256": source_sha256,
+        "saved_image_sha256": saved_sha256,
+    }
+
+
+def save_position_cancelled_response(status: str) -> JsonDict:
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "save_position_image_cancelled",
+        "status": status,
+        "read_only": True,
+        "archive_saved": False,
+        "move_count": 0,
+    }
+
+
+def next_save_position_archive_folder(label_folder: Path, saved_at_utc: str) -> tuple[Path, int]:
+    label_folder.mkdir(parents=True, exist_ok=True)
+    highest = 0
+    for child in label_folder.iterdir():
+        if not child.is_dir() or not child.name.startswith("copy_"):
+            continue
+        pieces = child.name.split("_", 2)
+        if len(pieces) >= 2 and pieces[1].isdigit():
+            highest = max(highest, int(pieces[1]))
+    copy_number = highest + 1
+    timestamp = safe_path_component(saved_at_utc)
+    while True:
+        folder = label_folder / f"copy_{copy_number:03d}_{timestamp}"
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+            return folder, copy_number
+        except FileExistsError:
+            copy_number += 1
+
+
+def analog_readbacks_payload(params_in: JsonDict) -> JsonDict:
+    specs = {
+        "cam_12_ExpTime": ("camera_exposure", "camera_exposure_last_change_time"),
+        "Illu_Coax": ("illu_coax", "illu_coax_last_change_time"),
+        "Illu_1": ("illu_1", "illu_1_last_change_time"),
+        "Illu_2": ("illu_2", "illu_2_last_change_time"),
+    }
+    readbacks: JsonDict = {}
+    for line, (value_key, time_key) in specs.items():
+        if params_in.get(value_key) is None:
+            continue
+        entry: JsonDict = {"value": finite_float(params_in[value_key], value_key)}
+        if params_in.get(time_key) is not None:
+            entry["last_change_time"] = finite_float(params_in[time_key], time_key)
+        readbacks[line] = entry
+    return readbacks
+
+
+def truthy(value: Any) -> bool:
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y"}
+    return bool(value)
 
 
 def review_and_record_capture(params_in: JsonDict) -> JsonDict:
@@ -752,6 +1119,16 @@ def review_and_record_capture(params_in: JsonDict) -> JsonDict:
             "capture_id": capture_id,
             "recorded_at_utc": now,
         }
+    evidence = save_record_evidence(
+        params_in=params_in,
+        category="captures",
+        record_id=capture_id,
+        folder_leaf=f"revision_{revision:03d}",
+        source_image_path=image_path,
+        metadata=capture_record_evidence_metadata(record),
+    )
+    if evidence:
+        record["record_artifacts"] = evidence
     records[capture_id] = record
     memory["capture_records"] = records
     invalidated = invalidate_dependent_plans(memory, capture_id, revision)
@@ -785,6 +1162,8 @@ def review_and_record_capture(params_in: JsonDict) -> JsonDict:
         "invalidated_plan_ids": invalidated,
         "sequence_memory_summary": memory_summary(memory),
     }
+    if evidence:
+        result["record_artifacts"] = evidence
     if skip_assume_aligned:
         result["skip_assume_aligned"] = True
         result["vision_measurement_used"] = False
@@ -851,7 +1230,7 @@ def next_offset_correction(params_in: JsonDict) -> JsonDict:
         raise ValueError(f"unsupported correction kind {spec['kind']!r}")
 
     residuals = as_dict(correction.get("axis_residuals_um"))
-    convergence = evaluate_convergence(
+    acceptance_state = evaluate_offset_acceptance(
         memory,
         capture_id=capture_id,
         capture_revision=int(record.get("revision") or 1),
@@ -860,9 +1239,9 @@ def next_offset_correction(params_in: JsonDict) -> JsonDict:
         params_in=params_in,
     )
     if assumed_aligned:
-        convergence["assumed_aligned"] = True
-        convergence["evidence"] = "operator_assumption_only"
-        convergence["vision_measurement_used"] = False
+        acceptance_state["assumed_aligned"] = True
+        acceptance_state["evidence"] = "operator_assumption_only"
+        acceptance_state["vision_measurement_used"] = False
     try:
         planned_moves = moves_from_axis_corrections(
             current_positions,
@@ -883,8 +1262,8 @@ def next_offset_correction(params_in: JsonDict) -> JsonDict:
             current_positions=current_positions,
         )
     except Exception:
-        convergence["status"] = "bounds_rejected"
-        convergence["updated_at_utc"] = utc_now_text()
+        acceptance_state["status"] = "bounds_rejected"
+        acceptance_state["updated_at_utc"] = utc_now_text()
         persist_memory(memory, params_in)
         raise
 
@@ -896,11 +1275,13 @@ def next_offset_correction(params_in: JsonDict) -> JsonDict:
         tolerance_um=tolerance_um,
         max_step_um=max_step_um,
         max_total_residual_um=max_total_residual_um,
-        convergence=convergence,
+        acceptance_state=acceptance_state,
         motion_safety=motion_safety,
         collision_path=collision_path,
     )
     save_correction_plan(memory, capture_id, record, response)
+    if not planned_moves:
+        accept_no_move_offset_correction(memory, capture_id, record, response)
     persist_memory(memory, params_in)
     return response
 
@@ -1144,6 +1525,46 @@ def top_ball_measurement(
             "laser_rectangle_up_normal": {"machine_axis": "machine_z_um", "sign": 1.0},
         },
     }
+
+
+def accepted_top_ball_measurement(
+    memory: JsonDict,
+    *,
+    reference_capture_id: str,
+    ball_capture_id: str,
+    target: str,
+    params_in: JsonDict | None = None,
+) -> JsonDict:
+    reviewed_measurement = top_ball_measurement(
+        memory,
+        reference_capture_id=reference_capture_id,
+        ball_capture_id=ball_capture_id,
+        target=target,
+        params_in=params_in,
+    )
+    acceptance = require_offset_correction_accepted(memory, ball_capture_id)
+    estimate = as_dict(acceptance.get("estimated_post_correction_coordinates_um"))
+    if not estimate:
+        if str(acceptance.get("status") or "") == "converged":
+            return reviewed_measurement
+        raise ValueError(
+            f"{ball_capture_id} accepted one-pass offset correction is missing the post-correction "
+            "X/Z estimate required for final verification"
+        )
+    result = deepcopy_json(reviewed_measurement)
+    result["reviewed_pre_correction_measurement"] = reviewed_measurement
+    result["measured_machine_x_um"] = finite_float(
+        estimate.get("machine_x_um"),
+        f"{ball_capture_id}.estimated_post_correction_coordinates_um.machine_x_um",
+    )
+    result["measured_machine_z_um"] = finite_float(
+        estimate.get("machine_z_um"),
+        f"{ball_capture_id}.estimated_post_correction_coordinates_um.machine_z_um",
+    )
+    result["measurement_source"] = "accepted_one_pass_offset_estimate"
+    result["offset_acceptance_status"] = acceptance["status"]
+    result["offset_acceptance"] = deepcopy_json(acceptance)
+    return result
 
 
 def laser_rectangle_top_frame(rectangle: RectangleFeature) -> JsonDict:
@@ -1537,27 +1958,22 @@ def chip_edge_x_move(memory: JsonDict, capture_id: str, target: str, params_in: 
 
     record = recorded_capture(memory, capture_id)
     session = as_dict(record.get("session"))
-    rectangle = right_short_edge_feature(
-        session,
-        positive_float(
-            params_in.get("laser_rectangle_short_edge_um", DEFAULT_LASER_RECTANGLE_SHORT_EDGE_UM),
-            "laser_rectangle_short_edge_um",
-        ),
-    )
     chip_line = chip_reference_line_for_session(session)
     chip_edge_x_px = 0.5 * (chip_line.image_x1_px + chip_line.image_x2_px)
     ball = selected_circle_feature(session, f"{capture_id} reviewed top ball", target=target, role_context="gross_ball")
     if ball is None:  # pragma: no cover - required=True
         raise ValueError(f"{capture_id} top ball is missing")
+    um_per_pixel = ball_um_per_pixel(ball.radius_px)
     delta_px = chip_edge_x_px - ball.center_px["x"]
-    delta_machine_x_um = delta_px * rectangle.um_per_pixel
+    delta_machine_x_um = delta_px * um_per_pixel
     return {
         "source": "chip_edge_relative_top_view",
         "capture_id": capture_id,
         "chip_edge_x_px": chip_edge_x_px,
         "ball_center_x_px": ball.center_px["x"],
         "image_delta_px": delta_px,
-        "um_per_pixel": rectangle.um_per_pixel,
+        "um_per_pixel": um_per_pixel,
+        "scale_source": "reviewed_gross_ball_diameter",
         "delta_machine_x_um": delta_machine_x_um,
     }
 
@@ -1780,14 +2196,14 @@ def verify_final_geometry(params_in: JsonDict) -> JsonDict:
     require_schema(params_in)
     memory = load_memory_from_params(params_in)
     workflow_order = validate_final_workflow_prerequisites(memory)
-    ball_1_top = top_ball_measurement(
+    ball_1_top = accepted_top_ball_measurement(
         memory,
         reference_capture_id="2.4.1",
         ball_capture_id="2.5.1",
         target="ball_1",
         params_in=params_in,
     )
-    ball_2_top = top_ball_measurement(
+    ball_2_top = accepted_top_ball_measurement(
         memory,
         reference_capture_id="4.4.1",
         ball_capture_id="4.5.1",
@@ -1866,12 +2282,12 @@ def verify_final_geometry(params_in: JsonDict) -> JsonDict:
 
 
 def validate_final_workflow_prerequisites(memory: JsonDict) -> JsonDict:
-    converged_capture_ids = []
+    accepted_capture_ids = []
     assumed_aligned_capture_ids = []
     for capture_id in OFFSET_SPECS:
-        convergence = require_converged_capture(memory, capture_id)
-        converged_capture_ids.append(capture_id)
-        if convergence.get("assumed_aligned") is True:
+        acceptance = require_offset_correction_accepted(memory, capture_id)
+        accepted_capture_ids.append(capture_id)
+        if acceptance.get("assumed_aligned") is True:
             assumed_aligned_capture_ids.append(capture_id)
     completed_transition_ids = []
     for transition_id in TRANSITION_SPECS:
@@ -1879,7 +2295,7 @@ def validate_final_workflow_prerequisites(memory: JsonDict) -> JsonDict:
         completed_transition_ids.append(transition_id)
     return {
         "valid": True,
-        "converged_capture_ids": converged_capture_ids,
+        "accepted_offset_capture_ids": accepted_capture_ids,
         "assumed_aligned_capture_ids": assumed_aligned_capture_ids,
         "completed_transition_ids": completed_transition_ids,
     }
@@ -1970,7 +2386,7 @@ def final_layout_clearance(
     }
 
 
-def evaluate_convergence(
+def evaluate_offset_acceptance(
     memory: JsonDict,
     *,
     capture_id: str,
@@ -1979,13 +2395,20 @@ def evaluate_convergence(
     tolerance_um: float,
     params_in: JsonDict,
 ) -> JsonDict:
-    convergence_by_capture = as_dict(memory.setdefault("convergence", {}))
-    previous = as_dict(convergence_by_capture.get(capture_id))
+    """Plan at most one correction for this reviewed capture revision."""
+
+    offset_state_by_capture = as_dict(memory.setdefault("convergence", {}))
+    previous = as_dict(offset_state_by_capture.get(capture_id))
     previous_revision = int(previous.get("capture_revision") or 0)
     if previous_revision == capture_revision and previous.get("status") == "move_planned":
         raise ValueError(
             f"capture {capture_id} revision {capture_revision} already produced a correction plan; "
             "apply or abort it, then take a fresh reviewed capture before requesting another correction"
+        )
+    if previous_revision == capture_revision and str(previous.get("status") or "") in OFFSET_ACCEPTED_STATUSES:
+        raise ValueError(
+            f"capture {capture_id} revision {capture_revision} already has an accepted one-pass "
+            "offset correction; take a fresh reviewed capture before requesting another correction"
         )
     current_vector = {
         canonical_axis(axis): finite_float(value, f"axis_residuals_um.{axis}")
@@ -2020,8 +2443,8 @@ def evaluate_convergence(
                 "diverged_axes": diverged_axes,
                 "updated_at_utc": utc_now_text(),
             }
-            convergence_by_capture[capture_id] = state
-            memory["convergence"] = convergence_by_capture
+            offset_state_by_capture[capture_id] = state
+            memory["convergence"] = offset_state_by_capture
             persist_memory(memory, params_in)
             axis_detail = (
                 f"; increased axes: {', '.join(diverged_axes)}"
@@ -2054,12 +2477,12 @@ def evaluate_convergence(
             "status": "max_attempts_exhausted",
             "updated_at_utc": utc_now_text(),
         }
-        convergence_by_capture[capture_id] = state
-        memory["convergence"] = convergence_by_capture
+        offset_state_by_capture[capture_id] = state
+        memory["convergence"] = offset_state_by_capture
         persist_memory(memory, params_in)
         raise ValueError(
-            f"{capture_id} still requires motion after {max_attempts} reviewed correction attempts; "
-            "the final fresh verification capture was not moved"
+            f"{capture_id} still requires motion after {max_attempts} reviewed one-pass correction requests; "
+            "refusing another correction plan for this capture chain"
         )
     if needs_move:
         attempt_count += 1
@@ -2072,11 +2495,12 @@ def evaluate_convergence(
         "max_abs_residual_um": current_max,
         "tolerance_um": tolerance_um,
         "divergence_tolerance_um": divergence_tolerance,
-        "status": "move_planned" if needs_move else "converged",
+        "status": "move_planned" if needs_move else "accepted_without_move",
+        "single_pass_offset": True,
         "updated_at_utc": utc_now_text(),
     }
-    convergence_by_capture[capture_id] = state
-    memory["convergence"] = convergence_by_capture
+    offset_state_by_capture[capture_id] = state
+    memory["convergence"] = offset_state_by_capture
     return state
 
 
@@ -2095,10 +2519,10 @@ def validate_offset_correction_prerequisites(
     for required_capture_id in prerequisite.get("records") or ():
         recorded_capture(memory, str(required_capture_id))
         checked_records.append(str(required_capture_id))
-    checked_convergence = []
-    for required_capture_id in prerequisite.get("converged") or ():
-        require_converged_capture(memory, str(required_capture_id))
-        checked_convergence.append(str(required_capture_id))
+    checked_acceptance = []
+    for required_capture_id in prerequisite.get("accepted_offsets") or ():
+        require_offset_correction_accepted(memory, str(required_capture_id))
+        checked_acceptance.append(str(required_capture_id))
     checked_transitions = []
     for transition_id in prerequisite.get("transitions") or ():
         require_completed_transition(memory, str(transition_id))
@@ -2151,26 +2575,26 @@ def validate_offset_correction_prerequisites(
     return {
         "workflow_order_valid": True,
         "checked_record_capture_ids": checked_records,
-        "checked_converged_capture_ids": checked_convergence,
+        "checked_accepted_offset_capture_ids": checked_acceptance,
         "checked_completed_transition_ids": checked_transitions,
         "lateral_height": lateral_height,
         "side_insertion_clearance": insertion_clearance,
     }
 
 
-def require_converged_capture(memory: JsonDict, capture_id: str) -> JsonDict:
+def require_offset_correction_accepted(memory: JsonDict, capture_id: str) -> JsonDict:
     record = recorded_capture(memory, capture_id)
-    convergence = as_dict(as_dict(memory.get("convergence")).get(capture_id))
+    acceptance = as_dict(as_dict(memory.get("convergence")).get(capture_id))
     revision = int(record.get("revision") or 0)
     if (
-        str(convergence.get("status") or "") != "converged"
-        or int(convergence.get("capture_revision") or 0) != revision
+        str(acceptance.get("status") or "") not in OFFSET_ACCEPTED_STATUSES
+        or int(acceptance.get("capture_revision") or 0) != revision
     ):
         raise ValueError(
             f"collision-safe workflow requires capture {capture_id} revision {revision} "
-            "to be converged before continuing"
+            "to have an accepted one-pass offset correction before continuing"
         )
-    return convergence
+    return acceptance
 
 
 def require_completed_transition(memory: JsonDict, transition_id: str) -> JsonDict:
@@ -2196,7 +2620,7 @@ def common_frame_reference_position(
     """Best-available common-frame X/Z for `target`.
 
     Ball 1 and ball 2 can now each run before the other, and before their own
-    fine top-view convergence, so any code that needs "where is this ball
+    fine top-view one-pass correction is accepted, so any code that needs "where is this ball
     right now" (for a wall/ball clearance check, not the final placement
     itself) must not assume the fine `X.4.1`/`X.5.1` measurement already
     exists. Prefer that precise measurement when both required captures are
@@ -2211,6 +2635,22 @@ def common_frame_reference_position(
     records = as_dict(memory.get("capture_records"))
     has_reference = bool(as_dict(records.get(reference_capture_id)).get("session"))
     has_ball = bool(as_dict(records.get(ball_capture_id)).get("session"))
+    for estimate_capture_id in (ball_capture_id, FIRST_CAPTURE_BY_TARGET[target]):
+        acceptance = as_dict(as_dict(memory.get("convergence")).get(estimate_capture_id))
+        accepted_estimate = as_dict(acceptance.get("estimated_post_correction_coordinates_um"))
+        if (
+            str(acceptance.get("status") or "") in OFFSET_ACCEPTED_STATUSES
+            and int(acceptance.get("capture_revision") or 0)
+            == int(as_dict(records.get(estimate_capture_id)).get("revision") or 0)
+            and accepted_estimate.get("machine_x_um") is not None
+            and accepted_estimate.get("machine_z_um") is not None
+        ):
+            return {
+                "machine_x_um": finite_float(accepted_estimate.get("machine_x_um"), f"{target}.accepted_machine_x_um"),
+                "machine_z_um": finite_float(accepted_estimate.get("machine_z_um"), f"{target}.accepted_machine_z_um"),
+                "source": "accepted_one_pass_offset_estimate",
+                "source_capture_id": estimate_capture_id,
+            }
     if has_reference and has_ball:
         measurement = top_ball_measurement(
             memory,
@@ -2242,7 +2682,7 @@ def validate_side_insertion_clearance(
     """Confirm the insertion move keeps clear of the fixed source/taper walls.
 
     Ball 1 and ball 2 can each run before the other and before their own fine
-    convergence, so ball_1's reference position (used as the "obstacle" when
+    offset correction is accepted, so ball_1's reference position (used as the "obstacle" when
     checking ball_2's insertion) and ball_2's own position both use
     `common_frame_reference_position()`'s precise-if-available-else-current
     fallback - not an assumption that the other chain, or this ball's own
@@ -2558,7 +2998,7 @@ def correction_response(
     tolerance_um: float,
     max_step_um: float,
     max_total_residual_um: float,
-    convergence: JsonDict,
+    acceptance_state: JsonDict,
     motion_safety: JsonDict,
     collision_path: JsonDict,
 ) -> JsonDict:
@@ -2571,7 +3011,7 @@ def correction_response(
         "max_step_um": max_step_um,
         "max_total_residual_um": max_total_residual_um,
         "correction": correction,
-        "convergence": convergence,
+        "offset_acceptance": acceptance_state,
         "motion_safety": motion_safety,
         "collision_path": collision_path,
         "motion_policy": "operator_confirmed_yase_movestage_only",
@@ -2595,8 +3035,7 @@ def correction_response(
     return flat_move_response(
         action="offset_correction_move",
         status=(
-            f"{capture_id} correction attempt {convergence['attempt_count']}/"
-            f"{convergence['max_attempts']} requires {len(planned_moves)} bounded move(s)"
+            f"{capture_id} one-pass offset correction requires {len(planned_moves)} bounded move(s)"
         ),
         moves=planned_moves,
         extra={"diagnostics": diagnostics, "capture_id": capture_id},
@@ -2623,6 +3062,191 @@ def save_correction_plan(memory: JsonDict, capture_id: str, record: JsonDict, re
     history.append(deepcopy_json(plans[plan_id]))
     memory["correction_history"] = history
     memory["updated_at_utc"] = utc_now_text()
+
+
+def accept_no_move_offset_correction(
+    memory: JsonDict,
+    capture_id: str,
+    record: JsonDict,
+    response: JsonDict,
+) -> None:
+    revision = int(record.get("revision") or 1)
+    acceptance = as_dict(as_dict(memory.setdefault("convergence", {})).get(capture_id))
+    acceptance.update(
+        {
+            "capture_id": capture_id,
+            "capture_revision": revision,
+            "status": "accepted_without_move",
+            "single_pass_offset": True,
+            "accepted_at_utc": utc_now_text(),
+            "acceptance_source": "reviewed_residual_within_tolerance_or_operator_assumption",
+            "planned_move_count": 0,
+        }
+    )
+    estimate = estimated_post_offset_coordinates(capture_id, response)
+    if estimate:
+        acceptance["estimated_post_correction_coordinates_um"] = estimate
+    memory.setdefault("convergence", {})[capture_id] = acceptance
+    plan = as_dict(as_dict(memory.setdefault("correction_plans", {})).get(plan_id_for_capture(record, capture_id)))
+    if plan:
+        plan["status"] = "accepted_without_move"
+        plan["accepted_at_utc"] = acceptance["accepted_at_utc"]
+        plan["estimated_post_correction_coordinates_um"] = deepcopy_json(estimate)
+        memory["correction_plans"][plan["plan_id"]] = plan
+
+
+def accept_offset_correction(params_in: JsonDict) -> JsonDict:
+    """Record that YASE successfully applied the one-pass offset move(s)."""
+
+    require_schema(params_in)
+    capture_id = required_text(params_in, "capture_id")
+    spec = as_dict(OFFSET_SPECS.get(capture_id))
+    if not spec:
+        raise ValueError(f"capture_id {capture_id!r} does not have a v9 offset correction")
+    memory = load_memory_from_params(params_in)
+    current_positions = required_machine_positions_payload(params_in)
+    record = recorded_capture(memory, capture_id)
+    revision = int(record.get("revision") or 1)
+    plan_id = plan_id_for_capture(record, capture_id)
+    plan = as_dict(as_dict(memory.get("correction_plans")).get(plan_id))
+    if not plan:
+        raise ValueError(f"capture {capture_id} revision {revision} has no active correction plan to accept")
+    if str(plan.get("action") or "") != "offset_correction_move":
+        raise ValueError(
+            f"capture {capture_id} revision {revision} correction plan action "
+            f"{plan.get('action')!r} cannot be accepted as an applied move"
+        )
+    acceptance = as_dict(as_dict(memory.get("convergence")).get(capture_id))
+    if (
+        str(acceptance.get("status") or "") != "move_planned"
+        or int(acceptance.get("capture_revision") or 0) != revision
+    ):
+        raise ValueError(
+            f"capture {capture_id} revision {revision} is not waiting for one-pass move acceptance"
+        )
+    tolerance_um = non_negative_float(
+        params_in.get("applied_move_tolerance_um", params_in.get("move_tolerance_um", DEFAULT_MOVE_TOLERANCE_UM)),
+        "applied_move_tolerance_um",
+    )
+    applied_check = validate_applied_offset_moves(plan, current_positions, tolerance_um=tolerance_um)
+    accepted_at = utc_now_text()
+    acceptance.update(
+        {
+            "status": "accepted_after_single_correction",
+            "single_pass_offset": True,
+            "accepted_at_utc": accepted_at,
+            "acceptance_source": "yase_guarded_move_returned_success_and_current_stage_targets_match",
+            "applied_move_count": len(as_list(plan.get("planned_moves"))),
+            "applied_move_check": applied_check,
+            "post_move_positions_um": deepcopy_json(current_positions),
+        }
+    )
+    estimate = estimated_post_offset_coordinates(capture_id, plan)
+    if estimate:
+        acceptance["estimated_post_correction_coordinates_um"] = estimate
+    memory.setdefault("convergence", {})[capture_id] = acceptance
+    plan["status"] = "accepted_after_single_correction"
+    plan["accepted_at_utc"] = accepted_at
+    plan["applied_move_check"] = applied_check
+    plan["post_move_positions_um"] = deepcopy_json(current_positions)
+    plan["estimated_post_correction_coordinates_um"] = deepcopy_json(estimate)
+    memory.setdefault("correction_plans", {})[plan_id] = plan
+    persist_memory(memory, params_in)
+    return no_move_response(
+        action="offset_correction_accepted",
+        status=f"{capture_id} one-pass offset correction accepted after guarded move",
+        extra={
+            "capture_id": capture_id,
+            "capture_revision": revision,
+            "acceptance": acceptance,
+            "correction_plan_id": plan_id,
+        },
+    )
+
+
+def validate_applied_offset_moves(
+    plan: JsonDict,
+    current_positions: JsonDict,
+    *,
+    tolerance_um: float,
+) -> JsonDict:
+    mismatches = []
+    checked = []
+    for raw_move in as_list(plan.get("planned_moves")):
+        move = as_dict(raw_move)
+        stage = required_text(move, "stage")
+        if stage not in AXIS_FOR_STAGE:
+            raise ValueError(f"planned offset move stage {stage!r} is not a known stage")
+        stage_name, axis = AXIS_FOR_STAGE[stage]
+        target_um = finite_float(move.get("target_um"), f"planned move {stage}.target_um")
+        current_um = axis_value(current_positions, stage_name, axis)
+        delta_um = current_um - target_um
+        checked.append(
+            {
+                "stage": stage,
+                "stage_name": stage_name,
+                "axis": axis,
+                "target_um": target_um,
+                "current_um": current_um,
+                "delta_um": delta_um,
+            }
+        )
+        if abs(delta_um) > tolerance_um:
+            mismatches.append(f"{stage} current {current_um:.6g} um differs from target by {delta_um:.6g} um")
+    if mismatches:
+        raise ValueError(
+            "one-pass offset correction was not accepted because current stage positions do not match "
+            "the guarded move targets: " + "; ".join(mismatches)
+        )
+    return {
+        "status": "applied_targets_match_current_pose",
+        "tolerance_um": tolerance_um,
+        "checked_moves": checked,
+    }
+
+
+def estimated_post_offset_coordinates(capture_id: str, response_or_plan: JsonDict) -> JsonDict:
+    spec = as_dict(OFFSET_SPECS.get(capture_id))
+    diagnostics = as_dict(response_or_plan.get("diagnostics"))
+    correction = as_dict(diagnostics.get("correction"))
+    if not correction:
+        return {}
+    deltas: JsonDict = {}
+    tower = str(spec.get("tower") or "")
+    for raw_move in as_list(response_or_plan.get("planned_moves")):
+        move = as_dict(raw_move)
+        stage = str(move.get("stage") or "")
+        if stage not in AXIS_FOR_STAGE:
+            continue
+        stage_name, axis = AXIS_FOR_STAGE[stage]
+        if stage_name != tower:
+            continue
+        deltas[axis] = deltas.get(axis, 0.0) + finite_float(move.get("delta_um"), f"{stage}.delta_um")
+    if str(spec.get("kind") or "") == "top_fine":
+        measured_x = finite_float(correction.get("measured_machine_x_um"), f"{capture_id}.measured_machine_x_um")
+        measured_z = finite_float(correction.get("measured_machine_z_um"), f"{capture_id}.measured_machine_z_um")
+        return {
+            "machine_x_um": measured_x + finite_float(deltas.get("machine_x_um", 0.0), "post_offset_delta_x"),
+            "machine_z_um": measured_z + finite_float(deltas.get("machine_z_um", 0.0), "post_offset_delta_z"),
+            "source": "reviewed_measurement_plus_single_applied_offset",
+            "capture_id": capture_id,
+        }
+    if str(spec.get("kind") or "") == "coarse_top":
+        coarse_estimate = as_dict(correction.get("estimated_current_common_xz_um"))
+        if coarse_estimate:
+            return {
+                "machine_x_um": finite_float(coarse_estimate.get("machine_x_um"), "coarse_estimate.machine_x_um")
+                + finite_float(deltas.get("machine_x_um", 0.0), "post_offset_delta_x"),
+                "machine_z_um": finite_float(coarse_estimate.get("machine_z_um"), "coarse_estimate.machine_z_um")
+                + finite_float(deltas.get("machine_z_um", 0.0), "post_offset_delta_z"),
+                "source": "coarse_common_estimate_plus_single_applied_offset",
+                "capture_id": capture_id,
+            }
+    return {}
+
+
+def plan_id_for_capture(record: JsonDict, capture_id: str) -> str:
+    return f"{capture_id}:r{int(record.get('revision') or 1)}"
 
 
 def next_transition_move(params_in: JsonDict) -> JsonDict:
@@ -2973,25 +3597,24 @@ def validate_transition_source_prerequisite(
             tolerance_um=tolerance_um,
         )
         return result
-    validate_full_pose_matches_capture(
+    if capture_id not in OFFSET_SPECS:
+        validate_full_pose_matches_capture(
+            current_positions,
+            record,
+            tolerance_um=tolerance_um,
+            context=f"transition {transition_id}",
+        )
+        return result
+
+    acceptance = require_offset_correction_accepted(memory, capture_id)
+    result["offset_acceptance_pose_check"] = validate_pose_matches_offset_acceptance(
         current_positions,
         record,
+        acceptance,
         tolerance_um=tolerance_um,
         context=f"transition {transition_id}",
     )
-    if capture_id not in OFFSET_SPECS:
-        return result
-
-    convergence = as_dict(as_dict(memory.get("convergence")).get(capture_id))
-    if (
-        str(convergence.get("status") or "") != "converged"
-        or int(convergence.get("capture_revision") or 0) != int(record.get("revision") or 0)
-    ):
-        raise ValueError(
-            f"transition {transition_id} requires capture {capture_id} revision "
-            f"{int(record.get('revision') or 0)} to be converged"
-        )
-    result["status"] = "current_reviewed_source_capture_and_convergence_valid"
+    result["status"] = "current_reviewed_source_capture_and_offset_acceptance_valid"
     if transition_id in {"2.1_to_2.2", "4.1_to_4.2"}:
         result["side_insertion_clearance"] = validate_side_insertion_clearance(
             memory,
@@ -3018,16 +3641,17 @@ def validate_final_descent_ready(
     for check_target in ("ball_1", "ball_2"):
         capture_id = FINE_TOP_CAPTURE_BY_TARGET[check_target]
         record = recorded_capture(memory, capture_id)
-        convergence = require_converged_capture(memory, capture_id)
+        acceptance = require_offset_correction_accepted(memory, capture_id)
         tower = TARGET_TOWER[check_target]
         tracking_y_um = tracked_current_y_um(memory, check_target)
         final_transition_id = FINAL_DESCENT_TRANSITION_BY_TARGET[check_target]
         final_transition = as_dict(as_dict(memory.get("transition_records")).get(final_transition_id))
         already_final = str(final_transition.get("status") or "") == "complete"
         if check_target == target or not already_final:
-            pose_check = validate_stage_pose_matches_capture(
+            pose_check = validate_stage_pose_matches_offset_acceptance(
                 current_positions,
                 record,
+                acceptance,
                 stage_name=tower,
                 axes=("machine_x_um", "machine_y_um", "machine_z_um"),
                 tolerance_um=tolerance_um,
@@ -3041,7 +3665,7 @@ def validate_final_descent_ready(
         checks[check_target] = {
             "capture_id": capture_id,
             "capture_revision": int(record.get("revision") or 0),
-            "convergence_status": convergence["status"],
+            "offset_acceptance_status": acceptance["status"],
             "tower": tower,
             "current_tracked_y_um": tracking_y_um,
             "pose_check": pose_check,
@@ -3260,6 +3884,52 @@ def validate_full_pose_matches_capture(
         )
 
 
+def offset_acceptance_reference_pose(record: JsonDict, acceptance: JsonDict, context: str) -> tuple[JsonDict, str]:
+    post_move_pose = normalize_machine_positions(as_dict(acceptance.get("post_move_positions_um")))
+    if post_move_pose:
+        require_complete_machine_pose(post_move_pose, f"{context} accepted post-correction positions")
+        return post_move_pose, "accepted_post_correction_pose"
+    capture_pose = normalize_machine_positions(as_dict(record.get("machine_positions_um")))
+    if not capture_pose:
+        raise ValueError(
+            f"{context} accepted offset correction has no post-move pose and the source capture "
+            "is missing machine_positions_um"
+        )
+    require_complete_machine_pose(capture_pose, f"{context} accepted no-move capture positions")
+    return capture_pose, "accepted_no_move_capture_pose"
+
+
+def validate_pose_matches_offset_acceptance(
+    current: JsonDict,
+    record: JsonDict,
+    acceptance: JsonDict,
+    *,
+    tolerance_um: float,
+    context: str,
+) -> JsonDict:
+    reference_pose, source = offset_acceptance_reference_pose(record, acceptance, context)
+    current_pose = normalize_machine_positions(current)
+    require_complete_machine_pose(current_pose, f"{context} current positions")
+    stale = []
+    deltas: JsonDict = {}
+    for stage_name, axis in STAGE_FOR_AXIS:
+        delta = axis_value(current_pose, stage_name, axis) - axis_value(reference_pose, stage_name, axis)
+        deltas.setdefault(stage_name, {})[axis] = delta
+        if abs(delta) > tolerance_um:
+            stale.append(f"{stage_name}.{axis} changed by {delta:.6g} um")
+    if stale:
+        raise ValueError(
+            f"{context} one-pass correction pose is stale; restore the accepted post-correction pose "
+            "or rerun capture plus offset correction: " + "; ".join(stale)
+        )
+    return {
+        "status": "current_pose_matches_accepted_offset_reference",
+        "reference_source": source,
+        "tolerance_um": tolerance_um,
+        "axis_deltas_um": deltas,
+    }
+
+
 def validate_stage_pose_matches_capture(
     current: JsonDict,
     record: JsonDict,
@@ -3292,6 +3962,41 @@ def validate_stage_pose_matches_capture(
         )
     return {
         "status": "current_stage_matches_recorded_hold_pose",
+        "stage_name": stage_name,
+        "checked_axes": list(axes),
+        "tolerance_um": tolerance_um,
+        "axis_deltas_um": deltas,
+    }
+
+
+def validate_stage_pose_matches_offset_acceptance(
+    current: JsonDict,
+    record: JsonDict,
+    acceptance: JsonDict,
+    *,
+    stage_name: str,
+    axes: tuple[str, ...],
+    tolerance_um: float,
+    context: str,
+) -> JsonDict:
+    reference_pose, source = offset_acceptance_reference_pose(record, acceptance, context)
+    current_pose = normalize_machine_positions(current)
+    stale = []
+    deltas: JsonDict = {}
+    for axis in axes:
+        canonical = canonical_axis(axis)
+        delta = axis_value(current_pose, stage_name, canonical) - axis_value(reference_pose, stage_name, canonical)
+        deltas[canonical] = delta
+        if abs(delta) > tolerance_um:
+            stale.append(f"{stage_name}.{canonical} changed by {delta:.6g} um")
+    if stale:
+        raise ValueError(
+            f"{context} holding pose is stale; restore the accepted one-pass correction hold or rerun "
+            "that ball workflow: " + "; ".join(stale)
+        )
+    return {
+        "status": "current_stage_matches_accepted_offset_reference",
+        "reference_source": source,
         "stage_name": stage_name,
         "checked_axes": list(axes),
         "tolerance_um": tolerance_um,
@@ -3336,11 +4041,11 @@ def assert_matching_top_calibration_context(
 
 
 def invalidate_dependent_plans(memory: JsonDict, capture_id: str, revision: int) -> list[str]:
-    """Invalidate plans/convergence/transitions downstream of a re-recorded capture.
+    """Invalidate plans/offset acceptance/transitions downstream of a re-recorded capture.
 
     Scoped to the re-recorded capture's own target: ball_1 and ball_2 can each
     complete independently, so re-reviewing an early ball_1 capture must never
-    invalidate ball_2's already-converged, unrelated state (WORKFLOW_CAPTURE_IDS
+    invalidate ball_2's already-accepted, unrelated state (WORKFLOW_CAPTURE_IDS
     is a single flat tuple with every ball_1 id before every ball_2 id, so an
     unscoped "index >= this one" comparison would otherwise treat all of
     ball_2 as downstream of any ball_1 capture).
@@ -3367,19 +4072,19 @@ def invalidate_dependent_plans(memory: JsonDict, capture_id: str, revision: int)
             invalidated.append(plan_id)
     memory["correction_plans"] = plans
 
-    convergence_by_capture = as_dict(memory.get("convergence"))
-    downstream_convergence_ids = dependent_capture_ids - {capture_id}
-    for candidate_id in downstream_convergence_ids:
-        state = as_dict(convergence_by_capture.get(candidate_id))
+    offset_state_by_capture = as_dict(memory.get("convergence"))
+    downstream_offset_state_ids = dependent_capture_ids - {capture_id}
+    for candidate_id in downstream_offset_state_ids:
+        state = as_dict(offset_state_by_capture.get(candidate_id))
         if not state:
             continue
         state["status"] = "invalidated"
         state["invalidated_by_capture_id"] = capture_id
         state["invalidated_by_revision"] = revision
         state["invalidated_at_utc"] = utc_now_text()
-        convergence_by_capture[candidate_id] = state
-        invalidated.append(f"convergence:{candidate_id}")
-    memory["convergence"] = convergence_by_capture
+        offset_state_by_capture[candidate_id] = state
+        invalidated.append(f"offset_acceptance:{candidate_id}")
+    memory["convergence"] = offset_state_by_capture
 
     invalidated.extend(
         clear_downstream_transition_records(
@@ -3622,6 +4327,167 @@ def open_v9_vision_review_ui(
     return payload["result"]
 
 
+def open_v9_save_position_image_ui(
+    image_path: str,
+    *,
+    choices: list[JsonDict],
+    machine_positions: JsonDict,
+    camera_settings: JsonDict,
+) -> JsonDict:
+    """Run the save-position selection GUI in its own subprocess."""
+
+    runner_script = Path(__file__).resolve().parents[1] / "_entry_save_position_subprocess_runner.py"
+    python_env_dir = Path(__file__).resolve().parents[1]
+    args_payload = {
+        "image_path": image_path,
+        "choices": choices,
+        "machine_positions": machine_positions,
+        "camera_settings": camera_settings,
+    }
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        args_path = Path(tmp_dir) / "args.json"
+        out_path = Path(tmp_dir) / "out.json"
+        args_path.write_text(json.dumps(args_payload), encoding="utf-8")
+
+        proc = subprocess.run(
+            [sys.executable, str(runner_script), str(args_path), str(out_path)],
+            cwd=str(python_env_dir),
+            capture_output=True,
+            text=True,
+        )
+
+        if not out_path.exists():
+            raise RuntimeError(
+                "save-position subprocess produced no result "
+                f"(exit code {proc.returncode}); stderr: {proc.stderr[-4000:]}"
+            )
+        payload = json.loads(out_path.read_text(encoding="utf-8"))
+
+    if not payload.get("ok"):
+        raise RuntimeError(
+            f"save-position subprocess failed: {payload.get('error')}\n{payload.get('traceback', '')}"
+        )
+    return payload["result"]
+
+
+def run_v9_save_position_image_selection_ui(
+    image_path: str,
+    *,
+    choices: list[JsonDict],
+    machine_positions: JsonDict,
+    camera_settings: JsonDict,
+) -> JsonDict:
+    import tkinter as tk
+    from tkinter import ttk
+
+    root = tk.Tk()
+    root.title("V9 Save Position Image")
+    root.geometry("980x680")
+    root.minsize(760, 520)
+
+    selected_label = tk.StringVar(value="")
+    result: JsonDict = {"cancelled": True}
+
+    root.columnconfigure(0, weight=3)
+    root.columnconfigure(1, weight=2)
+    root.rowconfigure(0, weight=1)
+
+    preview_frame = ttk.Frame(root, padding=8)
+    preview_frame.grid(row=0, column=0, sticky="nsew")
+    preview_frame.columnconfigure(0, weight=1)
+    preview_frame.rowconfigure(0, weight=1)
+
+    canvas = tk.Canvas(preview_frame, background="#111111", highlightthickness=0)
+    canvas.grid(row=0, column=0, sticky="nsew")
+    photo_ref: dict[str, Any] = {}
+
+    try:
+        from PIL import Image, ImageTk
+
+        image = Image.open(image_path)
+        image.thumbnail((620, 560), Image.LANCZOS)
+        photo = ImageTk.PhotoImage(image)
+        photo_ref["photo"] = photo
+        canvas.create_image(10, 10, image=photo, anchor="nw")
+        canvas.config(scrollregion=(0, 0, max(photo.width(), 620), max(photo.height(), 560)))
+    except Exception as exc:
+        canvas.create_text(
+            20,
+            20,
+            text=f"Image preview unavailable\n{image_path}\n{type(exc).__name__}: {exc}",
+            anchor="nw",
+            fill="#ffffff",
+            font=("Segoe UI", 10),
+        )
+
+    panel = ttk.Frame(root, padding=10)
+    panel.grid(row=0, column=1, sticky="nsew")
+    panel.columnconfigure(0, weight=1)
+    panel.rowconfigure(2, weight=1)
+
+    ttk.Label(panel, text="Position label").grid(row=0, column=0, sticky="w")
+    labels = [str(choice["save_label"]) for choice in choices]
+    display_by_label = {str(choice["save_label"]): str(choice.get("display_label") or choice["save_label"]) for choice in choices}
+    combo = ttk.Combobox(panel, values=labels, textvariable=selected_label, state="readonly")
+    combo.grid(row=1, column=0, sticky="ew", pady=(4, 10))
+
+    details = tk.Text(panel, height=24, wrap="none")
+    details.grid(row=2, column=0, sticky="nsew")
+    details.insert("end", "Coordinates\n")
+    details.insert("end", flattened_values_text(machine_positions))
+    details.insert("end", "\nCamera and light\n")
+    details.insert("end", flattened_values_text(camera_settings))
+    details.configure(state="disabled")
+
+    selected_display = ttk.Label(panel, text="", wraplength=340)
+    selected_display.grid(row=3, column=0, sticky="ew", pady=(8, 8))
+
+    button_row = ttk.Frame(panel)
+    button_row.grid(row=4, column=0, sticky="e")
+    save_button = ttk.Button(button_row, text="Save", state="disabled")
+    cancel_button = ttk.Button(button_row, text="Cancel")
+    save_button.grid(row=0, column=0, padx=(0, 6))
+    cancel_button.grid(row=0, column=1)
+
+    def on_select(_event: Any = None) -> None:
+        value = selected_label.get()
+        selected_display.configure(text=display_by_label.get(value, ""))
+        save_button.configure(state="normal" if value else "disabled")
+
+    def on_save() -> None:
+        value = selected_label.get().strip()
+        if not value:
+            return
+        result.clear()
+        result.update({"cancelled": False, "selected_save_label": value})
+        root.destroy()
+
+    def on_cancel() -> None:
+        result.clear()
+        result.update({"cancelled": True})
+        root.destroy()
+
+    combo.bind("<<ComboboxSelected>>", on_select)
+    save_button.configure(command=on_save)
+    cancel_button.configure(command=on_cancel)
+    root.protocol("WM_DELETE_WINDOW", on_cancel)
+    root.mainloop()
+    return result
+
+
+def flattened_values_text(payload: JsonDict, *, prefix: str = "") -> str:
+    lines: list[str] = []
+    for key in sorted(payload):
+        value = payload[key]
+        label = f"{prefix}{key}"
+        if isinstance(value, dict):
+            lines.append(flattened_values_text(value, prefix=f"{label}."))
+        else:
+            lines.append(f"{label}: {value}")
+    return "\n".join(line for line in lines if line) + ("\n" if lines else "")
+
+
 def mirror_roi_for_session(
     session: JsonDict,
     params_in: JsonDict,
@@ -3715,8 +4581,14 @@ def scale_source_for_capture(capture_id: str) -> JsonDict:
 
 
 def capture_settings_payload(params_in: JsonDict, pose: JsonDict) -> JsonDict:
+    return camera_settings_payload_from_params(params_in, pose)
+
+
+def camera_settings_payload_from_params(params_in: JsonDict, pose: JsonDict | None = None) -> JsonDict:
     settings = as_dict(params_in.get("camera_settings"))
-    result: JsonDict = {"zoom_um": zoom_value(pose)}
+    result: JsonDict = {}
+    if pose:
+        result["zoom_um"] = zoom_value(pose)
     if settings.get("source"):
         result["source"] = str(settings["source"])
     aliases = {
@@ -3739,6 +4611,42 @@ def capture_settings_payload(params_in: JsonDict, pose: JsonDict) -> JsonDict:
         if raw is not None:
             result[output_name] = finite_float(raw, f"camera_settings.{output_name}")
     return result
+
+
+def lighting_settings_from_camera_settings(camera_settings: JsonDict) -> JsonDict:
+    return {
+        key: camera_settings[key]
+        for key in ("Illu_Coax", "Illu_1", "Illu_2")
+        if camera_settings.get(key) is not None
+    }
+
+
+def capture_record_evidence_metadata(record: JsonDict) -> JsonDict:
+    camera_settings = as_dict(record.get("camera_settings"))
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "record_type": "v9_capture",
+        "capture_id": record.get("capture_id"),
+        "position_id": record.get("position_id"),
+        "target": record.get("target"),
+        "view": record.get("view"),
+        "result_use": record.get("result_use"),
+        "revision": record.get("revision"),
+        "review_status": record.get("review_status"),
+        "recorded_at_utc": record.get("recorded_at_utc"),
+        "source_image_path": record.get("image_path"),
+        "image_dimensions_px": deepcopy_json(record.get("image_dimensions_px")),
+        "coordinates_um": {
+            "before_grab": deepcopy_json(record.get("machine_positions_before_grab_um")),
+            "after_grab": deepcopy_json(record.get("machine_positions_after_grab_um")),
+            "recorded": deepcopy_json(record.get("machine_positions_um")),
+        },
+        "capture_stability": deepcopy_json(record.get("capture_stability")),
+        "camera_settings": deepcopy_json(camera_settings),
+        "lighting_settings": lighting_settings_from_camera_settings(camera_settings),
+        "review_session": deepcopy_json(record.get("session")),
+        "operator_assumption": deepcopy_json(record.get("operator_assumption")),
+    }
 
 
 def image_dimensions_payload(image_path: str, session: JsonDict) -> JsonDict:
@@ -4018,6 +4926,100 @@ def write_json_if_requested(payload: JsonDict, raw_path: Any) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def save_record_evidence(
+    *,
+    params_in: JsonDict,
+    category: str,
+    record_id: str,
+    folder_leaf: str,
+    source_image_path: Any,
+    metadata: JsonDict,
+) -> JsonDict:
+    raw_root = params_in.get("record_folder_root") or params_in.get("evidence_root_dir")
+    if not raw_root:
+        return {}
+    root = Path(str(raw_root))
+    if not root.is_absolute():
+        root = Path.cwd() / root
+    folder = root / safe_path_component(category) / safe_path_component(record_id) / safe_path_component(folder_leaf)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    if not source_image_path:
+        raise ValueError("image_path is required when record_folder_root is provided")
+    source = Path(str(source_image_path))
+    if not source.is_absolute():
+        source = Path.cwd() / source
+    if not source.is_file():
+        raise FileNotFoundError(f"record evidence image was not found at {source}")
+
+    saved_image = folder / f"image{source.suffix or '.bmp'}"
+    source_sha256 = sha256_file(source)
+    copy_file_atomic(source, saved_image)
+    saved_sha256 = sha256_file(saved_image)
+    if saved_sha256 != source_sha256:
+        raise ValueError(
+            f"record evidence image hash mismatch for {source}: "
+            f"source {source_sha256}, saved {saved_sha256}"
+        )
+
+    metadata_path = folder / "metadata.json"
+    evidence = {
+        "record_folder": machine_path_text(folder),
+        "saved_image_path": machine_path_text(saved_image),
+        "saved_metadata_path": machine_path_text(metadata_path),
+        "source_image_sha256": source_sha256,
+        "saved_image_sha256": saved_sha256,
+    }
+    sidecar = {
+        **deepcopy_json(metadata),
+        **evidence,
+        "saved_at_utc": utc_now_text(),
+    }
+    write_json_if_requested(sidecar, metadata_path)
+    return evidence
+
+
+def copy_file_atomic(source: Path, destination: Path) -> None:
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=str(destination.parent),
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        shutil.copy2(source, temporary)
+        for attempt in range(DEFAULT_ATOMIC_REPLACE_ATTEMPTS):
+            try:
+                os.replace(temporary, destination)
+                break
+            except PermissionError:
+                if attempt + 1 >= DEFAULT_ATOMIC_REPLACE_ATTEMPTS:
+                    raise
+                time.sleep(DEFAULT_ATOMIC_REPLACE_RETRY_SECONDS)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def safe_path_component(value: Any) -> str:
+    text = str(value).strip()
+    safe = "".join(char if char.isalnum() or char in "._-" else "_" for char in text)
+    safe = "_".join(part for part in safe.split("_") if part)
+    return safe or "record"
+
+
+def machine_path_text(path: Path) -> str:
+    return str(path).replace("\\", "/")
+
+
 def require_memory(memory: JsonDict) -> None:
     if int(memory.get("schema_version") or 0) != SCHEMA_VERSION:
         raise ValueError(
@@ -4042,6 +5044,10 @@ def required_text(mapping: JsonDict, key: str) -> str:
 
 def as_dict(value: Any) -> JsonDict:
     return value if isinstance(value, dict) else {}
+
+
+def as_list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
 
 
 def finite_float(value: Any, name: str) -> float:

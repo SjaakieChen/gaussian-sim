@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
    <Comment>SUB_V9EntryBall1Workflow_Guarded</Comment>
-   <Comment>V9 guarded ball_1 workflow (2.x chain up to fine convergence, not the final descent). Requires SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today&#x27;s tower_1 arm calibration.</Comment>
+   <Comment>V9 guarded ball_1 workflow (2.x chain up to fine one-pass correction, not the final descent). Requires SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today&#x27;s tower_1 arm calibration.</Comment>
    <Comment>Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
@@ -96,7 +96,19 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
-   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9Converge_2.1.1_Guarded" Library="process\SUB_v9_vision_workflow">
+   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9CaptureReviewRecord_2.1.1_ReadOnly" Library="process\SUB_v9_vision_workflow">
+      <Parameter Name="ErrorType" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="ErrorMessage" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
+      <Parameter Name="Num1" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="&lt;&gt;" />
+      <Parameter Name="Num2" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9OffsetCorrection_2.1.1_Guarded" Library="process\SUB_v9_vision_workflow">
       <Parameter Name="ErrorType" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
       <Parameter Name="ErrorMessage" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
@@ -204,7 +216,19 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
-   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9Converge_2.5.1_Guarded" Library="process\SUB_v9_vision_workflow">
+   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9CaptureReviewRecord_2.5.1_ReadOnly" Library="process\SUB_v9_vision_workflow">
+      <Parameter Name="ErrorType" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="ErrorMessage" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
+      <Parameter Name="Num1" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="&lt;&gt;" />
+      <Parameter Name="Num2" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SEQ::SUB_V9OffsetCorrection_2.5.1_Guarded" Library="process\SUB_v9_vision_workflow">
       <Parameter Name="ErrorType" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
       <Parameter Name="ErrorMessage" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
@@ -254,7 +278,8 @@
    <SequenceTags>
    </SequenceTags>
    <History>
-      <Sequence-Description>V9 guarded ball_1 workflow (2.x chain up to fine convergence, not the final descent). Requires SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today&#x27;s tower_1 arm calibration.</Sequence-Description>
+      <Sequence-Description>V9 guarded ball_1 workflow (2.x chain up to fine one-pass correction, not the final descent). Requires SUB_V9EntryDailyCalibration_Guarded.xseq to have already recorded today&#x27;s tower_1 arm calibration.</Sequence-Description>
       <Entry>2026-07-22 Generated for migration v9 guarded vision workflow</Entry>
+      <Entry>2026-07-23 Completed V9 reviewed vision alignment workflow</Entry>
    </History>
 </Sequence>
