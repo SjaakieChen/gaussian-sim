@@ -12,3 +12,7 @@ venv/
 .env
 *.log
 tmp/
+.pytest-tmp/
+.pytest_tmp/
+*.xseq.lock
+/cleanroom code/python_env/log/
