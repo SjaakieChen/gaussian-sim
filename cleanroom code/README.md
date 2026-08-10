@@ -3,6 +3,24 @@
 This folder is a fresh implementation.  It does not import migration V10
 runtime code.
 
+Repository audit status (2026-08-07): the active Python/YASE tree is packaged
+as migration V14 after local generation, XML/statement-contract checks, and
+tests.  This is not a claim of machine commissioning.  The intermediate
+`X.2.2`/`X.3.2` camera settings, autofocus direction, installed TMPython
+package/patch, global `Sequencer.ini`, controller limits/interlocks, and the
+complete guarded physical route still require supervised machine verification.
+
+The stored 1.1, 2.1, 3.1, and 4.1 poses are trusted data from the August 4
+manual-save metadata preserved under `migrations/migration_v13/migration back`.
+Only those manual-save coordinates/settings are treated as authoritative; the
+subsequently edited V13 workflow code is not a baseline.  Migration V14 carries
+byte-identical copies of the four source metadata files and their SHA-256
+hashes so the provenance check is self-contained.
+
+The later 2.4/2.5/4.4/4.5 Camera_Y, zoom, and exposure values remain
+provisional seeds for supervised tuning; they are not part of that trusted
+four-record entry-pose provenance.
+
 For the verified step-by-step map of what moves where, which memory keys are
 written and read, when values are computed, and which reference shapes/edges
 are used, see [`CLEANROOM_MOVEMENT_LOGIC.md`](CLEANROOM_MOVEMENT_LOGIC.md).
@@ -14,20 +32,39 @@ Run these top-level YASE files from `SUB_cleanroom_vision_workflow`:
 1. `SUB_CleanroomStartRun_ReadOnly.xseq`
 2. `SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq`
 3. `SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly.xseq`
-4. `SUB_CleanroomMoveToPosition_1.0.xseq` (hardcoded tower+camera approach to pickup 1.0)
-5. `SUB_CleanroomMoveToPosition_3.0.xseq` (hardcoded tower+camera approach to pickup 3.0)
-6. `SUB_CleanroomCameraOnly_To_1.1.xseq`
-7. `SUB_CleanroomCameraOnly_To_2.1.xseq`
-8. `SUB_CleanroomCameraOnly_To_3.1.xseq`
-9. `SUB_CleanroomCameraOnly_To_4.1.xseq`
-10. `SUB_CleanroomBall1Workflow_Guarded.xseq`
-11. `SUB_CleanroomBall2Workflow_Guarded.xseq`
-12. `SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq`
-13. `SUB_CleanroomManualSavePosition_ReadOnly.xseq` (independent manual archive)
+4. `SUB_CleanroomCameraOnly_To_1.1.xseq`
+5. `SUB_CleanroomCameraOnly_To_2.1.xseq`
+6. `SUB_CleanroomCameraOnly_To_3.1.xseq`
+7. `SUB_CleanroomCameraOnly_To_4.1.xseq`
+8. `SUB_CleanroomBall1Workflow_Guarded.xseq`
+9. `SUB_CleanroomBall2Workflow_Guarded.xseq`
+10. `SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq`
+
+The four camera-only files do not move tower axes.
+
+Manually-invoked utilities live apart from the vision workflow, in
+`SUB_cleanroom_manual`:
+
+1. `SUB_CleanroomManualSavePosition_ReadOnly.xseq` (independent manual archive)
+2. `SUB_CleanroomMoveToPosition_1.0.xseq` (hardcoded tower+camera approach to pickup 1.0)
+3. `SUB_CleanroomMoveToPosition_3.0.xseq` (hardcoded tower+camera approach to pickup 3.0)
+4. `SUB_CleanroomAutofocus_Guarded.xseq` (5-step batch-scan autofocus on Camera_Y)
+
+Only the manual saver and guarded autofocus utility are included in migration
+V14. The active development tree still retains the 1.0/3.0 MoveToPosition
+helpers for reference, but V14 deliberately excludes them because those two
+saved poses are outside the user-approved 1.1/2.1/3.1/4.1 provenance set; do
+not copy them to the machine as part of V14.
 
 The MoveToPosition helpers raise the active tower Y by 10000 µm, move camera
 and tower X/Z to the latest manual-saved 1.0 / 3.0 coords, then lower Y and set
-exposure. The four camera-only files do not move tower axes.
+exposure.
+
+The autofocus circle dialog includes a scored-band control in full-resolution
+pixels. Its value is the half-width of the ring sampled on both sides of the
+drawn circle edge; the inner and outer rings update live. The selected width
+is validated against the circle radius and then held fixed for every image in
+that autofocus session.
 
 ## Independent Manual Position Save
 
@@ -72,6 +109,13 @@ are recorded before the run is marked completed; completed runs cannot drive
 another move. Legacy schema memory can contribute calibration records only,
 and only when Start Run converts it into a clean current-schema run.
 
+For Python-proposed tower moves, YASE independently checks the action/count
+contract, restricts returned stage names to the active tower, and presents an
+`Abort` / `Move` dialog before every move. Python-proposed Camera_X/Camera_Z
+centering is restricted to exactly two fixed-stage targets and also requires a
+separate confirmation for each target. All moves use absolute mode, the named
+velocity, the established site axis-finish subsequence, and a timeout check.
+
 Final placement always completes `ball_2_final` before starting
 `ball_1_final`, reducing the collision risk as the two balls approach their
 closely spaced optical-axis targets. Each ball still moves X, then Z, then Y,
@@ -86,15 +130,31 @@ Calibration is only used for the first entry move:
 
 Both entries use this four-move clearance path:
 
-1. Raise `Align_Y` to `stored pickup Y + daily Y offset + 20000 um`.
-   This is exactly `20000 um` above the live pickup calibration position.
+1. Raise `Align_Y` to `stored 2.1/4.1 entry Y + daily Y offset + 20000 um`.
+   This makes the later descent exactly `20000 um` into the offset-adjusted
+   trusted entry coordinate.
 2. Move `Align_Z` to the offset-adjusted `2.1` / `4.1` target.
 3. Move `Align_X` to the offset-adjusted `2.1` / `4.1` target.
 4. Lower `Align_Y` to the offset-adjusted `2.1` / `4.1` target.
 
 Each `MoveStage` is followed by TestMaster's axis-finish wait and timeout
 check. No maximum-distance check is added to these standard entry moves.
-No later transition uses this calibration offset.
+No later transition uses this calibration offset. Each ball can create only
+one calibrated entry plan in an active run; a repeat request is rejected
+instead of recreating the plan or reusing the offset. Starting a new run
+clears that run-scoped entry marker.
+
+Before creating the plan, Python also compares the active tower's fresh X/Y/Z
+readback with the live pickup pose recorded during calibration. All three axes
+must be within `1 um`; otherwise entry fails closed as an unknown or partially
+moved start. This is why the first Y target is both a well-defined rise from
+the calibrated pickup and exactly `20000 um` above the corrected entry target.
+
+The absence of a repository-defined maximum here is deliberate: the machine's
+actual axis limits and interlocks are site configuration, and this repository
+does not invent substitutes. The operator must review the displayed absolute
+target, and commissioning must verify controller limits/interlocks before
+motion is approved.
 
 ## Side-View Rule
 

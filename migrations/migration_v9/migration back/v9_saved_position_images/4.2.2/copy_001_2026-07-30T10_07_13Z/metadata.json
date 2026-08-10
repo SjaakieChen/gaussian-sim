@@ -1,0 +1,103 @@
+{
+  "analog_readbacks": {
+    "Illu_1": {
+      "last_change_time": 3868250812.983589,
+      "value": 0.9
+    },
+    "Illu_2": {
+      "last_change_time": 3868250812.983589,
+      "value": 0.9
+    },
+    "Illu_Coax": {
+      "last_change_time": 3868250812.982547,
+      "value": 0.9
+    },
+    "cam_12_ExpTime": {
+      "last_change_time": 3868250812.980551,
+      "value": 10990.0
+    }
+  },
+  "archive_folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/v9_saved_position_images/4.2.2/copy_001_2026-07-30T10_07_13Z",
+  "archive_type": "save_position_image",
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9,
+    "exposure": 10990.0,
+    "source": "live_get_analog_out_before_save_position_archive",
+    "zoom_um": 3000.0
+  },
+  "coordinates_um": {
+    "recorded": {
+      "camera": {
+        "machine_x_um": -37997.25,
+        "machine_y_um": -47597.25,
+        "machine_z_um": -98793.75
+      },
+      "tower_1": {
+        "machine_x_um": -26222.953537,
+        "machine_y_um": 16999.996274,
+        "machine_z_um": 49997.959881
+      },
+      "tower_2": {
+        "machine_x_um": -100.004631,
+        "machine_y_um": 11599.986537,
+        "machine_z_um": -15400.049324
+      },
+      "zoom": {
+        "zoom_um": 3000.0
+      }
+    }
+  },
+  "copy_number": 1,
+  "legacy_replaced_position_ids": [
+    "4.6",
+    "4.6.1",
+    "4.6.2"
+  ],
+  "lighting_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9
+  },
+  "machine_positions_um": {
+    "camera": {
+      "machine_x_um": -37997.25,
+      "machine_y_um": -47597.25,
+      "machine_z_um": -98793.75
+    },
+    "tower_1": {
+      "machine_x_um": -26222.953537,
+      "machine_y_um": 16999.996274,
+      "machine_z_um": 49997.959881
+    },
+    "tower_2": {
+      "machine_x_um": -100.004631,
+      "machine_y_um": 11599.986537,
+      "machine_z_um": -15400.049324
+    },
+    "zoom": {
+      "zoom_um": 3000.0
+    }
+  },
+  "operator_selection": {
+    "selected_save_label": "4.2.2",
+    "ui_result": {
+      "cancelled": false,
+      "selected_save_label": "4.2.2"
+    }
+  },
+  "position_id": "4.2",
+  "position_label": "dual_view_side_in_trench",
+  "read_only": true,
+  "record_type": "v9_saved_position_image",
+  "save_label": "4.2.2",
+  "saved_at_utc": "2026-07-30T10:07:13Z",
+  "saved_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/v9_saved_position_images/4.2.2/copy_001_2026-07-30T10_07_13Z/image.bmp",
+  "saved_image_sha256": "fa424e7df2f8789ae875c52db69e6ee7c7b2e1ac9a0fdda4e51b5849bd7514dd",
+  "saved_metadata_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/v9_saved_position_images/4.2.2/copy_001_2026-07-30T10_07_13Z/metadata.json",
+  "schema_version": 2,
+  "settings_source_position_id": "4.6.2",
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "fa424e7df2f8789ae875c52db69e6ee7c7b2e1ac9a0fdda4e51b5849bd7514dd"
+}

@@ -1,0 +1,13 @@
+{
+  "roi": {
+    "kind": "circle",
+    "orientation": "right",
+    "x1": 1005.0,
+    "y1": 970.0,
+    "x2": 1385.0,
+    "y2": 1350.0
+  },
+  "source": "hand_fit_on_autofocus_lab_samples",
+  "fit_against": "copy_001/image.bmp",
+  "note": "Hand-fit directly on this lab's own (only) capture at this position. The ball edge here is very soft -- no clean Hough response was found even at low thresholds -- so this is an eyeballed fit around the visible silhouette rather than a machine-detected circle. Different position/exposure/zoom-session than 4.5.1, so not directly comparable to that group's scores even with both using hand-fit circles."
+}

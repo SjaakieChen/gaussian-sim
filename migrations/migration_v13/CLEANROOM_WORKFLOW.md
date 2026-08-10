@@ -10,20 +10,27 @@ Run these top-level YASE files from `SUB_cleanroom_vision_workflow`:
 1. `SUB_CleanroomStartRun_ReadOnly.xseq`
 2. `SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq`
 3. `SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly.xseq`
-4. `SUB_CleanroomMoveToPosition_1.0.xseq` (hardcoded tower+camera approach to pickup 1.0)
-5. `SUB_CleanroomMoveToPosition_3.0.xseq` (hardcoded tower+camera approach to pickup 3.0)
-6. `SUB_CleanroomCameraOnly_To_1.1.xseq`
-7. `SUB_CleanroomCameraOnly_To_2.1.xseq`
-8. `SUB_CleanroomCameraOnly_To_3.1.xseq`
-9. `SUB_CleanroomCameraOnly_To_4.1.xseq`
-10. `SUB_CleanroomBall1Workflow_Guarded.xseq`
-11. `SUB_CleanroomBall2Workflow_Guarded.xseq`
-12. `SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq`
-13. `SUB_CleanroomManualSavePosition_ReadOnly.xseq` (independent manual archive)
+4. `SUB_CleanroomCameraOnly_To_1.1.xseq`
+5. `SUB_CleanroomCameraOnly_To_2.1.xseq`
+6. `SUB_CleanroomCameraOnly_To_3.1.xseq`
+7. `SUB_CleanroomCameraOnly_To_4.1.xseq`
+8. `SUB_CleanroomBall1Workflow_Guarded.xseq`
+9. `SUB_CleanroomBall2Workflow_Guarded.xseq`
+10. `SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq`
+
+The four camera-only files do not move tower axes.
+
+Manually-invoked utilities live apart from the vision workflow, in
+`SUB_cleanroom_manual`:
+
+1. `SUB_CleanroomManualSavePosition_ReadOnly.xseq` (independent manual archive)
+2. `SUB_CleanroomMoveToPosition_1.0.xseq` (hardcoded tower+camera approach to pickup 1.0)
+3. `SUB_CleanroomMoveToPosition_3.0.xseq` (hardcoded tower+camera approach to pickup 3.0)
+4. `SUB_CleanroomAutofocus_Guarded.xseq` (5-step batch-scan autofocus on Camera_Y)
 
 The MoveToPosition helpers raise the active tower Y by 10000 µm, move camera
 and tower X/Z to the latest manual-saved 1.0 / 3.0 coords, then lower Y and set
-exposure. The four camera-only files do not move tower axes.
+exposure.
 
 ## Independent Manual Position Save
 

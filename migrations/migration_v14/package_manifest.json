@@ -1,0 +1,139 @@
+{
+  "migration": "v14",
+  "audit_date": "2026-08-07",
+  "package_kind": "self_contained_cleanroom_deployment_staging",
+  "source_tree": "cleanroom code",
+  "python_layout": "loose_modules_directly_under_python_env",
+  "tmpython": {
+    "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+    "module": "cleanroom_workflow",
+    "classes": [
+      "CleanroomWorkflowStep",
+      "CleanroomVisionReviewStep"
+    ],
+    "additional_entry_points": [
+      {
+        "module": "cleanroom_manual_save",
+        "class": "CleanroomManualSavePositionStep"
+      },
+      {
+        "module": "cleanroom_autofocus",
+        "class": "CleanroomAutofocusStep"
+      }
+    ],
+    "parameter_names": [
+      "ParamIn",
+      "ParamOut"
+    ]
+  },
+  "expected_counts": {
+    "xseq": 12,
+    "workflow_xseq": 10,
+    "manual_xseq": 2,
+    "runtime_python_modules_and_requirements": 14,
+    "standard_capture_images": 12,
+    "reference_images": 17,
+    "trusted_manual_metadata_files": 4
+  },
+  "runtime_python_modules": [
+    "_cleanroom_autofocus_subprocess_runner.py",
+    "_cleanroom_manual_save_subprocess_runner.py",
+    "cleanroom_autofocus.py",
+    "cleanroom_detection_support.py",
+    "cleanroom_focus_metrics.py",
+    "cleanroom_manual_save.py",
+    "cleanroom_preflight_check.py",
+    "cleanroom_review_ui.py",
+    "cleanroom_workflow.py",
+    "hill_climb.py",
+    "patch_tmpython_stdout.py",
+    "peak_scan.py",
+    "requirements.txt",
+    "vision_recognition_lab.py"
+  ],
+  "runtime_data": [
+    "python_env/cleanroom_data.json",
+    "reference_data/vision_role_defaults.json",
+    "measurement_plan.json"
+  ],
+  "trusted_v13_manual_position_provenance": {
+    "policy": "Trust only these August 4 manual-save metadata values for stored 1.1, 2.1, 3.1, and 4.1 poses; do not treat edited V13 workflow code as a baseline.",
+    "1.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/1.1/metadata.json",
+      "sha256": "5549dc3ccd6ac51ab0c7181c226d6a769c58bff7e865b28389521c8d4d09b709"
+    },
+    "2.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/2.1.1/metadata.json",
+      "sha256": "122f049dc554a5ff8d635abbb4b011068813775f8c95f540b2e74c4cc1be29cb"
+    },
+    "3.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/3.1/metadata.json",
+      "sha256": "0bb80f037f044e3b386bed2b2175d5a20d70e0d0c40ded12fbabdb48c086792d"
+    },
+    "4.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/4.1.1/metadata.json",
+      "sha256": "cc5db65f8f2b56f008993bf1c85fcfa5fa9b66391c799ff5cd8757e2d4579949"
+    }
+  },
+  "movement_contract_um": {
+    "ball_1_surface_gap_right_of_left_trench_wall": 150.0,
+    "raised_ball_lower_surface_above_trench_top": 700.0,
+    "entry_clearance_above_offset_adjusted_2.1_or_4.1_target": 20000.0,
+    "entry_axis_order": [
+      "Align_Y_raise",
+      "Align_Z",
+      "Align_X",
+      "Align_Y_lower"
+    ],
+    "rise_axis_order": [
+      "Align_Y",
+      "Align_X",
+      "Align_Z"
+    ],
+    "final_axis_order": [
+      "Align_X",
+      "Align_Z",
+      "Align_Y"
+    ],
+    "final_ball_order": [
+      "ball_2",
+      "ball_1"
+    ]
+  },
+  "yase_hardening": [
+    "all active statement names, libraries, parameter names, types, and directions are checked against an audited allowlist",
+    "preflight requires the exact V14 XSEQ inventory and fails on stale extra files",
+    "TMPython module and class names are checked against actual packaged Python source",
+    "returned tower stages are restricted to the active tower before MoveStage",
+    "transition_complete, move_requested, and entry_move_requested require exactly 0, 1, and 4 moves",
+    "every returned tower move requires an Abort or Move operator dialog",
+    "returned camera centering requires exactly two fixed Camera_X and Camera_Z moves, each operator-confirmed",
+    "every MoveStage is followed by the established site axis-finish subsequence and timeout check",
+    "each proposed tower move must query back within 1 um of its exact target before Python advances the transition",
+    "each ball can create only one calibrated entry plan per active run; repeat requests fail closed",
+    "calibrated entry planning requires all active-tower pickup axes to match the live calibration pose within 1 um",
+    "SetAnalogOut uses the official IO-library Analog Line, Value, and bound LastChangeTime prototype"
+  ],
+  "excluded_non_deployment_content": [
+    "cleanroom code/migration back",
+    "cleanroom code/python_env/log operational evidence",
+    "cleanroom code/autofocus_prototype development workspace",
+    "cleanroom code/tools/demo_review_result.request.json",
+    "cleanroom code/tools/role_setter_result.json",
+    "hardcoded 1.0 and 3.0 move utilities and coordinates because they are outside the trusted V13 1.1/2.1/3.1/4.1 provenance set",
+    "__pycache__ and local virtual environments"
+  ],
+  "known_machine_commissioning_gates": [
+    "no full physical-hardware route has been recorded against V14",
+    "the machine venv must confirm testmaster-pyexec, OpenCV, scikit-image, and the TMPython stdout patch",
+    "the installed global Sequencer.ini JSON statement registration and site SEQ::SUB_SYS_AxisWaitFinishList subsequence must be checked",
+    "actual controller motion limits, interlocks, fiducials, current position, and sign behavior remain machine-side checks",
+    "intermediate X.2.2 and X.3.2 camera settings are provisional and require on-machine tuning",
+    "2.4/2.5/4.4/4.5 Camera_Y, zoom, and exposure are provisional seeds outside the trusted four-record entry-pose provenance and require supervised tuning",
+    "autofocus Camera_Y direction is statically tested but not yet confirmed on the rig",
+    "the exact 20000 um entry descent, 150 um wall surface gap, 700 um raised clearance, camera centering, and final placement require a supervised guarded run"
+  ],
+  "deployment_root": "D:/TestMasterData/Process/Python_Automation",
+  "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
+  "validation_command": ".venv/Scripts/python.exe -B migrations/migration_v14/tools/validate_migration_v14.py"
+}

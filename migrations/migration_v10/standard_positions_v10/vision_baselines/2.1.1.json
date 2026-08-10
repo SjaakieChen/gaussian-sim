@@ -1,0 +1,299 @@
+{
+  "action": "vision_lab_saved",
+  "auto_detected": false,
+  "image_path": "standard_positions_v10/newhead/2.1.1.PNG",
+  "official_baseline": {
+    "capture_id": "2.1.1",
+    "image_rel_path": "newhead/2.1.1.PNG",
+    "position_id": "2.1",
+    "schema_version": 1
+  },
+  "ok": true,
+  "rois": [
+    {
+      "kind": "circle",
+      "orientation": "right",
+      "x1": 1165.0,
+      "x2": 1374.0,
+      "y1": 527.0,
+      "y2": 718.0
+    },
+    {
+      "kind": "rectangle",
+      "orientation": "right",
+      "x1": 1180.0,
+      "x2": 1410.0,
+      "y1": 153.0,
+      "y2": 300.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 1249.0,
+      "x2": 1876.0,
+      "y1": 731.0,
+      "y2": 790.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 1386.0,
+      "x2": 1410.0,
+      "y1": 334.0,
+      "y2": 783.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 1710.0,
+      "x2": 1744.0,
+      "y1": 232.0,
+      "y2": 794.0
+    },
+    {
+      "kind": "circle",
+      "orientation": "right",
+      "x1": 1217.4204100403688,
+      "x2": 1330.5795899596312,
+      "y1": 1659.4204100403688,
+      "y2": 1772.5795899596312
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 1720.0,
+      "x2": 1939.0,
+      "y1": 1363.0,
+      "y2": 1384.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 1385.0,
+      "x2": 1937.0,
+      "y1": 1298.0,
+      "y2": 1320.0
+    }
+  ],
+  "schema_version": 3,
+  "selected_recognition": {
+    "roi_1": [
+      {
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1165.0,
+          "x2": 1374.0,
+          "y1": 527.0,
+          "y2": 718.0
+        },
+        "roi_index": 1,
+        "selection_index": 1,
+        "shape": {
+          "label": "2.1.1 upper direct-view ball",
+          "radius": 62.400001525878906,
+          "score": 10.0,
+          "x": 1269.5,
+          "y": 619.5
+        },
+        "feature_role": "ball_1_gross_ball",
+        "shape_kind": "circle",
+        "source": "v10_coarse_top_ball"
+      },
+      {
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 1180.0,
+          "x2": 1410.0,
+          "y1": 153.0,
+          "y2": 300.0
+        },
+        "roi_index": 2,
+        "selection_index": 2,
+        "shape": {
+          "corners": [
+            {
+              "x": 1398.5,
+              "y": 166.0
+            },
+            {
+              "x": 1400.0,
+              "y": 290.0
+            },
+            {
+              "x": 1194.5,
+              "y": 288.0
+            },
+            {
+              "x": 1190.0,
+              "y": 163.0
+            }
+          ],
+          "label": "hand-drawn rectangle",
+          "missing_side": null,
+          "score": 1.0,
+          "x1": 1190.0,
+          "x2": 1400.0,
+          "y1": 163.0,
+          "y2": 290.0
+        },
+        "feature_role": "laser_reference",
+        "shape_kind": "rectangle",
+        "source": "hand_drawn"
+      },
+      {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1249.0,
+          "x2": 1876.0,
+          "y1": 731.0,
+          "y2": 790.0
+        },
+        "roi_index": 3,
+        "selection_index": 3,
+        "shape": {
+          "label": "component",
+          "score": 0.9997957553115568,
+          "x1": 1875.998834279424,
+          "x2": 1601.000827073223,
+          "y1": 772.8150455324476,
+          "y2": 772.4217290580077
+        },
+        "feature_role": "chip_reference",
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1386.0,
+          "x2": 1410.0,
+          "y1": 334.0,
+          "y2": 783.0
+        },
+        "roi_index": 4,
+        "selection_index": 4,
+        "shape": {
+          "label": "component",
+          "score": 0.9998658616558311,
+          "x1": 1398.001996432787,
+          "x2": 1395.2262232256994,
+          "y1": 467.00939626721015,
+          "y2": 763.011498964179
+        },
+        "feature_role": "trench_side_left",
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1710.0,
+          "x2": 1744.0,
+          "y1": 232.0,
+          "y2": 794.0
+        },
+        "roi_index": 5,
+        "selection_index": 5,
+        "shape": {
+          "label": "component",
+          "score": 0.9997046276496925,
+          "x1": 1725.5125343963082,
+          "x2": 1725.261342292979,
+          "y1": 606.9976647924855,
+          "y2": 767.0004102874614
+        },
+        "feature_role": "trench_side_right",
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1217.4204100403688,
+          "x2": 1330.5795899596312,
+          "y1": 1659.4204100403688,
+          "y2": 1772.5795899596312
+        },
+        "roi_index": 6,
+        "selection_index": 6,
+        "shape": {
+          "label": "hand-drawn circle",
+          "radius": 56.5795899596312,
+          "score": 1.0,
+          "x": 1274.0,
+          "y": 1716.0
+        },
+        "feature_role": "ball_1_side_ball",
+        "shape_kind": "circle",
+        "source": "hand_drawn"
+      },
+      {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1720.0,
+          "x2": 1939.0,
+          "y1": 1363.0,
+          "y2": 1384.0
+        },
+        "roi_index": 7,
+        "selection_index": 7,
+        "shape": {
+          "label": "hand-drawn line",
+          "score": 1.0,
+          "x1": 1929.0,
+          "x2": 1730.0,
+          "y1": 1373.0,
+          "y2": 1374.0
+        },
+        "feature_role": "trench_top_surface",
+        "shape_kind": "line",
+        "source": "hand_drawn"
+      },
+      {
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1385.0,
+          "x2": 1937.0,
+          "y1": 1298.0,
+          "y2": 1320.0
+        },
+        "roi_index": 8,
+        "selection_index": 8,
+        "shape": {
+          "label": "hand-drawn line",
+          "score": 1.0,
+          "x1": 1927.0,
+          "x2": 1395.0,
+          "y1": 1310.0,
+          "y2": 1308.0
+        },
+        "feature_role": "trench_bottom_floor",
+        "shape_kind": "line",
+        "source": "hand_drawn"
+      }
+    ]
+  },
+  "standard_capture_id": "2.1.1",
+  "standard_position_id": "2.1",
+  "status": "Reviewed V10 dual-view baseline for 2.1.1 from saved role defaults",
+  "mirror_flip_y": true,
+  "mirror_note": "Bottom mirror: physical trench floor appears above physical trench top in raw image Y.",
+  "mirror_roi": {
+    "source": "saved_role_default_union_of_side_rois",
+    "x1": 1217.4204100403688,
+    "x2": 1939.0,
+    "y1": 1298.0,
+    "y2": 1772.5795899596312
+  },
+  "mirror_view": true,
+  "ready_for_recognition": true,
+  "yase_display": "Reviewed V10 dual-view baseline for 2.1.1"
+}

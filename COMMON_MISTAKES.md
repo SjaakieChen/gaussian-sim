@@ -1,6 +1,6 @@
 # Common YASE, TMPython, JSON, and Image-Bridge Mistakes
 
-Last updated: 2026-07-27
+Last updated: 2026-07-31
 
 Record every confirmed integration mistake here when it is discovered. Include
 the visible error, actual cause, correction, and a prevention check. Machine
@@ -134,6 +134,12 @@ Prevention:
 - Compute `abs(delta_um) / velocity_um_per_s` before issuing a move.
 - Require predicted movement time plus margin to remain below the active wait
   timeout, or use a reviewed timeout appropriate for the planned move.
+- For V10 standard-position, transition, and saved-entry-reference approach
+  moves, do not add a large distance-failure branch just to decide whether the
+  move is allowed. These moves are controlled by stage allowlists, fiducials,
+  reviewed velocities, operator confirmation, and the duration check above.
+  Keep the tight 350 um bound only for image-derived one-pass offset
+  corrections.
 - Use the machine-approved fast/slow velocity for the operation rather than
   selecting slow velocity unconditionally.
 - Keep one reviewed completion mechanism. Do not stack
@@ -520,3 +526,324 @@ Prevention:
   catch this - `SUB_V9DailyCalibration_Guarded.xseq` had a passing test for
   exactly that. The missing check was the *absence* of an unwanted
   `MoveStage`/`SUB_V9MoveToPosition_*` call, not the presence of a wanted one.
+
+## 21. Final ball-to-laser target was measured from the laser rectangle's centroid instead of its source edge
+
+Observed on 2026-07-31 in `cleanroom code`: the final-placement preview in
+`cleanroom_review_ui.py` drew the "final target" marker overlapping the laser
+rectangle's printed fiducial grid instead of clearing it, and
+`top_ball_measurement()`'s output put ball 1's surface 588 um *inside* the
+rectangle instead of the intended 39 um clear of it (verified against the
+real `2.4.1` demo image's detected rectangle, whose centroid sits 627 um from
+its own right edge).
+
+Cause: `FINAL_TARGETS_UM["ball_1"]["machine_x_um"] = 289.0` and
+`["ball_2"]["machine_x_um"] = 989.0` were built as `<gap> + <ball radius>`
+and `<source-to-taper span> - <gap> - <radius>` - i.e. as offsets from the
+laser rectangle's right short edge, the physical source reference. But
+`top_ball_measurement()` computed the ball's position relative to
+`rectangle_frame()`'s `center_px` (the rectangle's centroid), not its edge.
+The two reference points only coincide if the rectangle's long-axis
+half-length is zero, which it never is - the mismatch is not a rounding
+error, it is the entire 627-634 um offset.
+
+Correction: `top_ball_measurement()` (`cleanroom_workflow.py:1294-1335`) now
+subtracts `frame["right_short_edge_x_um"]` before returning
+`measured_machine_x_um`, and the review UI's `_laser_frame_indicator()`
+(`cleanroom_review_ui.py:326-333`) adds it back before projecting to pixels
+for the preview. `FINAL_TARGETS_UM`'s values did not change - only the
+reference point they are measured from.
+
+Prevention:
+
+- When a constant is built as `<gap> + <radius>` from a named physical
+  feature ("the rectangle's edge," "the trench floor"), verify the code
+  measures from that exact feature, not from a geometrically-convenient
+  stand-in like a shape's centroid. The numbers can be internally
+  self-consistent (289 = 39 + 250 checks out) while still being measured
+  from the wrong origin.
+- The same file already had the correct pattern one step earlier
+  (`rise_and_clear_deltas` uses `right_short_edge_x_um`, not centroid) - when
+  two nearby functions solve the same kind of "where is X relative to this
+  rectangle" problem, check they use the same reference point before
+  trusting the newer one.
+- Where a UI draws a preview from the same constants a downstream
+  calculation uses, verify the preview matches the calculation's reference
+  frame too; a wrong-looking preview is what actually surfaced this bug.
+
+## 22. Opening a generated `.xseq` in the YASE sequence editor silently rewrites it and can break UTF-8 tooling
+
+Observed on 2026-07-31: `SUB_CleanroomBall1Workflow_Guarded.xseq` (generated
+by `generate_cleanroom_yase.py`) had a `.lock` file next to it (owner
+`chenj`, host `Lenovo-Jiaqi`, opened around 11:38, still present at 12:33)
+and had grown from 788 KB to 1.02 MB with no corresponding change to the
+generator. Running `cleanroom_preflight_check.py` against it crashed with
+`UnicodeDecodeError: 'utf-8' codec can't decode byte 0xb5`.
+
+Cause: the file sat open in the YASE/TestMaster sequence editor for about 55
+minutes and auto-saved every 5 minutes (23 `<History><Entry>` lines, one per
+save, versus the single generator entry every other `.xseq` file in the same
+batch has). Each save had the editor auto-fill every parameter's empty
+`Description=""` attribute with canned help text pulled from its statement
+library - 3,974 of them, one of which ("...move distance in um.") was
+written as a raw Latin-1 byte (`0xB5`) rather than UTF-8. The same saves also
+dropped `<Tag>cleanroom_entry_point</Tag>` from `<SequenceTags>` and added an
+unbound `LastChangeTime` output parameter to 24 `SetAnalogOut` statements.
+Statement count, label count, and control-flow (`Goto`/
+`TMPython_ExecuteScript`/`MoveStage` counts) were untouched - this is editor
+re-serialization noise, not a hand-edited logic change, but it still broke
+the one Python tool that reads these files with `encoding="utf-8"`.
+
+Correction: re-ran `generate_cleanroom_yase.py`, which regenerates all 9
+entry-point `.xseq` files from `TRANSITION_SPECS`/`CAPTURE_SPECS` and is
+idempotent for files the editor never touched.
+
+Prevention:
+
+- Treat a generated `.xseq` with more than one generator-style `<Entry>` in
+  its `<History>`, or a `.lock` file next to it, as suspect - diff its size
+  and `Description` count against a sibling file generated in the same batch
+  (they should be nearly identical) before trusting it, and regenerate
+  rather than hand-fix.
+- Do not leave a freshly-generated `.xseq` open in the GUI sequence editor
+  for extended browsing; the editor's auto-save is not a no-op even when no
+  field is intentionally edited.
+- `cleanroom_preflight_check.py`'s `UnicodeDecodeError` crash (rather than a
+  clean `[fail]` line) means an editor-corrupted file currently aborts the
+  whole preflight run instead of being reported per-file - worth hardening
+  later, but regeneration was sufficient here.
+
+## 23. An axis-ordering comparison was inverted relative to the axis's own sign convention
+
+Observed on 2026-07-31 in `cleanroom code`: `ordered_tower_moves()`
+(`cleanroom_workflow.py`, used only by the calibrated entry move) raised
+`machine_y_um` first when `target_y > current_y`, and moved it last
+otherwise. Every other transition kind in the same file
+(`coarse_to_trench`, `rise_and_clear_laser`, `final_place`) uses a fixed
+axis order that always rises before lateral motion and descends only
+after; this function was the only place implementing a *conditional*
+order, and directly executing it before and after the fix showed it chose
+the opposite of that pattern.
+
+Cause: `machine_y_um` increases *downward* (`cleanroom code/README.md`'s
+own Side-View Rule: "down the image is positive machine_y_um";
+independently confirmed by a passing test asserting a +50 um delta for a
+ball that needs to descend further into a trench). `target_y > current_y`
+is therefore true exactly when the target is *physically lower*, not
+higher. The comparison reads as if a larger `machine_y_um` meant "higher,"
+which is backwards for this axis - so the function raised (moved Y) first
+when the move was actually a descent, and delayed the Y move until last
+when it was actually a rise: descending into unknown lateral territory
+first, then staying at the lower, less-safe height for the entire lateral
+traverse before finally rising.
+
+Correction: flipped the comparison to `target_y < current_y`, verified by
+calling the function directly with both a rising and a descending target
+and confirming the resulting stage order in each case.
+
+Prevention:
+
+- When a function's axis order depends on comparing a "current" and
+  "target" value, verify the comparison against the axis's *actual,
+  documented* sign convention, not the comparison operator's surface
+  reading. "Larger" does not always mean "more" of the
+  physically-intuitive quantity.
+- When one function in a file implements a *conditional* version of a
+  pattern every other function in the same file implements as a *fixed*
+  rule, treat the conditional one with extra suspicion - it is the one
+  place a sign error can hide without an obviously-wrong fixed order to
+  compare against.
+- Verify axis-ordering logic by direct execution with concrete before/after
+  values on both sides of the condition, not by reading the comparison and
+  reasoning about which direction it "should" go.
+
+**Follow-up (2026-07-31, same day):** the correction above was itself
+backwards. It relied on `cleanroom code/README.md`'s stated rule ("down the
+image is positive `machine_y_um`") plus a passing test, both of which traced
+back to the same unverified assumption about image orientation - "verified
+by direct execution" here only confirmed the fix was internally consistent
+with that assumption, not that the assumption was true on the real machine.
+Direct confirmation against the real machine showed `machine_y_um` increases
+**upward**, the opposite of what this entry assumed; the comparison has been
+reverted to the original `target_y > current_y`, which was correct all
+along. See item 25.
+
+## 24. A move-metadata-based position tracker was unconditionally cleared by the very next capture
+
+Observed on 2026-07-31 in `cleanroom code`: `final_place_deltas()` needs
+the ball's current height, but the only side-view (Y) measurement happens
+three captures earlier (`X.2.2`); the fine top-view captures used for the
+final X/Z target (`X.3.1`/`X.4.1`/`X.5.1`) cannot see height at all.
+Tracing the write path showed `y_position_tracking[target]` was written
+once, when the `rise_and_clear_laser` transition's Y move was applied, and
+was then unconditionally cleared by `invalidate_downstream_for_capture()`
+on *every* subsequent capture recording for that target - including the
+very next one (`X.3.1`), which always runs immediately afterward on the
+plain, non-retake happy path. Reproduced directly: recording `2.3.1` after
+seeding a Y anchor left `y_position_tracking` empty, and the function
+reading it raised `ValueError`.
+
+Cause: `invalidate_downstream_for_capture()`'s job is to purge state that a
+re-recorded capture invalidates. Its `y_tracking.pop(target, None)` was
+unconditional - it ran for *any* capture belonging to that target, not
+just the one the tracked value actually depended on. `X.3.1` has nothing
+to do with the Y measurement from `X.2.2`, so recording it should not have
+touched the Y tracker at all. This meant `final_place` could never succeed
+even once, with zero retakes involved.
+
+Correction: replaced the move-metadata-threaded tracker with a
+position-anchor system. `X.2.2` (and, newly, `X.4.1` + `X.5.1` for X/Z)
+each pair their own vision measurement with their own recorded raw tower
+position at capture time, forming a fixed anchor
+(`update_position_anchors_after_capture()`); the current position at any
+later point is computed as `anchor value + (fresh QueryStage position -
+anchor's raw position)`, never cached. `invalidate_downstream_for_capture()`
+now only clears an anchor when *its own* source capture(s) are being
+re-recorded or purged as downstream of an earlier retake. This also fixed
+a related, previously-unnamed gap: the X/Z final-placement math had been
+re-deriving from the original `X.4.1`/`X.5.1` photos every time with no
+check that the tower hadn't moved since (e.g. an operator manually jogging
+a stage for a better-focused review image) - the anchor system makes both
+axes equally robust to that, since it always recomputes from a fresh stage
+query rather than trusting a cached value.
+
+Prevention:
+
+- When a "downstream invalidation" function pops a piece of state, check
+  that the state's *own* dependency (what it was actually computed from) is
+  what is being tested for invalidation - not just "this capture belongs to
+  the same target." A blanket per-target clear will fire on unrelated
+  captures.
+- Test the happy path end-to-end, not just retake/error paths: this bug
+  meant the workflow could never reach `final_place` successfully even
+  once, and nothing caught it until asked to trace exactly how a value
+  survives from one capture to a step three captures later.
+- When a value can only be directly measured once but needs to remain valid
+  across several subsequent steps (and possibly across a separately-invoked
+  `.xseq` run), prefer anchoring it to a raw, always-fresh-queryable stage
+  coordinate over caching the derived value itself - the former is
+  automatically correct after any intervening motion, commanded or manual;
+  the latter requires threading updates through every path that could
+  invalidate it, and is easy to get wrong (as item 23 above shows, in a
+  different shape, in the same file, on the same day).
+
+## 25. A documented axis sign convention was backwards, and every vision-derived Y move inherited the error
+
+Observed on 2026-07-31: the operator corrected `cleanroom code/README.md`'s
+Side-View Rule, which claimed `trench_top_surface` sits above
+`trench_bottom_floor` in the image; on the real machine it is the opposite
+(the top surface sits visually *lower* - a larger pixel-y - than the
+floor). Investigating the implication of that correction led to also
+confirming, directly against the real machine, that `machine_y_um`
+increases **upward** - the opposite of what item 23 above, and every
+vision-derived `machine_y_um` delta computation in this file, had assumed.
+
+Cause: two related claims - "`trench_top_surface` above
+`trench_bottom_floor`" and "down the image is positive `machine_y_um`" -
+were bundled in the same README sentence and both traced back to the same
+unverified assumption. The vision-side math (`side_geometry()`'s signed
+pixel calculation) is self-correcting for image orientation and was never
+wrong. But `coarse_to_trench_deltas()`, `rise_and_clear_deltas()`, and the
+Y position anchor (`update_position_anchors_after_capture()`, item 24)
+all applied a computed `side_y_down_um` delta **directly, unflipped**, as
+the `machine_y_um` delta - correct only if increasing `machine_y_um` means
+moving toward the floor. It does not; it means moving up, away from the
+floor. Every vision-derived Y move in the system had been computing the
+opposite of the needed direction. Item 23's fix is also implicated: it
+relied on the same wrong "down the image is positive `machine_y_um`"
+assumption, cross-checked only against a test and a documentation rule that
+had both separately inherited the same error - so that fix was itself
+backwards (see the follow-up note on item 23).
+
+Correction:
+
+- `coarse_to_trench_deltas()` and `rise_and_clear_deltas()` now negate the
+  vision-computed `side_y_down_um` delta before returning it as the
+  `machine_y_um` delta.
+- The Y position anchor now computes `zero_machine_y_um = measured_machine_y_um
+  + measured_side_y_down_um` (a sum, since the two quantities move in
+  opposite physical directions) instead of the direct pass-through used
+  before, and reads it back as `zero_machine_y_um - current_raw_y`.
+- `ordered_tower_moves()`'s comparison was reverted to the original
+  `target_y > current_y` (see item 23's follow-up).
+- `cleanroom code/README.md`'s Side-View Rule now states the real trench
+  orientation and cites direct machine confirmation, not image-direction
+  inference, for the `machine_y_um` sign.
+- The X/Z position anchor was not affected - that convention was
+  independently verified against real captured images earlier the same day
+  (item 21) and the operator did not raise any concern about it here.
+
+Prevention:
+
+- A documented "rule" that bundles two claims in one sentence can have one
+  right and one wrong; verify each independently. Confirming the vision math
+  is self-consistent does not confirm the hardware-facing half of the same
+  sentence.
+- Multiple pieces of "independent" evidence (a passing test, a stated rule,
+  a self-consistency check) can all trace back to the *same* unverified
+  root assumption and agree with each other while all being wrong about the
+  real hardware. Only a fact obtained independently of that assumption -
+  direct confirmation from someone who knows the physical machine, or
+  actual hardware testing - breaks the chain.
+- When a sign convention gets corrected, re-check every *other* piece of
+  code that was justified using the same now-suspect reasoning, not just
+  the one place the correction was requested for. Item 23's fix is exactly
+  this kind of unchecked reasoning, made confidently, with tests, and still
+  wrong.
+- For a gravity-relevant axis (up/down), prefer asking "does a larger
+  number mean physically higher or lower" as a direct, plain-physical
+  question before writing or trusting any comparison that depends on the
+  answer. Never infer it from image-pixel conventions, which are exactly
+  the kind of thing multiple valid mental models can disagree about - and
+  say so explicitly if there is any risk of an image-coordinate convention
+  being assumed where none was intended.
+
+## 26. A generator and its validator agreed on a nonexistent `SetAnalogOut` prototype
+
+Observed on 2026-08-07 during the V14 audit: the active cleanroom generator
+emitted `SetAnalogOut` as Library `Analog` with only `Analog Line` and `Value`,
+and the active preflight expected that same shape. The two files therefore
+validated each other while both contradicted the real TestMaster statement
+prototype.
+
+Independent evidence from `TestMaster Documentation 2020.1.10 (1).pdf`, page
+887, and the 2026-08-04 deployed `prototypes.xml` agrees on the actual
+contract: Library `IO`, `Analog Line` (`String`, Input), `Value` (`DBL`,
+Input), and `LastChangeTime` (`DBL`, Output). The generator now emits all
+three parameters and binds `LastChangeTime`; the preflight and a separate
+test check the same official/deployed contract.
+
+Prevention:
+
+- Do not treat a generator and a validator built from the same assumption as
+  independent evidence. Compare machine-facing statement signatures with an
+  official manual or an exported/deployed prototype.
+- For every generated YASE statement, check library name and the ordered
+  parameter name/type/direction tuple, not merely the statement name or XML
+  parseability.
+- Keep an independent regression test for the statement contract so a future
+  generator edit cannot silently teach its preflight the same mistake.
+
+## 27. `reuse_allowed=false` metadata did not enforce single-use calibration
+
+Observed on 2026-08-07 during the V14 movement recheck: calibrated entry plans
+were labelled `calibration_offset_reuse_allowed: false`, but
+`next_entry_move()` unconditionally replaced the existing `entry_ball_1` or
+`entry_ball_2` transition. Re-running the same ball workflow in one active run
+could therefore recreate the plan from the same daily offset. The arithmetic
+did not double-add the offset, but runtime behavior contradicted the advertised
+single-use contract and could restart a partially applied four-axis entry.
+
+Correction: `next_entry_move()` now checks the persisted run-scoped entry
+transition before planning anything. Any existing plan for that ball and run,
+whether pending or complete, causes a fail-closed error and requires a new run.
+The marker is written before YASE offers the first move, so aborting or failing
+partway cannot silently make the calibration reusable.
+
+Prevention:
+
+- Treat safety metadata as a claim to test, not as an enforcement mechanism.
+- Persist consumption before returning a motion proposal, then reject retries
+  unless the workflow has an explicit, separately guarded recovery command.
+- Test the same motion-producing command twice in one run and verify that the
+  original persisted plan is unchanged.

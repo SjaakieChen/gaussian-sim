@@ -38,6 +38,10 @@ from cleanroom_workflow import (  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
+# Manual, operator-invoked utility sequences (autofocus, manual position
+# save, move-to-a-saved-standard-position) live apart from the automatic
+# vision workflow entry points -- see MANUAL_ENTRY_POINT_FILES below.
+MANUAL_DIR = CLEANROOM_ROOT / "SUB_cleanroom_manual"
 DATA_PATH_LOCAL = PYTHON_ENV_LOCAL / "cleanroom_data.json"
 MEASUREMENT_PLAN_PATH_LOCAL = CLEANROOM_ROOT / "measurement_plan.json"
 STANDARD_IMAGE_DIR = CLEANROOM_ROOT / "data" / "standard_images"
@@ -63,6 +67,12 @@ AUTOFOCUS_CLASS = "CleanroomAutofocusStep"
 AUTOFOCUS_FOCUS_STAGE = "Camera_Y"
 AUTOFOCUS_STATE_PATH = f"{LOG_DIR}/cleanroom_autofocus_state.json"
 AUTOFOCUS_RESULT_PATH = f"{LOG_DIR}/cleanroom_autofocus_result.json"
+# Settle pause between a Camera_Y move finishing and the Grab that scores it:
+# the frame is still smeared immediately after motion, and a smeared frame
+# scores as blurred, which is indistinguishable from being out of focus. Not
+# measured on the rig -- a starting value, kept as a named constant so it is a
+# one-line change after the first supervised run.
+AUTOFOCUS_SETTLE_DELAY_MS = 50
 MANUAL_SAVE_ANALOG_READBACKS = (
     ("cam_12_ExpTime", "CameraExposure", "camera_exposure", "camera_exposure_last_change_time"),
     ("Illu_Coax", "IlluCoax", "illu_coax", "illu_coax_last_change_time"),
@@ -142,6 +152,16 @@ ENTRY_POINT_FILES = [
     "SUB_CleanroomAutofocus_Guarded.xseq",
 ]
 
+# Subset of ENTRY_POINT_FILES that gets written to MANUAL_DIR instead of
+# WORKFLOW_DIR: manually-invoked utilities the operator runs directly,
+# rather than sequences the automatic ball/vision workflow calls into.
+MANUAL_ENTRY_POINT_FILES = frozenset({
+    "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+    "SUB_CleanroomMoveToPosition_1.0.xseq",
+    "SUB_CleanroomMoveToPosition_3.0.xseq",
+    "SUB_CleanroomAutofocus_Guarded.xseq",
+})
+
 BAD_GENERATED_TERMS = (
     "mirror_roi",
     "mirror region",
@@ -156,6 +176,7 @@ BAD_GENERATED_TERMS = (
 
 def main() -> None:
     WORKFLOW_DIR.mkdir(parents=True, exist_ok=True)
+    MANUAL_DIR.mkdir(parents=True, exist_ok=True)
     PYTHON_ENV_LOCAL.mkdir(parents=True, exist_ok=True)
     write_cleanroom_data()
     copy_standard_images()
@@ -177,7 +198,12 @@ def main() -> None:
         "SUB_CleanroomAutofocus_Guarded.xseq": autofocus_sequence(),
     }
     for filename in ENTRY_POINT_FILES:
-        (WORKFLOW_DIR / filename).write_text(generated[filename], encoding="utf-8")
+        target_dir = MANUAL_DIR if filename in MANUAL_ENTRY_POINT_FILES else WORKFLOW_DIR
+        stale_dir = WORKFLOW_DIR if target_dir is MANUAL_DIR else MANUAL_DIR
+        (target_dir / filename).write_text(generated[filename], encoding="utf-8")
+        stale_path = stale_dir / filename
+        if stale_path.is_file():
+            stale_path.unlink()
     validate_generated_files()
 
 
@@ -380,111 +406,6 @@ def camera_only_sequence(position_id: str) -> str:
     )
 
 
-def query_camera_y(variable: str) -> str:
-    """Single-axis QueryStage -- same statement/params as query_stage(), one axis.
-
-    Not the 10-axis query_stage() loop: this sequence only cares about the
-    focus axis, and querying the other nine every loop iteration would just
-    add time with no purpose.
-    """
-
-    return statement("QueryStage", "Stage", params=[
-        param("Stage", "String", "Input", string=AUTOFOCUS_FOCUS_STAGE),
-        param("Query", "Enum Word", "Input", string="Absolute"),
-        param("Position [um]", "DBL", "Output", variable=variable),
-        param("Message", "String", "Output", variable="s_QueryStageMessage"),
-    ])
-
-
-def autofocus_sequence() -> str:
-    """Manual-confirm hill-climb autofocus: draw the ROI once, then Step/Focused.
-
-    Status: statically validated, not yet machine-run. The Camera_Y sign
-    convention for "toward focus" and the safety cap's adequacy both need
-    confirming on the real rig -- see cleanroom_autofocus.py's docstring and
-    cleanroom code/autofocus_prototype/README.md.
-    """
-
-    sequence_name = "SUB_CleanroomAutofocus_Guarded"
-
-    start_payload = {
-        "schema_version": SCHEMA_VERSION,
-        "command": "autofocus_start",
-        "state_path": AUTOFOCUS_STATE_PATH,
-        "output_path": AUTOFOCUS_RESULT_PATH,
-        "image_path": IMAGE_PATH,
-    }
-    next_target_payload = {
-        "schema_version": SCHEMA_VERSION,
-        "command": "autofocus_next_target",
-        "state_path": AUTOFOCUS_STATE_PATH,
-        "output_path": AUTOFOCUS_RESULT_PATH,
-    }
-    score_payload = {
-        "schema_version": SCHEMA_VERSION,
-        "command": "autofocus_score_and_review",
-        "state_path": AUTOFOCUS_STATE_PATH,
-        "output_path": AUTOFOCUS_RESULT_PATH,
-        "image_path": IMAGE_PATH,
-    }
-
-    statements = [
-        *start(sequence_name),
-        *stage_check("L_Error_Fiducial"),
-        *get_velocities("camera_slow"),
-        *display_literal(
-            "Cleanroom autofocus: draw the focus ROI, then click Step/Focused repeatedly.",
-            "s_AutofocusStatus",
-        ),
-        query_camera_y("d_CurrentCameraYUm"),
-        grab(),
-        imaq_write(),
-        *build_json(start_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
-        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
-        display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
-        json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "cancelled"),
-        goto("L_Success"),
-        ifstring("s_AutofocusAction", "<>", "loop"),
-        goto("L_Error_Python"),
-        label("L_AutofocusStep"),
-        *build_json(next_target_payload, [], "s_PythonInputJson"),
-        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
-        display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
-        json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "session_complete"),
-        goto("L_Success"),
-        ifstring("s_AutofocusAction", "<>", "move"),
-        goto("L_Error_Python"),
-        json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm"),
-        *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Slow"),
-        query_camera_y("d_CurrentCameraYUm"),
-        grab(),
-        imaq_write(),
-        *build_json(score_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
-        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
-        display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
-        json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "step_requested"),
-        goto("L_AutofocusStep"),
-        ifstring("s_AutofocusAction", "=", "session_complete"),
-        goto("L_Success"),
-        goto("L_Error_Python"),
-        *success(sequence_name, "Autofocus session complete."),
-        *common_errors(),
-        *end(),
-    ]
-    return document(
-        sequence_name,
-        statements,
-        "Guarded manual-confirm hill-climb autofocus: draw the ROI once, then "
-        "Step/Focused repeatedly to sweep Camera_Y until the operator is satisfied.",
-    )
-
-
 def move_to_standard_position_sequence(position_id: str) -> str:
     """Hardcoded tower+camera approach: Y clearance, camera, Z/X, lower Y, exposure."""
 
@@ -529,6 +450,131 @@ def move_to_standard_position_sequence(position_id: str) -> str:
     )
 
 
+def query_camera_y(variable: str) -> str:
+    """Single-axis QueryStage -- same statement/params as query_stage(), one axis.
+
+    Not the 10-axis query_stage() loop: this sequence only cares about the
+    focus axis, and querying the other nine every loop iteration would just
+    add time with no purpose.
+    """
+
+    return statement("QueryStage", "Stage", params=[
+        param("Stage", "String", "Input", string=AUTOFOCUS_FOCUS_STAGE),
+        param("Query", "Enum Word", "Input", string="Absolute"),
+        param("Position [um]", "DBL", "Output", variable=variable),
+        param("Message", "String", "Output", variable="s_QueryStageMessage"),
+    ])
+
+
+def autofocus_sequence() -> str:
+    """5-step batch-scan autofocus: draw the ROI once, then review each 5-move batch.
+
+    Each "go" is 5 automatic moves (no operator prompt in between); only
+    after all 5 are scored does the operator see the peak-scan review
+    dialog (Continue scanning / Focused).
+
+    Status: statically validated, not yet machine-run. The Camera_Y sign
+    convention for "toward focus" needs confirming on the real rig -- see
+    cleanroom_autofocus.py's docstring and the autofocus_prototype folder's
+    README.
+    """
+
+    sequence_name = "SUB_CleanroomAutofocus_Guarded"
+
+    start_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_start",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
+        "image_path": IMAGE_PATH,
+    }
+    next_target_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_next_target",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
+    }
+    record_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_record_step",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
+        "image_path": IMAGE_PATH,
+    }
+    batch_review_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_batch_review",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
+        "image_path": IMAGE_PATH,
+    }
+
+    statements = [
+        *start(sequence_name),
+        *stage_check("L_Error_Fiducial"),
+        *get_velocities("camera"),
+        *display_literal(
+            "Cleanroom autofocus: draw the focus ROI. The rig scans 5 moves at a "
+            "time and asks you to review after each batch.",
+            "s_AutofocusStatus",
+        ),
+        query_camera_y("d_CurrentCameraYUm"),
+        grab(),
+        imaq_write(),
+        *build_json(start_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        ifstring("s_AutofocusAction", "=", "cancelled"),
+        goto("L_Success"),
+        ifstring("s_AutofocusAction", "<>", "loop"),
+        goto("L_Error_Python"),
+        label("L_AutofocusStep"),
+        *build_json(next_target_payload, [], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        ifstring("s_AutofocusAction", "<>", "move"),
+        goto("L_Error_Python"),
+        json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm"),
+        *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Medium"),
+        delay_ms(AUTOFOCUS_SETTLE_DELAY_MS),
+        query_camera_y("d_CurrentCameraYUm"),
+        grab(),
+        imaq_write(),
+        *build_json(record_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        ifstring("s_AutofocusAction", "=", "continue_batch"),
+        goto("L_AutofocusStep"),
+        ifstring("s_AutofocusAction", "<>", "batch_ready"),
+        goto("L_Error_Python"),
+        *build_json(batch_review_payload, [], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        ifstring("s_AutofocusAction", "=", "continue"),
+        goto("L_AutofocusStep"),
+        ifstring("s_AutofocusAction", "=", "session_complete"),
+        goto("L_Success"),
+        goto("L_Error_Python"),
+        *success(sequence_name, "Autofocus session complete."),
+        *common_errors(),
+        *end(),
+    ]
+    return document(
+        sequence_name,
+        statements,
+        "Guarded 5-step batch-scan autofocus: draw the ROI once, then review "
+        "the peak-bracketing result after every 5-move batch until satisfied.",
+    )
+
+
 def ball_workflow_sequence(target: str) -> str:
     is_ball_1 = target == "ball_1"
     sequence_name = "SUB_CleanroomBall1Workflow_Guarded" if is_ball_1 else "SUB_CleanroomBall2Workflow_Guarded"
@@ -552,12 +598,13 @@ def ball_workflow_sequence(target: str) -> str:
     ))
     statements.extend(apply_returned_moves("entry", entry_transition))
     statements.append(label("L_AfterEntry"))
-    statements.extend(capture_block(captures[0]))
-    statements.extend(transition_block(transitions[0]))
-    statements.extend(capture_block(captures[1]))
-    statements.extend(capture_block(captures[2]))
-    statements.extend(transition_block(transitions[1]))
-    for capture_id in captures[3:]:
+    statements.extend(capture_block(captures[0]))  # X.1.1
+    statements.extend(transition_block(transitions[0]))  # X.1_to_X.2
+    statements.extend(capture_block(captures[1]))  # X.2.1
+    statements.extend(capture_block(captures[2]))  # X.2.2 (intermediate zoom)
+    statements.extend(capture_block(captures[3]))  # X.2.3 (final side zoom)
+    statements.extend(transition_block(transitions[1]))  # X.2_to_X.3 (fires after the final side view)
+    for capture_id in captures[4:]:  # X.3.1, X.3.2, X.4.1, X.5.1
         statements.extend(capture_block(capture_id))
     statements.extend(call_python_no_move(base_payload("mark_workflow_ready", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
     statements.extend(success(sequence_name, f"{target} workflow reached X.5.1 and is ready for final placement."))
@@ -905,11 +952,14 @@ def get_velocities(*used_groups: str) -> list[str]:
     specs = {
         "camera": ("VelocityCameraMedium", "d_Vel_Camera_Medium"),
         "align": ("VelocityAlignMedium", "d_Vel_Align_Medium"),
-        # Confirmed real (SEQ::SUB_SysReadVelocities' own parameter list),
-        # but not previously used by any generated cleanroom sequence.
-        # COMMON_MISTAKES.md #11: use slow speed for image-derived
-        # corrections -- the autofocus hill-climb's small repeated moves
-        # are exactly that.
+        # Confirmed real (SEQ::SUB_SysReadVelocities' own parameter list), but
+        # currently unused by any generated cleanroom sequence. The autofocus
+        # sweep deliberately uses "camera" (medium) instead: COMMON_MISTAKES.md
+        # #11's "slow for image-derived corrections" is about lateral
+        # corrections close to the chip, whereas this is a sweep along the
+        # camera's own focus axis away from the part, and the batch scan issues
+        # 5 moves per operator prompt so slow speed costs real time with no
+        # safety benefit.
         "camera_slow": ("VelocityCameraSlow", "d_Vel_Camera_Slow"),
     }
     statements: list[str] = []
@@ -1272,7 +1322,7 @@ def safe_id(value: str) -> str:
 
 
 def validate_generated_files() -> None:
-    for path in WORKFLOW_DIR.glob("*.xseq"):
+    for path in (*WORKFLOW_DIR.glob("*.xseq"), *MANUAL_DIR.glob("*.xseq")):
         text = path.read_text(encoding="utf-8")
         for term in BAD_GENERATED_TERMS:
             if term in text:

@@ -1,0 +1,123 @@
+{
+  "action": "vision_role_defaults_promoted_to_baseline",
+  "image_path": "standard_positions_v10/newhead/4.2.1.PNG",
+  "official_baseline": {
+    "baseline_path": "standard_positions_v10/vision_baselines/4.2.1.json",
+    "capture_id": "4.2.1",
+    "image_rel_path": "newhead/4.2.1.PNG",
+    "position_id": "4.2",
+    "schema_version": 1
+  },
+  "ok": true,
+  "ready_for_recognition": true,
+  "roi_count": 3,
+  "rois": [
+    {
+      "kind": "circle",
+      "orientation": "right",
+      "x1": 1458.0,
+      "x2": 1652.0,
+      "y1": 1324.0,
+      "y2": 1482.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 736.0,
+      "x2": 1410.0,
+      "y1": 1300.0,
+      "y2": 1328.0
+    },
+    {
+      "kind": "edges",
+      "orientation": "right",
+      "x1": 723.0,
+      "x2": 1851.0,
+      "y1": 1359.0,
+      "y2": 1386.0
+    }
+  ],
+  "schema_version": 3,
+  "selected_recognition": {
+    "roi_1": [
+      {
+        "feature_role": "ball_2_side_ball",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1458.0,
+          "x2": 1652.0,
+          "y1": 1324.0,
+          "y2": 1482.0
+        },
+        "roi_index": 1,
+        "selection_index": 1,
+        "shape": {
+          "label": "skimage hough size-prior",
+          "radius": 55.0,
+          "score": 0.4561153595880721,
+          "x": 1560.0,
+          "y": 1410.0
+        },
+        "shape_kind": "circle",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "roi_2": [
+      {
+        "feature_role": "trench_bottom_floor",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 736.0,
+          "x2": 1410.0,
+          "y1": 1300.0,
+          "y2": 1328.0
+        },
+        "roi_index": 2,
+        "selection_index": 2,
+        "shape": {
+          "label": "trench floor proposal (mirror raw top)",
+          "score": 0.12231809112760755,
+          "x1": 723.0,
+          "x2": 1850.0,
+          "y1": 1308.0,
+          "y2": 1308.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ],
+    "roi_3": [
+      {
+        "feature_role": "trench_top_surface",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 723.0,
+          "x2": 1851.0,
+          "y1": 1359.0,
+          "y2": 1386.0
+        },
+        "roi_index": 3,
+        "selection_index": 3,
+        "shape": {
+          "label": "component",
+          "score": 0.9999787020386106,
+          "x1": 1391.0840527825994,
+          "x2": 752.0196820740339,
+          "y1": 1368.8649951297668,
+          "y2": 1374.3100194720716
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ]
+  },
+  "session_status": "Reviewed V10 baseline for 4.2.1 from saved role defaults",
+  "standard_capture_id": "4.2.1",
+  "standard_image_rel_path": "newhead/4.2.1.PNG",
+  "standard_position_id": "4.2",
+  "status": "Reviewed V10 baseline for 4.2.1 from saved role defaults",
+  "yase_display": "Reviewed V10 baseline for 4.2.1"
+}

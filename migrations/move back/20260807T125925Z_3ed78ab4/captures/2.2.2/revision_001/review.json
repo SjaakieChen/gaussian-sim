@@ -1,0 +1,537 @@
+{
+  "annotated_image_sha256": "db621918a8f3f68cb0f482478f0b0cb1b73beeca614ddcba922b4b4f629e558f",
+  "camera_center_prediction": {
+    "camera_axis_scale_um_per_pixel": {
+      "machine_x_um": 2.173684775189347,
+      "machine_z_um": 2.173684775189347
+    },
+    "destination_capture_id": "2.2.3",
+    "pixel_source_rule": "side ball's own detected pixel position; isotropic scale from the side laser-rectangle's known 150um short edge",
+    "predicted_ball_center_px": {
+      "x": 1275.0,
+      "y": 1027.0
+    },
+    "prediction_kind": "side_recenter",
+    "side_prediction_px": {
+      "label": "next SIDE",
+      "radius": 98.0,
+      "x": 1275.0,
+      "y": 1027.0
+    },
+    "source_capture_id": "2.2.2",
+    "target": "ball_1"
+  },
+  "camera_settings": {
+    "exposure": 10990.0,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -38356.5,
+      "machine_y_um": -46797.75,
+      "machine_z_um": -99237.75
+    },
+    "recorded_zoom_um": 2000.0,
+    "source": "provisional - no real hardware capture yet, needs on-machine re-tuning",
+    "zoom_um": 2000.0
+  },
+  "capture_id": "2.2.2",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -38356.5,
+      "machine_y_um": -46797.75,
+      "machine_z_um": -99237.75
+    },
+    "tower_1": {
+      "machine_x_um": 5736.195446,
+      "machine_y_um": 12471.869366,
+      "machine_z_um": 13189.827539
+    },
+    "tower_2": {
+      "machine_x_um": 38000.048015,
+      "machine_y_um": 39999.997386,
+      "machine_z_um": -80000.031435
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -38356.5,
+      "machine_y_um": -46797.75,
+      "machine_z_um": -99237.75
+    },
+    "tower_1": {
+      "machine_x_um": 5736.237856,
+      "machine_y_um": 12471.880625,
+      "machine_z_um": 13189.836661
+    },
+    "tower_2": {
+      "machine_x_um": 37999.931112,
+      "machine_y_um": 39999.997403,
+      "machine_z_um": -79999.951739
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "operational_use": false,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#d6b100",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Ball 1 ball\nSIDE view",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1099.6527172361525,
+          "x2": 1402.3472827638475,
+          "y1": 862.6527172361525,
+          "y2": 1165.3472827638475
+        },
+        "role": "ball_1_side_ball",
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 98.0,
+          "score": 0.41094791551234955,
+          "x": 1275.0,
+          "y": 1027.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      },
+      {
+        "label": "Laser rectangle\nSIDE view",
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 882.0,
+          "x2": 1066.0,
+          "y1": 873.0,
+          "y2": 966.5
+        },
+        "role": "laser_rectangle_sideview",
+        "shape": {
+          "corners": [
+            {
+              "x": 1055.0,
+              "y": 886.5
+            },
+            {
+              "x": 1056.0,
+              "y": 955.5
+            },
+            {
+              "x": 894.0,
+              "y": 956.5
+            },
+            {
+              "x": 892.0,
+              "y": 883.0
+            }
+          ],
+          "label": "hand-drawn rectangle",
+          "missing_side": null,
+          "score": 1.0,
+          "x1": 892.0,
+          "x2": 1056.0,
+          "y1": 883.0,
+          "y2": 956.5
+        },
+        "shape_kind": "rectangle",
+        "source": "hand_drawn"
+      },
+      {
+        "label": "Trench floor\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1091.0,
+          "x2": 1640.0,
+          "y1": 745.5,
+          "y2": 773.5
+        },
+        "role": "trench_bottom_floor",
+        "shape": {
+          "label": "hand-drawn line",
+          "score": 1.0,
+          "x1": 1630.0,
+          "x2": 1101.0,
+          "y1": 763.5,
+          "y2": 755.5
+        },
+        "shape_kind": "line",
+        "source": "hand_drawn"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [],
+    "predictions": [
+      {
+        "label": "next SIDE",
+        "radius": 98.0,
+        "view": "SIDE",
+        "x": 1275.0,
+        "y": 1027.0
+      }
+    ],
+    "rois": [],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-07T13:12:10Z",
+  "review_session": {
+    "action": "submitted",
+    "camera_center_prediction": {
+      "camera_axis_scale_um_per_pixel": {
+        "machine_x_um": 2.173684775189347,
+        "machine_z_um": 2.173684775189347
+      },
+      "destination_capture_id": "2.2.3",
+      "pixel_source_rule": "side ball's own detected pixel position; isotropic scale from the side laser-rectangle's known 150um short edge",
+      "predicted_ball_center_px": {
+        "x": 1275.0,
+        "y": 1027.0
+      },
+      "prediction_kind": "side_recenter",
+      "side_prediction_px": {
+        "label": "next SIDE",
+        "radius": 98.0,
+        "x": 1275.0,
+        "y": 1027.0
+      },
+      "source_capture_id": "2.2.2",
+      "target": "ball_1"
+    },
+    "capture_id": "2.2.2",
+    "confirmed_role_count": 3,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "label": "next SIDE",
+        "radius": 98.0,
+        "view": "SIDE",
+        "x": 1275.0,
+        "y": 1027.0
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#d6b100",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Ball 1 ball\nSIDE view",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 1099.6527172361525,
+            "x2": 1402.3472827638475,
+            "y1": 862.6527172361525,
+            "y2": 1165.3472827638475
+          },
+          "role": "ball_1_side_ball",
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 98.0,
+            "score": 0.41094791551234955,
+            "x": 1275.0,
+            "y": 1027.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        },
+        {
+          "label": "Laser rectangle\nSIDE view",
+          "roi": {
+            "kind": "rectangle",
+            "orientation": "right",
+            "x1": 882.0,
+            "x2": 1066.0,
+            "y1": 873.0,
+            "y2": 966.5
+          },
+          "role": "laser_rectangle_sideview",
+          "shape": {
+            "corners": [
+              {
+                "x": 1055.0,
+                "y": 886.5
+              },
+              {
+                "x": 1056.0,
+                "y": 955.5
+              },
+              {
+                "x": 894.0,
+                "y": 956.5
+              },
+              {
+                "x": 892.0,
+                "y": 883.0
+              }
+            ],
+            "label": "hand-drawn rectangle",
+            "missing_side": null,
+            "score": 1.0,
+            "x1": 892.0,
+            "x2": 1056.0,
+            "y1": 883.0,
+            "y2": 956.5
+          },
+          "shape_kind": "rectangle",
+          "source": "hand_drawn"
+        },
+        {
+          "label": "Trench floor\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1091.0,
+            "x2": 1640.0,
+            "y1": 745.5,
+            "y2": 773.5
+          },
+          "role": "trench_bottom_floor",
+          "shape": {
+            "label": "hand-drawn line",
+            "score": 1.0,
+            "x1": 1630.0,
+            "x2": 1101.0,
+            "y1": 763.5,
+            "y2": 755.5
+          },
+          "shape_kind": "line",
+          "source": "hand_drawn"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [],
+      "predictions": [
+        {
+          "label": "next SIDE",
+          "radius": 98.0,
+          "view": "SIDE",
+          "x": 1275.0,
+          "y": 1027.0
+        }
+      ],
+      "rois": [],
+      "schema_version": 1
+    },
+    "selected_recognition": {
+      "ball_1_side_ball": [
+        {
+          "feature_role": "ball_1_side_ball",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 1099.6527172361525,
+            "x2": 1402.3472827638475,
+            "y1": 862.6527172361525,
+            "y2": 1165.3472827638475
+          },
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 98.0,
+            "score": 0.41094791551234955,
+            "x": 1275.0,
+            "y": 1027.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        }
+      ],
+      "laser_rectangle_sideview": [
+        {
+          "feature_role": "laser_rectangle_sideview",
+          "roi": {
+            "kind": "rectangle",
+            "orientation": "right",
+            "x1": 882.0,
+            "x2": 1066.0,
+            "y1": 873.0,
+            "y2": 966.5
+          },
+          "shape": {
+            "corners": [
+              {
+                "x": 1055.0,
+                "y": 886.5
+              },
+              {
+                "x": 1056.0,
+                "y": 955.5
+              },
+              {
+                "x": 894.0,
+                "y": 956.5
+              },
+              {
+                "x": 892.0,
+                "y": 883.0
+              }
+            ],
+            "label": "hand-drawn rectangle",
+            "missing_side": null,
+            "score": 1.0,
+            "x1": 892.0,
+            "x2": 1056.0,
+            "y1": 883.0,
+            "y2": 956.5
+          },
+          "shape_kind": "rectangle",
+          "source": "hand_drawn"
+        }
+      ],
+      "trench_bottom_floor": [
+        {
+          "feature_role": "trench_bottom_floor",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1091.0,
+            "x2": 1640.0,
+            "y1": 745.5,
+            "y2": 773.5
+          },
+          "shape": {
+            "label": "hand-drawn line",
+            "score": 1.0,
+            "x1": 1630.0,
+            "x2": 1101.0,
+            "y1": 763.5,
+            "y2": 755.5
+          },
+          "shape_kind": "line",
+          "source": "hand_drawn"
+        }
+      ]
+    }
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "ball_1_side_ball": [
+      {
+        "feature_role": "ball_1_side_ball",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1099.6527172361525,
+          "x2": 1402.3472827638475,
+          "y1": 862.6527172361525,
+          "y2": 1165.3472827638475
+        },
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 98.0,
+          "score": 0.41094791551234955,
+          "x": 1275.0,
+          "y": 1027.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      }
+    ],
+    "laser_rectangle_sideview": [
+      {
+        "feature_role": "laser_rectangle_sideview",
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 882.0,
+          "x2": 1066.0,
+          "y1": 873.0,
+          "y2": 966.5
+        },
+        "shape": {
+          "corners": [
+            {
+              "x": 1055.0,
+              "y": 886.5
+            },
+            {
+              "x": 1056.0,
+              "y": 955.5
+            },
+            {
+              "x": 894.0,
+              "y": 956.5
+            },
+            {
+              "x": 892.0,
+              "y": 883.0
+            }
+          ],
+          "label": "hand-drawn rectangle",
+          "missing_side": null,
+          "score": 1.0,
+          "x1": 892.0,
+          "x2": 1056.0,
+          "y1": 883.0,
+          "y2": 956.5
+        },
+        "shape_kind": "rectangle",
+        "source": "hand_drawn"
+      }
+    ],
+    "trench_bottom_floor": [
+      {
+        "feature_role": "trench_bottom_floor",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1091.0,
+          "x2": 1640.0,
+          "y1": 745.5,
+          "y2": 773.5
+        },
+        "shape": {
+          "label": "hand-drawn line",
+          "score": 1.0,
+          "x1": 1630.0,
+          "x2": 1101.0,
+          "y1": 763.5,
+          "y2": 755.5
+        },
+        "shape_kind": "line",
+        "source": "hand_drawn"
+      }
+    ]
+  },
+  "run_id": "20260807T125925Z_3ed78ab4",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.2.2/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.2.2/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "181a5c69a29ff9e2fda081680f4477fee97f0e1fab7c479bda744a39dcb56d73",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.2.2/revision_001/review.json",
+  "schema_version": 2,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "181a5c69a29ff9e2fda081680f4477fee97f0e1fab7c479bda744a39dcb56d73"
+}

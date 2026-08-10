@@ -1,0 +1,81 @@
+{
+  "analog_readbacks": {
+    "Illu_1": {
+      "last_change_time": 3868702060.504786,
+      "value": 0.9
+    },
+    "Illu_2": {
+      "last_change_time": 3868702060.504786,
+      "value": 0.9
+    },
+    "Illu_Coax": {
+      "last_change_time": 3868702060.503786,
+      "value": 0.9
+    },
+    "cam_12_ExpTime": {
+      "last_change_time": 3868702060.501543,
+      "value": 14000.0
+    }
+  },
+  "archive_folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/manual_saved_position_images/2.4.1/copy_001_2026-08-04T15_27_46Z",
+  "archive_type": "manual_save_position_image",
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9,
+    "exposure": 14000.0,
+    "source": "live_get_analog_out_before_manual_save",
+    "zoom_um": 4000.0
+  },
+  "copy_number": 1,
+  "lighting_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9
+  },
+  "machine_positions_um": {
+    "camera": {
+      "machine_x_um": -38997.0,
+      "machine_y_um": -45197.25,
+      "machine_z_um": -96495.0
+    },
+    "tower_1": {
+      "machine_x_um": -26622.797255,
+      "machine_y_um": 15700.044896,
+      "machine_z_um": 50397.881189
+    },
+    "tower_2": {
+      "machine_x_um": -1699.997862,
+      "machine_y_um": 12899.941557,
+      "machine_z_um": -15499.904057
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "move_count": 0,
+  "operational_memory_updated": false,
+  "operator_selection": {
+    "selected_save_label": "2.4.1",
+    "ui_result": {
+      "cancelled": false,
+      "selected_save_label": "2.4.1"
+    }
+  },
+  "position_id": "2.4",
+  "position_label": "top_close_zoom_focus_plank",
+  "read_only": true,
+  "record_type": "cleanroom_manual_saved_position_image",
+  "run_scoped": false,
+  "save_label": "2.4.1",
+  "saved_at_utc": "2026-08-04T15:27:46Z",
+  "saved_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/manual_saved_position_images/2.4.1/copy_001_2026-08-04T15_27_46Z/image.bmp",
+  "saved_image_sha256": "ff07ec94383191a837169fc758744a8bdaca799e426785cf6bac6c63e41d2f28",
+  "saved_metadata_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/manual_saved_position_images/2.4.1/copy_001_2026-08-04T15_27_46Z/metadata.json",
+  "schema_version": 2,
+  "settings_source_position_id": "2.4",
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "ff07ec94383191a837169fc758744a8bdaca799e426785cf6bac6c63e41d2f28",
+  "target": "ball_1",
+  "view": "fine_top_laser"
+}

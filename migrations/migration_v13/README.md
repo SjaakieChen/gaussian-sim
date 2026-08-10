@@ -73,6 +73,7 @@ Copy the V13 folders into that process root as follows:
 |---|---|
 | `python_env\*` | `D:\TestMasterData\Process\Python_Automation\python_env\` |
 | `SUB_cleanroom_vision_workflow\*.xseq` | `D:\TestMasterData\Process\Python_Automation\SUB_cleanroom_vision_workflow\` |
+| `SUB_cleanroom_manual\*.xseq` | `D:\TestMasterData\Process\Python_Automation\SUB_cleanroom_manual\` |
 | `reference_data\` | `D:\TestMasterData\Process\Python_Automation\reference_data\` |
 | `data\` | `D:\TestMasterData\Process\Python_Automation\data\` |
 | `tools\` | `D:\TestMasterData\Process\Python_Automation\tools\` |

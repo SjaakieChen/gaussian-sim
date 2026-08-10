@@ -16,7 +16,7 @@ from typing import Any, Callable, Sequence
 
 import cv2
 import numpy as np
-from skimage.feature import canny
+from skimage.feature import blob_log, canny
 from skimage.transform import hough_circle, hough_circle_peaks, probabilistic_hough_line
 
 
@@ -28,21 +28,39 @@ except Exception:  # pragma: no cover - developer machines do not have TMPython
         """Local fallback so the vision launcher can be tested outside TestMaster."""
 
 
-DEFAULT_STANDARD_POSITION_IMAGE_ROOT = Path(__file__).resolve().parents[1] / "Standard position images"
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_STANDARD_POSITION_IMAGE_ROOT = _REPO_ROOT / "Standard position images"
 DEFAULT_STANDARD_BATCH_NAMES = ("v4",)
+# Hardcoded folders shown when launching the lab with no --image argument.
+# Migration-back manual saves come first so a plain run opens those pictures.
+DEFAULT_EXTRA_IMAGE_ROOTS: tuple[Path, ...] = (
+    _REPO_ROOT
+    / "migrations"
+    / "migration_v13"
+    / "migration back"
+    / "manual_saved_positions_2026-08-04"
+    / "manual_saved_position_images",
+    DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+)
+MANUAL_SAVE_ARCHIVE_BATCH_NAME = "migration_v13_manual_2026-08-04"
 OFFICIAL_BASELINE_FOLDER_NAME = "vision_baselines"
 VISION_SCORE_FOLDER_NAME = "vision_scores"
 V5_SEQUENCE_MEMORY_FOLDER_NAME = "v5_sequence_memory"
 V5_SEQUENCE_MEMORY_FILE_NAME = "v5_sequence_memory.json"
 IMAGE_EXTENSIONS = frozenset({".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff"})
 LEGACY_POSITION_ID_RE = re.compile(r"^\d{3}$")
-SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+\.\d+$")
-IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+\.\d+)(?:[_-].*)?$")
+SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+(?:\.\d+)?$")
+IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+(?:\.\d+)?)(?:[_-].*)?$")
 MAX_OVERLAY_ITEMS = 80
 MAX_SILHOUETTE_CONTOUR_SEGMENTS = 900
-DEFAULT_START_POSITION_ID = "1.1"
+DEFAULT_START_POSITION_ID = "1.0"
 DEFAULT_GEOMETRY_SENSITIVITY = 0.65
 MIN_GEOMETRY_SENSITIVITY = 0.05
+# Vacuum holder may occlude a contiguous arc of the ball circumference.
+# Slider 0.0 disables gap bias; default ~1/5 (~72°).
+MIN_VACUUM_GAP_ARC_FRACTION = 0.0
+MAX_VACUUM_GAP_ARC_FRACTION = 0.40
+DEFAULT_VACUUM_GAP_ARC_FRACTION = 0.20
 MAX_GEOMETRY_SENSITIVITY = 1.00
 DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY = 0.65
 MIN_BRIGHT_RECTANGLE_SENSITIVITY = 0.05
@@ -325,6 +343,30 @@ RECOGNIZERS = (
         quantile=0.985,
     ),
     VisionRecognizer(
+        name="center_weighted_skimage_hough_sized",
+        display_name="Center-weighted size-prior",
+        mode="center_weighted_skimage_hough_sized",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="blur_tolerant_hough",
+        display_name="Blur-tolerant Hough",
+        mode="blur_tolerant_hough",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="log_blob",
+        display_name="LoG blob detector",
+        mode="log_blob",
+        quantile=0.975,
+    ),
+    VisionRecognizer(
+        name="dark_blob_center",
+        display_name="Dark blob center",
+        mode="dark_blob_center",
+        quantile=0.975,
+    ),
+    VisionRecognizer(
         name="background_corrected_dark",
         display_name="Background-corrected dark",
         mode="background_dark",
@@ -360,19 +402,97 @@ RECOGNIZERS = (
         mode="adaptive_contrast",
         quantile=0.985,
     ),
+    VisionRecognizer(
+        name="bright_rectangle_extent",
+        display_name="Bright rectangle extent",
+        mode="bright_rectangle_extent",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="dark_rectangle_extent",
+        display_name="Dark rectangle extent",
+        mode="dark_rectangle_extent",
+        quantile=0.015,
+    ),
+    VisionRecognizer(
+        name="dark_adaptive_rectangle",
+        display_name="Dark adaptive rectangle",
+        mode="dark_adaptive_rectangle",
+        quantile=0.975,
+    ),
+    VisionRecognizer(
+        name="dark_horizontal_bar",
+        display_name="Dark horizontal bar",
+        mode="dark_horizontal_bar",
+        quantile=0.20,
+    ),
 )
 RECOGNIZER_BY_NAME = {recognizer.name: recognizer for recognizer in RECOGNIZERS}
 DEFAULT_GEOMETRY_RECOGNIZER_NAME = "skimage_hough_sized"
+DEFAULT_CIRCLE_RECOGNIZER_NAME = "blur_tolerant_hough"
+DEFAULT_RECTANGLE_RECOGNIZER_NAME = "dark_rectangle_extent"
+DEFAULT_EDGE_RECOGNIZER_NAME = "skimage_hough"
 DEFAULT_SILHOUETTE_RECOGNIZER_NAME = "dark_silhouette"
 DEFAULT_RECOGNIZER_NAME = DEFAULT_GEOMETRY_RECOGNIZER_NAME
-GEOMETRY_RECOGNIZER_NAMES = (
+CIRCLE_GEOMETRY_RECOGNIZER_NAMES = (
+    "blur_tolerant_hough",
+    "skimage_hough_sized",
+    "skimage_hough",
+    "opencv_hough_sized",
+    "opencv_hough",
+    "center_weighted_skimage_hough_sized",
+    "log_blob",
+    "dark_blob_center",
+)
+RECTANGLE_GEOMETRY_RECOGNIZER_NAMES = (
+    "dark_rectangle_extent",
+    "dark_horizontal_bar",
+    "dark_adaptive_rectangle",
+    "bright_rectangle_extent",
     "skimage_hough_sized",
     "skimage_hough",
     "opencv_hough_sized",
     "opencv_hough",
 )
+EDGE_GEOMETRY_RECOGNIZER_NAMES = (
+    "skimage_hough",
+    "skimage_hough_sized",
+    "opencv_hough",
+    "opencv_hough_sized",
+)
+GEOMETRY_RECOGNIZER_NAMES = tuple(
+    dict.fromkeys(
+        (
+            *CIRCLE_GEOMETRY_RECOGNIZER_NAMES,
+            *RECTANGLE_GEOMETRY_RECOGNIZER_NAMES,
+            *EDGE_GEOMETRY_RECOGNIZER_NAMES,
+        )
+    )
+)
 HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(
-    {"opencv_hough", "opencv_hough_sized", "skimage_hough", "skimage_hough_sized"}
+    {
+        "opencv_hough",
+        "opencv_hough_sized",
+        "skimage_hough",
+        "skimage_hough_sized",
+        "center_weighted_skimage_hough_sized",
+        "blur_tolerant_hough",
+    }
+)
+RECTANGLE_FILL_RECOGNIZER_NAMES = frozenset(
+    {
+        "bright_rectangle_extent",
+        "dark_rectangle_extent",
+        "dark_adaptive_rectangle",
+        "dark_horizontal_bar",
+    }
+)
+DARK_RECTANGLE_FILL_RECOGNIZER_NAMES = frozenset(
+    {
+        "dark_rectangle_extent",
+        "dark_adaptive_rectangle",
+        "dark_horizontal_bar",
+    }
 )
 GEOMETRY_ROI_KINDS = frozenset({"box", "edges", "rectangle", "circle"})
 SILHOUETTE_RECOGNIZER_OFF_LABEL = "Off"
@@ -432,20 +552,22 @@ def normalize_standard_position_id(value: Any) -> str:
     return text
 
 
-def standard_position_sort_key(position_id: str) -> tuple[int, tuple[int, int, int], str]:
+def standard_position_sort_key(position_id: str) -> tuple[int, tuple[int, ...], str]:
     normalized_id = normalize_standard_position_id(position_id)
     if SEMANTIC_POSITION_ID_RE.fullmatch(normalized_id):
         parts = tuple(int(part) for part in normalized_id.split("."))
         return (0, parts, normalized_id)
-    return (1, (0, 0, 0), normalized_id)
+    return (1, (0,), normalized_id)
 
 
-def load_standard_position_library(
-    image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+def load_vision_lab_library(
+    image_roots: Sequence[str | Path] | None = None,
     *,
     batch_names: Sequence[str] | None = DEFAULT_STANDARD_BATCH_NAMES,
 ) -> VisionPositionLibrary:
-    root = Path(image_root)
+    """Load every hardcoded lab image root, migration archives first."""
+
+    roots = tuple(Path(path) for path in (image_roots or DEFAULT_EXTRA_IMAGE_ROOTS))
     position_labels: dict[str, str] = {}
     position_batches: dict[str, set[str]] = {}
     position_machine_positions: dict[str, dict[str, Any]] = {}
@@ -453,6 +575,147 @@ def load_standard_position_library(
     images: list[VisionPositionImage] = []
     seen_images: set[tuple[str, Path]] = set()
 
+    for root in roots:
+        if not root.is_dir():
+            continue
+        if _looks_like_manual_save_archive(root):
+            _load_manual_save_archive_into(
+                root,
+                batch_name=MANUAL_SAVE_ARCHIVE_BATCH_NAME,
+                position_labels=position_labels,
+                position_batches=position_batches,
+                position_machine_positions=position_machine_positions,
+                position_camera_settings=position_camera_settings,
+                images=images,
+                seen_images=seen_images,
+            )
+            continue
+        _load_standard_root_into(
+            root,
+            batch_names=batch_names,
+            position_labels=position_labels,
+            position_batches=position_batches,
+            position_machine_positions=position_machine_positions,
+            position_camera_settings=position_camera_settings,
+            images=images,
+            seen_images=seen_images,
+        )
+
+    positions = tuple(
+        VisionPosition(
+            id=position_id,
+            label=position_labels[position_id],
+            batches=tuple(sorted(position_batches[position_id], key=_batch_sort_key)),
+            machine_positions_um=deepcopy(position_machine_positions.get(position_id)),
+            camera_settings=deepcopy(position_camera_settings.get(position_id)),
+        )
+        for position_id in sorted(position_labels, key=standard_position_sort_key)
+    )
+    images.sort(
+        key=lambda image: (
+            standard_position_sort_key(image.position_id),
+            _batch_sort_key(image.batch),
+            image.path.parent.name.lower(),
+            image.path.name.lower(),
+        )
+    )
+    return VisionPositionLibrary(positions=positions, images=tuple(images))
+
+
+def load_standard_position_library(
+    image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+    *,
+    batch_names: Sequence[str] | None = DEFAULT_STANDARD_BATCH_NAMES,
+) -> VisionPositionLibrary:
+    return load_vision_lab_library((image_root,), batch_names=batch_names)
+
+
+def _looks_like_manual_save_archive(root: Path) -> bool:
+    if not root.is_dir():
+        return False
+    for child in root.iterdir():
+        if not child.is_dir():
+            continue
+        if any((copy_dir / "image.bmp").is_file() for copy_dir in child.iterdir() if copy_dir.is_dir()):
+            return True
+        if (child / "image.bmp").is_file() or (child / "metadata.json").is_file():
+            return True
+    return False
+
+
+def _load_manual_save_archive_into(
+    archive_root: Path,
+    *,
+    batch_name: str,
+    position_labels: dict[str, str],
+    position_batches: dict[str, set[str]],
+    position_machine_positions: dict[str, dict[str, Any]],
+    position_camera_settings: dict[str, dict[str, Any]],
+    images: list[VisionPositionImage],
+    seen_images: set[tuple[str, Path]],
+) -> None:
+    for label_dir in sorted(archive_root.iterdir(), key=lambda path: path.name.lower()):
+        if not label_dir.is_dir():
+            continue
+        save_label = label_dir.name
+        position_id = normalize_standard_position_id(save_label)
+        if not position_id:
+            continue
+        copy_dirs = sorted(
+            (path for path in label_dir.iterdir() if path.is_dir()),
+            key=lambda path: path.name.lower(),
+        )
+        if not copy_dirs and (label_dir / "image.bmp").is_file():
+            copy_dirs = [label_dir]
+        for copy_dir in copy_dirs:
+            image_path = copy_dir / "image.bmp"
+            if not image_path.is_file():
+                continue
+            metadata_path = copy_dir / "metadata.json"
+            metadata: dict[str, Any] = {}
+            if metadata_path.is_file():
+                try:
+                    loaded = json.loads(metadata_path.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    loaded = {}
+                if isinstance(loaded, dict):
+                    metadata = loaded
+            label = str(
+                metadata.get("position_label")
+                or metadata.get("selected_save_label")
+                or save_label
+            ).strip()
+            machine_positions = _position_machine_positions(metadata)
+            camera_settings = _position_camera_settings(metadata)
+            _record_position(position_id, label, batch_name, position_labels, position_batches)
+            if machine_positions is not None:
+                position_machine_positions[position_id] = machine_positions
+            if camera_settings is not None:
+                position_camera_settings[position_id] = camera_settings
+            _record_image(
+                position_id,
+                label,
+                batch_name,
+                image_path,
+                images,
+                seen_images,
+                machine_positions_um=machine_positions,
+                camera_settings=camera_settings,
+                standard_positions_path=None,
+            )
+
+
+def _load_standard_root_into(
+    root: Path,
+    *,
+    batch_names: Sequence[str] | None,
+    position_labels: dict[str, str],
+    position_batches: dict[str, set[str]],
+    position_machine_positions: dict[str, dict[str, Any]],
+    position_camera_settings: dict[str, dict[str, Any]],
+    images: list[VisionPositionImage],
+    seen_images: set[tuple[str, Path]],
+) -> None:
     for batch_dir in _iter_batch_dirs(root, batch_names=batch_names):
         batch = batch_dir.name
         metadata_path = batch_dir / "standard_positions.json"
@@ -500,25 +763,6 @@ def load_standard_position_library(
                 camera_settings=position_camera_settings.get(position_id),
                 standard_positions_path=metadata_path,
             )
-
-    positions = tuple(
-        VisionPosition(
-            id=position_id,
-            label=position_labels[position_id],
-            batches=tuple(sorted(position_batches[position_id], key=_batch_sort_key)),
-            machine_positions_um=deepcopy(position_machine_positions.get(position_id)),
-            camera_settings=deepcopy(position_camera_settings.get(position_id)),
-        )
-        for position_id in sorted(position_labels, key=standard_position_sort_key)
-    )
-    images.sort(
-        key=lambda image: (
-            standard_position_sort_key(image.position_id),
-            _batch_sort_key(image.batch),
-            image.path.name.lower(),
-        )
-    )
-    return VisionPositionLibrary(positions=positions, images=tuple(images))
 
 
 def _record_position(
@@ -644,6 +888,8 @@ def _infer_position_id_from_image_path(path: Path) -> str:
 
 
 def _batch_sort_key(batch: str) -> tuple[int, int, str]:
+    if batch == MANUAL_SAVE_ARCHIVE_BATCH_NAME or batch.lower().startswith("migration"):
+        return (-1, 0, batch.lower())
     match = re.fullmatch(r"v(\d+)", batch, flags=re.IGNORECASE)
     if match:
         return (0, int(match.group(1)), batch.lower())
@@ -715,6 +961,7 @@ def recognize_shapes(
     *,
     geometry_sensitivity: float | None = None,
     bright_rectangle_sensitivity: float | None = None,
+    vacuum_gap_arc_fraction: float = 0.0,
     silhouette_algorithm_name: str | None = None,
     silhouette_sensitivity: float | None = None,
 ) -> VisionRecognitionResult:
@@ -729,6 +976,7 @@ def recognize_shapes(
         if bright_rectangle_sensitivity is None
         else clamp_bright_rectangle_sensitivity(bright_rectangle_sensitivity)
     )
+    vacuum_gap_arc_fraction_value = clamp_vacuum_gap_arc_fraction(vacuum_gap_arc_fraction)
     analysis, scale = downsample_for_recognition(gray_image)
     mask = recognition_mask(
         analysis,
@@ -785,15 +1033,32 @@ def recognize_shapes(
             ),
         ]
     )
+    # Filled dark/bright rectangle modes own the ROI; skip brittle edge-rectangle assembly.
+    line_rectangles = (
+        ()
+        if recognizer.mode in RECTANGLE_FILL_RECOGNIZER_NAMES
+        else _roi_rectangles(rectangle_lines, rectangle_rois)
+    )
     rectangles = tuple(
         _dedupe_rectangles(
             [
-                *_roi_rectangles(rectangle_lines, rectangle_rois),
-                *_roi_bright_rectangles(
+                *line_rectangles,
+                *_experimental_rectangles(
                     analysis,
                     rectangle_rois,
                     scale,
+                    recognizer,
                     bright_rectangle_sensitivity_value,
+                ),
+                *(
+                    ()
+                    if recognizer.mode in RECTANGLE_FILL_RECOGNIZER_NAMES
+                    else _roi_bright_rectangles(
+                        analysis,
+                        rectangle_rois,
+                        scale,
+                        bright_rectangle_sensitivity_value,
+                    )
                 ),
             ]
         )
@@ -801,7 +1066,7 @@ def recognize_shapes(
     circles = tuple(
         _dedupe_circles(
             [
-                *_component_circles(circle_mask, scale),
+                *_component_circles(circle_mask, scale, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction_value),
                 *_library_hough_circles(
                     analysis,
                     circle_mask,
@@ -809,6 +1074,7 @@ def recognize_shapes(
                     scale,
                     recognizer,
                     geometry_sensitivity_value,
+                    vacuum_gap_arc_fraction=vacuum_gap_arc_fraction_value,
                 ),
             ]
         )
@@ -1240,10 +1506,22 @@ def recognition_mask(
         mask = opencv_canny_mask(gray_image, sensitivity=sensitivity)
         if not mask.any():
             mask = high_feature_mask(gradient_magnitude(gray_image), recognizer.quantile)
-    elif recognizer.mode in {"skimage_hough", "skimage_hough_sized"}:
+    elif recognizer.mode in {"skimage_hough", "skimage_hough_sized", "center_weighted_skimage_hough_sized"}:
         mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
         if not mask.any():
             mask = high_feature_mask(gradient_magnitude(gray_image), recognizer.quantile)
+    elif recognizer.mode == "blur_tolerant_hough":
+        mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
+        if not mask.any():
+            mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
+    elif recognizer.mode == "log_blob":
+        feature = np.maximum(local_mean(gray_image, radius=11) - gray_image, 0.0)
+        mask = high_feature_mask(feature, recognizer.quantile)
+    elif recognizer.mode == "dark_blob_center":
+        mask = opencv_adaptive_dark_mask(gray_image)
+        if not mask.any():
+            feature = np.maximum(local_mean(gray_image, radius=17) - gray_image, 0.0)
+            mask = high_feature_mask(feature, recognizer.quantile)
     elif recognizer.mode == "background_dark":
         feature = np.maximum(local_mean(gray_image, radius=23) - gray_image, 0.0)
         mask = high_feature_mask(feature, recognizer.quantile)
@@ -1270,6 +1548,12 @@ def recognition_mask(
     elif recognizer.mode == "adaptive_contrast":
         feature = np.abs(gray_image - local_mean(gray_image, radius=9))
         mask = high_feature_mask(feature, recognizer.quantile)
+    elif recognizer.mode == "bright_rectangle_extent":
+        feature = np.maximum(gray_image - local_mean(gray_image, radius=9), 0.0)
+        mask = high_feature_mask(feature, recognizer.quantile)
+    elif recognizer.mode in DARK_RECTANGLE_FILL_RECOGNIZER_NAMES:
+        feature = np.maximum(local_mean(gray_image, radius=9) - gray_image, 0.0)
+        mask = high_feature_mask(feature, max(recognizer.quantile, 0.90))
     else:
         raise ValueError(f"unknown recognizer mode: {recognizer.mode}")
 
@@ -1389,6 +1673,28 @@ def skimage_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = No
             sigma=2.0,
             low_threshold=low_threshold,
             high_threshold=high_threshold,
+        ),
+        dtype=bool,
+    )
+
+
+def blur_tolerant_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
+    sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if sensitivity is None
+        else clamp_geometry_sensitivity(sensitivity)
+    )
+    gray_u8 = grayscale_to_uint8(gray_image)
+    if min(gray_u8.shape) >= 5:
+        blurred = cv2.GaussianBlur(gray_u8, (0, 0), 1.8 + 2.2 * (1.0 - sensitivity_value))
+    else:
+        blurred = gray_u8
+    return np.asarray(
+        canny(
+            blurred.astype(np.float64) / 255.0,
+            sigma=1.1 + 1.9 * (1.0 - sensitivity_value),
+            low_threshold=max(0.01, 0.05 - 0.03 * sensitivity_value),
+            high_threshold=max(0.04, 0.18 - 0.10 * sensitivity_value),
         ),
         dtype=bool,
     )
@@ -1569,8 +1875,15 @@ def _component_lines(mask: np.ndarray, scale: int) -> list[VisionLine]:
     return lines
 
 
-def _component_circles(mask: np.ndarray, scale: int) -> list[VisionCircle]:
+def _component_circles(
+    mask: np.ndarray,
+    scale: int,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
+) -> list[VisionCircle]:
     circles: list[VisionCircle] = []
+    aspect_limit = 1.45 if vacuum_gap_arc_fraction else 1.35
+    fill_min = 0.06 if vacuum_gap_arc_fraction else 0.08
     for xs, ys in _connected_components(mask, min_pixels=24):
         width = float(xs.max() - xs.min() + 1)
         height = float(ys.max() - ys.min() + 1)
@@ -1578,19 +1891,22 @@ def _component_circles(mask: np.ndarray, scale: int) -> list[VisionCircle]:
         if radius < 5.0:
             continue
         aspect = max(width, height) / max(min(width, height), 1.0)
-        if aspect > 1.35:
+        if aspect > aspect_limit:
             continue
         area = float(xs.size)
         circumference = max(2.0 * math.pi * radius, 1.0)
         fill_ratio = area / max(width * height, 1.0)
-        if fill_ratio < 0.08 or fill_ratio > 0.85:
+        if fill_ratio < fill_min or fill_ratio > 0.85:
             continue
+        raw_score = area / circumference
+        if vacuum_gap_arc_fraction:
+            raw_score = raw_score / max(1.0 - vacuum_gap_arc_fraction, 0.5)
         circles.append(
             VisionCircle(
                 x=float(0.5 * (xs.min() + xs.max()) * scale),
                 y=float(0.5 * (ys.min() + ys.max()) * scale),
                 radius=float(radius * scale),
-                score=min(1.0, area / circumference),
+                score=min(1.0, raw_score),
                 label="component",
             )
         )
@@ -1607,7 +1923,12 @@ def _library_hough_lines(
 ) -> list[VisionLine]:
     if recognizer.mode in {"opencv_hough", "opencv_hough_sized"}:
         return _opencv_hough_lines(mask, rois, scale, sensitivity)
-    if recognizer.mode in {"skimage_hough", "skimage_hough_sized"}:
+    if recognizer.mode in {
+        "skimage_hough",
+        "skimage_hough_sized",
+        "center_weighted_skimage_hough_sized",
+        "blur_tolerant_hough",
+    }:
         return _skimage_hough_lines(mask, rois, scale, sensitivity)
     return []
 
@@ -1619,18 +1940,771 @@ def _library_hough_circles(
     scale: int,
     recognizer: VisionRecognizer,
     sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
 ) -> list[VisionCircle]:
     if not rois:
         return []
     if recognizer.mode == "opencv_hough":
-        return _opencv_hough_circles(gray_image, rois, scale, sensitivity)
+        return _opencv_hough_circles(
+            gray_image, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
     if recognizer.mode == "opencv_hough_sized":
-        return _opencv_hough_circles(gray_image, rois, scale, sensitivity, prefer_roi_radius=True)
+        return _opencv_hough_circles(
+            gray_image,
+            rois,
+            scale,
+            sensitivity,
+            prefer_roi_radius=True,
+            vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+        )
     if recognizer.mode == "skimage_hough":
-        return _skimage_hough_circles(mask, rois, scale, sensitivity)
+        return _skimage_hough_circles(
+            mask, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
     if recognizer.mode == "skimage_hough_sized":
-        return _skimage_hough_circles(mask, rois, scale, sensitivity, prefer_roi_radius=True)
+        return _skimage_hough_circles(
+            mask,
+            rois,
+            scale,
+            sensitivity,
+            prefer_roi_radius=True,
+            vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+        )
+    if recognizer.mode == "center_weighted_skimage_hough_sized":
+        return _center_weighted_skimage_hough_circles(
+            mask, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
+    if recognizer.mode == "blur_tolerant_hough":
+        return _blur_tolerant_hough_circles(
+            gray_image, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
+    if recognizer.mode == "log_blob":
+        return _log_blob_circles(
+            gray_image, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
+    if recognizer.mode == "dark_blob_center":
+        return _dark_blob_center_circles(
+            gray_image, rois, scale, sensitivity, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction
+        )
     return []
+
+
+def clamp_vacuum_gap_arc_fraction(value: float) -> float:
+    return min(MAX_VACUUM_GAP_ARC_FRACTION, max(MIN_VACUUM_GAP_ARC_FRACTION, float(value)))
+
+
+def vacuum_gap_arc_fraction_from_scale_x(x: float, width: float) -> float:
+    return clamp_vacuum_gap_arc_fraction(
+        sensitivity_from_scale_x(
+            x,
+            width,
+            MIN_VACUUM_GAP_ARC_FRACTION,
+            MAX_VACUUM_GAP_ARC_FRACTION,
+        )
+    )
+
+
+def format_vacuum_gap_arc_fraction(value: float) -> str:
+    fraction = clamp_vacuum_gap_arc_fraction(value)
+    if fraction <= 0.0:
+        return "off"
+    return f"{fraction:.2f}"
+
+
+def _vacuum_gap_expected_coverage(gap_fraction: float) -> float:
+    return max(0.5, 1.0 - clamp_vacuum_gap_arc_fraction(gap_fraction))
+
+
+def _vacuum_gap_normalize_score(score: float, vacuum_gap_arc_fraction: float) -> float:
+    if vacuum_gap_arc_fraction <= 0.0:
+        return max(0.05, min(0.99, float(score)))
+    return max(0.05, min(0.99, float(score) / _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction)))
+
+
+def _vacuum_gap_hough_threshold(base_threshold: float, vacuum_gap_arc_fraction: float) -> float:
+    if vacuum_gap_arc_fraction <= 0.0:
+        return float(base_threshold)
+    return max(0.02, float(base_threshold) * _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction))
+
+
+def _vacuum_gap_param2(param2: int, vacuum_gap_arc_fraction: float) -> int:
+    if vacuum_gap_arc_fraction <= 0.0:
+        return int(param2)
+    return max(6, int(round(param2 * _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction))))
+
+
+def _circle_radius_search_bounds(
+    roi_radius: float,
+    *,
+    prefer_roi_radius: bool,
+    vacuum_gap_arc_fraction: float,
+) -> tuple[int, int, float]:
+    if prefer_roi_radius:
+        low_factor = 0.65 if vacuum_gap_arc_fraction else 0.70
+        high_factor = 1.35 if vacuum_gap_arc_fraction else 1.30
+        min_distance = max(8.0 if not vacuum_gap_arc_fraction else 6.0, (0.40 if vacuum_gap_arc_fraction else 0.45) * roi_radius)
+    else:
+        low_factor = 0.30 if vacuum_gap_arc_fraction else 0.35
+        high_factor = 1.15 if vacuum_gap_arc_fraction else 1.08
+        min_distance = max(10.0 if vacuum_gap_arc_fraction else 12.0, (0.70 if vacuum_gap_arc_fraction else 0.75) * roi_radius)
+    min_radius = max(4, int(low_factor * roi_radius))
+    max_radius = max(min_radius + 2, int(high_factor * roi_radius))
+    return min_radius, max_radius, float(min_distance)
+
+
+def _incomplete_circle_arc_support(
+    edge_mask: np.ndarray,
+    center_x: float,
+    center_y: float,
+    radius: float,
+    *,
+    vacuum_gap_arc_fraction: float,
+) -> float:
+    """Score circumference edge support; with vacuum bias, tolerate one contiguous missing arc."""
+    gap_fraction = clamp_vacuum_gap_arc_fraction(vacuum_gap_arc_fraction)
+    if radius < 2.0 or edge_mask.size == 0:
+        return 0.0
+    sample_count = max(36, int(round(2.0 * math.pi * radius)))
+    angles = np.linspace(0.0, 2.0 * math.pi, sample_count, endpoint=False)
+    xs = np.round(center_x + radius * np.cos(angles)).astype(np.int32)
+    ys = np.round(center_y + radius * np.sin(angles)).astype(np.int32)
+    height, width = edge_mask.shape
+    valid = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
+    if not np.any(valid):
+        return 0.0
+    hits = np.zeros(sample_count, dtype=bool)
+    hits[valid] = edge_mask[ys[valid], xs[valid]].astype(bool)
+    coverage = float(np.mean(hits))
+    if gap_fraction <= 0.0:
+        return coverage
+
+    # Prefer a single contiguous missing sector near the expected vacuum gap size.
+    missing = ~hits
+    doubled = np.concatenate([missing, missing])
+    longest_gap = 0
+    run = 0
+    for value in doubled:
+        if value:
+            run += 1
+            longest_gap = max(longest_gap, run)
+        else:
+            run = 0
+    longest_gap = min(longest_gap, sample_count)
+    gap_allow = max(1, int(round(gap_fraction * sample_count)))
+    gap_excess = max(0, longest_gap - gap_allow) / float(sample_count)
+    # Coverage near (1 - gap) with one compact gap ranks like a complete circle.
+    adjusted = coverage / _vacuum_gap_expected_coverage(gap_fraction)
+    compact_gap_bonus = 0.08 if longest_gap <= gap_allow + max(1, sample_count // 40) else 0.0
+    return max(0.0, min(1.0, adjusted - 1.25 * gap_excess + compact_gap_bonus))
+
+
+def _center_weighted_skimage_hough_circles(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
+) -> list[VisionCircle]:
+    base_circles = _dedupe_circles(
+        [
+            *_component_circles(mask, scale, vacuum_gap_arc_fraction=vacuum_gap_arc_fraction),
+            *_skimage_hough_circles(
+                mask,
+                rois,
+                scale,
+                sensitivity,
+                prefer_roi_radius=True,
+                vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+            ),
+        ]
+    )
+    if not base_circles:
+        return []
+    ranked: list[VisionCircle] = []
+    for roi in rois:
+        roi_center_x = 0.5 * (roi.x1 + roi.x2)
+        roi_center_y = 0.5 * (roi.y1 + roi.y2)
+        target_radius = max(5.0, 0.25 * min(roi.width, roi.height))
+        best_circle: VisionCircle | None = None
+        best_score = -math.inf
+        for circle in base_circles:
+            if not point_in_roi(circle.x, circle.y, roi):
+                continue
+            distance_penalty = math.hypot(circle.x - roi_center_x, circle.y - roi_center_y) / max(
+                target_radius * 3.0, 1.0
+            )
+            radius_penalty = abs(circle.radius - target_radius) / max(target_radius, 1.0)
+            rank = (
+                float(circle.score) * 0.35
+                + (1.0 - min(distance_penalty, 1.0)) * 0.65
+                - 0.15 * min(radius_penalty, 1.0)
+            )
+            if vacuum_gap_arc_fraction:
+                rank += 0.04
+            if rank > best_score:
+                best_score = rank
+                best_circle = VisionCircle(
+                    x=float(circle.x),
+                    y=float(circle.y),
+                    radius=float(circle.radius),
+                    score=max(0.05, min(0.99, float(rank))),
+                    label=f"center-weighted ({circle.label})",
+                )
+        if best_circle is not None:
+            ranked.append(best_circle)
+    return ranked
+
+
+def _blur_tolerant_hough_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
+) -> list[VisionCircle]:
+    circles: list[VisionCircle] = []
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    for bounds, roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = grayscale_to_uint8(gray_image[y1:y2, x1:x2])
+        if crop.size == 0:
+            continue
+        blurred = cv2.GaussianBlur(crop, (0, 0), 2.0 + 2.0 * (1.0 - sensitivity))
+        edges = canny(
+            blurred.astype(np.float64) / 255.0,
+            sigma=1.1 + 1.9 * (1.0 - sensitivity),
+            low_threshold=max(0.01, 0.05 - 0.03 * sensitivity),
+            high_threshold=max(0.04, 0.18 - 0.10 * sensitivity),
+        )
+        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        if vacuum_gap_arc_fraction:
+            min_radius = max(4, int(0.28 * roi_radius))
+            max_radius = max(min_radius + 2, int(1.70 * roi_radius))
+            peak_spacing = max(4, int(0.22 * roi_radius))
+        else:
+            min_radius = max(4, int(0.30 * roi_radius))
+            max_radius = max(min_radius + 2, int(1.65 * roi_radius))
+            peak_spacing = max(4, int(0.25 * roi_radius))
+        radius_step = max(1, int((max_radius - min_radius) / 24))
+        hough_radii = np.arange(min_radius, max_radius + 1, radius_step)
+        if hough_radii.size == 0:
+            continue
+        hough_res = hough_circle(edges.astype(bool), hough_radii)
+        peak_threshold = _vacuum_gap_hough_threshold(
+            0.05 + 0.16 * (1.0 - sensitivity),
+            vacuum_gap_arc_fraction,
+        )
+        accums, centers_x, centers_y, radii = hough_circle_peaks(
+            hough_res,
+            hough_radii,
+            total_num_peaks=8,
+            min_xdistance=peak_spacing,
+            min_ydistance=peak_spacing,
+            threshold=peak_threshold,
+        )
+        roi_center_x = 0.5 * (roi.x1 + roi.x2)
+        roi_center_y = 0.5 * (roi.y1 + roi.y2)
+        crop_circles: list[VisionCircle] = []
+        for accum, local_x, local_y, radius in zip(accums, centers_x, centers_y, radii):
+            circle_x = (x1 + float(local_x)) * scale
+            circle_y = (y1 + float(local_y)) * scale
+            circle_radius = float(radius) * scale
+            if not point_in_roi(circle_x, circle_y, roi):
+                continue
+            center_bonus = 1.0 - min(
+                1.0,
+                math.hypot(circle_x - roi_center_x, circle_y - roi_center_y)
+                / max(roi_radius * scale * 2.5, 1.0),
+            )
+            arc_support = _incomplete_circle_arc_support(
+                edges.astype(bool),
+                float(local_x),
+                float(local_y),
+                float(radius),
+                vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+            )
+            accum_score = _vacuum_gap_normalize_score(float(accum), vacuum_gap_arc_fraction)
+            if vacuum_gap_arc_fraction:
+                score = max(
+                    0.05,
+                    min(0.99, 0.45 * accum_score + 0.30 * center_bonus + 0.25 * arc_support),
+                )
+            else:
+                score = max(0.05, min(0.99, 0.65 * min(1.0, float(accum)) + 0.35 * center_bonus))
+            crop_circles.append(
+                VisionCircle(
+                    x=float(circle_x),
+                    y=float(circle_y),
+                    radius=float(circle_radius),
+                    score=float(score),
+                    label="blur-tolerant hough",
+                )
+            )
+        crop_circles.sort(key=lambda circle: circle.score, reverse=True)
+        circles.extend(crop_circles[:3])
+    return circles
+
+
+def _log_blob_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
+) -> list[VisionCircle]:
+    circles: list[VisionCircle] = []
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    for bounds, roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = grayscale_to_uint8(gray_image[y1:y2, x1:x2]).astype(np.float64) / 255.0
+        if crop.size == 0:
+            continue
+        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        blob_threshold = 0.04 + 0.06 * (1.0 - sensitivity)
+        if vacuum_gap_arc_fraction:
+            blob_threshold *= _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction)
+        blobs = blob_log(
+            1.0 - crop,
+            min_sigma=max(1.5, roi_radius * (0.12 - 0.04 * sensitivity)),
+            max_sigma=max(2.5, roi_radius * (0.55 + 0.25 * sensitivity)),
+            num_sigma=12,
+            threshold=blob_threshold,
+        )
+        if blobs.size == 0:
+            continue
+        roi_center_x = 0.5 * (roi.x1 + roi.x2)
+        roi_center_y = 0.5 * (roi.y1 + roi.y2)
+        ranked = sorted(
+            blobs,
+            key=lambda blob: math.hypot(
+                (x1 + float(blob[1])) * scale - roi_center_x,
+                (y1 + float(blob[0])) * scale - roi_center_y,
+            ),
+        )
+        for local_y, local_x, sigma in ranked[:3]:
+            circle_x = (x1 + float(local_x)) * scale
+            circle_y = (y1 + float(local_y)) * scale
+            if not point_in_roi(circle_x, circle_y, roi):
+                continue
+            radius = float(sigma * math.sqrt(2.0) * scale)
+            distance = math.hypot(circle_x - roi_center_x, circle_y - roi_center_y)
+            score = max(0.05, min(0.99, 1.0 / (1.0 + distance / max(roi_radius * scale, 1.0))))
+            if vacuum_gap_arc_fraction:
+                score = _vacuum_gap_normalize_score(score, vacuum_gap_arc_fraction)
+            circles.append(
+                VisionCircle(
+                    x=float(circle_x),
+                    y=float(circle_y),
+                    radius=radius,
+                    score=float(score),
+                    label="log blob",
+                )
+            )
+    return circles
+
+
+def _dark_blob_center_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = 0.0,
+) -> list[VisionCircle]:
+    circles: list[VisionCircle] = []
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    for bounds, roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = grayscale_to_uint8(gray_image[y1:y2, x1:x2])
+        if crop.size == 0:
+            continue
+        min_dimension = max(3, min(crop.shape))
+        block_size = max(15, min(151, int(min_dimension * 0.12) | 1))
+        if block_size >= min_dimension:
+            block_size = max(3, (min_dimension - 1) | 1)
+        thresholded = cv2.adaptiveThreshold(
+            crop,
+            255,
+            cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY_INV,
+            block_size,
+            int(4 + 8 * (1.0 - sensitivity)),
+        )
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+        thresholded = cv2.morphologyEx(thresholded, cv2.MORPH_OPEN, kernel, iterations=1)
+        thresholded = cv2.morphologyEx(thresholded, cv2.MORPH_CLOSE, kernel, iterations=2)
+        contours, _ = cv2.findContours(thresholded, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        if not contours:
+            continue
+        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        expected_area = math.pi * (0.5 * roi_radius) ** 2
+        if vacuum_gap_arc_fraction:
+            # Holder may clip a slice of the dark silhouette as well as the rim.
+            expected_area *= _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction)
+        roi_center_x = 0.5 * (roi.x1 + roi.x2)
+        roi_center_y = 0.5 * (roi.y1 + roi.y2)
+        best_circle: VisionCircle | None = None
+        best_rank = math.inf
+        for contour in contours:
+            area = float(cv2.contourArea(contour))
+            moments = cv2.moments(contour)
+            if moments["m00"] <= 0:
+                continue
+            circle_x = (x1 + float(moments["m10"] / moments["m00"])) * scale
+            circle_y = (y1 + float(moments["m01"] / moments["m00"])) * scale
+            if not point_in_roi(circle_x, circle_y, roi):
+                continue
+            area_penalty = abs(area - expected_area) / max(expected_area, 1.0)
+            distance_penalty = math.hypot(circle_x - roi_center_x, circle_y - roi_center_y) / max(
+                roi_radius * scale, 1.0
+            )
+            rank = distance_penalty + 0.6 * area_penalty
+            if vacuum_gap_arc_fraction:
+                rank *= 0.92
+            if rank < best_rank:
+                best_rank = rank
+                best_circle = VisionCircle(
+                    x=float(circle_x),
+                    y=float(circle_y),
+                    radius=float(math.sqrt(max(area, 1.0) / math.pi) * scale),
+                    score=max(0.05, min(0.99, 1.0 / (1.0 + rank))),
+                    label="dark blob center",
+                )
+        if best_circle is not None:
+            circles.append(best_circle)
+    return circles
+
+
+def _experimental_rectangles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    recognizer: VisionRecognizer,
+    sensitivity: float,
+) -> list[VisionRectangle]:
+    if recognizer.mode not in RECTANGLE_FILL_RECOGNIZER_NAMES:
+        return []
+    sensitivity = clamp_bright_rectangle_sensitivity(sensitivity)
+    rectangles: list[VisionRectangle] = []
+    for bounds, _roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = gray_image[y1:y2, x1:x2]
+        if crop.size == 0:
+            continue
+        if recognizer.mode == "bright_rectangle_extent":
+            threshold = float(np.quantile(crop, 0.985 - 0.08 * sensitivity))
+            mask = (crop >= threshold).astype(np.uint8) * 255
+            label = "bright rectangle extent"
+            kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+            mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+            mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel, iterations=2)
+            rectangle = _rectangle_from_dark_or_bright_mask(
+                mask,
+                offset_x=x1,
+                offset_y=y1,
+                scale=scale,
+                label=label,
+                max_coverage=0.92,
+            )
+        elif recognizer.mode == "dark_horizontal_bar":
+            rectangle = _dark_horizontal_bar_rectangle(
+                crop,
+                offset_x=x1,
+                offset_y=y1,
+                scale=scale,
+                sensitivity=sensitivity,
+            )
+        else:
+            if recognizer.mode == "dark_rectangle_extent":
+                mask = _dark_rectangle_quantile_mask(crop, sensitivity)
+                label = "dark rectangle extent"
+            else:
+                mask = _dark_adaptive_rectangle_mask(crop, sensitivity)
+                label = "dark adaptive rectangle"
+            mask = _close_specular_dark_mask(mask, crop.shape)
+            rectangle = _rectangle_from_dark_or_bright_mask(
+                mask,
+                offset_x=x1,
+                offset_y=y1,
+                scale=scale,
+                label=label,
+                max_coverage=0.985,
+                prefer_elongated=True,
+            )
+            if rectangle is not None and recognizer.mode == "dark_rectangle_extent":
+                rectangle = _maybe_tighten_dark_rectangle_with_projection(
+                    crop,
+                    rectangle,
+                    offset_x=x1,
+                    offset_y=y1,
+                    scale=scale,
+                    sensitivity=sensitivity,
+                    label=label,
+                )
+        if rectangle is not None:
+            rectangles.append(rectangle)
+    return rectangles
+
+
+def _maybe_tighten_dark_rectangle_with_projection(
+    crop: np.ndarray,
+    rectangle: VisionRectangle,
+    *,
+    offset_x: int,
+    offset_y: int,
+    scale: int,
+    sensitivity: float,
+    label: str,
+) -> VisionRectangle:
+    """If fill extent nearly fills the ROI, tighten using row darkness projection."""
+    crop_height, crop_width = crop.shape
+    crop_area = max(float(crop_width * crop_height), 1.0)
+    local_x1 = max(0, int(round(rectangle.x1 / scale - offset_x)))
+    local_y1 = max(0, int(round(rectangle.y1 / scale - offset_y)))
+    local_x2 = min(crop_width, int(round(rectangle.x2 / scale - offset_x)))
+    local_y2 = min(crop_height, int(round(rectangle.y2 / scale - offset_y)))
+    coverage = max(local_x2 - local_x1, 0) * max(local_y2 - local_y1, 0) / crop_area
+    if coverage < 0.82:
+        return rectangle
+    darkness = 1.0 - np.nan_to_num(crop.astype(float, copy=False), nan=0.0, posinf=1.0, neginf=0.0)
+    row_score = darkness.mean(axis=1)
+    row_base = float(np.quantile(row_score, 0.12))
+    row_peak = float(np.quantile(row_score, 0.98))
+    if row_peak - row_base < 1e-4:
+        return rectangle
+    row_threshold = row_base + (0.25 + 0.40 * sensitivity) * (row_peak - row_base)
+    proj_y1, proj_y2 = _longest_true_run(row_score >= row_threshold)
+    if proj_y2 - proj_y1 < max(4, int(0.02 * crop_height)):
+        return rectangle
+    fill_height = max(local_y2 - local_y1, 1)
+    if (proj_y2 - proj_y1) < 0.45 * fill_height:
+        return rectangle
+    # Keep the fill-based left/right extent; only tighten top/bottom when projection is clear.
+    tight_y1 = max(local_y1, proj_y1)
+    tight_y2 = min(local_y2, proj_y2)
+    if tight_y2 - tight_y1 < max(4, int(0.35 * fill_height)):
+        return rectangle
+    if tight_y2 - tight_y1 >= int(0.96 * fill_height):
+        return rectangle
+    corners = (
+        (float((offset_x + local_x1) * scale), float((offset_y + tight_y1) * scale)),
+        (float((offset_x + local_x2) * scale), float((offset_y + tight_y1) * scale)),
+        (float((offset_x + local_x2) * scale), float((offset_y + tight_y2) * scale)),
+        (float((offset_x + local_x1) * scale), float((offset_y + tight_y2) * scale)),
+    )
+    return _vision_rectangle_from_corners(
+        corners,
+        missing_side=None,
+        score=rectangle.score,
+        label=label,
+    )
+
+def _dark_rectangle_quantile_mask(crop: np.ndarray, sensitivity: float) -> np.ndarray:
+    """Intensity-quantile dark fill, optionally tightened with Otsu when contrast is clear."""
+    sensitivity = clamp_bright_rectangle_sensitivity(sensitivity)
+    # Specular black bars need more than ~1–2% darkest pixels; include a wider dark mass.
+    quantile = 0.04 + 0.30 * sensitivity  # ~4% .. 34%
+    threshold = float(np.quantile(crop, quantile))
+    threshold = min(threshold, float(np.quantile(crop, 0.45)))
+    quantile_mask = (crop <= threshold).astype(np.uint8) * 255
+    crop_u8 = grayscale_to_uint8(crop)
+    otsu_threshold, otsu_mask = cv2.threshold(
+        crop_u8,
+        0,
+        255,
+        cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU,
+    )
+    otsu_fraction = float(np.mean(otsu_mask > 0))
+    if 0.04 < otsu_fraction < 0.92:
+        intersection = cv2.bitwise_and(quantile_mask, otsu_mask)
+        intersection_fraction = float(np.mean(intersection > 0))
+        if intersection_fraction >= 0.03:
+            return intersection
+        # Bright-background grainy bars: Otsu alone often tracks the bar better.
+        if float(otsu_threshold) >= 40.0 and otsu_fraction <= float(np.mean(quantile_mask > 0)):
+            return otsu_mask
+    return quantile_mask
+
+
+def _dark_adaptive_rectangle_mask(crop: np.ndarray, sensitivity: float) -> np.ndarray:
+    sensitivity = clamp_bright_rectangle_sensitivity(sensitivity)
+    crop_u8 = grayscale_to_uint8(crop)
+    min_dimension = max(3, min(crop_u8.shape))
+    block_size = max(21, min(151, int(min_dimension * 0.18) | 1))
+    if block_size >= min_dimension:
+        block_size = max(3, (min_dimension - 1) | 1)
+    return cv2.adaptiveThreshold(
+        crop_u8,
+        255,
+        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+        cv2.THRESH_BINARY_INV,
+        block_size,
+        int(5 + 10 * (1.0 - sensitivity)),
+    )
+
+
+def _close_specular_dark_mask(mask: np.ndarray, crop_shape: tuple[int, ...]) -> np.ndarray:
+    """Close first (not open) so specular holes in dark bars get bridged before cleanup."""
+    height = int(crop_shape[0])
+    width = int(crop_shape[1])
+    kernel_x = max(15, min(71, int(0.045 * width) | 1))
+    kernel_y = max(7, min(25, int(0.04 * height) | 1))
+    close_kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_x, kernel_y))
+    cleaned = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, close_kernel, iterations=2)
+    open_kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    return cv2.morphologyEx(cleaned, cv2.MORPH_OPEN, open_kernel, iterations=1)
+
+
+def _longest_true_run(values: np.ndarray) -> tuple[int, int]:
+    best_start = 0
+    best_end = 0
+    run_start: int | None = None
+    for index, active in enumerate(list(values.astype(bool)) + [False]):
+        if active and run_start is None:
+            run_start = index
+        elif not active and run_start is not None:
+            if index - run_start > best_end - best_start:
+                best_start = run_start
+                best_end = index
+            run_start = None
+    return best_start, best_end
+
+
+def _dark_horizontal_bar_rectangle(
+    crop: np.ndarray,
+    *,
+    offset_x: int,
+    offset_y: int,
+    scale: int,
+    sensitivity: float,
+) -> VisionRectangle | None:
+    """Row/column darkness projection for elongated horizontal black bars."""
+    if crop.size == 0:
+        return None
+    sensitivity = clamp_bright_rectangle_sensitivity(sensitivity)
+    height, width = crop.shape
+    darkness = 1.0 - np.nan_to_num(crop.astype(float, copy=False), nan=0.0, posinf=1.0, neginf=0.0)
+    row_score = darkness.mean(axis=1)
+    row_base = float(np.quantile(row_score, 0.12))
+    row_peak = float(np.quantile(row_score, 0.98))
+    if row_peak - row_base < 1e-4:
+        return None
+    row_threshold = row_base + (0.25 + 0.40 * sensitivity) * (row_peak - row_base)
+    y1, y2 = _longest_true_run(row_score >= row_threshold)
+    min_height = max(4, int(0.02 * height))
+    if y2 - y1 < min_height:
+        # Fall back to filled dark extent when projection is weak.
+        mask = _close_specular_dark_mask(_dark_rectangle_quantile_mask(crop, sensitivity), crop.shape)
+        return _rectangle_from_dark_or_bright_mask(
+            mask,
+            offset_x=offset_x,
+            offset_y=offset_y,
+            scale=scale,
+            label="dark horizontal bar",
+            max_coverage=0.985,
+            prefer_elongated=True,
+        )
+    band = darkness[y1:y2]
+    col_score = band.mean(axis=0)
+    col_base = float(np.quantile(col_score, 0.10))
+    col_peak = float(np.quantile(col_score, 0.98))
+    if col_peak - col_base < 1e-4:
+        x1, x2 = 0, width
+    else:
+        col_threshold = col_base + (0.18 + 0.35 * sensitivity) * (col_peak - col_base)
+        x1, x2 = _longest_true_run(col_score >= col_threshold)
+        if x2 - x1 < max(8, int(0.05 * width)):
+            x1, x2 = 0, width
+    # Refine with dark fill inside the projected band for sharper left/right edges.
+    band_crop = crop[y1:y2, x1:x2]
+    if band_crop.size:
+        fill_mask = _close_specular_dark_mask(
+            _dark_rectangle_quantile_mask(band_crop, sensitivity),
+            band_crop.shape,
+        )
+        fill_rectangle = _rectangle_from_dark_or_bright_mask(
+            fill_mask,
+            offset_x=offset_x + x1,
+            offset_y=offset_y + y1,
+            scale=scale,
+            label="dark horizontal bar",
+            max_coverage=0.995,
+            prefer_elongated=True,
+        )
+        if fill_rectangle is not None:
+            return fill_rectangle
+    corners = (
+        (float((offset_x + x1) * scale), float((offset_y + y1) * scale)),
+        (float((offset_x + x2) * scale), float((offset_y + y1) * scale)),
+        (float((offset_x + x2) * scale), float((offset_y + y2) * scale)),
+        (float((offset_x + x1) * scale), float((offset_y + y2) * scale)),
+    )
+    coverage = ((x2 - x1) * (y2 - y1)) / max(float(width * height), 1.0)
+    return _vision_rectangle_from_corners(
+        corners,
+        missing_side=None,
+        score=min(1.0, 0.45 + 0.50 * coverage),
+        label="dark horizontal bar",
+    )
+
+
+def _rectangle_from_dark_or_bright_mask(
+    mask: np.ndarray,
+    *,
+    offset_x: int,
+    offset_y: int,
+    scale: int,
+    label: str,
+    max_coverage: float,
+    prefer_elongated: bool = False,
+) -> VisionRectangle | None:
+    if mask.size == 0 or not np.any(mask):
+        return None
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
+        return None
+    crop_height, crop_width = mask.shape[:2]
+    crop_area = float(crop_height * crop_width)
+    ranked: list[tuple[float, float, np.ndarray]] = []
+    for contour in contours:
+        area = float(cv2.contourArea(contour))
+        if area < max(80.0, 0.008 * crop_area):
+            continue
+        coverage = area / max(crop_area, 1.0)
+        if coverage > max_coverage:
+            continue
+        x, y, width, height = cv2.boundingRect(contour)
+        if width < 8 or height < 8:
+            continue
+        aspect = max(width, height) / max(min(width, height), 1)
+        rank = area
+        if prefer_elongated:
+            rank = area * (1.0 + 0.15 * min(aspect, 8.0))
+        ranked.append((rank, area, contour))
+    if not ranked:
+        return None
+    ranked.sort(key=lambda item: item[0], reverse=True)
+    _rank, area, contour = ranked[0]
+    coverage = area / max(crop_area, 1.0)
+    rect = cv2.minAreaRect(contour)
+    local_corners = _order_rectangle_corners(cv2.boxPoints(rect))
+    global_corners = tuple(
+        (
+            float((offset_x + corner_x) * scale),
+            float((offset_y + corner_y) * scale),
+        )
+        for corner_x, corner_y in local_corners
+    )
+    return _vision_rectangle_from_corners(
+        global_corners,
+        missing_side=None,
+        score=min(1.0, 0.40 + 0.55 * coverage),
+        label=label,
+    )
 
 
 def _opencv_hough_lines(
@@ -1724,6 +2798,7 @@ def _opencv_hough_circles(
     sensitivity: float,
     *,
     prefer_roi_radius: bool = False,
+    vacuum_gap_arc_fraction: float = 0.0,
 ) -> list[VisionCircle]:
     sensitivity = clamp_geometry_sensitivity(sensitivity)
     circles: list[VisionCircle] = []
@@ -1734,21 +2809,21 @@ def _opencv_hough_circles(
             continue
         crop = cv2.medianBlur(crop, 5) if min(crop.shape) >= 5 else crop
         roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
-        if prefer_roi_radius:
-            min_radius = max(4, int(0.70 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.30 * roi_radius))
-            min_distance = max(8.0, 0.45 * roi_radius)
-        else:
-            min_radius = max(4, int(0.35 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.08 * roi_radius))
-            min_distance = max(12.0, 0.75 * roi_radius)
+        min_radius, max_radius, min_distance = _circle_radius_search_bounds(
+            roi_radius,
+            prefer_roi_radius=prefer_roi_radius,
+            vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+        )
         raw_circles = cv2.HoughCircles(
             crop,
             cv2.HOUGH_GRADIENT,
             dp=1.2,
             minDist=min_distance,
             param1=max(35, int(round(120.0 - 70.0 * sensitivity))),
-            param2=max(8, int(round(28.0 - 16.0 * sensitivity))),
+            param2=_vacuum_gap_param2(
+                max(8, int(round(28.0 - 16.0 * sensitivity))),
+                vacuum_gap_arc_fraction,
+            ),
             minRadius=min_radius,
             maxRadius=max_radius,
         )
@@ -1770,10 +2845,11 @@ def _opencv_hough_circles(
                     roi_radius,
                     scale,
                     base_score=1.0,
+                    vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
                 )
                 label = "opencv hough size-prior"
             else:
-                score = 0.90
+                score = _vacuum_gap_normalize_score(0.90, vacuum_gap_arc_fraction)
                 label = "opencv hough"
             crop_circles.append(
                 VisionCircle(
@@ -1796,6 +2872,7 @@ def _skimage_hough_circles(
     sensitivity: float,
     *,
     prefer_roi_radius: bool = False,
+    vacuum_gap_arc_fraction: float = 0.0,
 ) -> list[VisionCircle]:
     sensitivity = clamp_geometry_sensitivity(sensitivity)
     circles: list[VisionCircle] = []
@@ -1805,28 +2882,37 @@ def _skimage_hough_circles(
         if crop.size == 0 or not crop.any():
             continue
         roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        min_radius, max_radius, min_distance_f = _circle_radius_search_bounds(
+            roi_radius,
+            prefer_roi_radius=prefer_roi_radius,
+            vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+        )
+        min_distance = max(4, int(min_distance_f if prefer_roi_radius else (0.5 * roi_radius)))
         if prefer_roi_radius:
-            min_radius = max(4, int(0.70 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.30 * roi_radius))
-            min_distance = max(4, int(0.45 * roi_radius))
             total_peaks = 8
         else:
-            min_radius = max(4, int(0.35 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.08 * roi_radius))
-            min_distance = max(4, int(0.5 * roi_radius))
+            # unsized path historically used 0.5 * roi_radius for peak spacing
+            if not vacuum_gap_arc_fraction:
+                min_radius = max(4, int(0.35 * roi_radius))
+                max_radius = max(min_radius + 2, int(1.08 * roi_radius))
+                min_distance = max(4, int(0.5 * roi_radius))
             total_peaks = 5
         radius_step = max(1, int((max_radius - min_radius) / 24))
         hough_radii = np.arange(min_radius, max_radius + 1, radius_step)
         if hough_radii.size == 0:
             continue
         hough_res = hough_circle(crop.astype(bool), hough_radii)
+        peak_threshold = _vacuum_gap_hough_threshold(
+            0.08 + 0.18 * (1.0 - sensitivity),
+            vacuum_gap_arc_fraction,
+        )
         accums, centers_x, centers_y, radii = hough_circle_peaks(
             hough_res,
             hough_radii,
             total_num_peaks=total_peaks,
             min_xdistance=min_distance,
             min_ydistance=min_distance,
-            threshold=0.08 + 0.18 * (1.0 - sensitivity),
+            threshold=peak_threshold,
         )
         crop_circles: list[VisionCircle] = []
         for accum, local_x, local_y, radius in zip(accums, centers_x, centers_y, radii):
@@ -1835,7 +2921,20 @@ def _skimage_hough_circles(
             circle_radius = float(radius) * scale
             if not point_in_roi(circle_x, circle_y, roi):
                 continue
+            arc_support = _incomplete_circle_arc_support(
+                crop.astype(bool),
+                float(local_x),
+                float(local_y),
+                float(radius),
+                vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+            )
+            accum_score = _vacuum_gap_normalize_score(min(1.0, float(accum)), vacuum_gap_arc_fraction)
             if prefer_roi_radius:
+                base_score = (
+                    0.70 * accum_score + 0.30 * arc_support
+                    if vacuum_gap_arc_fraction
+                    else min(1.0, float(accum))
+                )
                 score = _circle_roi_prior_score(
                     circle_x,
                     circle_y,
@@ -1843,11 +2942,15 @@ def _skimage_hough_circles(
                     roi,
                     roi_radius,
                     scale,
-                    base_score=min(1.0, float(accum)),
+                    base_score=base_score,
+                    vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
                 )
                 label = "skimage hough size-prior"
             else:
-                score = min(1.0, float(accum))
+                if vacuum_gap_arc_fraction:
+                    score = max(0.05, min(0.99, 0.70 * accum_score + 0.30 * arc_support))
+                else:
+                    score = min(1.0, float(accum))
                 label = "skimage hough"
             crop_circles.append(
                 VisionCircle(
@@ -1872,14 +2975,24 @@ def _circle_roi_prior_score(
     scale: int,
     *,
     base_score: float,
+    vacuum_gap_arc_fraction: float = 0.0,
 ) -> float:
     roi_center_x = 0.5 * (roi.x1 + roi.x2)
     roi_center_y = 0.5 * (roi.y1 + roi.y2)
     target_radius = roi_radius * max(scale, 1)
     radius_error = abs(circle_radius - target_radius) / max(target_radius, 1.0)
     center_error = math.hypot(circle_x - roi_center_x, circle_y - roi_center_y) / max(target_radius, 1.0)
-    prior_score = 1.0 - 0.62 * min(radius_error, 1.0) - 0.25 * min(center_error, 1.0)
-    return max(0.05, min(0.99, 0.55 * min(max(base_score, 0.0), 1.0) + 0.45 * prior_score))
+    radius_weight = 0.55 if vacuum_gap_arc_fraction else 0.62
+    prior_score = 1.0 - radius_weight * min(radius_error, 1.0) - 0.25 * min(center_error, 1.0)
+    if vacuum_gap_arc_fraction:
+        prior_score += 0.04
+    return max(
+        0.05,
+        min(
+            0.99,
+            0.55 * min(max(base_score, 0.0), 1.0) + 0.45 * prior_score,
+        ),
+    )
 
 
 def _merge_axis_aligned_hough_lines(
@@ -3079,12 +4192,18 @@ class VisionRecognitionLab(tk.Toplevel):
         master: tk.Misc | None = None,
         *,
         image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+        image_roots: Sequence[str | Path] | None = None,
         captured_image_path: str | Path | None = None,
         session_done_callback: Callable[[], None] | None = None,
         show_session_done_button: bool = False,
     ) -> None:
         super().__init__(master)
         self.image_root = Path(image_root)
+        self.image_roots = (
+            tuple(Path(path) for path in image_roots)
+            if image_roots is not None
+            else None
+        )
         self._captured_image_path = Path(captured_image_path) if captured_image_path is not None else None
         self._session_done_callback = session_done_callback
         self._show_session_done_button = show_session_done_button
@@ -3213,7 +4332,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self.recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
         self.geometry_sensitivity_var = tk.DoubleVar(value=DEFAULT_GEOMETRY_SENSITIVITY)
         self.geometry_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_GEOMETRY_SENSITIVITY:.2f}")
-        self.geometry_sensitivity_label = ttk.Label(algorithm, text="Hough sens.")
+        self.geometry_sensitivity_label = ttk.Label(algorithm, text="Geometry sens.")
         self.geometry_sensitivity_label.grid(row=1, column=0, sticky="w", padx=(0, 6))
         self.geometry_sensitivity_frame = ttk.Frame(algorithm)
         self.geometry_sensitivity_frame.grid(row=1, column=1, sticky="ew", pady=(0, 4))
@@ -3239,12 +4358,42 @@ class VisionRecognitionLab(tk.Toplevel):
         self.geometry_sensitivity_entry.bind("<Return>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<KP_Enter>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<FocusOut>", self._on_geometry_sensitivity_entry_commit)
+        self.vacuum_gap_arc_fraction_var = tk.DoubleVar(value=DEFAULT_VACUUM_GAP_ARC_FRACTION)
+        self.vacuum_gap_arc_fraction_text_var = tk.StringVar(
+            value=format_vacuum_gap_arc_fraction(DEFAULT_VACUUM_GAP_ARC_FRACTION)
+        )
+        self.vacuum_gap_arc_fraction_label = ttk.Label(algorithm, text="Missing arc")
+        self.vacuum_gap_arc_fraction_label.grid(row=2, column=0, sticky="w", padx=(0, 6))
+        self.vacuum_gap_arc_fraction_frame = ttk.Frame(algorithm)
+        self.vacuum_gap_arc_fraction_frame.grid(row=2, column=1, sticky="ew", pady=(0, 4))
+        self.vacuum_gap_arc_fraction_frame.columnconfigure(0, weight=1)
+        self.vacuum_gap_arc_fraction_scale = ttk.Scale(
+            self.vacuum_gap_arc_fraction_frame,
+            from_=MIN_VACUUM_GAP_ARC_FRACTION,
+            to=MAX_VACUUM_GAP_ARC_FRACTION,
+            orient=tk.HORIZONTAL,
+            variable=self.vacuum_gap_arc_fraction_var,
+            command=self._on_vacuum_gap_arc_fraction_changed,
+        )
+        self.vacuum_gap_arc_fraction_scale.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.vacuum_gap_arc_fraction_scale.bind("<Button-1>", self._on_vacuum_gap_arc_fraction_scale_mouse)
+        self.vacuum_gap_arc_fraction_scale.bind("<B1-Motion>", self._on_vacuum_gap_arc_fraction_scale_mouse)
+        self.vacuum_gap_arc_fraction_entry = ttk.Entry(
+            self.vacuum_gap_arc_fraction_frame,
+            textvariable=self.vacuum_gap_arc_fraction_text_var,
+            width=6,
+            justify="right",
+        )
+        self.vacuum_gap_arc_fraction_entry.grid(row=0, column=1, sticky="e")
+        self.vacuum_gap_arc_fraction_entry.bind("<Return>", self._on_vacuum_gap_arc_fraction_entry_commit)
+        self.vacuum_gap_arc_fraction_entry.bind("<KP_Enter>", self._on_vacuum_gap_arc_fraction_entry_commit)
+        self.vacuum_gap_arc_fraction_entry.bind("<FocusOut>", self._on_vacuum_gap_arc_fraction_entry_commit)
         self.bright_rectangle_sensitivity_var = tk.DoubleVar(value=DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY)
         self.bright_rectangle_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY:.2f}")
-        self.bright_rectangle_sensitivity_label = ttk.Label(algorithm, text="Rect bright sens.")
-        self.bright_rectangle_sensitivity_label.grid(row=2, column=0, sticky="w", padx=(0, 6))
+        self.bright_rectangle_sensitivity_label = ttk.Label(algorithm, text="Rect fill sens.")
+        self.bright_rectangle_sensitivity_label.grid(row=3, column=0, sticky="w", padx=(0, 6))
         self.bright_rectangle_sensitivity_frame = ttk.Frame(algorithm)
-        self.bright_rectangle_sensitivity_frame.grid(row=2, column=1, sticky="ew", pady=(0, 4))
+        self.bright_rectangle_sensitivity_frame.grid(row=3, column=1, sticky="ew", pady=(0, 4))
         self.bright_rectangle_sensitivity_frame.columnconfigure(0, weight=1)
         self.bright_rectangle_sensitivity_scale = ttk.Scale(
             self.bright_rectangle_sensitivity_frame,
@@ -3270,7 +4419,7 @@ class VisionRecognitionLab(tk.Toplevel):
         default_silhouette_recognizer = RECOGNIZER_BY_NAME[DEFAULT_SILHOUETTE_RECOGNIZER_NAME].display_name
         self.silhouette_recognizer_var = tk.StringVar(value=default_silhouette_recognizer)
         self.silhouette_recognizer_label = ttk.Label(algorithm, text="Silhouette ROI")
-        self.silhouette_recognizer_label.grid(row=3, column=0, sticky="w", padx=(0, 6))
+        self.silhouette_recognizer_label.grid(row=4, column=0, sticky="w", padx=(0, 6))
         self.silhouette_recognizer_combobox = ttk.Combobox(
             algorithm,
             textvariable=self.silhouette_recognizer_var,
@@ -3278,14 +4427,14 @@ class VisionRecognitionLab(tk.Toplevel):
             state="readonly",
             width=28,
         )
-        self.silhouette_recognizer_combobox.grid(row=3, column=1, sticky="ew", pady=(0, 4))
+        self.silhouette_recognizer_combobox.grid(row=4, column=1, sticky="ew", pady=(0, 4))
         self.silhouette_recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
         self.silhouette_sensitivity_var = tk.DoubleVar(value=DEFAULT_SILHOUETTE_SENSITIVITY)
         self.silhouette_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_SILHOUETTE_SENSITIVITY:.2f}")
         self.silhouette_sensitivity_label = ttk.Label(algorithm, text="Dark sil. sens.")
-        self.silhouette_sensitivity_label.grid(row=4, column=0, sticky="w", padx=(0, 6))
+        self.silhouette_sensitivity_label.grid(row=5, column=0, sticky="w", padx=(0, 6))
         self.silhouette_sensitivity_frame = ttk.Frame(algorithm)
-        self.silhouette_sensitivity_frame.grid(row=4, column=1, sticky="ew", pady=(0, 4))
+        self.silhouette_sensitivity_frame.grid(row=5, column=1, sticky="ew", pady=(0, 4))
         self.silhouette_sensitivity_frame.columnconfigure(0, weight=1)
         self.silhouette_sensitivity_scale = ttk.Scale(
             self.silhouette_sensitivity_frame,
@@ -3312,8 +4461,8 @@ class VisionRecognitionLab(tk.Toplevel):
         self.silhouette_sensitivity_entry.bind("<Return>", self._on_silhouette_sensitivity_entry_commit)
         self.silhouette_sensitivity_entry.bind("<KP_Enter>", self._on_silhouette_sensitivity_entry_commit)
         self.silhouette_sensitivity_entry.bind("<FocusOut>", self._on_silhouette_sensitivity_entry_commit)
-        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=5, column=0, sticky="ew", padx=(0, 4))
-        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=5, column=1, sticky="ew")
+        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=6, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=6, column=1, sticky="ew")
 
         tools = ttk.LabelFrame(sidebar, text="Shape design", padding=(6, 4))
         tools.grid(row=3, column=0, sticky="ew", pady=(0, 8))
@@ -3589,22 +4738,39 @@ class VisionRecognitionLab(tk.Toplevel):
         if self._captured_image_path is not None:
             self.load_captured_image(self._captured_image_path)
             return
-        self.library = load_standard_position_library(self.image_root)
+        if self.image_roots is not None:
+            self.library = load_vision_lab_library(self.image_roots)
+        else:
+            self.library = load_standard_position_library(self.image_root)
         self._position_display_to_id = {
             position.display_name: position.id
             for position in self.library.positions
         }
         values = tuple(position.display_name for position in self.library.positions)
+        # Configure on a readonly ttk.Combobox can auto-select the first value.
+        # Preserve the real prior selection first so a fresh lab opens on the
+        # first position with an image (1.1), not metadata-only 1.0.
+        current_id = self.selected_position_id()
         self.position_combobox.configure(values=values)
         if values:
-            current_id = self.selected_position_id()
-            if current_id and self.library.position(current_id) is not None:
+            if current_id and self.library.images_for_position(current_id):
                 self.select_position(current_id)
-            elif self.library.position(DEFAULT_START_POSITION_ID) is not None:
+            elif self.library.images_for_position(DEFAULT_START_POSITION_ID):
                 self.select_position(DEFAULT_START_POSITION_ID)
             else:
-                self.position_var.set(values[0])
-                self._populate_images_for_selected_position()
+                first_with_images = next(
+                    (
+                        position.id
+                        for position in self.library.positions
+                        if self.library.images_for_position(position.id)
+                    ),
+                    None,
+                )
+                if first_with_images is not None:
+                    self.select_position(first_with_images)
+                else:
+                    self.position_var.set(values[0])
+                    self._populate_images_for_selected_position()
         else:
             self.position_var.set("")
             self._populate_images(())
@@ -3674,7 +4840,74 @@ class VisionRecognitionLab(tk.Toplevel):
 
     def selected_recognizer_name(self) -> str:
         display_name = self.recognizer_var.get().strip()
-        return self._geometry_recognizer_display_to_name.get(display_name, DEFAULT_GEOMETRY_RECOGNIZER_NAME)
+        mapped = self._geometry_recognizer_display_to_name.get(display_name)
+        if mapped is not None:
+            return mapped
+        tool = self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
+        if tool == "circle":
+            return DEFAULT_CIRCLE_RECOGNIZER_NAME
+        if tool == "rectangle":
+            return DEFAULT_RECTANGLE_RECOGNIZER_NAME
+        if tool in {"edges", "box"}:
+            return DEFAULT_EDGE_RECOGNIZER_NAME
+        return DEFAULT_GEOMETRY_RECOGNIZER_NAME
+
+    def _geometry_recognizer_names_for_tool(self, tool: str | None = None) -> tuple[str, ...]:
+        selected_tool = tool if tool is not None else (
+            self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
+        )
+        if selected_tool == "circle":
+            return CIRCLE_GEOMETRY_RECOGNIZER_NAMES
+        if selected_tool == "rectangle":
+            return RECTANGLE_GEOMETRY_RECOGNIZER_NAMES
+        if selected_tool in {"edges", "box"}:
+            return EDGE_GEOMETRY_RECOGNIZER_NAMES
+        if selected_tool == "silhouette":
+            return ()
+        # Fall back to whatever ROI kinds are already drawn.
+        kinds = {roi.kind for roi in self._rois}
+        if kinds == {"circle"}:
+            return CIRCLE_GEOMETRY_RECOGNIZER_NAMES
+        if kinds == {"rectangle"}:
+            return RECTANGLE_GEOMETRY_RECOGNIZER_NAMES
+        if kinds and kinds.issubset({"edges", "box"}):
+            return EDGE_GEOMETRY_RECOGNIZER_NAMES
+        return GEOMETRY_RECOGNIZER_NAMES
+
+    def _default_recognizer_name_for_tool(self, tool: str | None = None) -> str:
+        selected_tool = tool if tool is not None else (
+            self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
+        )
+        if selected_tool == "circle":
+            return DEFAULT_CIRCLE_RECOGNIZER_NAME
+        if selected_tool == "rectangle":
+            return DEFAULT_RECTANGLE_RECOGNIZER_NAME
+        if selected_tool in {"edges", "box"}:
+            return DEFAULT_EDGE_RECOGNIZER_NAME
+        return DEFAULT_GEOMETRY_RECOGNIZER_NAME
+
+    def _refresh_geometry_recognizer_choices(self) -> None:
+        if not hasattr(self, "recognizer_combobox"):
+            return
+        names = self._geometry_recognizer_names_for_tool()
+        display_to_name = {
+            RECOGNIZER_BY_NAME[name].display_name: name
+            for name in names
+            if name in RECOGNIZER_BY_NAME
+        }
+        values = tuple(display_to_name)
+        self.recognizer_combobox.configure(values=values)
+        current_name = self._geometry_recognizer_display_to_name.get(self.recognizer_var.get().strip())
+        if current_name in names:
+            self.recognizer_var.set(RECOGNIZER_BY_NAME[current_name].display_name)
+        elif values:
+            default_name = self._default_recognizer_name_for_tool()
+            if default_name in names:
+                self.recognizer_var.set(RECOGNIZER_BY_NAME[default_name].display_name)
+            else:
+                self.recognizer_var.set(values[0])
+        else:
+            self.recognizer_var.set("")
 
     def selected_silhouette_recognizer_name(self) -> str | None:
         display_name = self.silhouette_recognizer_var.get().strip()
@@ -3682,6 +4915,9 @@ class VisionRecognitionLab(tk.Toplevel):
 
     def selected_geometry_sensitivity(self) -> float:
         return clamp_geometry_sensitivity(self.geometry_sensitivity_var.get())
+
+    def selected_vacuum_gap_arc_fraction(self) -> float:
+        return clamp_vacuum_gap_arc_fraction(self.vacuum_gap_arc_fraction_var.get())
 
     def selected_bright_rectangle_sensitivity(self) -> float:
         return clamp_bright_rectangle_sensitivity(self.bright_rectangle_sensitivity_var.get())
@@ -4029,6 +5265,7 @@ class VisionRecognitionLab(tk.Toplevel):
             tuple(self._rois),
             geometry_sensitivity=self.selected_geometry_sensitivity(),
             bright_rectangle_sensitivity=self.selected_bright_rectangle_sensitivity(),
+            vacuum_gap_arc_fraction=self.selected_vacuum_gap_arc_fraction(),
             silhouette_algorithm_name=self.selected_silhouette_recognizer_name(),
             silhouette_sensitivity=self.selected_silhouette_sensitivity(),
         )
@@ -4087,9 +5324,15 @@ class VisionRecognitionLab(tk.Toplevel):
             self._clear_image("No captured image for this position")
 
     def _image_tree_file_label(self, image: VisionPositionImage) -> str:
+        if image.batch == MANUAL_SAVE_ARCHIVE_BATCH_NAME:
+            return f"{image.path.parent.name}/{image.path.name}"
         if image.batch and image.batch != "capture":
             try:
                 return image.path.relative_to(self.image_root / image.batch).as_posix()
+            except ValueError:
+                pass
+            try:
+                return image.path.relative_to(_REPO_ROOT).as_posix()
             except ValueError:
                 pass
         return image.path.name
@@ -4280,6 +5523,34 @@ class VisionRecognitionLab(tk.Toplevel):
         if self._recognition_result is not None:
             self._schedule_recognition_rerun()
 
+    def _on_vacuum_gap_arc_fraction_changed(self, value: str | None = None) -> None:
+        fraction = clamp_vacuum_gap_arc_fraction(
+            float(value) if value is not None else self.vacuum_gap_arc_fraction_var.get()
+        )
+        self.vacuum_gap_arc_fraction_text_var.set(format_vacuum_gap_arc_fraction(fraction))
+        if self._recognition_result is not None:
+            self._schedule_recognition_rerun()
+
+    def _on_vacuum_gap_arc_fraction_entry_commit(self, _event: tk.Event | None = None) -> str:
+        raw = self.vacuum_gap_arc_fraction_text_var.get().strip().lower()
+        try:
+            if raw in {"", "off", "none", "0", "0.0", "0.00"}:
+                fraction = 0.0
+            else:
+                fraction = clamp_vacuum_gap_arc_fraction(float(raw))
+        except ValueError:
+            fraction = self.selected_vacuum_gap_arc_fraction()
+        self.vacuum_gap_arc_fraction_var.set(fraction)
+        self._on_vacuum_gap_arc_fraction_changed(str(fraction))
+        return "break"
+
+    def _on_vacuum_gap_arc_fraction_scale_mouse(self, event: tk.Event) -> str:
+        width = max(self.vacuum_gap_arc_fraction_scale.winfo_width(), 1)
+        fraction = vacuum_gap_arc_fraction_from_scale_x(float(event.x), float(width))
+        self.vacuum_gap_arc_fraction_var.set(fraction)
+        self._on_vacuum_gap_arc_fraction_changed(str(fraction))
+        return "break"
+
     def _on_geometry_sensitivity_entry_commit(self, _event: tk.Event | None = None) -> str:
         try:
             sensitivity = clamp_geometry_sensitivity(float(self.geometry_sensitivity_text_var.get()))
@@ -4357,25 +5628,42 @@ class VisionRecognitionLab(tk.Toplevel):
     def _refresh_parameter_visibility(self) -> None:
         if not hasattr(self, "geometry_sensitivity_label"):
             return
+        self._refresh_geometry_recognizer_choices()
         selected_tool = self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
         geometry_visible = selected_tool in GEOMETRY_ROI_KINDS or any(
             roi.kind in GEOMETRY_ROI_KINDS for roi in self._rois
         )
-        has_rectangle_roi = any(roi.kind == "rectangle" for roi in self._rois)
+        has_rectangle_roi = selected_tool == "rectangle" or any(roi.kind == "rectangle" for roi in self._rois)
         has_silhouette_roi = any(roi.kind == "silhouette" for roi in self._rois)
+        recognizer_name = self.selected_recognizer_name() if geometry_visible else ""
 
         self._set_parameter_row_visible(
             (self.geometry_recognizer_label, self.recognizer_combobox),
-            geometry_visible,
+            geometry_visible and bool(self._geometry_recognizer_names_for_tool()),
         )
         self._set_parameter_row_visible(
             (self.geometry_sensitivity_label, self.geometry_sensitivity_frame),
-            geometry_visible and self.selected_recognizer_name() in HOUGH_GEOMETRY_RECOGNIZER_NAMES,
+            geometry_visible and recognizer_name in HOUGH_GEOMETRY_RECOGNIZER_NAMES,
+        )
+        has_circle_roi = selected_tool == "circle" or any(roi.kind == "circle" for roi in self._rois)
+        self._set_parameter_row_visible(
+            (self.vacuum_gap_arc_fraction_label, self.vacuum_gap_arc_fraction_frame),
+            has_circle_roi,
         )
         self._set_parameter_row_visible(
             (self.bright_rectangle_sensitivity_label, self.bright_rectangle_sensitivity_frame),
-            selected_tool == "rectangle" or has_rectangle_roi,
+            has_rectangle_roi
+            and (
+                selected_tool == "rectangle"
+                or recognizer_name in RECTANGLE_FILL_RECOGNIZER_NAMES
+            ),
         )
+        if recognizer_name in DARK_RECTANGLE_FILL_RECOGNIZER_NAMES:
+            self.bright_rectangle_sensitivity_label.configure(text="Rect dark sens.")
+        elif recognizer_name == "bright_rectangle_extent":
+            self.bright_rectangle_sensitivity_label.configure(text="Rect bright sens.")
+        else:
+            self.bright_rectangle_sensitivity_label.configure(text="Rect fill sens.")
         silhouette_visible = selected_tool == "silhouette" or has_silhouette_roi
         self._set_parameter_row_visible(
             (self.silhouette_recognizer_label, self.silhouette_recognizer_combobox),
@@ -5769,7 +7057,7 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any] | None:
         return payload
     root = tk.Tk()
     root.withdraw()
-    lab = VisionRecognitionLab(root)
+    lab = VisionRecognitionLab(root, image_roots=DEFAULT_EXTRA_IMAGE_ROOTS)
     lab.protocol("WM_DELETE_WINDOW", root.destroy)
     root.mainloop()
     return None

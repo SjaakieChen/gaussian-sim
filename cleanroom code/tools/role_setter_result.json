@@ -1,0 +1,23 @@
+{
+  "action": "submitted",
+  "capture_id": "4.5.1",
+  "image_height_px": 1944,
+  "image_width_px": 2592,
+  "role_rois": {
+    "ball_2_top_ball": {
+      "kind": "circle",
+      "orientation": "right",
+      "x1": 788.2473185825559,
+      "x2": 1883.7526814174441,
+      "y1": 972.2473185825559,
+      "y2": 2067.7526814174444
+    }
+  },
+  "saved_roi_count": 1,
+  "source_provenance": {
+    "capture_id": "4.5.1",
+    "raw_image_sha256": "cab06563be7f956e6d6b70cffa6ec0cdd6b3098aac3046dbefe47ca38d3556fa",
+    "revision": 1,
+    "run_id": "20260804T091750Z_a044597ce26e4bc0af0a41a7f2a164b4"
+  }
+}

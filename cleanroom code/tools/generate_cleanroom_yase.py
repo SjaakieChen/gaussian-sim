@@ -27,7 +27,6 @@ from cleanroom_workflow import (  # noqa: E402
     CAPTURE_SPECS,
     DEFAULT_CLEANROOM_DATA,
     FINAL_PLACEMENT_TRANSITION_ORDER,
-    ROLE_SPECS,
     SCHEMA_VERSION,
     TARGET_TOWER,
     TRANSITION_SPECS,
@@ -38,6 +37,10 @@ from cleanroom_workflow import (  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
+# Manual, operator-invoked utility sequences (autofocus, manual position
+# save, move-to-a-saved-standard-position) live apart from the automatic
+# vision workflow entry points -- see MANUAL_ENTRY_POINT_FILES below.
+MANUAL_DIR = CLEANROOM_ROOT / "SUB_cleanroom_manual"
 DATA_PATH_LOCAL = PYTHON_ENV_LOCAL / "cleanroom_data.json"
 MEASUREMENT_PLAN_PATH_LOCAL = CLEANROOM_ROOT / "measurement_plan.json"
 STANDARD_IMAGE_DIR = CLEANROOM_ROOT / "data" / "standard_images"
@@ -63,6 +66,12 @@ AUTOFOCUS_CLASS = "CleanroomAutofocusStep"
 AUTOFOCUS_FOCUS_STAGE = "Camera_Y"
 AUTOFOCUS_STATE_PATH = f"{LOG_DIR}/cleanroom_autofocus_state.json"
 AUTOFOCUS_RESULT_PATH = f"{LOG_DIR}/cleanroom_autofocus_result.json"
+# Settle pause between a Camera_Y move finishing and the Grab that scores it:
+# the frame is still smeared immediately after motion, and a smeared frame
+# scores as blurred, which is indistinguishable from being out of focus. Not
+# measured on the rig -- a starting value, kept as a named constant so it is a
+# one-line change after the first supervised run.
+AUTOFOCUS_SETTLE_DELAY_MS = 50
 MANUAL_SAVE_ANALOG_READBACKS = (
     ("cam_12_ExpTime", "CameraExposure", "camera_exposure", "camera_exposure_last_change_time"),
     ("Illu_Coax", "IlluCoax", "illu_coax", "illu_coax_last_change_time"),
@@ -142,6 +151,16 @@ ENTRY_POINT_FILES = [
     "SUB_CleanroomAutofocus_Guarded.xseq",
 ]
 
+# Subset of ENTRY_POINT_FILES that gets written to MANUAL_DIR instead of
+# WORKFLOW_DIR: manually-invoked utilities the operator runs directly,
+# rather than sequences the automatic ball/vision workflow calls into.
+MANUAL_ENTRY_POINT_FILES = frozenset({
+    "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+    "SUB_CleanroomMoveToPosition_1.0.xseq",
+    "SUB_CleanroomMoveToPosition_3.0.xseq",
+    "SUB_CleanroomAutofocus_Guarded.xseq",
+})
+
 BAD_GENERATED_TERMS = (
     "mirror_roi",
     "mirror region",
@@ -156,6 +175,7 @@ BAD_GENERATED_TERMS = (
 
 def main() -> None:
     WORKFLOW_DIR.mkdir(parents=True, exist_ok=True)
+    MANUAL_DIR.mkdir(parents=True, exist_ok=True)
     PYTHON_ENV_LOCAL.mkdir(parents=True, exist_ok=True)
     write_cleanroom_data()
     copy_standard_images()
@@ -177,7 +197,12 @@ def main() -> None:
         "SUB_CleanroomAutofocus_Guarded.xseq": autofocus_sequence(),
     }
     for filename in ENTRY_POINT_FILES:
-        (WORKFLOW_DIR / filename).write_text(generated[filename], encoding="utf-8")
+        target_dir = MANUAL_DIR if filename in MANUAL_ENTRY_POINT_FILES else WORKFLOW_DIR
+        stale_dir = WORKFLOW_DIR if target_dir is MANUAL_DIR else MANUAL_DIR
+        (target_dir / filename).write_text(generated[filename], encoding="utf-8")
+        stale_path = stale_dir / filename
+        if stale_path.is_file():
+            stale_path.unlink()
     validate_generated_files()
 
 
@@ -441,12 +466,16 @@ def query_camera_y(variable: str) -> str:
 
 
 def autofocus_sequence() -> str:
-    """Manual-confirm hill-climb autofocus: draw the ROI once, then Step/Focused.
+    """5-step batch-scan autofocus: draw the ROI once, then review each 5-move batch.
+
+    Each "go" is 5 automatic moves (no operator prompt in between); only
+    after all 5 are scored does the operator see the peak-scan review
+    dialog (Continue scanning / Focused).
 
     Status: statically validated, not yet machine-run. The Camera_Y sign
-    convention for "toward focus" and the safety cap's adequacy both need
-    confirming on the real rig -- see cleanroom_autofocus.py's docstring and
-    cleanroom code/autofocus_prototype/README.md.
+    convention for "toward focus" needs confirming on the real rig -- see
+    cleanroom_autofocus.py's docstring and the autofocus_prototype folder's
+    README.
     """
 
     sequence_name = "SUB_CleanroomAutofocus_Guarded"
@@ -464,9 +493,16 @@ def autofocus_sequence() -> str:
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
     }
-    score_payload = {
+    record_payload = {
         "schema_version": SCHEMA_VERSION,
-        "command": "autofocus_score_and_review",
+        "command": "autofocus_record_step",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
+        "image_path": IMAGE_PATH,
+    }
+    batch_review_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_batch_review",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
         "image_path": IMAGE_PATH,
@@ -475,9 +511,10 @@ def autofocus_sequence() -> str:
     statements = [
         *start(sequence_name),
         *stage_check("L_Error_Fiducial"),
-        *get_velocities("camera_slow"),
+        *get_velocities("camera"),
         *display_literal(
-            "Cleanroom autofocus: draw the focus ROI, then click Step/Focused repeatedly.",
+            "Cleanroom autofocus: draw the focus ROI. The rig scans 5 moves at a "
+            "time and asks you to review after each batch.",
             "s_AutofocusStatus",
         ),
         query_camera_y("d_CurrentCameraYUm"),
@@ -498,21 +535,29 @@ def autofocus_sequence() -> str:
         display("s_PythonResultJson"),
         *parse_ok("L_Error_Python"),
         json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "session_complete"),
-        goto("L_Success"),
         ifstring("s_AutofocusAction", "<>", "move"),
         goto("L_Error_Python"),
         json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm"),
-        *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Slow"),
+        *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Medium"),
+        delay_ms(AUTOFOCUS_SETTLE_DELAY_MS),
         query_camera_y("d_CurrentCameraYUm"),
         grab(),
         imaq_write(),
-        *build_json(score_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
+        *build_json(record_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
         *parse_ok("L_Error_Python"),
         json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "step_requested"),
+        ifstring("s_AutofocusAction", "=", "continue_batch"),
+        goto("L_AutofocusStep"),
+        ifstring("s_AutofocusAction", "<>", "batch_ready"),
+        goto("L_Error_Python"),
+        *build_json(batch_review_payload, [], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        ifstring("s_AutofocusAction", "=", "continue"),
         goto("L_AutofocusStep"),
         ifstring("s_AutofocusAction", "=", "session_complete"),
         goto("L_Success"),
@@ -524,8 +569,8 @@ def autofocus_sequence() -> str:
     return document(
         sequence_name,
         statements,
-        "Guarded manual-confirm hill-climb autofocus: draw the ROI once, then "
-        "Step/Focused repeatedly to sweep Camera_Y until the operator is satisfied.",
+        "Guarded 5-step batch-scan autofocus: draw the ROI once, then review "
+        "the peak-bracketing result after every 5-move batch until satisfied.",
     )
 
 
@@ -656,7 +701,10 @@ def camera_centering_statements(capture_id: str) -> list[str]:
     """Load one remembered absolute Camera_X/Z target before zoom setup."""
 
     safe = safe_id(capture_id)
+    validate_count_label = f"L_CameraCenter_{safe}_ValidateCount"
     apply_label = f"L_CameraCenter_{safe}_Apply"
+    x_approved_label = f"L_CameraCenter_{safe}_XOperatorApproved"
+    z_approved_label = f"L_CameraCenter_{safe}_ZOperatorApproved"
     payload = base_payload("next_camera_center_move", capture_id=capture_id)
     statements: list[str] = []
     statements.extend(query_stage("Current"))
@@ -673,11 +721,23 @@ def camera_centering_statements(capture_id: str) -> list[str]:
     statements.extend(parse_ok("L_Error_Python"))
     statements.append(json_get("String", "action", "s_CameraCenterAction"))
     statements.append(ifstring("s_CameraCenterAction", "=", "camera_center_move_requested"))
-    statements.append(goto(apply_label))
+    statements.append(goto(validate_count_label))
     statements.append(goto("L_Error_Python"))
+    statements.append(json_get("Numeric", "move_count", "d_CameraCenterMoveCount", label=validate_count_label))
+    statements.append(ifnum("d_CameraCenterMoveCount", "=", "2.0"))
+    statements.append(goto(apply_label))
+    statements.append(goto("L_Error_MoveCount"))
     statements.append(json_get("Numeric", "target_camera_x_um", "d_CameraCenterXUm", label=apply_label))
     statements.append(json_get("Numeric", "target_camera_z_um", "d_CameraCenterZUm"))
+    statements.append(json_get("String", "confirm_text1", "s_CameraCenterConfirmX"))
+    statements.append(json_get("String", "confirm_text2", "s_CameraCenterConfirmZ"))
+    statements.append(confirmation_dialog("s_CameraCenterConfirmX"))
+    statements.append(goto("L_Error_UserAbort"))
+    statements.append(label(x_approved_label))
     statements.extend(move_stage_target_variable("Camera_X", "d_CameraCenterXUm", "d_Vel_Camera_Medium"))
+    statements.append(confirmation_dialog("s_CameraCenterConfirmZ"))
+    statements.append(goto("L_Error_UserAbort"))
+    statements.append(label(z_approved_label))
     statements.extend(move_stage_target_variable("Camera_Z", "d_CameraCenterZUm", "d_Vel_Camera_Medium"))
     return statements
 
@@ -702,22 +762,43 @@ def transition_block(transition_id: str) -> list[str]:
 
 def apply_returned_moves(context: str, transition_id: str) -> list[str]:
     statements: list[str] = []
+    allowed_stages = returned_move_stage_allowlist(transition_id)
     for index in range(1, 5):
         next_label = f"L_{context}_{safe_id(transition_id)}_MaybeMove{index + 1}" if index < 4 else f"L_{context}_{safe_id(transition_id)}_AppliedAll"
         parse_label = f"L_{context}_{safe_id(transition_id)}_ParseMove{index}"
+        approved_stage_label = f"L_{context}_{safe_id(transition_id)}_Move{index}StageApproved"
+        approved_move_label = f"L_{context}_{safe_id(transition_id)}_Move{index}OperatorApproved"
         statements.append(ifnum("d_MoveCount", ">=", f"{index}.0", label=f"L_{context}_{safe_id(transition_id)}_MaybeMove{index}"))
         statements.append(goto(parse_label))
         statements.append(goto(next_label))
         statements.append(json_get("String", f"stage{index}", f"s_MoveStage{index}", label=parse_label, source_var="s_MovesResponseJson"))
         statements.append(json_get("Numeric", f"target{index}_um", f"d_Target{index}Um", source_var="s_MovesResponseJson"))
         statements.append(json_get("String", f"confirm_text{index}", f"s_ConfirmText{index}", source_var="s_MovesResponseJson"))
-        statements.append(display(f"s_ConfirmText{index}"))
+        # Treat Python as a proposer only.  YASE independently rejects any
+        # stage outside the active tower, then requires a deliberate operator
+        # choice before it can execute the proposed absolute target.
+        for stage in allowed_stages:
+            statements.append(ifstring(f"s_MoveStage{index}", "=", stage))
+            statements.append(goto(approved_stage_label))
+        statements.append(goto("L_Error_Stage"))
+        statements.append(
+            confirmation_dialog(
+                f"s_ConfirmText{index}",
+                label=approved_stage_label,
+            )
+        )
+        # Per the TestMaster statement contract, OK executes the next
+        # statement and Skip skips it.  The buttons are deliberately labelled
+        # Abort (OK) and Move (Skip), matching the established repository
+        # pattern: abort executes this Goto; move skips it.
+        statements.append(goto("L_Error_UserAbort"))
+        statements.append(label(approved_move_label))
         statements.extend(move_stage_variable(f"s_MoveStage{index}", f"d_Target{index}Um", "d_Vel_Align_Medium"))
         statements.extend(query_stage("AfterMove"))
         payload = base_payload("record_applied_move", transition_id=transition_id)
         payload["stage"] = f"__STAGE_VAR_{index}__"
         fields = flat_fields("AfterMove")
-        statements.extend(build_json_with_string_vars(payload, [(f"stage", f"s_MoveStage{index}")], numeric_fields(fields), "s_PythonInputJson"))
+        statements.extend(build_json_with_string_vars(payload, [("stage", f"s_MoveStage{index}")], numeric_fields(fields), "s_PythonInputJson"))
         statements.append(tmpython("CleanroomWorkflowStep"))
         statements.append(display("s_PythonResultJson"))
         statements.extend(parse_ok("L_Error_Python"))
@@ -756,17 +837,41 @@ def call_python_for_moves(
     # COMMON_MISTAKES.md #22.
     statements.append(set_string("s_PythonResultJson", out="s_MovesResponseJson"))
     statements.extend(parse_ok(error_label))
-    statements.append(json_get("String", "action", "s_NextAction"))
-    statements.append(json_get("Numeric", "move_count", "d_MoveCount"))
+    statements.append(json_get("String", "action", "s_NextAction", source_var="s_MovesResponseJson"))
+    statements.append(json_get("Numeric", "move_count", "d_MoveCount", source_var="s_MovesResponseJson"))
+    validate_complete_label = f"{continue_label}_ValidateComplete"
+    validate_entry_label = f"{continue_label}_ValidateEntry"
+    validate_move_label = f"{continue_label}_ValidateMove"
     statements.append(ifstring("s_NextAction", "=", "transition_complete"))
-    statements.append(goto(done_label))
+    statements.append(goto(validate_complete_label))
     statements.append(ifstring("s_NextAction", "=", "entry_move_requested"))
-    statements.append(goto(continue_label))
+    statements.append(goto(validate_entry_label))
     statements.append(ifstring("s_NextAction", "=", "move_requested"))
-    statements.append(goto(continue_label))
+    statements.append(goto(validate_move_label))
     statements.append(goto(error_label))
+    statements.append(ifnum("d_MoveCount", "=", "0.0", label=validate_complete_label))
+    statements.append(goto(done_label))
+    statements.append(goto("L_Error_MoveCount"))
+    statements.append(ifnum("d_MoveCount", "=", "4.0", label=validate_entry_label))
+    statements.append(goto(continue_label))
+    statements.append(goto("L_Error_MoveCount"))
+    statements.append(ifnum("d_MoveCount", "=", "1.0", label=validate_move_label))
+    statements.append(goto(continue_label))
+    statements.append(goto("L_Error_MoveCount"))
     statements.append(label(continue_label))
     return statements
+
+
+def returned_move_stage_allowlist(transition_id: str) -> tuple[str, str, str]:
+    if transition_id == "entry_ball_1":
+        target = "ball_1"
+    elif transition_id == "entry_ball_2":
+        target = "ball_2"
+    else:
+        target = str(TRANSITION_SPECS[transition_id]["target"])
+    tower = TARGET_TOWER[target]
+    stages = TOWER_AXIS_STAGES[tower]
+    return stages["x"], stages["y"], stages["z"]
 
 
 def settings_for_capture(capture_id: str) -> dict[str, Any]:
@@ -851,6 +956,9 @@ def common_errors() -> list[str]:
         *error_label("L_Error_Python", "41.0", "Python returned ok=false or an unsupported cleanroom action."),
         *error_label("L_Error_Timeout", "51.0", "Stage wait timed out after MoveStage."),
         *error_label("L_Error_Velocity", "61.0", "Velocity variable was not positive."),
+        *error_label("L_Error_Stage", "71.0", "Python proposed a stage outside the active tower allowlist."),
+        *error_label("L_Error_UserAbort", "81.0", "Operator aborted the proposed cleanroom move."),
+        *error_label("L_Error_MoveCount", "91.0", "Python action and move_count did not match the YASE contract."),
     ]
 
 
@@ -906,11 +1014,14 @@ def get_velocities(*used_groups: str) -> list[str]:
     specs = {
         "camera": ("VelocityCameraMedium", "d_Vel_Camera_Medium"),
         "align": ("VelocityAlignMedium", "d_Vel_Align_Medium"),
-        # Confirmed real (SEQ::SUB_SysReadVelocities' own parameter list),
-        # but not previously used by any generated cleanroom sequence.
-        # COMMON_MISTAKES.md #11: use slow speed for image-derived
-        # corrections -- the autofocus hill-climb's small repeated moves
-        # are exactly that.
+        # Confirmed real (SEQ::SUB_SysReadVelocities' own parameter list), but
+        # currently unused by any generated cleanroom sequence. The autofocus
+        # sweep deliberately uses "camera" (medium) instead: COMMON_MISTAKES.md
+        # #11's "slow for image-derived corrections" is about lateral
+        # corrections close to the chip, whereas this is a sweep along the
+        # camera's own focus axis away from the part, and the batch scan issues
+        # 5 moves per operator prompt so slow speed costs real time with no
+        # safety benefit.
         "camera_slow": ("VelocityCameraSlow", "d_Vel_Camera_Slow"),
     }
     statements: list[str] = []
@@ -955,9 +1066,10 @@ def setting_statements(settings: dict[str, Any]) -> list[str]:
 
 
 def set_analog(line: str, value: float) -> str:
-    return statement("SetAnalogOut", "Analog", params=[
+    return statement("SetAnalogOut", "IO", params=[
         param("Analog Line", "String", "Input", string=line),
         param("Value", "DBL", "Input", string=float_string(value), numeric=float_string(value)),
+        param("LastChangeTime", "DBL", "Output", variable="d_SetAnalogLastChangeTime"),
     ])
 
 
@@ -1153,6 +1265,17 @@ def display(var_name: str) -> str:
     return statement("DisplayStatus", "Standard", params=[param("Status text", "String", "Input", variable=var_name)])
 
 
+def confirmation_dialog(message_var: str, *, label: str = "") -> str:
+    return statement("DisplayExtdSelectionDialog", "Standard", label=label, params=[
+        param("Dialog text", "String", "Input", variable=message_var),
+        param("LeftPos", "DBL", "Input"),
+        param("TopPos", "DBL", "Input"),
+        param("Window Title", "String", "Input", variable="s_SequenceName"),
+        param("Button 1 (OK) text", "String", "Input", string="Abort"),
+        param("Button 2 (Skip) text", "String", "Input", string="Move"),
+    ])
+
+
 def display_literal(text: str, variable: str) -> list[str]:
     return [set_string_const(text, variable), display(variable)]
 
@@ -1273,7 +1396,7 @@ def safe_id(value: str) -> str:
 
 
 def validate_generated_files() -> None:
-    for path in WORKFLOW_DIR.glob("*.xseq"):
+    for path in (*WORKFLOW_DIR.glob("*.xseq"), *MANUAL_DIR.glob("*.xseq")):
         text = path.read_text(encoding="utf-8")
         for term in BAD_GENERATED_TERMS:
             if term in text:

@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<Sequence>
+   <Comment>SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly</Comment>
+   <Comment>Read-only cleanroom calibration for ball_2 at 3.1.</Comment>
+   <Comment>Cleanroom implementation. Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
+   <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="Enter comment text." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_SequenceName" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
+      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_SequenceName" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="set" Library="Standard">
+      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="StageCheckAllFiducialed" Library="Stage">
+      <Parameter Name="Fiducialed?" Description="Result: Returns, if stage is fiducialized (true) or not (false)." Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_StagesFiducialed" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
+      <Parameter Name="Num1" Description="Parameter: Enter first value." Type="DBL" Direction="Input" ValueType="Variable" VariableName="b_StagesFiducialed" />
+      <Parameter Name="Comp" Description="Parameter: Select condition from drop down list. Available comparison operators (comp) are: &lt;, &gt; , &lt;= , &gt;= , = , &lt;&gt;" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
+      <Parameter Name="Num2" Description="Parameter: Enter second value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Fiducial" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_X" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentCameraXUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentCameraYUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Z" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentCameraZUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_X1" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower1XUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Y1" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower1YUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Z1" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower1ZUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_X2" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower2XUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Y2" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower2YUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Z2" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentTower2ZUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
+      <Parameter Name="Stage" Description="Parameter: Select a stage from drop down list." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Zoom" />
+      <Parameter Name="Query" Description="Parameter: Select Absolute or User offset: Absolute:  stage position is retrieved as an absolute position; User Offset: stage position is retrieved as a position relative to the current position." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
+      <Parameter Name="Position [um]" Description="Result: Returns move distance in µm." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentZoomUm" />
+      <Parameter Name="Message" Description="Result: Status of axes is returned. For more information about stats please refer to the description of the JogShuttle panel." Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:2,&quot;command&quot;:&quot;record_calibration&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;target&quot;:&quot;ball_2&quot;,&quot;tower&quot;:&quot;tower_2&quot;,&quot;calibration_position_id&quot;:&quot;3.1&quot;" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json00" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;camera_machine_x_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json01" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json01" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentCameraXUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json02" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json02" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;camera_machine_y_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json03" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json03" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentCameraYUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json04" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json04" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;camera_machine_z_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json05" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json05" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentCameraZUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json06" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json06" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_1_machine_x_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json07" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json07" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower1XUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json08" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json08" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_1_machine_y_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json09" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json09" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower1YUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json10" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json10" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_1_machine_z_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json11" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json11" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower1ZUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json12" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json12" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_2_machine_x_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json13" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json13" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower2XUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json14" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json14" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_2_machine_y_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json15" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json15" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower2YUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json16" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json16" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;tower_2_machine_z_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json17" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json17" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentTower2ZUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json18" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json18" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue=",&quot;zoom_um&quot;:" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json19" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetStrNum" Library="Standard">
+      <Parameter Name="String" Description="Parameter: Enter output string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json19" />
+      <Parameter Name="Number" Description="Parameter: Enter number to be formatted." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_CurrentZoomUm" />
+      <Parameter Name="Precision" Description="Parameter: Enter number of digits of output string." Type="I32" Direction="Input" ValueType="Constant" NumericValue="6.0" StringValue="6" />
+      <Parameter Name="String out" Description="Result: Returns formatted string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json20" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_Json20" />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="}" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonInputJson" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="WriteToFile" Library="FileIO">
+      <Parameter Name="File Path" Description="&lt;B&gt;file path&lt;/B&gt; is the path name of the file. If file path is empty (default) or is &lt;Not A Path&gt;, the VI displays a dialog box from which you can select a file. Error 43 occurs if you cancel the dialog box." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="D:\TestMasterData\Process\Python_Automation\python_env\log\cleanroom_calibration_ball_2_input.json" />
+      <Parameter Name="Mode" Description="Parameter: select if file should be created or replaced (New File), or the data should be appended to an existing file." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New file" />
+      <Parameter Name="Data" Description="Data to be written to a file." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonInputJson" />
+      <Parameter Name="success" Description="Result: indicates, if the operation was successful" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_InputWritten" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="TMPython_ExecuteScript" Library="">
+      <Parameter Name="Interpreter" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Python_310_PYTHON_AUTOMATION_INTERPRETER" />
+      <Parameter Name="Module" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cleanroom_workflow" />
+      <Parameter Name="Class" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="CleanroomWorkflowStep" />
+      <Parameter Name="ParamIn" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonInputJson" />
+      <Parameter Name="ParamOut" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJson" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
+      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="WriteToFile" Library="FileIO">
+      <Parameter Name="File Path" Description="&lt;B&gt;file path&lt;/B&gt; is the path name of the file. If file path is empty (default) or is &lt;Not A Path&gt;, the VI displays a dialog box from which you can select a file. Error 43 occurs if you cancel the dialog box." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="D:\TestMasterData\Process\Python_Automation\python_env\log\cleanroom_calibration_ball_2_result.json" />
+      <Parameter Name="Mode" Description="Parameter: select if file should be created or replaced (New File), or the data should be appended to an existing file." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New file" />
+      <Parameter Name="Data" Description="Data to be written to a file." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="success" Description="Result: indicates, if the operation was successful" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_ResultWritten" />
+   </Statement>
+   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueBoolean" Library="JSON">
+      <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ok" />
+      <Parameter Name="Value" Description="Value of the field element that was read." Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_PythonOk" />
+      <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
+      <Parameter Name="Num1" Description="Parameter: Enter first value." Type="DBL" Direction="Input" ValueType="Variable" VariableName="b_PythonOk" />
+      <Parameter Name="Comp" Description="Parameter: Select condition from drop down list. Available comparison operators (comp) are: &lt;, &gt; , &lt;= , &gt;= , = , &lt;&gt;" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
+      <Parameter Name="Num2" Description="Parameter: Enter second value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
+   </Statement>
+   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+      <Parameter Name="JSONString in" Description="This is the input JSONString which contains the initial JSON object. " Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="schema_version" />
+      <Parameter Name="Value" Description="Value of the field element that was read." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SchemaVersion" />
+      <Parameter Name="JSONString out" Description="This is the output JSONString which contains the modified JSON object. " Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
+      <Parameter Name="Num1" Description="Parameter: Enter first value." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_SchemaVersion" />
+      <Parameter Name="Comp" Description="Parameter: Select condition from drop down list. Available comparison operators (comp) are: &lt;, &gt; , &lt;= , &gt;= , = , &lt;&gt;" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="&lt;&gt;" />
+      <Parameter Name="Num2" Description="Parameter: Enter second value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="2.0" StringValue="2.0" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
+   </Statement>
+   <Statement Label="L_Success" Editable="FALSE" Name="set" Library="Standard">
+      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ball_2 calibration recorded. No stage move was requested." />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="L_Error_Fiducial" Editable="FALSE" Name="set" Library="Standard">
+      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="31.0" StringValue="31.0" />
+      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Stages are not fiducialed. Calibration aborted before Python." />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="L_Error_Python" Editable="FALSE" Name="set" Library="Standard">
+      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="41.0" StringValue="41.0" />
+      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Python calibration failed." />
+      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="L_End" Editable="FALSE" Name="DisplayStatus" Library="Standard">
+      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ReturnNumParam" Library="XSEQDefinition">
+      <Parameter Name="Name" Description="Name (label) parameter." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorType" />
+      <Parameter Name="Value" Description="Enter default value for parameter in numeric format." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ReturnStrParam" Library="XSEQDefinition">
+      <Parameter Name="Name" Description="Name (label) parameter." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorMessage" />
+      <Parameter Name="Value" Description="Enter default value for parameter in string format." Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="EndSeq" Library="Standard">
+   </Statement>
+   <SequenceProperties>
+   </SequenceProperties>
+   <SequenceTags>
+   </SequenceTags>
+   <History>
+      <Sequence-Description>Read-only cleanroom calibration for ball_2 at 3.1.</Sequence-Description>
+      <Editor-Version>V 3.1.0 Build:103281600</Editor-Version>
+      <Entry>Generated root cleanroom YASE workflow</Entry>
+      <Entry>2026-08-04 10:31:23 Sequence modified [NST]</Entry>
+   </History>
+</Sequence>

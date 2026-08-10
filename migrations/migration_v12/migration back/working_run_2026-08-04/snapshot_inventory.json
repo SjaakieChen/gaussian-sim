@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "snapshot_kind": "migration_v12_completed_working_run_rollback",
+  "snapshot_created_at_utc": "2026-08-04T10:06:24Z",
+  "source_root": "D:/TestMasterData/Process/Python_Automation",
+  "complete_working_run": {
+    "run_id": "20260804T091750Z_a044597ce26e4bc0af0a41a7f2a164b4",
+    "started_at_utc": "2026-08-04T09:17:50Z",
+    "final_placement_recorded_at_utc": "2026-08-04T09:38:00Z",
+    "completed_at_utc": "2026-08-04T09:38:00Z",
+    "accepted_capture_count": 12
+  },
+  "included_run_evidence_ids": [
+    "20260804T082545Z_4eaa4200acf44a2ab9237a2dbbdd2f97",
+    "20260804T091750Z_a044597ce26e4bc0af0a41a7f2a164b4"
+  ],
+  "renamed_final_position_image": {
+    "archive_relative_path": "final_position_image/final_placement_image_1.0_2026-08-04.bmp",
+    "original_manual_save_label": "1.0",
+    "original_saved_at_utc": "2026-08-04T09:40:46Z",
+    "sha256": "1598c127c8c48ca144c45f363e168acfff7636e25818ceb57a83288f1387bda8"
+  },
+  "excluded_transient_content": [
+    "python_env/.venv",
+    "Python __pycache__ and bytecode",
+    "YASE .lock files",
+    "transient TMPython .log files"
+  ],
+  "checksum_manifest": "SHA256SUMS.csv"
+}

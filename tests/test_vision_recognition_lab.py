@@ -359,6 +359,57 @@ def test_rectangle_roi_detects_slanted_bright_rectangle_silhouette():
     assert max(abs(corner[1] - rectangle.corners[0][1]) for corner in rectangle.corners[1:]) > 20
 
 
+def test_rectangle_roi_detects_dark_rectangle_extent_with_specular_noise():
+    import numpy as np
+
+    height, width = 160, 280
+    image = np.full((height, width), 0.72, dtype=float)
+    image[48:112, 40:240] = 0.08
+    rng = np.random.default_rng(7)
+    specular = rng.random((112 - 48, 240 - 40)) > 0.78
+    image[48:112, 40:240][specular] = 0.85
+
+    result = recognize_shapes(
+        image,
+        "dark_rectangle_extent",
+        (VisionROI("rectangle", 20, 25, 260, 140),),
+        bright_rectangle_sensitivity=0.65,
+    )
+
+    assert result.rectangles
+    rectangle = result.rectangles[0]
+    assert rectangle.label == "dark rectangle extent"
+    assert abs(rectangle.x1 - 40) <= 8
+    assert abs(rectangle.x2 - 239) <= 8
+    assert abs(rectangle.y1 - 48) <= 8
+    assert abs(rectangle.y2 - 111) <= 8
+
+
+def test_rectangle_roi_detects_dark_horizontal_bar_by_projection():
+    import numpy as np
+
+    height, width = 180, 300
+    image = np.full((height, width), 0.88, dtype=float)
+    image[70:110, 30:270] = 0.12
+    rng = np.random.default_rng(3)
+    specular = rng.random((40, 240)) > 0.7
+    image[70:110, 30:270][specular] = 0.9
+
+    result = recognize_shapes(
+        image,
+        "dark_horizontal_bar",
+        (VisionROI("rectangle", 10, 40, 290, 150),),
+        bright_rectangle_sensitivity=0.65,
+    )
+
+    assert result.rectangles
+    rectangle = result.rectangles[0]
+    assert rectangle.label == "dark horizontal bar"
+    assert rectangle.x2 - rectangle.x1 > 180
+    assert 25 <= rectangle.y2 - rectangle.y1 <= 55
+    assert abs(((rectangle.y1 + rectangle.y2) / 2.0) - 90.0) <= 12
+
+
 def test_short_edge_length_input_requires_positive_finite_value():
     assert parse_short_edge_length_um("500") == pytest.approx(500.0)
 
@@ -912,7 +963,10 @@ def test_vision_recognition_lab_selects_position_images():
             assert "Edges ROI" in widget_texts
             assert "Rectangle ROI" in widget_texts
             assert "Geometry ROIs" in widget_texts
-            assert "Rect bright sens." in widget_texts
+            # The shared control now serves bright and dark fill recognizers;
+            # its neutral hidden/default label is updated when a fill mode is
+            # selected.
+            assert "Rect fill sens." in widget_texts
             assert "Silhouette ROI" in widget_texts
             assert "Rectangle overlays" in widget_texts
             assert "Yellow = edge/line rectangle" in widget_texts
@@ -935,12 +989,12 @@ def test_vision_recognition_lab_selects_position_images():
             assert not managed(lab.bright_rectangle_sensitivity_label)  # pylint: disable=protected-access
             assert managed(lab.silhouette_recognizer_label)  # pylint: disable=protected-access
             assert managed(lab.silhouette_sensitivity_label)  # pylint: disable=protected-access
-            assert set(lab._geometry_recognizer_display_to_name.values()) == {  # pylint: disable=protected-access
+            assert {  # pylint: disable=protected-access
                 "skimage_hough_sized",
                 "skimage_hough",
                 "opencv_hough_sized",
                 "opencv_hough",
-            }
+            }.issubset(set(lab._geometry_recognizer_display_to_name.values()))
             lab.shape_tool_var.set("edges")
             lab._on_tool_selected()  # pylint: disable=protected-access
             assert managed(lab.geometry_recognizer_label)  # pylint: disable=protected-access

@@ -42,9 +42,31 @@ COMMON_MISTAKES.md
 | Default-positioning migration v4 | Static XML, label, and copy-layout validation only; not yet machine-run verified |
 | TMPython worker stdout print | Confirmed cause of a V6 hang on 2026-07-23; patched by `patch_tmpython_stdout.py`, verified `ok` by the V6 cleanroom runtime check |
 | Tkinter review GUI under TMPython | Confirmed on 2026-07-23 that it must run in its own subprocess (`_vision_review_subprocess_runner.py`); a background-thread `mainloop()` is unreliable on Windows |
+| Cleanroom final ball-to-laser geometry | Reference-point convention fixed and repo-tested on 2026-07-31 (see below); not yet confirmed by a guarded move on real hardware |
+| Cleanroom manual position/image saver | `SUB_CleanroomManualSavePosition_ReadOnly.xseq` and loose module `cleanroom_manual_save` are repo-tested in V12; the sequence queries pose/settings and grabs CAM_12 with no `MoveStage` or `SetAnalogOut`; not yet machine-run |
+| Cleanroom `SetAnalogOut` prototype | V14 generator and generated XSEQ now use official Library `IO` parameters `Analog Line` (String Input), `Value` (DBL Input), and bound `LastChangeTime` (DBL Output); repo-tested against the official manual and the 2026-08-04 deployed prototype, not yet re-saved/run on the machine |
 
 Never use `Python_37_PYTHON_AUTOMATION_INTERPRETER` or
 `Python_310_ALIGNMENT_TEST`. They are historical mistakes, not aliases.
+
+## Cleanroom ball-to-laser geometry reference
+
+Physical/optical placement constants (ball diameter, laser-rectangle short
+edge, final ball-to-laser targets, and the source/ball/ball/taper clearance
+model) are not duplicated here. They live as the single source of truth in
+`cleanroom code/python_env/cleanroom_workflow.py` (`FINAL_TARGETS_UM`,
+`FINAL_SURFACE_GAPS_UM`, and the `DEFAULT_BALL_*`/`LASER_RECTANGLE_*`/
+`TRENCH_*` constants near the top of the file) - see `COMMON_MISTAKES.md`
+item 18 for why a second hand-maintained copy of the same numbers is a
+proven drift risk in this repository.
+
+The one convention worth recording here because it is easy to get backwards:
+`top_ball_measurement()`'s `machine_x_um` values, and the final targets they
+are compared against, are measured from the laser rectangle's **right short
+edge** (the physical source/optical-axis reference), not the rectangle's
+centroid. See `COMMON_MISTAKES.md` item 21 for the bug this convention fixed,
+and item 22 for a related finding: a generated `.xseq` left open in the YASE
+sequence editor gets silently rewritten and can break UTF-8-based tooling.
 
 ## Verified computer environment
 

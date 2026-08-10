@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "command": "record_capture",
+  "capture_id": "2.1.1",
+  "image_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom code\\data\\standard_images\\newhead\\2.1.1.PNG",
+  "data_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom code\\python_env\\cleanroom_data.json",
+  "memory_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom code\\tools\\demo_memory_not_used.json",
+  "demo_mode": true,
+  "demo_image_dir": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom code\\data\\standard_images\\newhead",
+  "demo_capture_ids": [
+    "2.1.1",
+    "2.2.1",
+    "2.2.2",
+    "2.3.1",
+    "2.4.1",
+    "2.5.1",
+    "4.1.1",
+    "4.2.1",
+    "4.2.2",
+    "4.3.1",
+    "4.4.1",
+    "4.5.1"
+  ],
+  "camera_settings": {
+    "source": "local_demo_standard_image"
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "annotated_image_sha256": "516779651019ded1ea93e78fd82c236899cc80ab9baf432fb5b83b5ef52d8cc2",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "exposure": 160055.0,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -39143.25,
+      "machine_y_um": -44697.0,
+      "machine_z_um": -95500.5
+    },
+    "recorded_zoom_um": 4000.0,
+    "source": "provisional seed traced to V13 4.4.1 manual record; outside trusted entry-pose provenance; retune on machine",
+    "zoom_um": 4000.0
+  },
+  "capture_id": "2.4.1",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -39143.25,
+      "machine_y_um": -44697.0,
+      "machine_z_um": -95500.5
+    },
+    "tower_1": {
+      "machine_x_um": 5018.499688,
+      "machine_y_um": 13267.309237,
+      "machine_z_um": 14232.349703
+    },
+    "tower_2": {
+      "machine_x_um": 38000.071768,
+      "machine_y_um": 39999.997218,
+      "machine_z_um": -80000.143838
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -39143.25,
+      "machine_y_um": -44697.0,
+      "machine_z_um": -95500.5
+    },
+    "tower_1": {
+      "machine_x_um": 5018.779049,
+      "machine_y_um": 13267.336402,
+      "machine_z_um": 14232.63729
+    },
+    "tower_2": {
+      "machine_x_um": 38000.043305,
+      "machine_y_um": 39999.987987,
+      "machine_z_um": -79999.882402
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "operational_use": false,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#d6b100",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Laser rectangle\nTOP view",
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 80.0,
+          "x2": 1621.0,
+          "y1": 1211.0,
+          "y2": 1771.0
+        },
+        "role": "laser_reference",
+        "shape": {
+          "corners": [
+            {
+              "x": 1611.0,
+              "y": 1227.0
+            },
+            {
+              "x": 1611.0,
+              "y": 1761.0
+            },
+            {
+              "x": 90.0,
+              "y": 1755.0
+            },
+            {
+              "x": 93.0,
+              "y": 1221.0
+            }
+          ],
+          "label": "hand-drawn rectangle",
+          "missing_side": null,
+          "score": 1.0,
+          "x1": 90.0,
+          "x2": 1611.0,
+          "y1": 1221.0,
+          "y2": 1761.0
+        },
+        "shape_kind": "rectangle",
+        "source": "hand_drawn"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [
+      {
+        "label": "Laser rectangle\nTOP view",
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 0.0,
+          "x2": 1764.0,
+          "y1": 644.0,
+          "y2": 1600.0
+        },
+        "role": "laser_reference",
+        "source": "cleanroom_role_setter_run_evidence"
+      }
+    ],
+    "desktop_or_window_chrome_included": false,
+    "detections": [],
+    "predictions": [
+      {
+        "label": "final target",
+        "radius": 267.0,
+        "view": "TOP",
+        "x": 1920.7028482437418,
+        "y": 1495.2187489082594
+      }
+    ],
+    "rois": [],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-07T13:25:51Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "2.4.1",
+    "confirmed_role_count": 1,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "label": "final target",
+        "radius": 267.0,
+        "view": "TOP",
+        "x": 1920.7028482437418,
+        "y": 1495.2187489082594
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#d6b100",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Laser rectangle\nTOP view",
+          "roi": {
+            "kind": "rectangle",
+            "orientation": "right",
+            "x1": 80.0,
+            "x2": 1621.0,
+            "y1": 1211.0,
+            "y2": 1771.0
+          },
+          "role": "laser_reference",
+          "shape": {
+            "corners": [
+              {
+                "x": 1611.0,
+                "y": 1227.0
+              },
+              {
+                "x": 1611.0,
+                "y": 1761.0
+              },
+              {
+                "x": 90.0,
+                "y": 1755.0
+              },
+              {
+                "x": 93.0,
+                "y": 1221.0
+              }
+            ],
+            "label": "hand-drawn rectangle",
+            "missing_side": null,
+            "score": 1.0,
+            "x1": 90.0,
+            "x2": 1611.0,
+            "y1": 1221.0,
+            "y2": 1761.0
+          },
+          "shape_kind": "rectangle",
+          "source": "hand_drawn"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [
+        {
+          "label": "Laser rectangle\nTOP view",
+          "roi": {
+            "kind": "rectangle",
+            "orientation": "right",
+            "x1": 0.0,
+            "x2": 1764.0,
+            "y1": 644.0,
+            "y2": 1600.0
+          },
+          "role": "laser_reference",
+          "source": "cleanroom_role_setter_run_evidence"
+        }
+      ],
+      "desktop_or_window_chrome_included": false,
+      "detections": [],
+      "predictions": [
+        {
+          "label": "final target",
+          "radius": 267.0,
+          "view": "TOP",
+          "x": 1920.7028482437418,
+          "y": 1495.2187489082594
+        }
+      ],
+      "rois": [],
+      "schema_version": 1
+    },
+    "selected_recognition": {
+      "laser_reference": [
+        {
+          "feature_role": "laser_reference",
+          "roi": {
+            "kind": "rectangle",
+            "orientation": "right",
+            "x1": 80.0,
+            "x2": 1621.0,
+            "y1": 1211.0,
+            "y2": 1771.0
+          },
+          "shape": {
+            "corners": [
+              {
+                "x": 1611.0,
+                "y": 1227.0
+              },
+              {
+                "x": 1611.0,
+                "y": 1761.0
+              },
+              {
+                "x": 90.0,
+                "y": 1755.0
+              },
+              {
+                "x": 93.0,
+                "y": 1221.0
+              }
+            ],
+            "label": "hand-drawn rectangle",
+            "missing_side": null,
+            "score": 1.0,
+            "x1": 90.0,
+            "x2": 1611.0,
+            "y1": 1221.0,
+            "y2": 1761.0
+          },
+          "shape_kind": "rectangle",
+          "source": "hand_drawn"
+        }
+      ]
+    }
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "laser_reference": [
+      {
+        "feature_role": "laser_reference",
+        "roi": {
+          "kind": "rectangle",
+          "orientation": "right",
+          "x1": 80.0,
+          "x2": 1621.0,
+          "y1": 1211.0,
+          "y2": 1771.0
+        },
+        "shape": {
+          "corners": [
+            {
+              "x": 1611.0,
+              "y": 1227.0
+            },
+            {
+              "x": 1611.0,
+              "y": 1761.0
+            },
+            {
+              "x": 90.0,
+              "y": 1755.0
+            },
+            {
+              "x": 93.0,
+              "y": 1221.0
+            }
+          ],
+          "label": "hand-drawn rectangle",
+          "missing_side": null,
+          "score": 1.0,
+          "x1": 90.0,
+          "x2": 1611.0,
+          "y1": 1221.0,
+          "y2": 1761.0
+        },
+        "shape_kind": "rectangle",
+        "source": "hand_drawn"
+      }
+    ]
+  },
+  "run_id": "20260807T125925Z_3ed78ab4",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.4.1/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.4.1/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "3b31551f0b807db786f0195503c4826baf855285de2f37a12b029953275218c4",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T125925Z_3ed78ab4/captures/2.4.1/revision_001/review.json",
+  "schema_version": 2,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "3b31551f0b807db786f0195503c4826baf855285de2f37a12b029953275218c4"
+}

@@ -1,0 +1,30 @@
+Snapshot UTC: 2026-08-04T10:06:24Z
+Python: 3.10.4
+Original Python home: C:\Users\NST\AppData\Local\Programs\Python\Python310
+Original virtual environment: D:\TestMasterData\Process\Python_Automation\python_env\.venv
+TMPython interpreter name: Python_310_PYTHON_AUTOMATION_INTERPRETER
+
+Exact installed packages from `python -m pip freeze`:
+
+contourpy==1.3.2
+cycler==0.12.1
+fonttools==4.63.0
+ImageIO==2.37.3
+kiwisolver==1.5.0
+lazy-loader==0.5
+matplotlib==3.10.9
+networkx==3.4.2
+numpy==2.2.6
+opencv-python-headless==4.13.0.92
+packaging==26.2
+pillow==12.3.0
+pyparsing==3.3.2
+python-dateutil==2.9.0.post0
+scikit-image==0.25.2
+scipy==1.15.3
+six==1.17.0
+testmaster-pyexec==2020.1.10+7804
+tifffile==2025.5.10
+
+The installed `tmpython` Python sources and TestMaster package metadata are
+also copied under `deployed_snapshot/python_runtime_vendor/`.
