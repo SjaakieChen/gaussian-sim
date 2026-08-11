@@ -20,6 +20,7 @@ sys.path.insert(0, str(CLEANROOM_PYTHON))
 sys.path.insert(0, str(CLEANROOM_TOOLS))
 
 import cleanroom_manual_save as manual_save  # noqa: E402
+import cleanroom_loaded_run_ui as loaded_ui  # noqa: E402
 import cleanroom_review_ui as review_ui  # noqa: E402
 import cleanroom_workflow as cw  # noqa: E402
 import cleanroom_role_setter as role_setter  # noqa: E402
@@ -939,6 +940,57 @@ def test_saved_run_evidence_records_current_capture_contract(tmp_path):
     expected = cw.capture_contract_payload("2.2.1")
     assert review["capture_contract"] == expected
     assert manifest["latest_by_capture"]["2.2.1"]["capture_contract"] == expected
+
+
+def test_offline_loaded_run_demo_models_every_capture_pose_setting_and_default(tmp_path):
+    sources = demo_ui.resolve_demo_sources()
+    data = json.loads((CLEANROOM_PYTHON / "cleanroom_data.json").read_text(encoding="utf-8"))
+    data["role_defaults"]["capture_defaults"]["2.1.1"] = {
+        "ball_1_gross_ball": {
+            "roi": {"kind": "circle", "x1": 100.0, "y1": 120.0, "x2": 300.0, "y2": 320.0}
+        }
+    }
+    data_path = tmp_path / "cleanroom_data.json"
+    data_path.write_text(json.dumps(data), encoding="utf-8")
+
+    request = demo_ui.demo_loaded_run_request(
+        sources,
+        data_path=data_path,
+        start_capture_id="6.1.1",
+    )
+    assert request["demo_mode"] is True
+    assert request["demo_run_id"] == "OFFLINE_DEMO_CURRENT_ROOT"
+    assert request["start_capture_id"] == "6.1.1"
+    assert list(request["demo_records"]) == demo_ui.ordered_demo_capture_ids(sources)
+    assert len(request["demo_records"]) == 18
+    for record in request["demo_records"].values():
+        assert set(record["pose"]) == {"camera", "tower_1", "tower_2", "zoom"}
+        assert set(record["settings"]) == {"exposure", "Illu_Coax", "Illu_1", "Illu_2"}
+        assert record["checkpoint_complete"] is True
+    first = request["demo_records"]["2.1.1"]
+    assert first["settings"] == pytest.approx(
+        {"exposure": 200000.0, "Illu_Coax": 0.05, "Illu_1": 0.0, "Illu_2": 0.0}
+    )
+    assert "ball_1_gross_ball" in first["default_rois"]
+    assert "recorded vision-derived arm pose" in request["demo_records"]["3.1.1"]["pose_provenance"]
+
+
+def test_offline_loaded_run_route_preview_is_exact_and_never_includes_inactive_arm():
+    request = demo_ui.demo_loaded_run_request(demo_ui.resolve_demo_sources(), start_capture_id="6.1.1")
+    chooser = object.__new__(loaded_ui.LoadedRunChooser)
+    chooser.demo_mode = True
+    chooser.demo_records = request["demo_records"]
+    chooser.current = request["machine_positions_um"]
+    selected = loaded_ui.LoadedRunChooser.selected_record(chooser, "6.1.1")
+    rows = loaded_ui.LoadedRunChooser.preview_route_rows(chooser, selected)
+    assert [row["stage"] for row in rows] == [
+        "Align_Y2", "Camera_X", "Camera_Z", "Zoom", "Camera_Y", "Align_Z2", "Align_X2", "Align_Y2"
+    ]
+    target_y = selected["pose"]["tower_2"]["machine_y_um"]
+    current_y = request["machine_positions_um"]["tower_2"]["machine_y_um"]
+    assert rows[0]["target_um"] == pytest.approx(max(current_y, target_y + 20000.0))
+    assert rows[-1]["target_um"] == pytest.approx(target_y)
+    assert not any(row["stage"].startswith("Align_") and row["stage"].endswith("1") for row in rows)
 
 
 def _write_operational_checkpoint_run(tmp_path: Path, *, transition_status: str = "complete"):

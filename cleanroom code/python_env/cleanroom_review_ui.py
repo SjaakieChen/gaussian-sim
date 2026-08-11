@@ -11,7 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import tkinter as tk
@@ -807,6 +809,8 @@ class CleanroomReviewApp(tk.Tk):
             capture_id: self.demo_capture_label(capture_id)
             for capture_id in self.demo_capture_ids
         }
+        self.demo_review_cache: dict[str, JsonDict] = {}
+        self.demo_child_processes: list[tuple[subprocess.Popen[Any], Path]] = []
         self.demo_capture_key_by_display = {label: capture_id for capture_id, label in self.demo_capture_display_by_key.items()}
         self.demo_source_var = tk.StringVar(value=self.demo_source_text(self.capture_id))
         self.capture_title_var = tk.StringVar(value=self.capture_id)
@@ -944,6 +948,11 @@ class CleanroomReviewApp(tk.Tk):
             ttk.Button(demo_buttons, text="Next >", command=self.next_demo_capture).pack(
                 side="left", fill="x", expand=True, padx=(4, 0)
             )
+            ttk.Button(
+                demo_frame,
+                text="Emulate Load Run / saved positions",
+                command=self.open_loaded_run_demo,
+            ).pack(fill="x", pady=(5, 0))
             ttk.Label(demo_frame, textvariable=self.demo_move_var, wraplength=330).pack(anchor="w", pady=(5, 0))
             self.demo_source_label = tk.Label(
                 demo_frame,
@@ -1321,6 +1330,8 @@ class CleanroomReviewApp(tk.Tk):
             messagebox.showerror("Demo image missing", f"Missing local demo image: {image_path}")
             return
 
+        if self.confirmed:
+            self.demo_review_cache[self.capture_id] = json.loads(json.dumps(self.confirmed))
         self.cancel_in_progress()
         self.capture_id = capture_id
         self.image_path = image_path
@@ -1330,7 +1341,7 @@ class CleanroomReviewApp(tk.Tk):
             else {}
         )
         self.required_roles = ROLE_SPECS[self.capture_id]
-        self.confirmed = {}
+        self.confirmed = json.loads(json.dumps(self.demo_review_cache.get(capture_id, {})))
         self.role_rois = {}
         self.rois = []
         self.auto_items = []
@@ -1387,6 +1398,52 @@ class CleanroomReviewApp(tk.Tk):
     def next_demo_capture(self) -> None:
         index = (self.current_demo_capture_index() + 1) % len(self.demo_capture_ids)
         self.switch_demo_capture(self.demo_capture_ids[index])
+
+    def open_loaded_run_demo(self) -> None:
+        raw_request = self.request.get("demo_loaded_run_request")
+        loaded_ui_path = Path(str(self.request.get("loaded_run_ui_path") or ""))
+        if not isinstance(raw_request, dict) or not loaded_ui_path.is_file():
+            messagebox.showerror(
+                "Load Run demo unavailable",
+                "The launcher did not supply the offline loaded-run model or UI path.",
+            )
+            return
+        if self.confirmed:
+            self.demo_review_cache[self.capture_id] = json.loads(json.dumps(self.confirmed))
+        payload = json.loads(json.dumps(raw_request))
+        payload["start_capture_id"] = self.capture_id
+        records = payload.get("demo_records")
+        if isinstance(records, dict):
+            for capture_id, confirmed in self.demo_review_cache.items():
+                record = records.get(capture_id)
+                if isinstance(record, dict):
+                    record["loaded_role_seeds"] = json.loads(json.dumps(confirmed))
+        temp_root = Path(tempfile.mkdtemp(prefix="cleanroom_loaded_run_demo_"))
+        request_path = temp_root / "request.json"
+        result_path = temp_root / "result.json"
+        request_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        try:
+            process = subprocess.Popen(
+                [sys.executable, str(loaded_ui_path), str(request_path), str(result_path)],
+                cwd=str(loaded_ui_path.parent),
+            )
+        except OSError as exc:
+            shutil.rmtree(temp_root, ignore_errors=True)
+            messagebox.showerror("Load Run demo unavailable", str(exc))
+            return
+        self.demo_child_processes.append((process, temp_root))
+        self.after(250, self.poll_loaded_run_demo_processes)
+
+    def poll_loaded_run_demo_processes(self) -> None:
+        running: list[tuple[subprocess.Popen[Any], Path]] = []
+        for process, temp_root in self.demo_child_processes:
+            if process.poll() is None:
+                running.append((process, temp_root))
+            else:
+                shutil.rmtree(temp_root, ignore_errors=True)
+        self.demo_child_processes = running
+        if running:
+            self.after(250, self.poll_loaded_run_demo_processes)
 
     def current_role(self) -> str:
         if not self.required_roles:

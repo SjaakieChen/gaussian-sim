@@ -14,9 +14,11 @@ operational cleanroom memory. Placeholder images are UI practice only.
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +33,7 @@ MANUAL_ARCHIVE_ROOT = PYTHON_ENV / "log" / "manual_saved_position_images"
 PLACEHOLDER_MANIFEST = TOOLS_DIR / "demo_capture_placeholders.json"
 RESULT_PATH = TOOLS_DIR / "demo_review_result.json"
 REVIEW_UI = PYTHON_ENV / "cleanroom_review_ui.py"
+LOADED_RUN_UI = PYTHON_ENV / "cleanroom_loaded_run_ui.py"
 IMAGE_SUFFIXES = (".PNG", ".png", ".BMP", ".bmp")
 
 sys.path.insert(0, str(TOOLS_DIR))
@@ -45,9 +48,15 @@ from cleanroom_role_setter import (  # noqa: E402
 from cleanroom_workflow import (  # noqa: E402
     CAPTURE_ORDER_BY_TARGET,
     CAPTURE_SPECS,
+    EXPOSURE_READBACK_TOLERANCE,
+    ILLUMINATION_READBACK_TOLERANCE,
     ROLE_SPECS,
     SCHEMA_VERSION,
+    capture_camera_pose,
     capture_contract_payload,
+    capture_settings,
+    normalize_machine_positions,
+    stored_position,
 )
 
 
@@ -239,12 +248,153 @@ def json_source(source: JsonDict) -> JsonDict:
     }
 
 
+def demo_start_pose(data: JsonDict) -> JsonDict:
+    """Build one complete, read-only starting pose for route previews."""
+
+    ball_1_pickup = deepcopy(stored_position(data, "1.1")["machine_positions_um"])
+    ball_2_pickup = stored_position(data, "5.1")["machine_positions_um"]
+    ball_1_pickup["tower_2"] = deepcopy(ball_2_pickup["tower_2"])
+    return normalize_machine_positions(ball_1_pickup)
+
+
+def demo_capture_pose(data: JsonDict, capture_id: str, start_pose: JsonDict) -> JsonDict:
+    """Compose the canonical camera/Zoom and active-arm pose for one demo capture."""
+
+    spec = CAPTURE_SPECS[capture_id]
+    target = str(spec["target"])
+    active_tower = "tower_1" if target == "ball_1" else "tower_2"
+    position = stored_position(data, str(spec["position_id"]))
+    position_axes = position["machine_positions_um"]
+    pose = deepcopy(start_pose)
+    pose["camera"] = capture_camera_pose(data, capture_id)
+    pose["zoom"] = {"zoom_um": float(capture_settings(data, capture_id)["zoom_um"])}
+    if active_tower in position_axes:
+        pose[active_tower] = deepcopy(position_axes[active_tower])
+    else:
+        entry_position_id = "2.1" if target == "ball_1" else "6.1"
+        pose[active_tower] = deepcopy(
+            stored_position(data, entry_position_id)["machine_positions_um"][active_tower]
+        )
+    return normalize_machine_positions(pose)
+
+
+def demo_loaded_run_request(
+    sources: dict[str, JsonDict],
+    *,
+    data_path: Path = DATA_PATH,
+    start_capture_id: str = "2.1.1",
+) -> JsonDict:
+    """Describe a complete no-motion run using current root data and demo images."""
+
+    data = read_json_object(data_path)
+    if int(data.get("schema_version") or 0) != SCHEMA_VERSION:
+        raise ValueError("cleanroom demo data schema_version mismatch")
+    start_pose = demo_start_pose(data)
+    all_defaults = data.get("role_defaults", {}).get("capture_defaults", {})
+    if not isinstance(all_defaults, dict):
+        raise ValueError("cleanroom demo role defaults must be an object")
+    records: dict[str, JsonDict] = {}
+    for capture_id in ordered_demo_capture_ids(sources):
+        source = sources[capture_id]
+        settings = capture_settings(data, capture_id)
+        commanded_settings = {
+            key: float(settings[key])
+            for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2")
+        }
+        validation = {
+            key: {
+                "setpoint": value,
+                "recorded_actual": value,
+                "recorded_error": 0.0,
+                "tolerance": (
+                    EXPOSURE_READBACK_TOLERANCE
+                    if key == "exposure"
+                    else ILLUMINATION_READBACK_TOLERANCE
+                ),
+            }
+            for key, value in commanded_settings.items()
+        }
+        image_path = Path(str(source["image_path"]))
+        loaded_role_seeds: JsonDict = {}
+        review_path = Path(str(source.get("review_path") or ""))
+        if review_path.is_file():
+            review = read_json_object(review_path)
+            review_session = review.get("review_session")
+            if isinstance(review_session, dict) and isinstance(
+                review_session.get("selected_recognition"), dict
+            ):
+                loaded_role_seeds = deepcopy(review_session["selected_recognition"])
+        records[capture_id] = {
+            "capture_id": capture_id,
+            "revision": int(source.get("revision") or 1),
+            "target": CAPTURE_SPECS[capture_id]["target"],
+            "view": CAPTURE_SPECS[capture_id]["view"],
+            "image_path": str(image_path),
+            "raw_image_sha256": str(source.get("raw_image_sha256") or sha256_file(image_path)),
+            "source_kind": str(source.get("source_kind") or "demo"),
+            "source_label": str(source.get("source_label") or "offline demo source"),
+            "placeholder": bool(source.get("placeholder")),
+            "pose": demo_capture_pose(data, capture_id, start_pose),
+            "pose_provenance": (
+                f"canonical stored position {CAPTURE_SPECS[capture_id]['position_id']}"
+                if (
+                    "tower_1" if CAPTURE_SPECS[capture_id]["target"] == "ball_1" else "tower_2"
+                )
+                in stored_position(
+                    data, str(CAPTURE_SPECS[capture_id]["position_id"])
+                )["machine_positions_um"]
+                else (
+                    "camera/Zoom are canonical; active-arm coordinates use the entry pose only to demonstrate the UI. "
+                    "A real loaded run supplies its recorded vision-derived arm pose."
+                )
+            ),
+            "settings": commanded_settings,
+            "recorded_setting_validation": validation,
+            "default_rois": deepcopy(all_defaults.get(capture_id, {})),
+            "loaded_role_seeds": loaded_role_seeds,
+            "checkpoint_complete": True,
+        }
+    if start_capture_id not in records and records:
+        start_capture_id = next(iter(records))
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "demo_mode": True,
+        "demo_run_id": "OFFLINE_DEMO_CURRENT_ROOT",
+        "demo_notice": (
+            "Offline emulation assembled from current root coordinates/settings and resolved demo images. "
+            "It is not run evidence and cannot authorize motion."
+        ),
+        "start_capture_id": start_capture_id,
+        "machine_positions_um": start_pose,
+        "demo_records": records,
+        "role_defaults": deepcopy(all_defaults),
+    }
+
+
+def run_loaded_run_demo(request: JsonDict) -> None:
+    if not LOADED_RUN_UI.is_file():
+        raise FileNotFoundError(f"Missing loaded-run UI: {LOADED_RUN_UI}")
+    with tempfile.TemporaryDirectory(prefix="cleanroom_loaded_run_demo_") as temp_dir:
+        request_path = Path(temp_dir) / "request.json"
+        result_path = Path(temp_dir) / "result.json"
+        request_path.write_text(json.dumps(request, indent=2), encoding="utf-8")
+        subprocess.run(
+            [sys.executable, str(LOADED_RUN_UI), str(request_path), str(result_path)],
+            check=True,
+        )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Open the production cleanroom review UI with real-save-first local sources."
     )
     parser.add_argument("--capture-id", default="2.1.1", choices=sorted(CAPTURE_SPECS))
     parser.add_argument("--list", action="store_true", help="List each capture and its resolved source.")
+    parser.add_argument(
+        "--load-run-demo",
+        action="store_true",
+        help="Open the offline Load Run, saved-location, move-route, and resume emulator.",
+    )
     parser.add_argument("--evidence-root", type=Path, default=EVIDENCE_ROOT)
     parser.add_argument("--manual-archive-root", type=Path, default=MANUAL_ARCHIVE_ROOT)
     parser.add_argument("--image-root", type=Path, default=IMAGE_DIR)
@@ -271,6 +421,15 @@ def main() -> int:
             print(f"{capture_id}: {source['source_kind']} ({detail}), required roles {len(ROLE_SPECS[capture_id])}")
         return 0
 
+    loaded_request = demo_loaded_run_request(
+        sources,
+        data_path=DATA_PATH,
+        start_capture_id=args.capture_id,
+    )
+    if args.load_run_demo:
+        run_loaded_run_demo(loaded_request)
+        return 0
+
     source = sources.get(args.capture_id)
     if source is None:
         raise SystemExit(f"No real, manual, standard, or placeholder source for {args.capture_id}")
@@ -295,6 +454,8 @@ def main() -> int:
         "demo_capture_sources": {
             capture_id: json_source(item) for capture_id, item in sources.items()
         },
+        "demo_loaded_run_request": loaded_request,
+        "loaded_run_ui_path": str(LOADED_RUN_UI),
         "camera_settings": {
             "source": str(source["source_label"]),
             "demo_only": True,

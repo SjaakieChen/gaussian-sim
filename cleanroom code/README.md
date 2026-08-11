@@ -244,6 +244,30 @@ evidence. Once a matching real run/manual save exists it is selected
 automatically. Historical evidence lacking the current capture contract is
 rejected even if it reuses the same numeric capture ID.
 
+The right-hand **Demo moves** panel also contains **Emulate Load Run / saved
+positions**. It opens the loaded-run chooser in a separate process with an
+unmistakable `OFFLINE DEMO - NO MOTION` title. The emulator shows the selected
+image, canonical camera/Zoom location, active-arm location, target settings,
+current-to-target deltas, the exact eight-stage elevation-first route,
+inactive-arm policy, and the separate resumable-child-run behavior. Grey dotted
+boxes are current configured ROI defaults; blue shapes are reviewed locations
+carried by the loaded run. The clean-schema root currently has no promoted ROI
+defaults, so the emulator states `Grey defaults: 0` until defaults are saved.
+Roles confirmed during the current demo session are passed into the loader as
+blue practice seeds so this behavior can still be inspected safely.
+
+For camera-only positions whose active-arm coordinates are determined from
+live vision rather than hardcoded data, the emulator labels its entry-pose arm
+coordinates as illustrative. A real compatible run supplies the exact recorded
+arm pose. Open the Load Run emulator directly at a chosen capture with:
+
+```powershell
+.\.venv\Scripts\python.exe "cleanroom code\tools\demo_cleanroom_review_ui.py" --load-run-demo --capture-id 2.1.1
+```
+
+Neither the integrated button nor the direct command writes operational run
+memory, connects to TestMaster, or executes a stage/settings command.
+
 The review controls use an explicit two-step acceptance gate in both the demo
 and machine-launched UI:
 
