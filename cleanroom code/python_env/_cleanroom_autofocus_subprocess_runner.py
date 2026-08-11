@@ -25,6 +25,8 @@ def main() -> int:
             verdict=args.get("verdict"),
             peak_found=args.get("peak_found"),
             annulus_half_width_px=args.get("annulus_half_width_px", 45.0),
+            samples=args.get("samples") or [],
+            peak_state=args.get("peak_state"),
         )
         result_path.write_text(json.dumps({"ok": True, "result": result}), encoding="utf-8")
         return 0

@@ -1,16 +1,8 @@
-"""Tests for cleanroom code/python_env/cleanroom_autofocus.py -- the 5-step
-batch-scan autofocus TMPython entry point, plus its supporting module
-(``cleanroom_focus_metrics.py``) and algorithm module (``peak_scan.py``) as
-deployed inside ``python_env``.
+"""V14 autofocus logic and TMPython orchestration tests.
 
-``cleanroom_focus_metrics.py`` is exhaustively tested already at its
-original location (``tests/test_autofocus_lab.py``); here it only gets a
-light smoke test to confirm the copied-into-python_env version still
-behaves, plus full coverage of ``peak_scan.py``'s batch-analysis logic and
-``cleanroom_autofocus.py``'s orchestration: state persistence, all four
-command handlers, and the fail-closed ``run()`` wrapper. The Tk dialog
-subprocess is monkeypatched out everywhere (no display needed, no hardware
-needed).
+The live path is seven measured Camera_Y positions per complete window. Python
+selects/proposes targets; YASE owns movement and returns the exact readback.
+Tk is replaced in tests, so no display or machine is required.
 """
 
 from __future__ import annotations
@@ -33,674 +25,445 @@ import peak_scan as ps  # noqa: E402
 
 
 def _write_disk_image(path: Path, *, blur_sigma: float = 0.0, size: int = 600) -> None:
-    """A dark disk on a light background, optionally blurred -- a cheap stand-in
-    focus target so tests can drive the real scoring/orchestration code without
-    needing a real camera BMP.
-
-    Sized so the ROI radius (0.33 * size) is comfortably larger than
-    ANNULUS_HALF_WIDTH_PX (45px default) -- with a too-small ROI the ring
-    ends up spanning most of the disk's interior and background rather than
-    just the edge, which (combined with 8-bit quantization at high blur)
-    makes the score non-monotonic vs. blur. This mirrors the real captures'
-    proportions (radius ~200px against the same 45px half-width) that were
-    already validated against real camera images elsewhere.
-    """
-
     yy, xx = np.mgrid[0:size, 0:size]
-    dist = np.hypot(xx - size / 2, yy - size / 2)
-    image = np.where(dist <= size * 0.33, 30.0, 220.0)
+    distance = np.hypot(xx - size / 2, yy - size / 2)
+    image = np.where(distance <= size * 0.33, 30.0, 220.0)
     if blur_sigma > 0:
         image = cv2.GaussianBlur(image, (0, 0), sigmaX=blur_sigma)
-    cv2.imwrite(str(path), np.clip(image, 0, 255).astype(np.uint8))
+    assert cv2.imwrite(str(path), np.clip(image, 0, 255).astype(np.uint8))
 
 
-def _default_roi(size: int = 600) -> dict:
+def _default_roi(size: int = 600) -> dict[str, float]:
     return {"center_x": size / 2, "center_y": size / 2, "radius": size * 0.33}
 
 
-# ---------------------------------------------------------------------------
-# Light smoke tests of the copied-in modules
-# ---------------------------------------------------------------------------
+def _record_window(controller: ps.PeakScanController, scores: list[float]) -> list[float]:
+    assert len(scores) == ps.WINDOW_SIZE
+    targets = list(controller.targets_um())
+    for index, score in enumerate(scores):
+        assert controller.next_target_um() == pytest.approx(targets[index])
+        complete = controller.record_step(z_um=targets[index], score=score)
+        assert complete is (index == ps.WINDOW_SIZE - 1)
+    return targets
 
 
-def test_focus_metrics_module_present_and_behaves(tmp_path):
-    path = tmp_path / "sharp.png"
-    _write_disk_image(path, blur_sigma=0.0)
-    gray = fm.read_grayscale_image(path)
-    shape = fm.CircleShape(**{k: v for k, v in _default_roi().items()})
+def _state_for_controller(
+    path: Path,
+    controller: ps.PeakScanController,
+    *,
+    image_path: Path,
+    camera_y_moved: bool = True,
+) -> None:
+    points = list(controller.batch)
+    state = {
+        "schema_version": af.SCHEMA_VERSION,
+        "session_id": "test-session",
+        "capture_id": "8.1.4",
+        "run_id": "test-run",
+        "roi": fm.circle_shape_to_dict(fm.CircleShape(**_default_roi())),
+        "annulus_half_width_px": 23.0,
+        "controller": af.serialize_controller(controller),
+        "camera_y_moved": camera_y_moved,
+        "windows": [],
+        "sample_evidence": [
+            {
+                "window_index": controller.window_index,
+                "sample_index": index,
+                "commanded_camera_y_um": point.z_um,
+                "readback_camera_y_um": point.z_um,
+                "focus_score": point.score,
+                "image_path": str(image_path),
+                "image_sha256": af.sha256_file(image_path),
+            }
+            for index, point in enumerate(points)
+        ],
+    }
+    af.persist_autofocus_state(state, {"state_path": str(path)})
+
+
+def test_focus_metrics_module_present_and_tenengrad_is_live_metric(tmp_path, monkeypatch):
+    image_path = tmp_path / "sharp.png"
+    _write_disk_image(image_path)
+    gray = fm.read_grayscale_image(image_path)
+    shape = fm.CircleShape(**_default_roi())
     score = fm.score_image_circle(gray, shape)
     assert score.laplacian_variance > 0.0
     assert score.tenengrad > 0.0
-
-
-def test_focus_score_uses_tenengrad_not_laplacian_variance(monkeypatch):
-    """The peak test compares scores across a batch, so every reading in a
-    session must come from the same metric -- and that metric is Tenengrad."""
-
     assert af.FOCUS_METRIC_NAME == "tenengrad"
-    captured = {}
+
+    captured: dict[str, float] = {}
 
     def fake_score(_gray, _shape, half_width):
         captured["half_width"] = half_width
-        return fm.FocusScore(
-            label="", roi=(0, 0, 1, 1), laplacian_variance=1.0, tenengrad=99.0
-        )
+        return fm.FocusScore("", (0, 0, 1, 1), 1.0, 99.0)
 
-    monkeypatch.setattr(
-        af,
-        "score_image_circle",
-        fake_score,
-    )
-    shape = fm.CircleShape(**_default_roi())
-    assert af.focus_score(np.zeros((4, 4)), shape, 23.0) == pytest.approx(99.0)
-    assert captured["half_width"] == pytest.approx(23.0)
+    monkeypatch.setattr(af, "score_image_circle", fake_score)
+    assert af.focus_score(gray, shape, 12.0) == pytest.approx(99.0)
+    assert captured["half_width"] == pytest.approx(12.0)
 
 
 @pytest.mark.parametrize("half_width", [0.0, -1.0, float("nan"), 198.0, 1001.0])
 def test_annulus_half_width_rejects_invalid_values(half_width):
-    shape = fm.CircleShape(**_default_roi())
     with pytest.raises(ValueError):
-        af.validated_annulus_half_width(half_width, shape)
+        af.validated_annulus_half_width(half_width, fm.CircleShape(**_default_roi()))
 
 
-def test_recorded_batch_scores_are_tenengrad(tmp_path, monkeypatch):
-    """The same lock, but through the real command path -- proving the baseline
-    and the batch points both go through focus_score()."""
-
-    roi = _default_roi()
-    monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": False, "roi": roi})
-    monkeypatch.setattr(
-        af,
-        "score_image_circle",
-        lambda *a, **k: fm.FocusScore(
-            label="", roi=(0, 0, 1, 1), laplacian_variance=1.0, tenengrad=99.0
-        ),
+def test_centered_and_directional_targets_are_exactly_seven_positions():
+    assert ps.WINDOW_SIZE == 7
+    assert ps.centered_targets(1000.0, 100.0) == pytest.approx(
+        (700.0, 800.0, 900.0, 1000.0, 1100.0, 1200.0, 1300.0)
     )
-    image_path = tmp_path / "frame.png"
-    _write_disk_image(image_path)
-    state_path = tmp_path / "state.json"
-    params = {
-        "schema_version": 2,
-        "state_path": str(state_path),
-        "image_path": str(image_path),
-        "current_camera_y_um": -1000.0,
-    }
-
-    af.autofocus_start({**params, "command": "autofocus_start"})
-    result = af.autofocus_record_step({**params, "command": "autofocus_record_step"})
-
-    assert result["focus_score"] == pytest.approx(99.0)
-    controller = af.deserialize_controller(
-        json.loads(state_path.read_text(encoding="utf-8"))["controller"]
+    assert ps.directional_targets(1000.0, 100.0, -1) == pytest.approx(
+        (1000.0, 900.0, 800.0, 700.0, 600.0, 500.0, 400.0)
     )
-    assert controller.origin.score == pytest.approx(99.0)
-    assert controller.batch[0].score == pytest.approx(99.0)
+    with pytest.raises(ValueError, match="must not exceed"):
+        ps.centered_targets(0.0, 500.1)
 
 
-# ---------------------------------------------------------------------------
-# peak_scan.analyze_batch / PeakScanController -- pure logic
-# ---------------------------------------------------------------------------
+def test_controller_rejects_incomplete_window_and_wrong_readback():
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=-1000.0)
+    assert controller.next_target_um() == pytest.approx(-2200.0)
+    with pytest.raises(ValueError, match="does not match expected target"):
+        controller.record_step(z_um=-2198.0, score=1.0, position_tolerance_um=1.0)
+    with pytest.raises(RuntimeError, match="not complete"):
+        controller.finish_batch()
 
 
-def _score(y: float, *, true_focus_y: float = -700.0) -> float:
-    return 1000.0 - (y - true_focus_y) ** 2 * 0.0005
+@pytest.mark.parametrize("peak_index", [1, 2, 3, 4, 5])
+def test_each_interior_peak_recenters_and_halves_spacing(peak_index):
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=1000.0)
+    scores = [100.0 - float((index - peak_index) ** 2) for index in range(7)]
+    targets = _record_window(controller, scores)
+    analysis = controller.finish_batch()
+    assert analysis.peak_state == "interior"
+    assert analysis.peak_found is True
+    assert analysis.peak_index == peak_index
+    assert analysis.peak_z_um == pytest.approx(targets[peak_index])
+    assert controller.center_um == pytest.approx(targets[peak_index])
+    assert controller.anchor_um == pytest.approx(targets[peak_index])
+    assert controller.step_um == pytest.approx(200.0)
+    assert controller.mode == "centered"
+    assert controller.last_peak_um == pytest.approx(targets[peak_index])
 
 
-class TestPeakScanController:
-    def test_next_target_um_before_any_step_uses_origin(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=10.0)
-        assert controller.next_target_um() == pytest.approx(-500.0)
-
-    def test_record_step_reports_batch_completion(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=10.0)
-        results = []
-        for _ in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            results.append(controller.record_step(z_um=target, score=1.0))
-        assert results == [False, False, False, False, True]
-
-    def test_finish_batch_before_full_raises(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=0.0, score=0.0)
-        controller.record_step(z_um=500.0, score=1.0)
-        with pytest.raises(RuntimeError):
-            controller.finish_batch()
-
-    def test_still_climbing_continues_same_direction_same_step(self):
-        # Every point in the batch keeps improving on the last -- the peak
-        # is further out in the same direction.
-        controller = ps.PeakScanController(initial_step_um=100.0, initial_direction=1)
-        controller.start(z_um=0.0, score=0.0)
-        for i in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            controller.record_step(z_um=target, score=float(i + 1))
-        analysis = controller.finish_batch()
-        assert analysis.peak_found is False
-        assert analysis.direction_hint == 1
-        assert controller.direction == 1
-        assert controller.step_um == pytest.approx(100.0)
-        assert controller.origin.z_um == pytest.approx(500.0)  # last point
-
-    def test_falling_from_origin_reverses_without_halving_step(self):
-        # Every point is worse than the one before it, and worse than the
-        # origin -- the peak is behind the batch's starting position.
-        controller = ps.PeakScanController(initial_step_um=100.0, initial_direction=1)
-        controller.start(z_um=0.0, score=1000.0)
-        for i in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            controller.record_step(z_um=target, score=100.0 - i)
-        analysis = controller.finish_batch()
-        assert analysis.peak_found is False
-        assert analysis.direction_hint == -1
-        assert controller.direction == -1
-        assert controller.step_um == pytest.approx(100.0)  # unchanged
-        assert controller.origin.z_um == pytest.approx(0.0)  # back to origin
-
-    def test_bracketed_peak_halves_step_and_restarts_before_peak(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-2000.0, score=_score(-2000.0))
-        for _ in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            controller.record_step(z_um=target, score=_score(target))
-        analysis = controller.finish_batch()
-        assert analysis.peak_found is True
-        assert analysis.peak_z_um == pytest.approx(-500.0)
-        assert controller.step_um == pytest.approx(250.0)
-        assert controller.direction == 1
-        assert controller.origin.z_um == pytest.approx(-1000.0)  # point before the peak
-
-    def test_overshoot_on_first_step_is_bracketed_against_origin_not_reversed(self):
-        # Regression test: step size bigger than the distance from the
-        # origin to the true peak means every batch point can be worse than
-        # the last (monotonically decreasing) even though the origin itself
-        # was NOT past the peak. Using the origin's own score as a 6th
-        # reference point must catch this and treat it as a bracketed peak
-        # between the origin and point 0, not a "reverse direction" case.
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=_score(-1000.0))
-        for _ in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            controller.record_step(z_um=target, score=_score(target))
-        analysis = controller.finish_batch()
-        assert analysis.peak_found is True
-        assert controller.direction == 1  # NOT reversed
-        assert controller.step_um == pytest.approx(250.0)
-        assert controller.origin.z_um == pytest.approx(-1000.0)  # stayed at the origin
-
-    def test_repeated_batches_converge_close_to_true_peak(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=_score(-1000.0))
-        for _ in range(8):
-            if controller.step_um < 5.0:
-                break
-            for _ in range(ps.BATCH_SIZE):
-                target = controller.next_target_um()
-                controller.record_step(z_um=target, score=_score(target))
-            controller.finish_batch()
-        best = controller.best_point
-        assert best is not None
-        assert abs(best.z_um - (-700.0)) < 10.0
-
-    def test_wrong_initial_direction_reverses_and_converges(self):
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=_score(-1000.0, true_focus_y=-2000.0))
-        for _ in range(10):
-            if controller.step_um < 5.0:
-                break
-            for _ in range(ps.BATCH_SIZE):
-                target = controller.next_target_um()
-                controller.record_step(z_um=target, score=_score(target, true_focus_y=-2000.0))
-            controller.finish_batch()
-        best = controller.best_point
-        assert best is not None
-        assert abs(best.z_um - (-2000.0)) < 20.0
+@pytest.mark.parametrize(
+    ("scores", "direction", "state", "expected_anchor"),
+    [
+        ([7, 6, 5, 4, 3, 2, 1], -1, "negative outside", -200.0),
+        ([1, 2, 3, 4, 5, 6, 7], 1, "positive outside", 2200.0),
+    ],
+)
+def test_centered_endpoint_expands_from_measured_outer_edge_before_any_interior_peak(
+    scores, direction, state, expected_anchor
+):
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=1000.0)
+    _record_window(controller, scores)
+    analysis = controller.finish_batch()
+    assert analysis.peak_state == state
+    assert analysis.direction_hint == direction
+    assert analysis.next_anchor_um == pytest.approx(expected_anchor)
+    assert controller.mode == "directional"
+    assert controller.step_um == pytest.approx(500.0)
+    assert controller.direction == direction
 
 
-# ---------------------------------------------------------------------------
-# Small helpers
-# ---------------------------------------------------------------------------
-
-
-def test_finite_float_rejects_non_finite():
-    with pytest.raises(ValueError):
-        af.finite_float(float("nan"), "x")
-    with pytest.raises(ValueError):
-        af.finite_float("not-a-number", "x")
-    assert af.finite_float("3.5", "x") == pytest.approx(3.5)
-
-
-def test_require_schema_rejects_mismatch():
-    with pytest.raises(ValueError):
-        af.require_schema({"schema_version": 1})
-    af.require_schema({"schema_version": 2})  # no raise
-
-
-def test_required_text_rejects_blank():
-    with pytest.raises(ValueError):
-        af.required_text({"image_path": "  "}, "image_path")
-    assert af.required_text({"image_path": "x.bmp"}, "image_path") == "x.bmp"
-
-
-# ---------------------------------------------------------------------------
-# State persistence round-trip
-# ---------------------------------------------------------------------------
-
-
-def test_persist_and_load_autofocus_state_round_trips(tmp_path):
-    state_path = tmp_path / "state.json"
-    controller = ps.PeakScanController(initial_step_um=500.0)
-    controller.start(z_um=-500.0, score=42.0)
-    state = {
-        "schema_version": af.SCHEMA_VERSION,
-        "roi": {"kind": "circle", "x1": 0.0, "y1": 0.0, "x2": 10.0, "y2": 10.0},
-        "controller": af.serialize_controller(controller),
-    }
-    af.persist_autofocus_state(state, {"state_path": str(state_path)})
-
-    assert state_path.is_file()
-    loaded = af.load_autofocus_state({"state_path": str(state_path)})
-    restored = af.deserialize_controller(loaded["controller"])
-    assert restored.origin.z_um == pytest.approx(-500.0)
-    assert restored.origin.score == pytest.approx(42.0)
-    assert restored.started is True
-
-
-def test_load_autofocus_state_raises_when_missing(tmp_path):
-    with pytest.raises(RuntimeError):
-        af.load_autofocus_state({"state_path": str(tmp_path / "does_not_exist.json")})
-
-
-def test_load_autofocus_state_rejects_schema_mismatch(tmp_path):
-    path = tmp_path / "state.json"
-    path.write_text(json.dumps({"schema_version": 999, "roi": {}, "controller": {}}), encoding="utf-8")
-    with pytest.raises(ValueError):
-        af.load_autofocus_state({"state_path": str(path)})
-
-
-def test_deserialize_controller_requires_origin():
-    with pytest.raises(ValueError):
-        af.deserialize_controller({"step_um": 100.0, "direction": 1, "origin": None})
-
-
-def test_serialize_deserialize_controller_preserves_direction_and_step():
-    controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-    controller.start(z_um=-1000.0, score=_score(-1000.0))
-    for _ in range(ps.BATCH_SIZE):
-        target = controller.next_target_um()
-        controller.record_step(z_um=target, score=_score(target))
+def test_smaller_centered_rescan_escapes_from_last_valid_peak():
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    _record_window(controller, [1, 2, 4, 9, 4, 2, 1])
     controller.finish_batch()
-    data = af.serialize_controller(controller)
-    restored = af.deserialize_controller(data)
-    assert restored.direction == controller.direction
-    assert restored.step_um == pytest.approx(controller.step_um)
-    assert restored.origin.z_um == pytest.approx(controller.origin.z_um)
+    assert controller.last_peak_um == pytest.approx(0.0)
+    assert controller.step_um == pytest.approx(200.0)
+
+    _record_window(controller, [1, 2, 3, 4, 5, 6, 7])
+    analysis = controller.finish_batch()
+    assert analysis.peak_state == "positive outside"
+    assert analysis.next_anchor_um == pytest.approx(600.0)
+    assert analysis.next_step_um == pytest.approx(400.0)
+    assert controller.targets_um() == pytest.approx((600, 1000, 1400, 1800, 2200, 2600, 3000))
 
 
-# ---------------------------------------------------------------------------
-# autofocus_start
-# ---------------------------------------------------------------------------
+def test_directional_far_endpoint_continues_from_measured_endpoint():
+    controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
+    controller.start(z_um=0.0)
+    controller.mode = "directional"
+    controller.anchor_um = 0.0
+    targets = _record_window(controller, [1, 2, 3, 4, 5, 6, 7])
+    analysis = controller.finish_batch()
+    assert analysis.next_anchor_um == pytest.approx(targets[-1])
+    assert analysis.next_step_um == pytest.approx(500.0)
+    assert controller.targets_um() == pytest.approx(tuple(targets[-1] + 500 * i for i in range(7)))
 
 
-class TestAutofocusStart:
-    def test_cancelled_dialog_returns_cancelled_action_and_writes_no_state(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path)
-        state_path = tmp_path / "state.json"
-
-        result = af.autofocus_start({
-            "schema_version": 2,
-            "command": "autofocus_start",
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-            "current_camera_y_um": -1000.0,
-        })
-
-        assert result["ok"] is True
-        assert result["action"] == "cancelled"
-        assert not state_path.exists()
-
-    def test_drawn_roi_starts_session_and_persists_state(self, tmp_path, monkeypatch):
-        roi = _default_roi()
-        monkeypatch.setattr(
-            af,
-            "open_autofocus_dialog",
-            lambda *a, **k: {
-                "cancelled": False,
-                "roi": roi,
-                "annulus_half_width_px": 23.0,
-            },
-        )
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path)
-        state_path = tmp_path / "state.json"
-
-        result = af.autofocus_start({
-            "schema_version": 2,
-            "command": "autofocus_start",
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-            "current_camera_y_um": -1000.0,
-        })
-
-        assert result["ok"] is True
-        assert result["action"] == "loop"
-        state = json.loads(state_path.read_text(encoding="utf-8"))
-        assert state["roi"]["kind"] == "circle"
-        assert state["annulus_half_width_px"] == pytest.approx(23.0)
-        controller = af.deserialize_controller(state["controller"])
-        assert controller.origin.z_um == pytest.approx(-1000.0)
-        assert controller.origin.score > 0.0
-        assert controller.step_um == pytest.approx(af.INITIAL_STEP_UM)
+@pytest.mark.parametrize("direction", [-1, 1])
+def test_directional_start_endpoint_brackets_shared_edge_in_both_directions(direction):
+    controller = ps.PeakScanController(initial_step_um=200.0, initial_direction=direction)
+    controller.start(z_um=100.0)
+    controller.mode = "directional"
+    controller.anchor_um = 100.0
+    controller.last_peak_um = -50.0
+    _record_window(controller, [9, 7, 6, 5, 4, 3, 2])
+    analysis = controller.finish_batch()
+    assert analysis.peak_state == "edge bracketed"
+    assert analysis.peak_found is True
+    assert analysis.direction_hint == -direction
+    assert analysis.next_anchor_um == pytest.approx(100.0)
+    assert analysis.next_step_um == pytest.approx(100.0)
+    assert controller.targets_um() == pytest.approx((-200, -100, 0, 100, 200, 300, 400))
 
 
-# ---------------------------------------------------------------------------
-# autofocus_next_target
-# ---------------------------------------------------------------------------
+def test_tied_maximum_is_uncertain_and_has_no_automatic_target():
+    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 2, 5, 4, 5, 2, 1])]
+    analysis = ps.analyze_batch(points, step_um=1.0, center_um=3.0)
+    assert analysis.peak_state == "uncertain"
+    assert analysis.peak_z_um is None
+    assert "tie" in str(analysis.uncertain_reason)
 
 
-class TestAutofocusNextTarget:
-    def _seed_state(self, tmp_path, *, step_um: float = 500.0, direction: int = 1) -> Path:
-        state_path = tmp_path / "state.json"
-        controller = ps.PeakScanController(initial_step_um=step_um, initial_direction=direction)
-        controller.start(z_um=-1000.0, score=10.0)
-        state = {
-            "schema_version": af.SCHEMA_VERSION,
-            "roi": {"kind": "circle", "x1": 0.0, "y1": 0.0, "x2": 10.0, "y2": 10.0},
-            "controller": af.serialize_controller(controller),
-        }
-        af.persist_autofocus_state(state, {"state_path": str(state_path)})
-        return state_path
-
-    def test_returns_move_with_correct_absolute_target(self, tmp_path):
-        state_path = self._seed_state(tmp_path)
-        result = af.autofocus_next_target({"schema_version": 2, "state_path": str(state_path)})
-        assert result["action"] == "move"
-        assert result["target_camera_y_um"] == pytest.approx(-500.0)  # -1000 + (+1 * 500)
-
-    def test_never_returns_session_complete_no_cap(self, tmp_path):
-        # There is deliberately no travel/step-count cap any more.
-        state_path = self._seed_state(tmp_path)
-        for _ in range(50):
-            result = af.autofocus_next_target({"schema_version": 2, "state_path": str(state_path)})
-            assert result["action"] == "move"
+def test_unique_best_with_multiple_local_peaks_is_focused_and_keeps_diagnostic():
+    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 5, 1, 4, 2, 8, 1])]
+    analysis = ps.analyze_batch(points, step_um=1.0, center_um=3.0)
+    assert analysis.peak_state == "focused"
+    assert analysis.peak_found is True
+    assert analysis.peak_index == 5
+    assert analysis.peak_z_um == pytest.approx(5.0)
+    assert analysis.diagnostic == "multiple_local_peaks"
 
 
-# ---------------------------------------------------------------------------
-# autofocus_record_step
-# ---------------------------------------------------------------------------
+def test_controller_serialization_round_trip_preserves_adaptive_state():
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    controller.finish_batch()
+    restored = af.deserialize_controller(af.serialize_controller(controller))
+    assert restored.center_um == pytest.approx(controller.center_um)
+    assert restored.anchor_um == pytest.approx(controller.anchor_um)
+    assert restored.step_um == pytest.approx(200.0)
+    assert restored.last_peak_um == pytest.approx(0.0)
+    assert restored.window_index == 1
 
 
-class TestAutofocusRecordStep:
-    def _seed_state(self, tmp_path, roi: dict, *, batch_points: int = 0) -> Path:
-        state_path = tmp_path / "state.json"
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-1000.0, score=0.0)
-        for i in range(batch_points):
-            controller.record_step(z_um=-1000.0 + 500.0 * (i + 1), score=float(i))
-        state = {
-            "schema_version": af.SCHEMA_VERSION,
-            "roi": fm.circle_shape_to_dict(fm.CircleShape(**roi)),
-            "controller": af.serialize_controller(controller),
-        }
-        af.persist_autofocus_state(state, {"state_path": str(state_path)})
-        return state_path
-
-    def test_partial_batch_returns_continue_batch(self, tmp_path):
-        roi = _default_roi()
-        state_path = self._seed_state(tmp_path, roi, batch_points=0)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        result = af.autofocus_record_step({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-            "current_camera_y_um": -500.0,
-        })
-        assert result["action"] == "continue_batch"
-        assert result["focus_score"] > 0.0
-        state = json.loads(state_path.read_text(encoding="utf-8"))
-        controller = af.deserialize_controller(state["controller"])
-        assert len(controller.batch) == 1
-
-    def test_final_batch_point_returns_batch_ready(self, tmp_path):
-        roi = _default_roi()
-        state_path = self._seed_state(tmp_path, roi, batch_points=ps.BATCH_SIZE - 1)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        result = af.autofocus_record_step({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-            "current_camera_y_um": 1000.0,
-        })
-        assert result["action"] == "batch_ready"
-        state = json.loads(state_path.read_text(encoding="utf-8"))
-        controller = af.deserialize_controller(state["controller"])
-        assert len(controller.batch) == ps.BATCH_SIZE
-
-
-# ---------------------------------------------------------------------------
-# autofocus_batch_review
-# ---------------------------------------------------------------------------
-
-
-class TestAutofocusBatchReview:
-    def _seed_full_batch_state(self, tmp_path, roi: dict, *, true_focus_y: float = -700.0) -> Path:
-        state_path = tmp_path / "state.json"
-        controller = ps.PeakScanController(initial_step_um=500.0, initial_direction=1)
-        controller.start(z_um=-2000.0, score=_score(-2000.0, true_focus_y=true_focus_y))
-        for _ in range(ps.BATCH_SIZE):
-            target = controller.next_target_um()
-            controller.record_step(z_um=target, score=_score(target, true_focus_y=true_focus_y))
-        state = {
-            "schema_version": af.SCHEMA_VERSION,
-            "roi": fm.circle_shape_to_dict(fm.CircleShape(**roi)),
-            "controller": af.serialize_controller(controller),
-        }
-        af.persist_autofocus_state(state, {"state_path": str(state_path)})
-        return state_path
-
-    def test_continue_decision_returns_continue_and_updates_state(self, tmp_path, monkeypatch):
-        roi = _default_roi()
-        state_path = self._seed_full_batch_state(tmp_path, roi)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        captured = {}
-
-        def fake_dialog(*a, **k):
-            captured.update(k)
-            return {"cancelled": False, "decision": "step"}
-
-        monkeypatch.setattr(af, "open_autofocus_dialog", fake_dialog)
-
-        result = af.autofocus_batch_review({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-        })
-
-        assert result["action"] == "continue"
-        assert captured["peak_found"] is True  # this batch does bracket the peak
-        assert captured["annulus_half_width_px"] == pytest.approx(af.ANNULUS_HALF_WIDTH_PX)
-        state = json.loads(state_path.read_text(encoding="utf-8"))
-        controller = af.deserialize_controller(state["controller"])
-        assert controller.step_um == pytest.approx(250.0)  # halved
-        assert len(controller.batch) == 0  # cleared for the next batch
-
-    def test_focused_decision_returns_session_complete(self, tmp_path, monkeypatch):
-        roi = _default_roi()
-        state_path = self._seed_full_batch_state(tmp_path, roi)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": False, "decision": "focused"})
-
-        result = af.autofocus_batch_review({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-        })
-        assert result["action"] == "session_complete"
-
-    def test_cancelled_dialog_is_treated_like_focused(self, tmp_path, monkeypatch):
-        roi = _default_roi()
-        state_path = self._seed_full_batch_state(tmp_path, roi)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
-
-        result = af.autofocus_batch_review({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-        })
-        assert result["action"] == "session_complete"
-
-    def test_searching_batch_reports_peak_found_false_to_dialog(self, tmp_path, monkeypatch):
-        # True focus far outside this batch's reach -- still climbing, no bracket yet.
-        roi = _default_roi()
-        state_path = self._seed_full_batch_state(tmp_path, roi, true_focus_y=-1_000_000.0)
-        image_path = tmp_path / "frame.png"
-        _write_disk_image(image_path, blur_sigma=0.0)
-
-        captured = {}
-
-        def fake_dialog(*a, **k):
-            captured.update(k)
-            return {"cancelled": False, "decision": "step"}
-
-        monkeypatch.setattr(af, "open_autofocus_dialog", fake_dialog)
-
-        result = af.autofocus_batch_review({
-            "schema_version": 2,
-            "state_path": str(state_path),
-            "image_path": str(image_path),
-        })
-        assert result["action"] == "continue"
-        assert captured["peak_found"] is False
-
-
-# ---------------------------------------------------------------------------
-# CleanroomAutofocusStep.run() dispatch + fail-closed wrapper
-# ---------------------------------------------------------------------------
-
-
-class TestRunDispatch:
-    def test_unsupported_command_is_fail_closed_not_raised(self):
-        step = af.CleanroomAutofocusStep()
-        result = step.run({"schema_version": 2, "command": "not_a_real_command"})
-        assert result["ok"] is False
-        assert "unsupported command" in result["status"]
-
-    def test_wrong_schema_version_is_fail_closed(self):
-        step = af.CleanroomAutofocusStep()
-        result = step.run({"schema_version": 1, "command": "autofocus_start"})
-        assert result["ok"] is False
-
-    def test_missing_state_for_next_target_is_fail_closed(self, tmp_path):
-        step = af.CleanroomAutofocusStep()
-        result = step.run({
-            "schema_version": 2,
-            "command": "autofocus_next_target",
-            "state_path": str(tmp_path / "missing.json"),
-        })
-        assert result["ok"] is False
-        assert result["action"] == "autofocus_failed"
-
-    def test_run_dispatches_successfully_to_next_target(self, tmp_path):
-        state_path = tmp_path / "state.json"
-        controller = ps.PeakScanController(initial_step_um=500.0)
-        controller.start(z_um=-500.0, score=1.0)
-        state = {
-            "schema_version": af.SCHEMA_VERSION,
-            "roi": {"kind": "circle", "x1": 0.0, "y1": 0.0, "x2": 10.0, "y2": 10.0},
-            "controller": af.serialize_controller(controller),
-        }
-        af.persist_autofocus_state(state, {"state_path": str(state_path)})
-
-        step = af.CleanroomAutofocusStep()
-        result = step.run({"schema_version": 2, "command": "autofocus_next_target", "state_path": str(state_path)})
-        assert result["ok"] is True
-        assert result["action"] == "move"
-
-
-# ---------------------------------------------------------------------------
-# End-to-end: start -> several (next_target, record_step x5, batch_review) rounds
-# ---------------------------------------------------------------------------
-
-
-def test_end_to_end_session_converges_and_can_be_stopped(tmp_path, monkeypatch):
-    """Drives the real command handlers through several batches against a
-    synthetic focus target, exactly like the guarded xseq's loop would,
-    with the dialog subprocess replaced by a scripted operator."""
-
-    roi = _default_roi()
+def test_autofocus_start_cancel_is_zero_motion_and_writes_no_state(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
     state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
+    result = af.autofocus_start(
+        {
+            "schema_version": 2,
+            "image_path": str(image_path),
+            "state_path": str(state_path),
+            "current_camera_y_um": -1000.0,
+        }
+    )
+    assert result["action"] == "cancelled"
+    assert result["move_count"] == 0
+    assert result["camera_y_moved"] is False
+    assert not state_path.exists()
 
-    true_focus_y = -700.0
-    frame_path = tmp_path / "frame.png"
 
-    def grab_at(y_um: float) -> None:
-        sigma = min(4.0, abs(y_um - true_focus_y) * 0.004)
-        _write_disk_image(frame_path, blur_sigma=sigma)
+def test_autofocus_start_uses_preconfigured_circle_ring_and_first_negative_edge(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: pytest.fail("unexpected setup UI"))
+    result = af.autofocus_start(
+        {
+            "schema_version": 2,
+            "image_path": str(image_path),
+            "state_path": str(state_path),
+            "current_camera_y_um": -1000.0,
+            "capture_id": "8.1.4",
+            "roi": _default_roi(),
+            "annulus_half_width_px": 23.0,
+        }
+    )
+    assert result["action"] == "loop"
+    assert result["move_count"] == 0
+    assert result["window_size"] == 7
+    assert result["first_target_camera_y_um"] == pytest.approx(-2200.0)
+    state = json.loads(state_path.read_text(encoding="utf-8"))
+    assert state["capture_id"] == "8.1.4"
+    assert state["annulus_half_width_px"] == pytest.approx(23.0)
+    assert state["setup_image_sha256"] == af.sha256_file(image_path)
 
-    decisions = iter(["step"] * 5 + ["focused"])
-    monkeypatch.setattr(
-        af, "open_autofocus_dialog",
-        lambda image_path, *, roi, score, verdict, peak_found, annulus_half_width_px: (
-            {
-                "cancelled": False,
-                "roi": _default_roi(),
-                "annulus_half_width_px": annulus_half_width_px,
-            } if roi is None
-            else {"cancelled": False, "decision": next(decisions)}
-        ),
+
+def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=-1000.0)
+    _state_for_controller(state_path, controller, image_path=image_path, camera_y_moved=False)
+
+    target = af.autofocus_next_target({"schema_version": 2, "state_path": str(state_path)})
+    assert target["action"] == "move"
+    assert target["move_count"] == 1
+    assert target["target_camera_y_um"] == pytest.approx(-2200.0)
+    monkeypatch.setattr(af, "focus_score", lambda *a, **k: 123.0)
+    record = af.autofocus_record_step(
+        {
+            "schema_version": 2,
+            "state_path": str(state_path),
+            "image_path": str(image_path),
+            "commanded_camera_y_um": -2200.0,
+            "current_camera_y_um": -2199.5,
+            "evidence_root_dir": str(tmp_path / "evidence"),
+        }
+    )
+    assert record["action"] == "continue_batch"
+    assert record["move_count"] == 0
+    assert record["readback_error_um"] == pytest.approx(0.5)
+    saved = json.loads(state_path.read_text(encoding="utf-8"))
+    assert saved["camera_y_moved"] is True
+    assert saved["sample_evidence"][0]["image_sha256"] == af.sha256_file(
+        Path(saved["sample_evidence"][0]["image_path"])
     )
 
-    grab_at(-1000.0)
-    start_result = af.autofocus_start({
-        "schema_version": 2,
-        "state_path": str(state_path),
-        "image_path": str(frame_path),
-        "current_camera_y_um": -1000.0,
-    })
-    assert start_result["action"] == "loop"
-
-    action = "loop"
-    batches = 0
-    while action != "session_complete" and batches < 10:
-        for _ in range(ps.BATCH_SIZE):
-            next_result = af.autofocus_next_target({"schema_version": 2, "state_path": str(state_path)})
-            assert next_result["action"] == "move"
-            target_y = next_result["target_camera_y_um"]
-            grab_at(target_y)
-            record_result = af.autofocus_record_step({
+    with pytest.raises(ValueError, match="differs from target"):
+        af.autofocus_record_step(
+            {
                 "schema_version": 2,
                 "state_path": str(state_path),
-                "image_path": str(frame_path),
-                "current_camera_y_um": target_y,
-            })
-            assert record_result["action"] in ("continue_batch", "batch_ready")
-        review_result = af.autofocus_batch_review({
+                "image_path": str(image_path),
+                "commanded_camera_y_um": -1800.0,
+                "current_camera_y_um": -1798.0,
+            }
+        )
+
+
+def test_batch_review_requests_exact_measured_best_then_window_review_accepts(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    targets = _record_window(controller, [1, 2, 4, 9, 4, 2, 1])
+    _state_for_controller(state_path, controller, image_path=image_path)
+
+    analysis = af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    assert analysis["action"] == "move_to_best"
+    assert analysis["move_count"] == 1
+    assert analysis["target_camera_y_um"] == pytest.approx(targets[3])
+
+    captured: dict[str, object] = {}
+
+    def accept_dialog(*args, **kwargs):
+        captured.update(kwargs)
+        return {"cancelled": False, "decision": "focused"}
+
+    monkeypatch.setattr(af, "open_autofocus_dialog", accept_dialog)
+    result = af.autofocus_window_review(
+        {
             "schema_version": 2,
             "state_path": str(state_path),
-            "image_path": str(frame_path),
-        })
-        action = review_result["action"]
-        batches += 1
+            "image_path": str(image_path),
+            "current_camera_y_um": targets[3],
+        }
+    )
+    assert result["action"] == "session_complete"
+    assert result["move_count"] == 0
+    assert result["selected_best_camera_y_um"] == pytest.approx(targets[3])
+    assert len(captured["samples"]) == 7
 
-    assert action == "session_complete"
-    assert batches > 0
-    final_state = json.loads(state_path.read_text(encoding="utf-8"))
-    controller = af.deserialize_controller(final_state["controller"])
-    best = controller.best_point
-    assert best is not None
-    # The search should have moved the position meaningfully closer to focus.
-    assert abs(best.z_um - true_focus_y) < abs(-1000.0 - true_focus_y)
+
+def test_tied_window_reviews_without_move_and_fails_closed(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    targets = _record_window(controller, [1, 2, 8, 4, 8, 2, 1])
+    _state_for_controller(state_path, controller, image_path=image_path)
+    analysis = af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    assert analysis["action"] == "review_without_move"
+    assert analysis["move_count"] == 0
+    assert analysis["target_camera_y_um"] is None
+
+    monkeypatch.setattr(
+        af,
+        "open_autofocus_dialog",
+        lambda *a, **k: {"cancelled": False, "decision": "continue"},
+    )
+    result = af.autofocus_window_review(
+        {
+            "schema_version": 2,
+            "state_path": str(state_path),
+            "image_path": str(image_path),
+            "current_camera_y_um": targets[-1],
+        }
+    )
+    assert result["action"] == "uncertain"
+    assert result["ok"] is False
+    assert result["move_count"] == 0
+
+
+def test_window_review_rejects_wrong_best_position_readback(tmp_path):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    targets = _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    _state_for_controller(state_path, controller, image_path=image_path)
+    af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    with pytest.raises(ValueError, match="best-point Camera_Y readback mismatch"):
+        af.autofocus_window_review(
+            {
+                "schema_version": 2,
+                "state_path": str(state_path),
+                "image_path": str(image_path),
+                "current_camera_y_um": targets[3] + 2.0,
+            }
+        )
+
+
+def test_cancel_after_any_camera_y_move_requires_capture_retake(tmp_path, monkeypatch):
+    image_path = tmp_path / "frame.png"
+    state_path = tmp_path / "state.json"
+    _write_disk_image(image_path)
+    controller = ps.PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=0.0)
+    targets = _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    _state_for_controller(state_path, controller, image_path=image_path, camera_y_moved=True)
+    af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
+    result = af.autofocus_window_review(
+        {
+            "schema_version": 2,
+            "state_path": str(state_path),
+            "image_path": str(image_path),
+            "current_camera_y_um": targets[3],
+        }
+    )
+    assert result["action"] == "cancelled_after_move"
+    assert result["camera_y_moved"] is True
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"schema_version": 2, "command": "invented"},
+        {"schema_version": 99, "command": "autofocus_next_target"},
+        {"schema_version": 2, "command": "autofocus_next_target", "state_path": "missing.json"},
+    ],
+)
+def test_tmpython_wrapper_fails_closed(payload):
+    result = af.CleanroomAutofocusStep().run(payload)
+    assert result["ok"] is False
+    assert result["action"] == "autofocus_failed"
+    assert result["move_count"] == 0
+
+
+def test_setup_ui_source_contains_editable_ring_and_review_has_seven_samples():
+    source = Path(af.__file__).read_text(encoding="utf-8")
+    assert "annulus_half_width_px" in source
+    assert "RING_INNER_COLOR" in source
+    assert "RING_OUTER_COLOR" in source
+    assert "samples=samples" in source
+    assert af.INITIAL_STEP_UM == 400.0
+    assert af.MAX_STEP_UM == 500.0
+    assert af.BATCH_SIZE == 7

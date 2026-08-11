@@ -54,17 +54,18 @@ this prototype, but drives real `QueryStage`/`MoveStage`/`Grab` statements
 instead of `camera_interface.SimulatedCameraInterface`.
 
 Its algorithm has since diverged from this prototype's single-step
-hill-climb: the real module runs `python_env/peak_scan.py`'s 5-step
+hill-climb: the real module runs `python_env/peak_scan.py`'s seven-position
 batch-scan controller instead of `hill_climb.py`'s per-step
-reverse-and-halve controller -- 5 automatic moves per "go," with a
-peak-bracketing review after each batch rather than after every single
-move, and no travel/step-count cap (the operator stops from the review UI).
+reverse-and-halve controller. The real scan is centered on the current
+Camera_Y, starts at a 400 um interval, halves the interval after an interior
+peak, and expands directionally up to 500 um when the peak is outside the
+window. It moves to the measured best sample before the one-window review.
 See that module's docstring for what's confirmed vs. what still needs a
 supervised first run on the real machine (the `Camera_Y` sign convention).
 
 This folder keeps `camera_interface.SimulatedCameraInterface` around
-because it's still useful: it takes one real, already-sharp sample image (a
-genuine 4.5.1 capture from `autofocus lab/samples/`) and applies a
+because it's still useful: it takes one real, already-sharp sample image (the
+active `reference_data/newhead/8.1.4.PNG` capture) and applies a
 synthetic Gaussian blur that grows with simulated distance from a hidden
 "true focus" Z, so the whole hill-climb loop and UI can still be exercised
 end-to-end here -- without a rig -- for quick UI iteration. The UI always

@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import argparse
 import ast
+from collections import Counter
 from dataclasses import dataclass
+from functools import lru_cache
 from html import unescape
 import importlib.util
+import json
 from pathlib import Path
 import re
 import sys
@@ -17,23 +20,25 @@ import xml.etree.ElementTree as ET
 EXPECTED_WORKFLOW_FILES = {
     "SUB_CleanroomStartRun_ReadOnly.xseq",
     "SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
-    "SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly.xseq",
-    "SUB_CleanroomCameraOnly_To_1.1.xseq",
-    "SUB_CleanroomCameraOnly_To_2.1.xseq",
-    "SUB_CleanroomCameraOnly_To_3.1.xseq",
-    "SUB_CleanroomCameraOnly_To_4.1.xseq",
+    "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
     "SUB_CleanroomBall1Workflow_Guarded.xseq",
     "SUB_CleanroomBall2Workflow_Guarded.xseq",
     "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
 }
-# Manually-invoked utility sequences: autofocus, manual position save, and
-# move-to-a-saved-standard-position -- kept apart from the automatic vision
-# workflow entry points above (see SUB_cleanroom_manual).
+# Manually-invoked utility sequences: autofocus, camera-only moves, manual
+# position save, and move-to-a-saved-standard-position -- kept apart from the
+# automatic vision workflow entry points above (see SUB_cleanroom_manual).
 EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
-    "SUB_CleanroomMoveToPosition_3.0.xseq",
+    "SUB_CleanroomMoveToPosition_5.0.xseq",
+    "SUB_CleanroomCameraOnly_To_1.1.xseq",
+    "SUB_CleanroomCameraOnly_To_2.1.xseq",
+    "SUB_CleanroomCameraOnly_To_5.1.xseq",
+    "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
+    "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
+    "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
 }
 
 INTERPRETER = "Python_310_PYTHON_AUTOMATION_INTERPRETER"
@@ -44,6 +49,7 @@ FORBIDDEN_TERMS = (
     "Input JSON",
     "Result JSON",
     "#SM_PROCESS#",
+    "DisplayExtdSelectionDialog",
     "SaveImageToSpreadsheetFile",
     "mirror_roi",
     "mirror region",
@@ -64,17 +70,6 @@ UNSAFE_TMPYTHON_STDOUT_PATTERN = re.compile(
 STATEMENT_CONTRACTS: dict[str, tuple[str, tuple[tuple[str, str, str], ...]]] = {
     "****": ("XSEQFlowControl", (("Comment", "String", "Input"),)),
     "Delay": ("XSEQFlowControl", (("Wait time [ms]", "U32", "Input"),)),
-    "DisplayExtdSelectionDialog": (
-        "Standard",
-        (
-            ("Dialog text", "String", "Input"),
-            ("LeftPos", "DBL", "Input"),
-            ("TopPos", "DBL", "Input"),
-            ("Window Title", "String", "Input"),
-            ("Button 1 (OK) text", "String", "Input"),
-            ("Button 2 (Skip) text", "String", "Input"),
-        ),
-    ),
     "DisplayStatus": ("Standard", (("Status text", "String", "Input"),)),
     "EndSeq": ("Standard", ()),
     "GetAnalogOut": (
@@ -240,6 +235,30 @@ ALLOWED_STAGE_NAMES = {
     "Align_Z2",
     "Zoom",
 }
+CANONICAL_CAPTURE_IDS = {
+    "2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4",
+    "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4",
+}
+CANONICAL_STORED_POSITION_IDS = {"1.1", "2.1", "2.2", "3.1", "4.1", "5.1", "6.1", "6.2", "7.1", "8.1"}
+EXPECTED_MANUAL_SAVE_LABELS = CANONICAL_CAPTURE_IDS | {"1.0", "1.1", "5.0", "5.1"}
+BLACK_GEOMETRY_CAPTURE_IDS = {
+    "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
+    "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
+}
+REMOVED_ROLE_NAMES = {
+    "laser_rectangle_sideview",
+    "trench_bottom_floor",
+    "laser_reference",
+    "laser_side_top_edge",
+    "laser_side_surface_edge",
+    "laser_side_end_edge",
+}
+EXPECTED_TRUSTED_TOWER_POSES = {
+    "1.1": ("tower_1", -26622.991842, 11199.999301, 50397.838237),
+    "2.1": ("tower_1", 4376.941408, 12699.999263, 14398.140471),
+    "5.1": ("tower_2", 35300.00183, 11599.981292, -34100.009371),
+    "6.1": ("tower_2", 499.948286, 12599.939334, -14899.891906),
+}
 
 
 @dataclass(frozen=True)
@@ -281,7 +300,7 @@ def check_yase_workflow(yase_dir: Path, expected: set[str], *, label: str) -> li
     if missing:
         results.append(fail(f"yase_{label}_entry_points", "missing generated cleanroom entry points", {"missing": missing}))
     elif extra:
-        results.append(warning(f"yase_{label}_entry_points", "unexpected extra XSEQ files present", {"extra": extra}))
+        results.append(fail(f"yase_{label}_entry_points", "unexpected/stale XSEQ files present", {"extra": extra}))
     else:
         results.append(ok(f"yase_{label}_entry_points", "all expected cleanroom entry points are present"))
 
@@ -290,18 +309,249 @@ def check_yase_workflow(yase_dir: Path, expected: set[str], *, label: str) -> li
     return results
 
 
+def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
+    path = cleanroom_root / "python_env" / "cleanroom_data.json"
+    if not path.is_file():
+        return [fail("canonical_data", f"generated cleanroom data is missing: {path}")]
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [fail("canonical_data", f"cannot read generated cleanroom data: {exc}")]
+    results: list[CheckResult] = []
+    positions = data.get("stored_positions") if isinstance(data.get("stored_positions"), dict) else {}
+    if set(positions) != CANONICAL_STORED_POSITION_IDS:
+        results.append(
+            fail(
+                "canonical_data:stored_positions",
+                    "stored-position keys do not exactly match the current root contract",
+                {"actual": sorted(positions)},
+            )
+        )
+    for position_id, (tower, expected_x, expected_y, expected_z) in EXPECTED_TRUSTED_TOWER_POSES.items():
+        pose = positions.get(position_id, {}).get("machine_positions_um", {}).get(tower, {})
+        actual = tuple(pose.get(axis) for axis in ("machine_x_um", "machine_y_um", "machine_z_um"))
+        expected = (expected_x, expected_y, expected_z)
+        if any(value is None or abs(float(value) - reference) > 1e-6 for value, reference in zip(actual, expected)):
+            results.append(
+                fail(
+                    f"canonical_data:trusted_pose:{position_id}",
+                    "trusted manual-save tower coordinates changed",
+                    {"expected": expected, "actual": actual},
+                )
+            )
+    for key in ("capture_camera_pose_overrides", "capture_settings_overrides", "role_specs"):
+        mapping = data.get(key) if isinstance(data.get(key), dict) else {}
+        if set(mapping) != CANONICAL_CAPTURE_IDS:
+            results.append(
+                fail(
+                    f"canonical_data:{key}",
+                    f"{key} keys do not exactly match canonical captures",
+                    {"actual": sorted(mapping)},
+                )
+            )
+    roles = data.get("role_specs") if isinstance(data.get("role_specs"), dict) else {}
+    all_roles = {str(role) for values in roles.values() if isinstance(values, list) for role in values}
+    stale_roles = sorted(all_roles & REMOVED_ROLE_NAMES)
+    if stale_roles:
+        results.append(fail("canonical_data:removed_roles", "removed roles remain active", {"roles": stale_roles}))
+    defaults = data.get("role_defaults", {}).get("capture_defaults", {})
+    if not isinstance(defaults, dict) or set(defaults) != CANONICAL_CAPTURE_IDS:
+        results.append(
+            fail(
+                "canonical_data:role_defaults",
+                "role-default capture keys do not exactly match canonical captures",
+                {"actual": sorted(defaults) if isinstance(defaults, dict) else []},
+            )
+        )
+    settings = data.get("capture_settings_overrides") if isinstance(data.get("capture_settings_overrides"), dict) else {}
+    expected_first = {
+        "exposure": 200000.0,
+        "Illu_Coax": 0.05,
+        "Illu_1": 0.0,
+        "Illu_2": 0.0,
+    }
+    for top_id, side_id in (("2.1.1", "2.1.2"), ("6.1.1", "6.1.2")):
+        top_settings = settings.get(top_id, {})
+        side_settings = settings.get(side_id, {})
+        if any(float(top_settings.get(key, -1.0)) != value for key, value in expected_first.items()):
+            results.append(
+                fail(
+                    f"canonical_data:first_capture_settings:{top_id}",
+                    "first coarse-top settings must be exposure=200000, Illu_Coax=0.05, Illu_1=0, Illu_2=0",
+                )
+            )
+        if any(float(side_settings.get(key, -1.0)) != value for key, value in expected_first.items()):
+            results.append(
+                fail(
+                    f"canonical_data:coarse_side_settings:{side_id}",
+                    "coarse-side settings must inherit the verified coarse-top values",
+                )
+            )
+        if "inherited" not in str(side_settings.get("source") or "").lower():
+            results.append(
+                fail(
+                    f"canonical_data:coarse_side_inheritance:{side_id}",
+                    "coarse-side settings source must explicitly document inheritance",
+                )
+            )
+    for capture_id in BLACK_GEOMETRY_CAPTURE_IDS:
+        entry = settings.get(capture_id, {})
+        try:
+            coax = float(entry.get("Illu_Coax", -1.0))
+            exposure = float(entry.get("exposure", -1.0))
+        except (TypeError, ValueError):
+            coax = exposure = -1.0
+        if coax != 0.2 or exposure != 200000.0:
+            results.append(
+                fail(
+                    f"canonical_data:black_settings:{capture_id}",
+                    "black-geometry capture does not use Illu_Coax=0.2 and exposure=200000",
+                )
+            )
+    for folder in (cleanroom_root / "reference_data" / "newhead", cleanroom_root / "data" / "standard_images" / "newhead"):
+        if not folder.is_dir():
+            continue
+        stale_images = sorted(path.name for path in folder.glob("*.PNG") if path.stem not in CANONICAL_CAPTURE_IDS and path.stem != "1.1.1")
+        if stale_images:
+            results.append(fail(f"canonical_data:images:{folder.name}", "stale image identifiers remain", {"files": stale_images}))
+    standard_folder = cleanroom_root / "data" / "standard_images" / "newhead"
+    standard_ids = {
+        path.stem
+        for path in standard_folder.iterdir()
+        if path.is_file() and path.suffix.lower() in {".png", ".bmp"}
+    } if standard_folder.is_dir() else set()
+    missing_standard_ids = CANONICAL_CAPTURE_IDS - standard_ids
+    placeholder_path = cleanroom_root / "tools" / "demo_capture_placeholders.json"
+    try:
+        placeholder_data = json.loads(placeholder_path.read_text(encoding="utf-8"))
+        placeholder_entries = placeholder_data.get("placeholders")
+        if int(placeholder_data.get("schema_version") or 0) != 1:
+            raise ValueError("wrong schema_version")
+        if str(placeholder_data.get("record_type") or "") != "cleanroom_demo_placeholder_manifest":
+            raise ValueError("wrong record_type")
+        if not isinstance(placeholder_entries, dict):
+            raise ValueError("placeholders must be an object")
+        if set(placeholder_entries) != missing_standard_ids:
+            raise ValueError(
+                f"placeholder IDs {sorted(placeholder_entries)} do not match missing standards "
+                f"{sorted(missing_standard_ids)}"
+            )
+        for capture_id, entry in placeholder_entries.items():
+            if not isinstance(entry, dict):
+                raise ValueError(f"placeholder {capture_id} is not an object")
+            source_id = str(entry.get("source_capture_id") or "")
+            if source_id not in standard_ids or source_id not in CANONICAL_CAPTURE_IDS:
+                raise ValueError(f"placeholder {capture_id} has unavailable source {source_id}")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        results.append(
+            fail(
+                "canonical_data:demo_placeholders",
+                f"demo placeholder coverage is invalid: {exc}",
+            )
+        )
+    manual_layout_path = (
+        cleanroom_root
+        / "python_env"
+        / "log"
+        / "manual_saved_position_images"
+        / "layout_placeholder.json"
+    )
+    try:
+        manual_layout = json.loads(manual_layout_path.read_text(encoding="utf-8"))
+        if str(manual_layout.get("record_type") or "") != "cleanroom_manual_archive_layout_placeholder":
+            raise ValueError("wrong record_type")
+        if manual_layout.get("evidence") is not False:
+            raise ValueError("layout placeholder must explicitly say evidence=false")
+        if set(manual_layout.get("save_labels") or []) != EXPECTED_MANUAL_SAVE_LABELS:
+            raise ValueError("manual-save labels do not match canonical choices")
+        if manual_layout.get("archive_root_relative_to_python_env") != "log/manual_saved_position_images":
+            raise ValueError("manual-save archive root is not migration-portable")
+        expected_folder_template = (
+            "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>"
+        )
+        if manual_layout.get("folder_template_relative_to_python_env") != expected_folder_template:
+            raise ValueError("manual-save folder template does not match the runtime archiver")
+    except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+        results.append(
+            fail(
+                "canonical_data:manual_log_layout",
+                f"manual-save pretend log layout is invalid: {exc}",
+            )
+        )
+    if not results:
+        results.append(
+            ok(
+                "canonical_data",
+                "canonical IDs, trusted poses, roles, images/placeholders, portable log layout, and black-feature settings passed",
+            )
+        )
+    return results
+
+
+def load_xseq(path: Path) -> tuple[str, ET.Element, str]:
+    """Decode an XSEQ exactly as saved and parse its unchanged semantic text."""
+
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        candidates = (("utf-8-sig", "utf-8-bom"),)
+    else:
+        candidates = (("utf-8", "utf-8"), ("cp1252", "windows-1252"))
+    text: str | None = None
+    detected = ""
+    last_error: UnicodeDecodeError | None = None
+    for codec, label in candidates:
+        try:
+            text = raw.decode(codec, errors="strict")
+        except UnicodeDecodeError as exc:
+            last_error = exc
+            continue
+        detected = label
+        break
+    if text is None:
+        raise ValueError(f"unsupported or malformed XSEQ byte encoding: {last_error}")
+
+    declaration = re.match(r"\s*<\?xml[^>]*encoding=[\"']([^\"']+)[\"'][^>]*\?>", text, flags=re.IGNORECASE)
+    declared = declaration.group(1).lower().replace("_", "-") if declaration else ""
+    if declared and declared not in {
+        "utf-8",
+        "utf8",
+        "windows-1252",
+        "cp1252",
+        "iso-8859-1",
+        "iso8859-1",
+    }:
+        raise ValueError(f"unsupported XSEQ XML encoding declaration: {declared}")
+
+    # ElementTree must receive bytes matching the declaration.  Normalize only
+    # the declaration for parsing; all semantic validation below uses `text`.
+    parse_text = re.sub(
+        r"(<\?xml[^>]*encoding=)[\"'][^\"']+[\"']",
+        r'\1"UTF-8"',
+        text,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    root = ET.fromstring(parse_text.encode("utf-8"))
+    return text, root, detected
+
+
 def check_one_xseq(path: Path) -> list[CheckResult]:
     results: list[CheckResult] = []
-    text = path.read_text(encoding="utf-8")
+    try:
+        text, root, detected_encoding = load_xseq(path)
+    except (OSError, ValueError, ET.ParseError) as exc:
+        return [fail(f"{path.name}:xml", f"XSEQ decode/XML parse failed: {exc}")]
+    results.append(
+        ok(
+            f"{path.name}:encoding",
+            f"accepted exact saved XSEQ bytes as {detected_encoding}",
+            {"detected_encoding": detected_encoding},
+        )
+    )
     semantic_text = unescape(text)
     for term in FORBIDDEN_TERMS:
         if term in text:
             results.append(fail(f"{path.name}:forbidden:{term}", f"forbidden term appears in {path.name}"))
-
-    try:
-        root = ET.parse(path).getroot()
-    except ET.ParseError as exc:
-        return results + [fail(f"{path.name}:xml", f"XML parse failed: {exc}")]
 
     if path.name == "SUB_CleanroomStartRun_ReadOnly.xseq":
         if '"command":"begin_run"' not in semantic_text or 'Name="MoveStage"' in text:
@@ -334,7 +584,7 @@ def check_one_xseq(path: Path) -> list[CheckResult]:
 
     statements = root.findall("Statement")
     labels = [statement.attrib.get("Label", "") for statement in statements if statement.attrib.get("Label", "")]
-    duplicate_labels = sorted({label for label in labels if labels.count(label) > 1})
+    duplicate_labels = sorted(label for label, count in Counter(labels).items() if count > 1)
     if duplicate_labels:
         results.append(fail(f"{path.name}:labels", "duplicate labels", {"labels": duplicate_labels}))
 
@@ -425,76 +675,90 @@ def check_stage_statement(
     if stage_parameter is None:
         return [fail(f"{file_name}:stage_parameter", "stage statement has no Stage parameter")]
     value_type = stage_parameter.attrib.get("ValueType")
-    if value_type == "Constant":
+    if statement.attrib.get("Name") == "QueryStage":
+        if value_type != "Constant":
+            return [fail(f"{file_name}:query_stage_value_type", "QueryStage must use an allowlisted constant stage")]
         stage = stage_parameter.attrib.get("StringValue", "")
         if stage not in ALLOWED_STAGE_NAMES:
             return [fail(f"{file_name}:stage_allowlist", f"unapproved constant stage {stage!r}")]
-        distance_parameter = statement.find("Parameter[@Name='Distance [um]']")
-        distance_variable = (
-            distance_parameter.attrib.get("VariableName", "")
-            if distance_parameter is not None and distance_parameter.attrib.get("ValueType") == "Variable"
-            else ""
-        )
-        if distance_variable.startswith("d_CameraCenter"):
-            if index < 3:
-                return [fail(f"{file_name}:camera_center_confirmation", "returned camera target has no confirmation guard")]
-            dialog, abort_goto, approval_label = statements[index - 3:index]
-            if (
-                dialog.attrib.get("Name") != "DisplayExtdSelectionDialog"
-                or abort_goto.attrib.get("Name") != "Goto"
-                or parameter_value(abort_goto, "Label") != "L_Error_UserAbort"
-                or approval_label.attrib.get("Name") != "****"
-                or not approval_label.attrib.get("Label", "").endswith("OperatorApproved")
-            ):
-                return [
-                    fail(
-                        f"{file_name}:camera_center_confirmation",
-                        "returned camera target must be operator-confirmed and fail closed before MoveStage",
-                    )
-                ]
         return []
-    if statement.attrib.get("Name") != "MoveStage" or value_type != "Variable":
-        return [fail(f"{file_name}:stage_value_type", "only guarded MoveStage may use a variable Stage")]
 
-    stage_var = stage_parameter.attrib.get("VariableName", "")
-    if index < 3:
-        return [fail(f"{file_name}:move_guard", "variable-stage MoveStage has no confirmation guard")]
-    dialog, abort_goto, approval_label = statements[index - 3:index]
+    if statement.attrib.get("Name") != "MoveStage":
+        return [fail(f"{file_name}:stage_statement", "unexpected stage statement type")]
     results: list[CheckResult] = []
-    if dialog.attrib.get("Name") != "DisplayExtdSelectionDialog":
-        results.append(fail(f"{file_name}:move_confirmation", "variable-stage move lacks an immediately preceding confirmation dialog"))
-        return results
-    if abort_goto.attrib.get("Name") != "Goto" or parameter_value(abort_goto, "Label") != "L_Error_UserAbort":
-        results.append(fail(f"{file_name}:move_confirmation_abort", "confirmation must fail closed to L_Error_UserAbort"))
-    if approval_label.attrib.get("Name") != "****" or not approval_label.attrib.get("Label", "").endswith("OperatorApproved"):
-        results.append(fail(f"{file_name}:move_confirmation_flow", "Move button must skip only the abort Goto before an approval label"))
-    if parameter_value(dialog, "Dialog text") == "" or dialog.find("Parameter[@Name='Dialog text']").attrib.get("ValueType") != "Variable":
-        results.append(fail(f"{file_name}:move_confirmation_text", "confirmation text must come from the reviewed Python response"))
-    if parameter_value(dialog, "Button 1 (OK) text") != "Abort" or parameter_value(dialog, "Button 2 (Skip) text") != "Move":
-        results.append(fail(f"{file_name}:move_confirmation_buttons", "confirmation buttons must preserve Abort=OK and Move=Skip fail-closed flow"))
-
-    stage_label = dialog.attrib.get("Label", "")
-    if any(marker in stage_label for marker in ("entry_ball_1", "2_1_to_2_2", "2_2_to_2_3", "ball_1_final")):
-        expected_stages = {"Align_X1", "Align_Y1", "Align_Z1"}
-    elif any(marker in stage_label for marker in ("entry_ball_2", "4_1_to_4_2", "4_2_to_4_3", "ball_2_final")):
-        expected_stages = {"Align_X2", "Align_Y2", "Align_Z2"}
-    else:
-        expected_stages = set()
-    comparison_stages = {
-        parameter_value(candidate, "String2")
-        for candidate in statements[max(0, index - 12):index - 3]
-        if candidate.attrib.get("Name") == "ifstring"
-        and parameter_value(candidate, "String1") == stage_var
-        and parameter_value(candidate, "Comp") == "="
-    }
-    if not expected_stages or comparison_stages != expected_stages:
-        results.append(
-            fail(
-                f"{file_name}:returned_stage_allowlist",
-                "variable-stage move is not independently restricted to the expected active tower",
-                {"expected": sorted(expected_stages), "actual": sorted(comparison_stages)},
+    stage_value = parameter_value(statement, "Stage")
+    if value_type == "Constant":
+        if stage_value not in ALLOWED_STAGE_NAMES:
+            results.append(fail(f"{file_name}:stage_allowlist", f"unapproved constant stage {stage_value!r}"))
+    elif value_type == "Variable":
+        stage_var = stage_parameter.attrib.get("VariableName", "")
+        preceding = statements[max(0, index - 24):index]
+        comparison_stages = {
+            parameter_value(candidate, "String2")
+            for candidate in preceding
+            if candidate.attrib.get("Name") == "ifstring"
+            and parameter_value(candidate, "String1") == stage_var
+            and parameter_value(candidate, "Comp") == "="
+        }
+        if file_name == "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq":
+            allowed_loaded_sets = (
+                {"Camera_X"},
+                {"Camera_Y"},
+                {"Camera_Z"},
+                {"Zoom"},
+                {"Align_X1", "Align_X2"},
+                {"Align_Y1", "Align_Y2"},
+                {"Align_Z1", "Align_Z2"},
             )
+            target_guards = {
+                parameter_value(candidate, "String2")
+                for candidate in preceding
+                if candidate.attrib.get("Name") == "ifstring"
+                and parameter_value(candidate, "String1") == "s_LoadedTarget"
+                and parameter_value(candidate, "Comp") == "="
+            }
+            loaded_guard_ok = comparison_stages in allowed_loaded_sets and (
+                not any(stage.startswith("Align_") for stage in comparison_stages)
+                or target_guards == {"ball_1", "ball_2"}
+            )
+        else:
+            loaded_guard_ok = comparison_stages in (
+                {"Align_X1", "Align_Y1", "Align_Z1"},
+                {"Align_X2", "Align_Y2", "Align_Z2"},
+            )
+        if not loaded_guard_ok:
+            results.append(
+                fail(
+                    f"{file_name}:returned_stage_allowlist",
+                    "variable-stage move is not independently restricted to exactly one active tower",
+                    {"actual": sorted(comparison_stages)},
+                )
+            )
+    else:
+        results.append(fail(f"{file_name}:stage_value_type", "MoveStage stage must be a constant or guarded variable"))
+
+    following = statements[index + 1:index + 90]
+    following_names = [candidate.attrib.get("Name") for candidate in following]
+    if not following_names or following_names[0] != "SEQ::SUB_SYS_AxisWaitFinishList":
+        results.append(fail(f"{file_name}:move_wait", "MoveStage must be followed immediately by the audited axis-wait subsequence"))
+    if "QueryStage" not in following_names:
+        results.append(fail(f"{file_name}:post_move_query", "MoveStage has no fresh post-move QueryStage"))
+    semantic_following = unescape(
+        " ".join(
+            value
+            for candidate in following
+            for parameter in candidate.findall("Parameter")
+            for value in parameter.attrib.values()
         )
+    )
+    if value_type == "Constant":
+        if '"command":"validate_stage_readback"' not in semantic_following:
+            results.append(fail(f"{file_name}:direct_move_readback", "direct MoveStage lacks validate_stage_readback"))
+    elif (
+        '"command":"record_applied_move"' not in semantic_following
+        and '"command":"record_loaded_position_move"' not in semantic_following
+    ):
+        results.append(fail(f"{file_name}:returned_move_readback", "returned MoveStage lacks record_applied_move readback validation"))
     return results
 
 
@@ -520,8 +784,41 @@ def check_move_count_contract(file_name: str, statements: list[ET.Element]) -> l
                     )
                 )
             continue
+        if value_variable == "d_AutofocusMoveCount":
+            autofocus_gates = {
+                parameter_value(candidate, "Num2")
+                for candidate in statements[index + 1:index + 14]
+                if candidate.attrib.get("Name") == "ifnum"
+                and parameter_value(candidate, "Num1") == value_variable
+                and parameter_value(candidate, "Comp") == "="
+            }
+            if not autofocus_gates or not autofocus_gates.issubset({"0.0", "1.0"}):
+                results.append(
+                    fail(
+                        f"{file_name}:autofocus_move_count_contract",
+                        "autofocus action must be gated to exactly zero or one move",
+                        {"found": sorted(autofocus_gates)},
+                    )
+                )
+            continue
         if value_variable != "d_MoveCount":
             results.append(fail(f"{file_name}:move_count_variable", f"unreviewed move_count output variable {value_variable!r}"))
+            continue
+        if file_name == "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq":
+            loaded_gates = {
+                (parameter_value(candidate, "Comp"), parameter_value(candidate, "Num2"))
+                for candidate in statements[index + 1:index + 8]
+                if candidate.attrib.get("Name") == "ifnum"
+                and parameter_value(candidate, "Num1") == "d_MoveCount"
+            }
+            if ("<>", "8.0") not in loaded_gates:
+                results.append(
+                    fail(
+                        f"{file_name}:loaded_move_count_contract",
+                        "loaded-position route must reject every move_count other than exactly 8",
+                        {"found": sorted(loaded_gates)},
+                    )
+                )
             continue
         gated_counts = {
             parameter_value(candidate, "Num2")
@@ -542,6 +839,14 @@ def check_move_count_contract(file_name: str, statements: list[ET.Element]) -> l
     return results
 
 
+@lru_cache(maxsize=32)
+def parsed_python_class_names(path_text: str, modified_ns: int, size: int) -> frozenset[str]:
+    del modified_ns, size
+    module_path = Path(path_text)
+    tree = ast.parse(module_path.read_text(encoding="utf-8-sig"), filename=str(module_path))
+    return frozenset(node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef))
+
+
 def check_tmpython_statement(path: Path, statement: ET.Element) -> list[CheckResult]:
     results: list[CheckResult] = []
     file_name = path.name
@@ -557,12 +862,16 @@ def check_tmpython_statement(path: Path, statement: ET.Element) -> list[CheckRes
             results.append(fail(f"{file_name}:tmpython_module_exists", f"TMPython module does not exist: {module_path.name}"))
         else:
             try:
-                tree = ast.parse(module_path.read_text(encoding="utf-8-sig"), filename=str(module_path))
+                stat = module_path.stat()
+                class_names = parsed_python_class_names(
+                    str(module_path.resolve()),
+                    stat.st_mtime_ns,
+                    stat.st_size,
+                )
             except (OSError, SyntaxError) as exc:
                 results.append(fail(f"{file_name}:tmpython_module_parse", f"cannot parse {module_path.name}: {exc}"))
             else:
                 class_name = parameter_value(statement, "Class")
-                class_names = {node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef)}
                 if class_name not in class_names:
                     results.append(
                         fail(
@@ -640,9 +949,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    cleanroom_root = Path(__file__).resolve().parents[1]
     results = [
         *check_yase_workflow(args.yase_workflow_dir, EXPECTED_WORKFLOW_FILES, label="workflow"),
         *check_yase_workflow(args.yase_manual_dir, EXPECTED_MANUAL_FILES, label="manual"),
+        *check_canonical_cleanroom_data(cleanroom_root),
         check_tmpython_import(args.require_tmpython),
         check_tmpython_stdout_safety(),
         check_yase_json_statement_registration(

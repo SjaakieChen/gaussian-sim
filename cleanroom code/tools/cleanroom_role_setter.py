@@ -30,7 +30,13 @@ RESULT_PATH = CLEANROOM_ROOT / "tools" / "role_setter_result.json"
 
 sys.path.insert(0, str(PYTHON_ENV))
 
-from cleanroom_workflow import CAPTURE_ORDER_BY_TARGET, CAPTURE_SPECS, ROLE_SPECS, SCHEMA_VERSION  # noqa: E402
+from cleanroom_workflow import (  # noqa: E402
+    CAPTURE_ORDER_BY_TARGET,
+    CAPTURE_SPECS,
+    ROLE_SPECS,
+    SCHEMA_VERSION,
+    capture_contract_payload,
+)
 
 
 JsonDict = dict[str, Any]
@@ -73,6 +79,22 @@ def atomic_write_json(path: Path, payload: JsonDict) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def preserve_before_image(path: Path) -> Path | None:
+    """Create a timestamped, content-addressed copy before canonical mutation."""
+
+    if not path.is_file():
+        return None
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()[:12]
+    backup_dir = path.parent / "role_default_backups"
+    backup_dir.mkdir(parents=True, exist_ok=True)
+    timestamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    backup_path = backup_dir / f"{path.stem}.before_{timestamp}_{digest}{path.suffix}"
+    if not backup_path.exists():
+        backup_path.write_bytes(raw)
+    return backup_path
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -107,7 +129,21 @@ def discover_evidence_runs(evidence_root: Path) -> list[JsonDict]:
                 raise ValueError("manifest latest_by_capture must be an object")
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             continue
-        available_capture_ids = [capture_id for capture_id in CAPTURE_ORDER if capture_id in latest]
+        candidate = {
+            "run_id": run_id,
+            "run_root": run_root,
+            "manifest_path": manifest_path,
+            "manifest": manifest,
+        }
+        available_capture_ids = []
+        for capture_id in CAPTURE_ORDER:
+            if capture_id not in latest:
+                continue
+            try:
+                resolve_latest_capture_source(candidate, capture_id, verify_hash=False)
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                continue
+            available_capture_ids.append(capture_id)
         if not available_capture_ids:
             continue
         runs.append(
@@ -181,6 +217,15 @@ def resolve_latest_capture_source(
         raise ValueError(f"review metadata for {capture_id} has the wrong capture_id")
     if int(review.get("revision") or 0) != revision:
         raise ValueError(f"review metadata for {capture_id} has the wrong revision")
+    expected_contract = capture_contract_payload(capture_id)
+    if entry.get("capture_contract") != expected_contract:
+        raise ValueError(
+            f"manifest entry for {capture_id} has no current root capture contract"
+        )
+    if review.get("capture_contract") != expected_contract:
+        raise ValueError(
+            f"review metadata for {capture_id} has no current root capture contract"
+        )
     expected_hash = str(review.get("saved_raw_image_sha256") or "").lower()
     if len(expected_hash) != 64 or any(ch not in "0123456789abcdef" for ch in expected_hash):
         raise ValueError(f"review metadata for {capture_id} has an invalid raw-image SHA-256")
@@ -283,16 +328,27 @@ def defaults_from_review_result(
             "source_raw_image_sha256": raw_hash,
         }
 
+    raw_selected_roles = result.get("selected_roles")
+    selected_roles = (
+        [str(role) for role in raw_selected_roles]
+        if isinstance(raw_selected_roles, list)
+        else [str(role) for role in role_rois]
+    )
+    selected_roles = list(dict.fromkeys(selected_roles))
+    if not selected_roles:
+        raise ValueError("select at least one role to promote")
+    unknown = [role for role in selected_roles if role not in ROLE_SPECS[capture_id]]
+    if unknown:
+        raise ValueError(f"roles are not valid for {capture_id}: {', '.join(unknown)}")
+
     capture_defaults: JsonDict = {}
-    for role in ROLE_SPECS[capture_id]:
+    for role in selected_roles:
         roi = role_rois.get(role)
         if not isinstance(roi, dict):
             raise ValueError(f"role-setter result is missing ROI for {role}")
         expected_kind = (
             "circle"
             if "ball" in role
-            else "rectangle"
-            if role in ("laser_reference", "laser_rectangle_sideview")
             else "edges"
         )
         if str(roi.get("kind") or "") != expected_kind:
@@ -327,21 +383,59 @@ def save_capture_defaults(
     if int(data.get("schema_version") or 0) != SCHEMA_VERSION:
         raise ValueError(f"cleanroom data schema_version must be {SCHEMA_VERSION}")
 
-    defaults = read_json_object(defaults_path) if defaults_path.is_file() else {"schema_version": 1}
+    defaults = read_json_object(defaults_path) if defaults_path.is_file() else {"schema_version": 2}
     capture_defaults = defaults.setdefault("capture_defaults", {})
     if not isinstance(capture_defaults, dict):
         raise ValueError("vision role defaults capture_defaults must be an object")
-    capture_defaults[capture_id] = defaults_from_review_result(
+    promoted = defaults_from_review_result(
         capture_id,
         result,
         provenance=provenance,
     )
-    defaults.setdefault("schema_version", 1)
+    existing = capture_defaults.get(capture_id)
+    if not isinstance(existing, dict):
+        existing = {}
+    existing.update(promoted)
+    capture_defaults[capture_id] = existing
+    defaults["schema_version"] = 2
+    defaults["capture_id_scheme"] = "cleanroom_root_split_top_side_v1"
     data["role_defaults"] = defaults
     data["role_default_source"] = "reference_data/vision_role_defaults.json"
 
     # The canonical reference file is the source used by regeneration. Write
     # it first, then synchronize the currently generated runtime data.
+    preserve_before_image(defaults_path)
+    atomic_write_json(defaults_path, defaults)
+    atomic_write_json(data_path, data)
+    return defaults
+
+
+def clear_capture_default_roles(
+    capture_id: str,
+    roles: list[str],
+    *,
+    defaults_path: Path = DEFAULTS_PATH,
+    data_path: Path = DATA_PATH,
+) -> JsonDict:
+    """Explicitly delete named defaults; promotion never implies deletion."""
+
+    if not roles:
+        raise ValueError("at least one role is required for explicit clear")
+    defaults = read_json_object(defaults_path)
+    capture_defaults = defaults.get("capture_defaults")
+    if not isinstance(capture_defaults, dict):
+        raise ValueError("vision role defaults capture_defaults must be an object")
+    existing = capture_defaults.get(capture_id)
+    if not isinstance(existing, dict):
+        existing = {}
+    for role in roles:
+        if role not in ROLE_SPECS.get(capture_id, []):
+            raise ValueError(f"role {role} is not valid for {capture_id}")
+        existing.pop(role, None)
+    capture_defaults[capture_id] = existing
+    data = read_json_object(data_path)
+    data["role_defaults"] = defaults
+    preserve_before_image(defaults_path)
     atomic_write_json(defaults_path, defaults)
     atomic_write_json(data_path, data)
     return defaults
@@ -389,17 +483,30 @@ def run_single_image_role_setter(
             raise SystemExit("Role setter closed without returning a result")
         result = read_json_object(response_path)
 
-    if str(result.get("action") or "") == "cancelled":
+    action = str(result.get("action") or "")
+    if action == "cancelled":
         print("Role setter cancelled; no defaults were changed.")
         return 1
-    save_capture_defaults(
-        capture_id,
-        result,
-        defaults_path=defaults_path,
-        data_path=data_path,
-    )
+    if action == "clear_roles":
+        roles = [str(role) for role in result.get("selected_roles", [])]
+        clear_capture_default_roles(
+            capture_id,
+            roles,
+            defaults_path=defaults_path,
+            data_path=data_path,
+        )
+    else:
+        save_capture_defaults(
+            capture_id,
+            result,
+            defaults_path=defaults_path,
+            data_path=data_path,
+        )
     atomic_write_json(result_path, result)
-    print(f"Saved {len(ROLE_SPECS[capture_id])} role ROIs for {capture_id}; detections were not saved.")
+    if action == "clear_roles":
+        print(f"Explicitly cleared {len(roles)} canonical role ROI default(s) for {capture_id}.")
+    else:
+        print(f"Saved {int(result.get('saved_roi_count') or 0)} selected role ROI(s) for {capture_id}; detections were not saved.")
     print(f"Canonical defaults: {defaults_path}")
     print(f"Runtime cleanroom data synchronized: {data_path}")
     return 0
@@ -446,6 +553,24 @@ def run_evidence_role_setter(
         atomic_write_json(result_path, result_with_provenance)
         return saved
 
+    def clear_current_capture(capture_id: str, roles: list[str]) -> JsonDict:
+        saved = clear_capture_default_roles(
+            capture_id,
+            roles,
+            defaults_path=defaults_path,
+            data_path=data_path,
+        )
+        atomic_write_json(
+            result_path,
+            {
+                "action": "clear_roles",
+                "capture_id": capture_id,
+                "selected_roles": list(roles),
+                "source_run_id": run["run_id"],
+            },
+        )
+        return saved
+
     request = {
         "schema_version": SCHEMA_VERSION,
         "command": "role_setter",
@@ -458,7 +583,11 @@ def run_evidence_role_setter(
         "role_setter_capture_sources": request_sources,
         "demo_mode": False,
     }
-    app = CleanroomReviewApp(request, role_setter_save_callback=save_current_capture)
+    app = CleanroomReviewApp(
+        request,
+        role_setter_save_callback=save_current_capture,
+        role_setter_clear_callback=clear_current_capture,
+    )
     app.mainloop()
     saved_capture_ids = list(getattr(app, "role_setter_saved_capture_ids", []))
     if saved_capture_ids:

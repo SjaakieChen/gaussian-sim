@@ -13,20 +13,10 @@ from typing import Any, Sequence
 
 JsonDict = dict[str, Any]
 
-DEFAULT_GROSS_AUTO_FEATURE_SPECS: dict[str, JsonDict] = {
-    "2.1.1": {
-        "roi": [900, 250, 1650, 1100],
-        "min_radius_px": 40,
-        "max_radius_px": 85,
-        "expected_center_px": [1270.0, 620.0],
-    },
-    "4.1.1": {
-        "roi": [1700, 550, 2250, 1050],
-        "min_radius_px": 30,
-        "max_radius_px": 170,
-        "expected_center_px": [1984.5, 869.5],
-    },
-}
+# No historical image coordinates are active in the root contract. Callers
+# must provide a current-image ROI (normally drawn or promoted in the review
+# UI); detection may not silently fall back to a prior migration's location.
+DEFAULT_GROSS_AUTO_FEATURE_SPECS: dict[str, JsonDict] = {}
 
 
 def as_dict(value: Any) -> JsonDict:
@@ -61,6 +51,12 @@ def gross_auto_feature_spec(params_in: JsonDict, capture_id: str) -> JsonDict:
             finite_float(expected[0], f"{capture_id}.gross_auto_feature.expected_center_px.x"),
             finite_float(expected[1], f"{capture_id}.gross_auto_feature.expected_center_px.y"),
         ]
+    expected_radius = spec.get("expected_radius_px")
+    if expected_radius is not None:
+        expected_radius = finite_float(expected_radius, f"{capture_id}.gross_auto_feature.expected_radius_px")
+        if expected_radius <= 0.0:
+            raise ValueError(f"{capture_id}.gross_auto_feature.expected_radius_px must be positive")
+        spec["expected_radius_px"] = expected_radius
     return spec
 
 
@@ -82,12 +78,23 @@ def best_gross_circle_candidate(candidates: Sequence[JsonDict], spec: JsonDict) 
     if isinstance(expected, list) and len(expected) == 2:
         expected_x = finite_float(expected[0], "expected_center_px.x")
         expected_y = finite_float(expected[1], "expected_center_px.y")
+        expected_radius = spec.get("expected_radius_px")
+
+        def reviewed_shape_distance(candidate: JsonDict) -> float:
+            distance_squared = (
+                (finite_float(candidate["x"], "candidate.x") - expected_x) ** 2
+                + (finite_float(candidate["y"], "candidate.y") - expected_y) ** 2
+            )
+            if expected_radius is not None:
+                distance_squared += (
+                    finite_float(candidate["radius"], "candidate.radius")
+                    - finite_float(expected_radius, "expected_radius_px")
+                ) ** 2
+            return math.sqrt(distance_squared)
+
         return min(
             candidates,
-            key=lambda candidate: math.hypot(
-                finite_float(candidate["x"], "candidate.x") - expected_x,
-                finite_float(candidate["y"], "candidate.y") - expected_y,
-            ),
+            key=reviewed_shape_distance,
         )
     return candidates[0]
 

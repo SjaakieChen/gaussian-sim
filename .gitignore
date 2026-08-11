@@ -15,4 +15,12 @@ tmp/
 .pytest-tmp/
 .pytest_tmp/
 *.xseq.lock
-/cleanroom code/python_env/log/
+/cleanroom code/python_env/log/*
+!/cleanroom code/python_env/log/README.md
+!/cleanroom code/python_env/log/cleanroom_run_evidence/
+/cleanroom code/python_env/log/cleanroom_run_evidence/*
+!/cleanroom code/python_env/log/cleanroom_run_evidence/README.md
+!/cleanroom code/python_env/log/manual_saved_position_images/
+/cleanroom code/python_env/log/manual_saved_position_images/*
+!/cleanroom code/python_env/log/manual_saved_position_images/README.md
+!/cleanroom code/python_env/log/manual_saved_position_images/layout_placeholder.json

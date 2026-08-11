@@ -24,9 +24,11 @@ from cleanroom_workflow import (  # noqa: E402
     CAMERA_CENTERING_SOURCE_BY_DESTINATION,
     CAPTURE_SETTINGS_SETTLE_DELAY_MS,
     CAPTURE_ORDER_BY_TARGET,
+    CAPTURE_FOCUS_POLICY,
     CAPTURE_SPECS,
     DEFAULT_CLEANROOM_DATA,
     FINAL_PLACEMENT_TRANSITION_ORDER,
+    ROLE_SPECS,
     SCHEMA_VERSION,
     TARGET_TOWER,
     TRANSITION_SPECS,
@@ -37,9 +39,9 @@ from cleanroom_workflow import (  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
-# Manual, operator-invoked utility sequences (autofocus, manual position
-# save, move-to-a-saved-standard-position) live apart from the automatic
-# vision workflow entry points -- see MANUAL_ENTRY_POINT_FILES below.
+# Manual, operator-invoked utility sequences (autofocus, camera-only moves,
+# manual position save, and move-to-a-saved-standard-position) live apart from
+# the automatic vision workflow entry points -- see MANUAL_ENTRY_POINT_FILES.
 MANUAL_DIR = CLEANROOM_ROOT / "SUB_cleanroom_manual"
 DATA_PATH_LOCAL = PYTHON_ENV_LOCAL / "cleanroom_data.json"
 MEASUREMENT_PLAN_PATH_LOCAL = CLEANROOM_ROOT / "measurement_plan.json"
@@ -66,6 +68,7 @@ AUTOFOCUS_CLASS = "CleanroomAutofocusStep"
 AUTOFOCUS_FOCUS_STAGE = "Camera_Y"
 AUTOFOCUS_STATE_PATH = f"{LOG_DIR}/cleanroom_autofocus_state.json"
 AUTOFOCUS_RESULT_PATH = f"{LOG_DIR}/cleanroom_autofocus_result.json"
+LOADED_RUN_STATE_PATH = f"{LOG_DIR}/cleanroom_loaded_run_state.json"
 # Settle pause between a Camera_Y move finishing and the Grab that scores it:
 # the frame is still smeared immediately after motion, and a smeared frame
 # scores as blurred, which is indistinguishable from being out of focus. Not
@@ -93,41 +96,49 @@ QUERY_STAGES = [
 ]
 
 ILLUMINATION_LINES = ("Illu_Coax", "Illu_1", "Illu_2")
+BLACK_GEOMETRY_CAPTURE_IDS = frozenset({
+    "2.1.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
+    "6.1.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
+})
+LIVE_POSE_ONLY_CAPTURE_IDS = frozenset({"2.1.2", "6.1.2"})
 FIRST_CAPTURE_BY_TARGET = {
     target: capture_ids[0]
     for target, capture_ids in CAPTURE_ORDER_BY_TARGET.items()
 }
 FIRST_WORKFLOW_CAPTURE_IDS = frozenset(FIRST_CAPTURE_BY_TARGET.values())
-FIRST_WORKFLOW_ILLUMINATION_VALUE = 0.9
 ZOOM_VELOCITY_UM_PER_S = 1000.0
-CLEARANCE_Y_EXTRA_UM = 10000.0
+CALIBRATION_APPROACH_CLEARANCE_UM = 20000.0
 
-# Latest Aug 4 manual saves under
-# migrations/migration_v13/migration back/manual_saved_positions_2026-08-04/
-# (1.0 copy_002 14:33:12Z, 3.0 copy_001 14:35:27Z).
+
+def calibration_approach_pose(position_id: str, calibration_id: str, tower: str) -> dict[str, Any]:
+    """Derive X.0 from the trusted X.1 pose with a guarded 20 mm approach."""
+
+    stored = DEFAULT_CLEANROOM_DATA["stored_positions"][calibration_id]
+    positions = stored["machine_positions_um"]
+    tower_pose = positions[tower]
+    camera = positions["camera"]
+    return {
+        "position_id": position_id,
+        "calibration_id": calibration_id,
+        "tower": tower,
+        "tower_x_um": float(tower_pose["machine_x_um"]),
+        "tower_y_um": float(tower_pose["machine_y_um"]),
+        "clearance_y_um": float(tower_pose["machine_y_um"]) + CALIBRATION_APPROACH_CLEARANCE_UM,
+        "tower_z_um": float(tower_pose["machine_z_um"]),
+        "camera_x_um": float(camera["machine_x_um"]),
+        "camera_y_um": float(camera["machine_y_um"]),
+        "camera_z_um": float(camera["machine_z_um"]),
+        "zoom_um": float(positions["zoom"]["zoom_um"]),
+        "exposure": 10000.0,
+        "Illu_Coax": 0.9,
+        "Illu_1": 0.9,
+        "Illu_2": 0.9,
+    }
+
+
 HARDCODED_MOVE_TO_POSITIONS = {
-    "1.0": {
-        "tower": "tower_1",
-        "tower_x_um": -26622.964592,
-        "tower_y_um": 15699.996825,
-        "tower_z_um": 50397.94488,
-        "camera_x_um": -74996.25,
-        "camera_y_um": -44001.0,
-        "camera_z_um": -60395.25,
-        "zoom_um": 0.0,
-        "exposure": 10990.0,
-    },
-    "3.0": {
-        "tower": "tower_2",
-        "tower_x_um": 35599.951642,
-        "tower_y_um": 13399.962449,
-        "tower_z_um": -34999.877571,
-        "camera_x_um": -3500.25,
-        "camera_y_um": -45996.75,
-        "camera_z_um": -119193.75,
-        "zoom_um": 0.0,
-        "exposure": 10990.0,
-    },
+    "1.0": calibration_approach_pose("1.0", "1.1", "tower_1"),
+    "5.0": calibration_approach_pose("5.0", "5.1", "tower_2"),
 }
 TOWER_AXIS_STAGES = {
     "tower_1": {"x": "Align_X1", "y": "Align_Y1", "z": "Align_Z1"},
@@ -138,17 +149,19 @@ ENTRY_POINT_FILES = [
     "SUB_CleanroomStartRun_ReadOnly.xseq",
     "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
     "SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
-    "SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly.xseq",
+    "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
-    "SUB_CleanroomMoveToPosition_3.0.xseq",
+    "SUB_CleanroomMoveToPosition_5.0.xseq",
     "SUB_CleanroomCameraOnly_To_1.1.xseq",
     "SUB_CleanroomCameraOnly_To_2.1.xseq",
-    "SUB_CleanroomCameraOnly_To_3.1.xseq",
-    "SUB_CleanroomCameraOnly_To_4.1.xseq",
+    "SUB_CleanroomCameraOnly_To_5.1.xseq",
+    "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomBall1Workflow_Guarded.xseq",
     "SUB_CleanroomBall2Workflow_Guarded.xseq",
     "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
+    "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
+    "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
 ]
 
 # Subset of ENTRY_POINT_FILES that gets written to MANUAL_DIR instead of
@@ -157,11 +170,18 @@ ENTRY_POINT_FILES = [
 MANUAL_ENTRY_POINT_FILES = frozenset({
     "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
-    "SUB_CleanroomMoveToPosition_3.0.xseq",
+    "SUB_CleanroomMoveToPosition_5.0.xseq",
+    "SUB_CleanroomCameraOnly_To_1.1.xseq",
+    "SUB_CleanroomCameraOnly_To_2.1.xseq",
+    "SUB_CleanroomCameraOnly_To_5.1.xseq",
+    "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
+    "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
+    "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
 })
 
 BAD_GENERATED_TERMS = (
+    "DisplayExtdSelectionDialog",
     "mirror_roi",
     "mirror region",
     "mirror_point_transform",
@@ -184,17 +204,19 @@ def main() -> None:
         "SUB_CleanroomStartRun_ReadOnly.xseq": start_run_sequence(),
         "SUB_CleanroomManualSavePosition_ReadOnly.xseq": manual_save_position_sequence(),
         "SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq": calibration_sequence("ball_1"),
-        "SUB_CleanroomCalibrateBall2_At_3.1_ReadOnly.xseq": calibration_sequence("ball_2"),
+        "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq": calibration_sequence("ball_2"),
         "SUB_CleanroomMoveToPosition_1.0.xseq": move_to_standard_position_sequence("1.0"),
-        "SUB_CleanroomMoveToPosition_3.0.xseq": move_to_standard_position_sequence("3.0"),
+        "SUB_CleanroomMoveToPosition_5.0.xseq": move_to_standard_position_sequence("5.0"),
         "SUB_CleanroomCameraOnly_To_1.1.xseq": camera_only_sequence("1.1"),
         "SUB_CleanroomCameraOnly_To_2.1.xseq": camera_only_sequence("2.1"),
-        "SUB_CleanroomCameraOnly_To_3.1.xseq": camera_only_sequence("3.1"),
-        "SUB_CleanroomCameraOnly_To_4.1.xseq": camera_only_sequence("4.1"),
+        "SUB_CleanroomCameraOnly_To_5.1.xseq": camera_only_sequence("5.1"),
+        "SUB_CleanroomCameraOnly_To_6.1.xseq": camera_only_sequence("6.1"),
         "SUB_CleanroomBall1Workflow_Guarded.xseq": ball_workflow_sequence("ball_1"),
         "SUB_CleanroomBall2Workflow_Guarded.xseq": ball_workflow_sequence("ball_2"),
         "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq": final_placement_sequence(),
         "SUB_CleanroomAutofocus_Guarded.xseq": autofocus_sequence(),
+        "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq": loaded_position_sequence(),
+        "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq": resume_loaded_checkpoint_sequence(),
     }
     for filename in ENTRY_POINT_FILES:
         target_dir = MANUAL_DIR if filename in MANUAL_ENTRY_POINT_FILES else WORKFLOW_DIR
@@ -203,6 +225,14 @@ def main() -> None:
         stale_path = stale_dir / filename
         if stale_path.is_file():
             stale_path.unlink()
+    expected_paths = {
+        (MANUAL_DIR if filename in MANUAL_ENTRY_POINT_FILES else WORKFLOW_DIR) / filename
+        for filename in ENTRY_POINT_FILES
+    }
+    for directory in (WORKFLOW_DIR, MANUAL_DIR):
+        for path in directory.glob("SUB_Cleanroom*.xseq"):
+            if path not in expected_paths:
+                path.unlink()
     validate_generated_files()
 
 
@@ -210,10 +240,36 @@ def write_cleanroom_data() -> None:
     data = json.loads(json.dumps(DEFAULT_CLEANROOM_DATA))
     if ROLE_DEFAULTS_SOURCE.is_file():
         defaults = json.loads(ROLE_DEFAULTS_SOURCE.read_text(encoding="utf-8"))
-        data["role_defaults"] = defaults
+        data["role_defaults"] = canonical_role_defaults(defaults)
         data["role_default_source"] = ROLE_DEFAULTS_SOURCE_LABEL
     export_default_data(DATA_PATH_LOCAL)
     DATA_PATH_LOCAL.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def canonical_role_defaults(raw: dict[str, Any]) -> dict[str, Any]:
+    """Keep ROI-only defaults for canonical captures and currently used roles."""
+
+    raw_captures = raw.get("capture_defaults")
+    if not isinstance(raw_captures, dict):
+        raise ValueError("vision_role_defaults.json must contain capture_defaults")
+    captures: dict[str, Any] = {}
+    for capture_id, required_roles in ROLE_SPECS.items():
+        source_roles = raw_captures.get(capture_id)
+        if not isinstance(source_roles, dict):
+            captures[capture_id] = {}
+            continue
+        filtered: dict[str, Any] = {}
+        for role in required_roles:
+            entry = source_roles.get(role)
+            if not isinstance(entry, dict) or not isinstance(entry.get("roi"), dict):
+                continue
+            canonical_entry = json.loads(json.dumps(entry))
+            canonical_entry.pop("shape", None)
+            canonical_entry.pop("shape_kind", None)
+            canonical_entry["source_capture_id"] = capture_id
+            filtered[role] = canonical_entry
+        captures[capture_id] = filtered
+    return {"schema_version": SCHEMA_VERSION, "capture_defaults": captures}
 
 
 def copy_standard_images() -> None:
@@ -222,6 +278,10 @@ def copy_standard_images() -> None:
     if not source.is_dir():
         return
     target.mkdir(parents=True, exist_ok=True)
+    expected_names = {f"{capture_id}.PNG" for capture_id in CAPTURE_SPECS}
+    for old_image in target.glob("*.PNG"):
+        if old_image.name not in expected_names:
+            old_image.unlink()
     for capture_id in CAPTURE_SPECS:
         image = source / f"{capture_id}.PNG"
         if image.is_file():
@@ -242,7 +302,7 @@ def start_run_sequence() -> str:
     statements.append(json_get("String", "run_id", "s_ActiveRunId"))
     statements.append(display("s_ActiveRunId"))
     statements.extend(success(sequence_name, "New cleanroom run started; the UUID was displayed and recorded."))
-    statements.extend(error_label("L_Error_Python", "41.0", "Python failed to create a new cleanroom run."))
+    statements.extend(python_error_label("L_Error_Python"))
     statements.extend(end())
     return document(
         sequence_name,
@@ -308,11 +368,7 @@ def manual_save_position_sequence() -> str:
                 "31.0",
                 "Stages are not fiducialed. Manual position archive aborted before querying coordinates.",
             ),
-            *error_label(
-                "L_Error_Python",
-                "41.0",
-                "Python manual save-position archive returned ok=false or an unsupported schema.",
-            ),
+            *python_error_label("L_Error_Python"),
             *end(),
         ]
     )
@@ -325,7 +381,7 @@ def manual_save_position_sequence() -> str:
 
 def calibration_sequence(target: str) -> str:
     tower = TARGET_TOWER[target]
-    pickup = "1.1" if target == "ball_1" else "3.1"
+    pickup = "1.1" if target == "ball_1" else "5.1"
     sequence_name = f"SUB_CleanroomCalibrate{'Ball1' if target == 'ball_1' else 'Ball2'}_At_{pickup}_ReadOnly"
     payload = base_payload("record_calibration", target=target, tower=tower, calibration_position_id=pickup)
     statements = start(sequence_name)
@@ -339,7 +395,7 @@ def calibration_sequence(target: str) -> str:
     statements.extend(parse_ok("L_Error_Python"))
     statements.extend(success(sequence_name, f"{target} calibration recorded. No stage move was requested."))
     statements.extend(error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Calibration aborted before Python."))
-    statements.extend(error_label("L_Error_Python", "41.0", "Python calibration failed."))
+    statements.extend(python_error_label("L_Error_Python"))
     statements.extend(end())
     return document(sequence_name, statements, f"Read-only cleanroom calibration for {target} at {pickup}.")
 
@@ -354,9 +410,9 @@ def camera_move_statements(
 ) -> list[str]:
     # Camera_Y can be stored per position or overridden for one capture.
     # Camera_X/Camera_Z normally come from stored_positions, but capture_block()
-    # disables those axes for prediction-centered zoom captures. X.5.1 also
-    # disables Zoom so it inherits the live X.4.1 lateral pose and zoom while
-    # still applying its own Camera_Y.
+    # disables those axes for prediction-centered zoom captures. Canonical
+    # 4.1.4/8.1.4 also disable Zoom so each inherits the live fine-rectangle
+    # lateral pose and zoom while still applying its own Camera_Y.
     position = DEFAULT_CLEANROOM_DATA["stored_positions"][position_id]
     camera = (
         capture_camera_pose(DEFAULT_CLEANROOM_DATA, capture_id)
@@ -397,6 +453,7 @@ def camera_only_sequence(position_id: str) -> str:
     statements.extend(error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Camera-only move aborted."))
     statements.extend(error_label("L_Error_Timeout", "51.0", "Stage wait timed out after a camera-only move."))
     statements.extend(error_label("L_Error_Velocity", "61.0", "Velocity variable was not positive."))
+    statements.extend(python_error_label("L_Error_Python"))
     statements.extend(end())
     return document(
         sequence_name,
@@ -406,11 +463,12 @@ def camera_only_sequence(position_id: str) -> str:
 
 
 def move_to_standard_position_sequence(position_id: str) -> str:
-    """Hardcoded tower+camera approach: Y clearance, camera, Z/X, lower Y, exposure."""
+    """Canonical calibration approach with verified 20 mm elevation/descent."""
 
     pose = HARDCODED_MOVE_TO_POSITIONS[position_id]
     stages = TOWER_AXIS_STAGES[str(pose["tower"])]
-    clearance_y = float(pose["tower_y_um"]) + CLEARANCE_Y_EXTRA_UM
+    final_y = float(pose["tower_y_um"])
+    clearance_y = float(pose["clearance_y_um"])
     sequence_name = f"SUB_CleanroomMoveToPosition_{position_id}"
     statements = start(sequence_name)
     statements.extend(stage_check("L_Error_Fiducial"))
@@ -418,8 +476,9 @@ def move_to_standard_position_sequence(position_id: str) -> str:
     statements.append(set_zoom_velocity())
     statements.extend(
         display_literal(
-            f"Hardcoded move to {position_id}: raise Y +{CLEARANCE_Y_EXTRA_UM:.0f} um, "
-            "camera X/Z/Zoom/Y, tower Z/X, lower Y; exposure only.",
+            f"Canonical move to {position_id}: raise active tower to saved calibration Y plus "
+            f"{CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um, verify, move all lateral axes, then descend "
+            f"exactly {CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um to the saved calibration Y.",
             "s_StatusText",
         )
     )
@@ -433,19 +492,28 @@ def move_to_standard_position_sequence(position_id: str) -> str:
         statements.extend(move_stage(stage, target_um, velocity))
     statements.extend(move_stage(stages["z"], float(pose["tower_z_um"]), "d_Vel_Align_Medium"))
     statements.extend(move_stage(stages["x"], float(pose["tower_x_um"]), "d_Vel_Align_Medium"))
-    statements.extend(move_stage(stages["y"], float(pose["tower_y_um"]), "d_Vel_Align_Medium"))
-    statements.extend(setting_statements({"exposure": float(pose["exposure"])}))
+    statements.extend(move_stage(stages["y"], final_y, "d_Vel_Align_Medium"))
+    manual_settings = {
+        "exposure": float(pose["exposure"]),
+        "Illu_Coax": float(pose["Illu_Coax"]),
+        "Illu_1": float(pose["Illu_1"]),
+        "Illu_2": float(pose["Illu_2"]),
+    }
+    statements.extend(setting_statements(manual_settings))
+    statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
+    statements.extend(setting_readback_validation_statements(manual_settings, "L_Error_Python"))
     statements.extend(success(sequence_name, f"{position_id} hardcoded move complete."))
     statements.extend(error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Move-to-position aborted."))
     statements.extend(error_label("L_Error_Timeout", "51.0", "Stage wait timed out after a move-to-position command."))
     statements.extend(error_label("L_Error_Velocity", "61.0", "Velocity variable was not positive."))
+    statements.extend(python_error_label("L_Error_Python"))
     statements.extend(end())
     return document(
         sequence_name,
         statements,
-        f"Hardcoded move to manual-saved position {position_id}: raise active tower Y by "
-        f"{CLEARANCE_Y_EXTRA_UM:.0f} um, move camera and tower X/Z, lower Y, set exposure; "
-        "illumination remains operator-controlled.",
+        f"Canonical calibration approach {position_id}: elevate {CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um "
+        f"above saved {pose['calibration_id']}, move camera and tower X/Z, descend exactly "
+        f"{CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um, then set and verify exposure and all illumination lines.",
     )
 
 
@@ -466,17 +534,7 @@ def query_camera_y(variable: str) -> str:
 
 
 def autofocus_sequence() -> str:
-    """5-step batch-scan autofocus: draw the ROI once, then review each 5-move batch.
-
-    Each "go" is 5 automatic moves (no operator prompt in between); only
-    after all 5 are scored does the operator see the peak-scan review
-    dialog (Continue scanning / Focused).
-
-    Status: statically validated, not yet machine-run. The Camera_Y sign
-    convention for "toward focus" needs confirming on the real rig -- see
-    cleanroom_autofocus.py's docstring and the autofocus_prototype folder's
-    README.
-    """
+    """Manual seven-position autofocus entry point."""
 
     sequence_name = "SUB_CleanroomAutofocus_Guarded"
 
@@ -487,6 +545,63 @@ def autofocus_sequence() -> str:
         "output_path": AUTOFOCUS_RESULT_PATH,
         "image_path": IMAGE_PATH,
     }
+    statements = [
+        *start(sequence_name),
+        *stage_check("L_Error_Fiducial"),
+        *get_velocities("camera"),
+        *display_literal(
+            "Cleanroom autofocus: configure the circle/ring, then scan seven Camera_Y "
+            "positions per window with no prompt between samples.",
+            "s_AutofocusStatus",
+        ),
+        query_camera_y("d_CurrentCameraYUm"),
+        grab(),
+        imaq_write(),
+        *build_json(start_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
+        json_get("String", "action", "s_AutofocusAction"),
+        json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
+        ifnum("d_AutofocusMoveCount", "=", "0.0"),
+        goto("L_Autofocus_Manual_StartAction"),
+        goto("L_Error_MoveCount"),
+        label("L_Autofocus_Manual_StartAction"),
+        ifstring("s_AutofocusAction", "=", "cancelled"),
+        goto("L_Success"),
+        ifstring("s_AutofocusAction", "<>", "loop"),
+        goto("L_Error_Python"),
+        *autofocus_loop_statements("Manual", done_label="L_Success", error_label="L_Error_Python"),
+        *success(sequence_name, "Autofocus session complete."),
+        *common_errors(),
+        *end(),
+    ]
+    return document(
+        sequence_name,
+        statements,
+        "Guarded seven-position autofocus with measured-best repositioning and one Python review per complete window.",
+    )
+
+
+def autofocus_loop_statements(
+    prefix: str,
+    *,
+    done_label: str,
+    error_label: str,
+) -> list[str]:
+    """Emit a complete seven-sample adaptive loop after autofocus_start succeeds."""
+
+    safe = safe_id(prefix)
+    step_label = f"L_Autofocus_{safe}_Step"
+    analyze_label = f"L_Autofocus_{safe}_Analyze"
+    move_best_label = f"L_Autofocus_{safe}_MoveBest"
+    review_label = f"L_Autofocus_{safe}_Review"
+    validate_target_label = f"L_Autofocus_{safe}_ValidateTarget"
+    apply_target_label = f"L_Autofocus_{safe}_ApplyTarget"
+    record_action_label = f"L_Autofocus_{safe}_RecordAction"
+    validate_best_move_label = f"L_Autofocus_{safe}_ValidateBestMove"
+    validate_no_best_move_label = f"L_Autofocus_{safe}_ValidateNoBestMove"
+    review_action_label = f"L_Autofocus_{safe}_ReviewAction"
     next_target_payload = {
         "schema_version": SCHEMA_VERSION,
         "command": "autofocus_next_target",
@@ -500,86 +615,246 @@ def autofocus_sequence() -> str:
         "output_path": AUTOFOCUS_RESULT_PATH,
         "image_path": IMAGE_PATH,
     }
-    batch_review_payload = {
+    analyze_payload = {
         "schema_version": SCHEMA_VERSION,
         "command": "autofocus_batch_review",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
+    }
+    review_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "autofocus_window_review",
+        "state_path": AUTOFOCUS_STATE_PATH,
+        "output_path": AUTOFOCUS_RESULT_PATH,
         "image_path": IMAGE_PATH,
     }
-
-    statements = [
-        *start(sequence_name),
-        *stage_check("L_Error_Fiducial"),
-        *get_velocities("camera"),
-        *display_literal(
-            "Cleanroom autofocus: draw the focus ROI. The rig scans 5 moves at a "
-            "time and asks you to review after each batch.",
-            "s_AutofocusStatus",
-        ),
-        query_camera_y("d_CurrentCameraYUm"),
-        grab(),
-        imaq_write(),
-        *build_json(start_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
-        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
-        display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
-        json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "=", "cancelled"),
-        goto("L_Success"),
-        ifstring("s_AutofocusAction", "<>", "loop"),
-        goto("L_Error_Python"),
-        label("L_AutofocusStep"),
+    return [
+        label(step_label),
         *build_json(next_target_payload, [], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
+        *parse_ok(error_label),
         json_get("String", "action", "s_AutofocusAction"),
-        ifstring("s_AutofocusAction", "<>", "move"),
-        goto("L_Error_Python"),
-        json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm"),
+        json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
+        ifstring("s_AutofocusAction", "=", "move"),
+        goto(validate_target_label),
+        goto(error_label),
+        ifnum("d_AutofocusMoveCount", "=", "1.0", label=validate_target_label),
+        goto(apply_target_label),
+        goto("L_Error_MoveCount"),
+        json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm", label=apply_target_label),
         *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Medium"),
         delay_ms(AUTOFOCUS_SETTLE_DELAY_MS),
         query_camera_y("d_CurrentCameraYUm"),
         grab(),
         imaq_write(),
-        *build_json(record_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
+        *build_json(
+            record_payload,
+            [
+                ("current_camera_y_um", "d_CurrentCameraYUm"),
+                ("commanded_camera_y_um", "d_TargetCameraYUm"),
+            ],
+            "s_PythonInputJson",
+        ),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
+        *parse_ok(error_label),
         json_get("String", "action", "s_AutofocusAction"),
+        json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
+        ifnum("d_AutofocusMoveCount", "=", "0.0"),
+        goto(record_action_label),
+        goto("L_Error_MoveCount"),
+        label(record_action_label),
         ifstring("s_AutofocusAction", "=", "continue_batch"),
-        goto("L_AutofocusStep"),
-        ifstring("s_AutofocusAction", "<>", "batch_ready"),
-        goto("L_Error_Python"),
-        *build_json(batch_review_payload, [], "s_PythonInputJson"),
+        goto(step_label),
+        ifstring("s_AutofocusAction", "=", "batch_ready"),
+        goto(analyze_label),
+        goto(error_label),
+        label(analyze_label),
+        *build_json(analyze_payload, [], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
+        *parse_ok(error_label),
         json_get("String", "action", "s_AutofocusAction"),
+        json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
+        ifstring("s_AutofocusAction", "=", "move_to_best"),
+        goto(validate_best_move_label),
+        ifstring("s_AutofocusAction", "=", "review_without_move"),
+        goto(validate_no_best_move_label),
+        goto(error_label),
+        ifnum("d_AutofocusMoveCount", "=", "1.0", label=validate_best_move_label),
+        goto(move_best_label),
+        goto("L_Error_MoveCount"),
+        ifnum("d_AutofocusMoveCount", "=", "0.0", label=validate_no_best_move_label),
+        goto(review_label),
+        goto("L_Error_MoveCount"),
+        json_get("Numeric", "target_camera_y_um", "d_TargetCameraYUm", label=move_best_label),
+        *move_stage_target_variable(AUTOFOCUS_FOCUS_STAGE, "d_TargetCameraYUm", "d_Vel_Camera_Medium"),
+        delay_ms(AUTOFOCUS_SETTLE_DELAY_MS),
+        query_camera_y("d_CurrentCameraYUm"),
+        label(review_label),
+        *build_json(
+            review_payload,
+            [("current_camera_y_um", "d_CurrentCameraYUm")],
+            "s_PythonInputJson",
+        ),
+        tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok(error_label),
+        json_get("String", "action", "s_AutofocusAction"),
+        json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
+        ifnum("d_AutofocusMoveCount", "=", "0.0"),
+        goto(review_action_label),
+        goto("L_Error_MoveCount"),
+        label(review_action_label),
         ifstring("s_AutofocusAction", "=", "continue"),
-        goto("L_AutofocusStep"),
+        goto(step_label),
         ifstring("s_AutofocusAction", "=", "session_complete"),
-        goto("L_Success"),
-        goto("L_Error_Python"),
-        *success(sequence_name, "Autofocus session complete."),
-        *common_errors(),
-        *end(),
+        goto(done_label),
+        ifstring("s_AutofocusAction", "=", "cancelled_after_move"),
+        goto(error_label),
+        goto(error_label),
     ]
+
+
+def loaded_stage_guard(index: int, stage_var: str, apply_label: str) -> list[str]:
+    fixed = {2: "Camera_X", 3: "Camera_Z", 4: "Zoom", 5: "Camera_Y"}
+    if index in fixed:
+        return [
+            ifstring(stage_var, "=", fixed[index]),
+            goto(apply_label),
+            goto("L_Error_Stage"),
+        ]
+    axis = {1: "Y", 6: "Z", 7: "X", 8: "Y"}[index]
+    ball_1_label = f"L_Loaded_{index}_Ball1"
+    ball_2_label = f"L_Loaded_{index}_Ball2"
+    return [
+        ifstring("s_LoadedTarget", "=", "ball_1"),
+        goto(ball_1_label),
+        ifstring("s_LoadedTarget", "=", "ball_2"),
+        goto(ball_2_label),
+        goto("L_Error_Stage"),
+        ifstring(stage_var, "=", f"Align_{axis}1", label=ball_1_label),
+        goto(apply_label),
+        goto("L_Error_Stage"),
+        ifstring(stage_var, "=", f"Align_{axis}2", label=ball_2_label),
+        goto(apply_label),
+        goto("L_Error_Stage"),
+    ]
+
+
+def loaded_position_sequence() -> str:
+    sequence_name = "SUB_CleanroomLoadRun_MoveToPosition_Guarded"
+    payload = base_payload(
+        "select_loaded_position_move",
+        evidence_root_dir=EVIDENCE_ROOT,
+        loaded_run_state_path=LOADED_RUN_STATE_PATH,
+    )
+    statements = start(sequence_name)
+    statements.extend(stage_check("L_Error_Fiducial"))
+    statements.extend(get_velocities("camera", "align"))
+    statements.append(set_zoom_velocity())
+    statements.extend(query_stage("Current"))
+    statements.extend(build_json(payload, numeric_fields(flat_fields("Current")), "s_PythonInputJson"))
+    statements.append(tmpython("CleanroomWorkflowStep"))
+    statements.append(display("s_PythonResultJson"))
+    statements.extend(parse_ok("L_Error_Python"))
+    statements.append(json_get("String", "action", "s_LoadedAction"))
+    statements.append(ifstring("s_LoadedAction", "=", "loaded_position_selection_cancelled"))
+    statements.append(goto("L_LoadedCancelled"))
+    statements.append(ifstring("s_LoadedAction", "<>", "loaded_position_move_planned"))
+    statements.append(goto("L_Error_Python"))
+    statements.append(json_get("Numeric", "move_count", "d_MoveCount"))
+    statements.append(ifnum("d_MoveCount", "<>", "8.0"))
+    statements.append(goto("L_Error_MoveCount"))
+    statements.append(json_get("String", "plan_id", "s_LoadedPlanId"))
+    statements.append(json_get("String", "target", "s_LoadedTarget"))
+    statements.append(json_get("Numeric", "settings.exposure", "d_LoadedExposure"))
+    statements.append(json_get("Numeric", "settings.Illu_Coax", "d_LoadedIlluCoax"))
+    statements.append(json_get("Numeric", "settings.Illu_1", "d_LoadedIllu1"))
+    statements.append(json_get("Numeric", "settings.Illu_2", "d_LoadedIllu2"))
+
+    for index in range(1, 9):
+        stage_var = f"s_LoadedStage{index}"
+        target_var = f"d_LoadedTarget{index}Um"
+        apply_label = f"L_Loaded_{index}_Apply"
+        statements.append(json_get("String", f"stage{index}", stage_var))
+        statements.append(json_get("Numeric", f"target{index}_um", target_var))
+        statements.extend(loaded_stage_guard(index, stage_var, apply_label))
+        statements.append(label(apply_label))
+        velocity = "d_Vel_Zoom" if index == 4 else (
+            "d_Vel_Camera_Medium" if index in {2, 3, 5} else "d_Vel_Align_Medium"
+        )
+        statements.extend(move_stage_variable(stage_var, target_var, velocity))
+        statements.extend(query_stage(f"LoadedPost{index}"))
+        record_payload = base_payload(
+            "record_loaded_position_move",
+            loaded_run_state_path=LOADED_RUN_STATE_PATH,
+        )
+        statements.extend(
+            build_json_with_string_vars(
+                record_payload,
+                [("plan_id", "s_LoadedPlanId"), ("stage", stage_var)],
+                numeric_fields(flat_fields(f"LoadedPost{index}")),
+                "s_PythonInputJson",
+            )
+        )
+        statements.append(tmpython("CleanroomWorkflowStep"))
+        statements.append(display("s_PythonResultJson"))
+        statements.extend(parse_ok("L_Error_Python"))
+
+    statements.append(set_analog_variable("cam_12_ExpTime", "d_LoadedExposure"))
+    statements.append(set_analog_variable("Illu_Coax", "d_LoadedIlluCoax"))
+    statements.append(set_analog_variable("Illu_1", "d_LoadedIllu1"))
+    statements.append(set_analog_variable("Illu_2", "d_LoadedIllu2"))
+    statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
+    statements.extend(
+        [
+            get_analog_out("cam_12_ExpTime", "d_ActualExposure", "d_ActualExposureLastChangeTime"),
+            get_analog_out("Illu_Coax", "d_ActualIlluCoax", "d_ActualIlluCoaxLastChangeTime"),
+            get_analog_out("Illu_1", "d_ActualIllu1", "d_ActualIllu1LastChangeTime"),
+            get_analog_out("Illu_2", "d_ActualIllu2", "d_ActualIllu2LastChangeTime"),
+        ]
+    )
+    statements.extend(query_stage("LoadedFinal"))
+    complete_payload = base_payload(
+        "complete_loaded_position_move",
+        loaded_run_state_path=LOADED_RUN_STATE_PATH,
+    )
+    statements.extend(
+        build_json_with_string_vars(
+            complete_payload,
+            [("plan_id", "s_LoadedPlanId")],
+            numeric_fields(flat_fields("LoadedFinal"))
+            + [
+                ("actual_exposure", "d_ActualExposure"),
+                ("actual_Illu_Coax", "d_ActualIlluCoax"),
+                ("actual_Illu_1", "d_ActualIllu1"),
+                ("actual_Illu_2", "d_ActualIllu2"),
+            ],
+            "s_PythonInputJson",
+        )
+    )
+    statements.append(tmpython("CleanroomWorkflowStep"))
+    statements.append(display("s_PythonResultJson"))
+    statements.extend(parse_ok("L_Error_Python"))
+    statements.extend(success(sequence_name, "Loaded position pose and settings restored and verified; Resume remains a separate action."))
+    statements.extend(success(sequence_name, "Load Run cancelled; no motion was requested.", label_name="L_LoadedCancelled"))
+    statements.extend(common_errors())
+    statements.extend(end())
     return document(
         sequence_name,
         statements,
-        "Guarded 5-step batch-scan autofocus: draw the ROI once, then review "
-        "the peak-bracketing result after every 5-move batch until satisfied.",
+        "Read-only run chooser followed by separately confirmed elevation-first camera/Zoom/active-arm restoration.",
     )
 
 
 def ball_workflow_sequence(target: str) -> str:
     is_ball_1 = target == "ball_1"
     sequence_name = "SUB_CleanroomBall1Workflow_Guarded" if is_ball_1 else "SUB_CleanroomBall2Workflow_Guarded"
-    entry_transition = "entry_ball_1" if is_ball_1 else "entry_ball_2"
+    entry_transition = "1.2.0" if is_ball_1 else "5.2.0"
     captures = CAPTURE_ORDER_BY_TARGET[target]
-    transitions = ["2.1_to_2.2", "2.2_to_2.3"] if is_ball_1 else ["4.1_to_4.2", "4.2_to_4.3"]
+    transitions = ["2.2.0", "4.1.0"] if is_ball_1 else ["6.2.0", "8.1.0"]
     statements = start(sequence_name)
     statements.extend(stage_check("L_Error_Fiducial"))
     statements.extend(get_velocities("camera", "align"))
@@ -597,19 +872,87 @@ def ball_workflow_sequence(target: str) -> str:
     ))
     statements.extend(apply_returned_moves("entry", entry_transition))
     statements.append(label("L_AfterEntry"))
-    statements.extend(capture_block(captures[0]))  # X.1.1
-    statements.extend(transition_block(transitions[0]))  # X.1_to_X.2
-    statements.extend(capture_block(captures[1]))  # X.2.1
-    statements.extend(capture_block(captures[2]))  # X.2.2 (intermediate zoom)
-    statements.extend(capture_block(captures[3]))  # X.2.3 (final side zoom)
-    statements.extend(transition_block(transitions[1]))  # X.2_to_X.3 (fires after the final side view)
-    for capture_id in captures[4:]:  # X.3.1, X.3.2, X.4.1, X.5.1
+    statements.extend(capture_block(captures[0]))
+    statements.extend(capture_block(captures[1]))
+    statements.extend(transition_block(transitions[0]))
+    statements.extend(capture_block(captures[2]))
+    statements.extend(capture_block(captures[3]))
+    statements.extend(capture_block(captures[4]))
+    statements.extend(transition_block(transitions[1]))
+    for capture_id in captures[5:]:
         statements.extend(capture_block(capture_id))
     statements.extend(call_python_no_move(base_payload("mark_workflow_ready", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
-    statements.extend(success(sequence_name, f"{target} workflow reached X.5.1 and is ready for final placement."))
+    statements.extend(success(sequence_name, f"{target} canonical fine workflow is ready for final placement."))
     statements.extend(common_errors())
     statements.extend(end())
     return document(sequence_name, statements, f"Cleanroom guarded {target} workflow through fine top capture.")
+
+
+def resume_loaded_checkpoint_sequence() -> str:
+    sequence_name = "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded"
+    statements = start(sequence_name)
+    statements.extend(stage_check("L_Error_Fiducial"))
+    statements.extend(get_velocities("camera", "align"))
+    statements.append(set_zoom_velocity())
+    statements.extend(
+        call_python_no_move(
+            base_payload(
+                "fork_loaded_run",
+                loaded_run_state_path=LOADED_RUN_STATE_PATH,
+                evidence_root_dir=EVIDENCE_ROOT,
+            ),
+            "CleanroomWorkflowStep",
+            "L_Error_Python",
+        )
+    )
+    statements.append(json_get("String", "resume_capture_id", "s_ResumeCaptureId"))
+    all_capture_ids = CAPTURE_ORDER_BY_TARGET["ball_1"] + CAPTURE_ORDER_BY_TARGET["ball_2"]
+    for capture_id in all_capture_ids:
+        statements.append(ifstring("s_ResumeCaptureId", "=", capture_id))
+        statements.append(goto(f"L_ResumeFresh_{safe_id(capture_id)}"))
+    statements.append(goto("L_Error_Python"))
+
+    # Each selected checkpoint has one dedicated fresh-review block so the
+    # restored pose/settings are not changed before that mandatory grab.
+    for capture_id in all_capture_ids:
+        statements.append(label(f"L_ResumeFresh_{safe_id(capture_id)}"))
+        statements.extend(
+            capture_block(
+                capture_id,
+                preserve_loaded_pose=True,
+                label_namespace="ResumeFresh",
+            )
+        )
+        statements.append(goto(f"L_ResumeAfter_{safe_id(capture_id)}"))
+
+    for target in ("ball_1", "ball_2"):
+        captures = CAPTURE_ORDER_BY_TARGET[target]
+        transitions = ["2.2.0", "4.1.0"] if target == "ball_1" else ["6.2.0", "8.1.0"]
+        statements.append(label(f"L_ResumeAfter_{safe_id(captures[0])}"))
+        for index, capture_id in enumerate(captures[1:], start=1):
+            if index == 2:
+                statements.extend(transition_block(transitions[0]))
+            if index == 5:
+                statements.extend(transition_block(transitions[1]))
+            statements.extend(capture_block(capture_id, label_namespace="ResumeTail"))
+            statements.append(label(f"L_ResumeAfter_{safe_id(capture_id)}"))
+        statements.extend(
+            call_python_no_move(
+                base_payload("mark_workflow_ready", target=target),
+                "CleanroomWorkflowStep",
+                "L_Error_Python",
+            )
+        )
+        statements.append(goto("L_Success"))
+
+    statements.extend(success(sequence_name, "Child run accepted a fresh loaded checkpoint and completed the remaining workflow."))
+    statements.extend(common_errors())
+    statements.extend(end())
+    return document(
+        sequence_name,
+        statements,
+        "Fork a verified loaded capture into a child run, freshly review it, then continue only from the following step.",
+    )
 
 
 def final_placement_sequence() -> str:
@@ -625,7 +968,11 @@ def final_placement_sequence() -> str:
         base_payload("final_ball_to_laser"), "CleanroomWorkflowStep", "L_Error_Python", position_prefix="Current"
     ))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_final_ball_to_laser.json", "s_PythonResultJson", "b_FinalResultWritten"))
-    statements.extend(call_python_no_move(base_payload("complete_run"), "CleanroomWorkflowStep", "L_Error_Python"))
+    statements.extend(call_python_no_move(
+        base_payload("complete_run", transition_id="9.3.0"),
+        "CleanroomWorkflowStep",
+        "L_Error_Python",
+    ))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_complete_run.json", "s_PythonResultJson", "b_CompleteRunResultWritten"))
     statements.extend(success(sequence_name, "Final placement complete: ball 2 first, then ball 1."))
     statements.extend(common_errors())
@@ -633,9 +980,15 @@ def final_placement_sequence() -> str:
     return document(sequence_name, statements, "Final cleanroom placement onto the laser optical axis, ball 2 then ball 1.")
 
 
-def capture_block(capture_id: str) -> list[str]:
-    settings = settings_for_capture_command(capture_id)
-    safe = safe_id(capture_id)
+def capture_block(
+    capture_id: str,
+    *,
+    preserve_loaded_pose: bool = False,
+    label_namespace: str = "",
+) -> list[str]:
+    contract_settings = settings_for_capture(capture_id)
+    settings = {} if preserve_loaded_pose else settings_for_capture_command(capture_id)
+    safe = safe_id(f"{capture_id}_{label_namespace}" if label_namespace else capture_id)
     position_id = str(CAPTURE_SPECS[capture_id]["position_id"])
     payload = base_payload(
         "record_capture",
@@ -645,7 +998,12 @@ def capture_block(capture_id: str) -> list[str]:
         review_session_output_path=f"{LOG_DIR}/cleanroom_{safe}_review_session.json",
         result_output_path=f"{LOG_DIR}/cleanroom_{safe}_record_capture_result.json",
         evidence_root_dir=EVIDENCE_ROOT,
-        camera_settings=settings,
+        camera_settings=contract_settings,
+        commanded_setting_keys=[
+            key for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2")
+            if key in settings
+        ],
+        required_setting_readback_keys=["exposure", "Illu_Coax", "Illu_1", "Illu_2"],
     )
     statements: list[str] = []
     # Initial approach/setup and the fixed settings-settle delay happen once,
@@ -653,9 +1011,14 @@ def capture_block(capture_id: str) -> list[str]:
     # or tower axes, or reapply exposure/illumination; it only re-queries,
     # grabs, saves, reviews, and records the replacement image pose.
     preserve_camera_pose_capture_ids = frozenset(CAMERA_CENTERING_PRESERVE_THROUGH.values())
-    if capture_id in preserve_camera_pose_capture_ids:
-        # X.5.1 inherits live Camera_X/Camera_Z and Zoom from X.4.1, but moves
-        # Camera_Y to the fine-ball height. Exposure is then applied once.
+    if preserve_loaded_pose or capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
+        # The split coarse-side step is at the exact live top-step pose. It may
+        # later run popup-confirmed Camera_Y autofocus, but introduces no setup
+        # Camera_X/Z/Y, Zoom, tower, or setting command of its own.
+        pass
+    elif capture_id in preserve_camera_pose_capture_ids:
+        # 4.1.4/8.1.4 inherit live Camera_X/Camera_Z and Zoom from the preceding
+        # fine-rectangle capture, but move Camera_Y to the fine-ball height.
         statements.extend(
             camera_move_statements(
                 position_id,
@@ -679,22 +1042,107 @@ def capture_block(capture_id: str) -> list[str]:
     statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
     statements.append(label(f"L_Capture_{safe}_Start"))
     statements.extend(display_literal(f"Capture {capture_id}. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab.", f"s_Capture{safe}Status"))
+    statements.extend(
+        [
+            get_analog_out("cam_12_ExpTime", "d_ActualExposure", "d_ActualExposureLastChangeTime"),
+            get_analog_out("Illu_Coax", "d_ActualIlluCoax", "d_ActualIlluCoaxLastChangeTime"),
+            get_analog_out("Illu_1", "d_ActualIllu1", "d_ActualIllu1LastChangeTime"),
+            get_analog_out("Illu_2", "d_ActualIllu2", "d_ActualIllu2LastChangeTime"),
+        ]
+    )
     statements.extend(query_stage("Before"))
     statements.append(grab())
     statements.extend(query_stage("After"))
     statements.append(imaq_write())
-    statements.extend(build_json(payload, numeric_fields(flat_fields("Before") + flat_fields("After")), "s_PythonInputJson"))
+    capture_fields = flat_fields("Before") + flat_fields("After") + [
+        ("actual_exposure", "d_ActualExposure"),
+        ("actual_Illu_Coax", "d_ActualIlluCoax"),
+        ("actual_Illu_1", "d_ActualIllu1"),
+        ("actual_Illu_2", "d_ActualIllu2"),
+    ]
+    statements.extend(build_json(payload, numeric_fields(capture_fields), "s_PythonInputJson"))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_{safe}_capture_input.json", "s_PythonInputJson", f"b_Capture{safe}InputWritten"))
     statements.append(tmpython("CleanroomVisionReviewStep"))
     statements.append(display("s_PythonResultJson"))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_{safe}_capture_result.json", "s_PythonResultJson", f"b_Capture{safe}ResultWritten"))
-    statements.extend(parse_ok_allow_retake("L_Error_Python", f"L_Capture_{safe}_Start"))
+    autofocus_start_label = f"L_Capture_{safe}_AutofocusStart"
+    capture_done_label = f"L_Capture_{safe}_Done"
+    statements.extend(
+        parse_ok_allow_retake(
+            "L_Error_Python",
+            f"L_Capture_{safe}_Start",
+            autofocus_start_label if autofocus_ball_capture(capture_id) else None,
+        )
+    )
     statements.append(json_get("String", "evidence_warning", f"s_Capture{safe}EvidenceWarning"))
     statements.append(ifstring(f"s_Capture{safe}EvidenceWarning", "=", ""))
     statements.append(goto(f"L_Capture_{safe}_EvidenceDone"))
     statements.append(display(f"s_Capture{safe}EvidenceWarning"))
     statements.append(label(f"L_Capture_{safe}_EvidenceDone"))
+    statements.append(goto(capture_done_label))
+    if autofocus_ball_capture(capture_id):
+        autofocus_failure_retake_label = f"L_Capture_{safe}_AutofocusFailureRetake"
+        start_payload = {
+            "schema_version": SCHEMA_VERSION,
+            "command": "autofocus_start",
+            "state_path": AUTOFOCUS_STATE_PATH,
+            "output_path": AUTOFOCUS_RESULT_PATH,
+            "image_path": IMAGE_PATH,
+            "capture_id": capture_id,
+            "evidence_root_dir": f"{EVIDENCE_ROOT}/autofocus",
+        }
+        statements.append(json_get("Numeric", "roi_center_x", "d_AutofocusRoiCenterX", label=autofocus_start_label))
+        statements.append(json_get("Numeric", "roi_center_y", "d_AutofocusRoiCenterY"))
+        statements.append(json_get("Numeric", "roi_radius", "d_AutofocusRoiRadius"))
+        statements.append(json_get("Numeric", "annulus_half_width_px", "d_AutofocusRingHalfWidth"))
+        statements.append(query_camera_y("d_CurrentCameraYUm"))
+        statements.extend(
+            build_json(
+                start_payload,
+                [
+                    ("current_camera_y_um", "d_CurrentCameraYUm"),
+                    ("roi_center_x", "d_AutofocusRoiCenterX"),
+                    ("roi_center_y", "d_AutofocusRoiCenterY"),
+                    ("roi_radius", "d_AutofocusRoiRadius"),
+                    ("annulus_half_width_px", "d_AutofocusRingHalfWidth"),
+                ],
+                "s_PythonInputJson",
+            )
+        )
+        statements.append(tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE))
+        statements.append(display("s_PythonResultJson"))
+        statements.extend(parse_ok(autofocus_failure_retake_label))
+        statements.append(json_get("String", "action", "s_AutofocusAction"))
+        statements.append(json_get("Numeric", "move_count", "d_AutofocusMoveCount"))
+        statements.append(ifnum("d_AutofocusMoveCount", "=", "0.0"))
+        statements.append(goto(f"L_Capture_{safe}_AutofocusStartAction"))
+        statements.append(goto("L_Error_MoveCount"))
+        statements.append(label(f"L_Capture_{safe}_AutofocusStartAction"))
+        statements.append(ifstring("s_AutofocusAction", "=", "loop"))
+        statements.append(goto(f"L_Autofocus_Capture_{safe}_Step"))
+        statements.append(goto(autofocus_failure_retake_label))
+        statements.extend(
+            autofocus_loop_statements(
+                f"Capture_{safe}",
+                done_label=f"L_Capture_{safe}_Start",
+                error_label=autofocus_failure_retake_label,
+            )
+        )
+        statements.append(label(autofocus_failure_retake_label))
+        statements.extend(
+            display_literal(
+                f"Autofocus for {capture_id} did not complete normally after Camera_Y motion; "
+                "discarding the stale frame and forcing a fresh same-ID retake.",
+                f"s_Autofocus{safe}FailureStatus",
+            )
+        )
+        statements.append(goto(f"L_Capture_{safe}_Start"))
+    statements.append(label(capture_done_label))
     return statements
+
+
+def autofocus_ball_capture(capture_id: str) -> bool:
+    return bool(CAPTURE_FOCUS_POLICY[capture_id]["enabled"])
 
 
 def camera_centering_statements(capture_id: str) -> list[str]:
@@ -703,8 +1151,6 @@ def camera_centering_statements(capture_id: str) -> list[str]:
     safe = safe_id(capture_id)
     validate_count_label = f"L_CameraCenter_{safe}_ValidateCount"
     apply_label = f"L_CameraCenter_{safe}_Apply"
-    x_approved_label = f"L_CameraCenter_{safe}_XOperatorApproved"
-    z_approved_label = f"L_CameraCenter_{safe}_ZOperatorApproved"
     payload = base_payload("next_camera_center_move", capture_id=capture_id)
     statements: list[str] = []
     statements.extend(query_stage("Current"))
@@ -729,15 +1175,7 @@ def camera_centering_statements(capture_id: str) -> list[str]:
     statements.append(goto("L_Error_MoveCount"))
     statements.append(json_get("Numeric", "target_camera_x_um", "d_CameraCenterXUm", label=apply_label))
     statements.append(json_get("Numeric", "target_camera_z_um", "d_CameraCenterZUm"))
-    statements.append(json_get("String", "confirm_text1", "s_CameraCenterConfirmX"))
-    statements.append(json_get("String", "confirm_text2", "s_CameraCenterConfirmZ"))
-    statements.append(confirmation_dialog("s_CameraCenterConfirmX"))
-    statements.append(goto("L_Error_UserAbort"))
-    statements.append(label(x_approved_label))
     statements.extend(move_stage_target_variable("Camera_X", "d_CameraCenterXUm", "d_Vel_Camera_Medium"))
-    statements.append(confirmation_dialog("s_CameraCenterConfirmZ"))
-    statements.append(goto("L_Error_UserAbort"))
-    statements.append(label(z_approved_label))
     statements.extend(move_stage_target_variable("Camera_Z", "d_CameraCenterZUm", "d_Vel_Camera_Medium"))
     return statements
 
@@ -767,32 +1205,19 @@ def apply_returned_moves(context: str, transition_id: str) -> list[str]:
         next_label = f"L_{context}_{safe_id(transition_id)}_MaybeMove{index + 1}" if index < 4 else f"L_{context}_{safe_id(transition_id)}_AppliedAll"
         parse_label = f"L_{context}_{safe_id(transition_id)}_ParseMove{index}"
         approved_stage_label = f"L_{context}_{safe_id(transition_id)}_Move{index}StageApproved"
-        approved_move_label = f"L_{context}_{safe_id(transition_id)}_Move{index}OperatorApproved"
         statements.append(ifnum("d_MoveCount", ">=", f"{index}.0", label=f"L_{context}_{safe_id(transition_id)}_MaybeMove{index}"))
         statements.append(goto(parse_label))
         statements.append(goto(next_label))
         statements.append(json_get("String", f"stage{index}", f"s_MoveStage{index}", label=parse_label, source_var="s_MovesResponseJson"))
         statements.append(json_get("Numeric", f"target{index}_um", f"d_Target{index}Um", source_var="s_MovesResponseJson"))
-        statements.append(json_get("String", f"confirm_text{index}", f"s_ConfirmText{index}", source_var="s_MovesResponseJson"))
-        # Treat Python as a proposer only.  YASE independently rejects any
-        # stage outside the active tower, then requires a deliberate operator
-        # choice before it can execute the proposed absolute target.
+        # Python proposes; YASE independently rejects stages outside the active
+        # tower. The operator deliberately started this guarded sequence, so
+        # validated moves execute without a YASE modal.
         for stage in allowed_stages:
             statements.append(ifstring(f"s_MoveStage{index}", "=", stage))
             statements.append(goto(approved_stage_label))
         statements.append(goto("L_Error_Stage"))
-        statements.append(
-            confirmation_dialog(
-                f"s_ConfirmText{index}",
-                label=approved_stage_label,
-            )
-        )
-        # Per the TestMaster statement contract, OK executes the next
-        # statement and Skip skips it.  The buttons are deliberately labelled
-        # Abort (OK) and Move (Skip), matching the established repository
-        # pattern: abort executes this Goto; move skips it.
-        statements.append(goto("L_Error_UserAbort"))
-        statements.append(label(approved_move_label))
+        statements.append(label(approved_stage_label))
         statements.extend(move_stage_variable(f"s_MoveStage{index}", f"d_Target{index}Um", "d_Vel_Align_Medium"))
         statements.extend(query_stage("AfterMove"))
         payload = base_payload("record_applied_move", transition_id=transition_id)
@@ -863,9 +1288,9 @@ def call_python_for_moves(
 
 
 def returned_move_stage_allowlist(transition_id: str) -> tuple[str, str, str]:
-    if transition_id == "entry_ball_1":
+    if transition_id == "1.2.0":
         target = "ball_1"
-    elif transition_id == "entry_ball_2":
+    elif transition_id == "5.2.0":
         target = "ball_2"
     else:
         target = str(TRANSITION_SPECS[transition_id]["target"])
@@ -884,21 +1309,10 @@ def settings_for_capture(capture_id: str) -> dict[str, Any]:
 
 
 def settings_for_capture_command(capture_id: str) -> dict[str, Any]:
-    """Return only settings YASE is allowed to command for this capture.
-
-    Each independently runnable guarded ball workflow establishes a known
-    illumination state once at its first capture. After that, illumination is
-    deliberately operator-controlled and is omitted from both YASE commands
-    and the requested-settings payload. Exposure and zoom remain capture
-    setup values, but all setup commands run before the retake-loop label.
-    """
+    """Return the explicit deterministic setting set for one capture."""
     settings = settings_for_capture(capture_id)
-    if capture_id in FIRST_WORKFLOW_CAPTURE_IDS:
-        for line in ILLUMINATION_LINES:
-            settings[line] = FIRST_WORKFLOW_ILLUMINATION_VALUE
-    else:
-        for line in ILLUMINATION_LINES:
-            settings.pop(line, None)
+    if capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
+        return {}
     return settings
 
 
@@ -939,12 +1353,16 @@ def start(sequence_name: str) -> list[str]:
         display("s_SequenceName"),
         set_num("d_ErrorType", "0.0"),
         set_string_const("", "s_ErrorMessage"),
+        set_string_const(
+            "Python returned malformed output or an unsupported cleanroom action.",
+            "s_PythonStatus",
+        ),
     ]
 
 
-def success(sequence_name: str, message: str) -> list[str]:
+def success(sequence_name: str, message: str, *, label_name: str = "L_Success") -> list[str]:
     return [
-        set_num("d_ErrorType", "0.0", label="L_Success"),
+        set_num("d_ErrorType", "0.0", label=label_name),
         set_string_const(message, "s_ErrorMessage"),
         goto("L_End"),
     ]
@@ -953,11 +1371,10 @@ def success(sequence_name: str, message: str) -> list[str]:
 def common_errors() -> list[str]:
     return [
         *error_label("L_Error_Fiducial", "31.0", "Stages are not fiducialed. Aborted before cleanroom motion."),
-        *error_label("L_Error_Python", "41.0", "Python returned ok=false or an unsupported cleanroom action."),
+        *python_error_label("L_Error_Python"),
         *error_label("L_Error_Timeout", "51.0", "Stage wait timed out after MoveStage."),
         *error_label("L_Error_Velocity", "61.0", "Velocity variable was not positive."),
         *error_label("L_Error_Stage", "71.0", "Python proposed a stage outside the active tower allowlist."),
-        *error_label("L_Error_UserAbort", "81.0", "Operator aborted the proposed cleanroom move."),
         *error_label("L_Error_MoveCount", "91.0", "Python action and move_count did not match the YASE contract."),
     ]
 
@@ -966,6 +1383,16 @@ def error_label(label_name: str, code: str, message: str) -> list[str]:
     return [
         set_num("d_ErrorType", code, label=label_name),
         set_string_const(message, "s_ErrorMessage"),
+        goto("L_End"),
+    ]
+
+
+def python_error_label(label_name: str) -> list[str]:
+    """Return Python's concise actionable status without weakening fail-closed flow."""
+
+    return [
+        set_num("d_ErrorType", "41.0", label=label_name),
+        set_string("s_PythonStatus", out="s_ErrorMessage"),
         goto("L_End"),
     ]
 
@@ -1065,10 +1492,54 @@ def setting_statements(settings: dict[str, Any]) -> list[str]:
     return result
 
 
+def setting_readback_validation_statements(
+    settings: dict[str, Any],
+    error_label_name: str,
+) -> list[str]:
+    payload = base_payload(
+        "validate_setting_readbacks",
+        **{
+            f"setpoint_{key}": float(settings[key])
+            for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2")
+            if settings.get(key) is not None
+        },
+    )
+    statements = [
+        get_analog_out("cam_12_ExpTime", "d_ActualExposure", "d_ActualExposureLastChangeTime"),
+        get_analog_out("Illu_Coax", "d_ActualIlluCoax", "d_ActualIlluCoaxLastChangeTime"),
+        get_analog_out("Illu_1", "d_ActualIllu1", "d_ActualIllu1LastChangeTime"),
+        get_analog_out("Illu_2", "d_ActualIllu2", "d_ActualIllu2LastChangeTime"),
+    ]
+    statements.extend(
+        build_json(
+            payload,
+            [
+                ("actual_exposure", "d_ActualExposure"),
+                ("actual_Illu_Coax", "d_ActualIlluCoax"),
+                ("actual_Illu_1", "d_ActualIllu1"),
+                ("actual_Illu_2", "d_ActualIllu2"),
+            ],
+            "s_PythonInputJson",
+        )
+    )
+    statements.append(tmpython("CleanroomWorkflowStep"))
+    statements.append(display("s_PythonResultJson"))
+    statements.extend(parse_ok(error_label_name))
+    return statements
+
+
 def set_analog(line: str, value: float) -> str:
     return statement("SetAnalogOut", "IO", params=[
         param("Analog Line", "String", "Input", string=line),
         param("Value", "DBL", "Input", string=float_string(value), numeric=float_string(value)),
+        param("LastChangeTime", "DBL", "Output", variable="d_SetAnalogLastChangeTime"),
+    ])
+
+
+def set_analog_variable(line: str, value_variable: str) -> str:
+    return statement("SetAnalogOut", "IO", params=[
+        param("Analog Line", "String", "Input", string=line),
+        param("Value", "DBL", "Input", variable=value_variable),
         param("LastChangeTime", "DBL", "Output", variable="d_SetAnalogLastChangeTime"),
     ])
 
@@ -1094,7 +1565,7 @@ def query_stage(prefix: str) -> list[str]:
 
 
 def move_stage(stage: str, target_um: float, velocity_var: str) -> list[str]:
-    return [
+    statements = [
         statement("MoveStage", "Stage", params=[
             param("Stage", "String", "Input", string=stage),
             param("Velocity [um/s]", "DBL", "Input", variable=velocity_var),
@@ -1106,10 +1577,12 @@ def move_stage(stage: str, target_um: float, velocity_var: str) -> list[str]:
         ifnum("Timeout", "=", "1.0"),
         goto("L_Error_Timeout"),
     ]
+    statements.extend(validate_direct_stage_readback(stage, literal_target_um=target_um))
+    return statements
 
 
 def move_stage_target_variable(stage: str, target_var: str, velocity_var: str) -> list[str]:
-    return [
+    statements = [
         statement("MoveStage", "Stage", params=[
             param("Stage", "String", "Input", string=stage),
             param("Velocity [um/s]", "DBL", "Input", variable=velocity_var),
@@ -1124,6 +1597,40 @@ def move_stage_target_variable(stage: str, target_var: str, velocity_var: str) -
         ),
         ifnum("Timeout", "=", "1.0"),
         goto("L_Error_Timeout"),
+    ]
+    statements.extend(validate_direct_stage_readback(stage, target_var=target_var))
+    return statements
+
+
+def validate_direct_stage_readback(
+    stage: str,
+    *,
+    literal_target_um: float | None = None,
+    target_var: str | None = None,
+) -> list[str]:
+    if (literal_target_um is None) == (target_var is None):
+        raise ValueError("provide exactly one direct-move target source")
+    payload = base_payload(
+        "validate_stage_readback",
+        stage=stage,
+        tolerance_um=1.0,
+    )
+    fields = [("readback_um", "d_DirectMoveReadbackUm")]
+    if target_var is None:
+        payload["expected_target_um"] = float(literal_target_um)
+    else:
+        fields.append(("expected_target_um", target_var))
+    return [
+        statement("QueryStage", "Stage", params=[
+            param("Stage", "String", "Input", string=stage),
+            param("Query", "Enum Word", "Input", string="Absolute"),
+            param("Position [um]", "DBL", "Output", variable="d_DirectMoveReadbackUm"),
+            param("Message", "String", "Output", variable="s_QueryStageMessage"),
+        ]),
+        *build_json(payload, fields, "s_PythonInputJson"),
+        tmpython("CleanroomWorkflowStep"),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python"),
     ]
 
 
@@ -1217,6 +1724,7 @@ def build_json_with_string_vars(
 
 def parse_ok(error_label_name: str) -> list[str]:
     return [
+        json_get("String", "status", "s_PythonStatus"),
         json_get("Boolean", "ok", "b_PythonOk"),
         ifnum("b_PythonOk", "=", "0.0"),
         goto(error_label_name),
@@ -1226,12 +1734,26 @@ def parse_ok(error_label_name: str) -> list[str]:
     ]
 
 
-def parse_ok_allow_retake(error_label_name: str, retake_label: str) -> list[str]:
-    return [
+def parse_ok_allow_retake(
+    error_label_name: str,
+    retake_label: str,
+    autofocus_label: str | None = None,
+) -> list[str]:
+    result = [
+        json_get("String", "status", "s_PythonStatus"),
         json_get("Boolean", "ok", "b_PythonOk"),
         json_get("String", "action", "s_NextAction"),
         ifstring("s_NextAction", "=", "retake_requested"),
         goto(retake_label),
+    ]
+    if autofocus_label:
+        result.extend(
+            [
+                ifstring("s_NextAction", "=", "autofocus_requested"),
+                goto(autofocus_label),
+            ]
+        )
+    result.extend([
         ifnum("b_PythonOk", "=", "0.0"),
         goto(error_label_name),
         json_get("Numeric", "schema_version", "d_SchemaVersion"),
@@ -1239,7 +1761,8 @@ def parse_ok_allow_retake(error_label_name: str, retake_label: str) -> list[str]
         goto(error_label_name),
         ifstring("s_NextAction", "<>", "capture_recorded"),
         goto(error_label_name),
-    ]
+    ])
+    return result
 
 
 def json_get(kind: str, path: str, out_var: str, *, label: str = "", source_var: str = "s_PythonResultJson") -> str:
@@ -1263,17 +1786,6 @@ def write_file(path: str, data_var: str, success_var: str) -> str:
 
 def display(var_name: str) -> str:
     return statement("DisplayStatus", "Standard", params=[param("Status text", "String", "Input", variable=var_name)])
-
-
-def confirmation_dialog(message_var: str, *, label: str = "") -> str:
-    return statement("DisplayExtdSelectionDialog", "Standard", label=label, params=[
-        param("Dialog text", "String", "Input", variable=message_var),
-        param("LeftPos", "DBL", "Input"),
-        param("TopPos", "DBL", "Input"),
-        param("Window Title", "String", "Input", variable="s_SequenceName"),
-        param("Button 1 (OK) text", "String", "Input", string="Abort"),
-        param("Button 2 (Skip) text", "String", "Input", string="Move"),
-    ])
 
 
 def display_literal(text: str, variable: str) -> list[str]:
@@ -1320,8 +1832,8 @@ def ifnum(variable: str, comp: str, value: str, *, label: str = "") -> str:
     ])
 
 
-def ifstring(variable: str, comp: str, value: str) -> str:
-    return statement("ifstring", "Standard", params=[
+def ifstring(variable: str, comp: str, value: str, *, label: str = "") -> str:
+    return statement("ifstring", "Standard", label=label, params=[
         param("String1", "String", "Input", variable=variable),
         param("Comp", "Enum Word", "Input", string=comp),
         param("String2", "String", "Input", string=value),

@@ -61,11 +61,13 @@ BRIGHT_RECTANGLE_OVERLAY_COLOR = "#ff4fd8"
 VISION_RECOGNITION_LAB_VERSION = "v3"
 VISION_RECOGNITION_LAB_TITLE = f"Vision Recognition Lab {VISION_RECOGNITION_LAB_VERSION}"
 FIXED_MEASUREMENT_SHORT_EDGE_LENGTH_UM = 500.0
-COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "2.3.1", "4.1.1", "4.3.1"})
+COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
 DIRECT_TOP_VIEW_MAX_Y_FRACTION = 0.65
 COARSE_SKIP_ACTION = "vision_lab_skip_coarse_assume_aligned"
 FEATURE_ROLE_CHOICES = (
-    "laser_reference",
+    "laser_top_long_edge_topview",
+    "laser_bottom_long_edge_topview",
+    "laser_left_reference_topview",
     "ball_candidate",
     "ball_1_gross_ball",
     "ball_1_top_ball",
@@ -73,8 +75,10 @@ FEATURE_ROLE_CHOICES = (
     "ball_2_gross_ball",
     "ball_2_top_ball",
     "ball_2_side_ball",
-    "laser_rectangle_sideview",
-    "trench_bottom_floor",
+    "laser_lasing_edge_sideview",
+    "laser_air_edge_sideview",
+    "laser_short_edge_sideview",
+    "trench_left_edge_sideview",
     "trench_side_left",
     "trench_side_right",
     "chip_reference",
@@ -84,128 +88,116 @@ FEATURE_ROLE_CHOICES = (
 )
 
 CAPTURE_REVIEW_CONTEXT_LABELS = {
-    "2.1.1": "BALL 1 - COARSE TOP + SIDE MIRROR DUAL VIEW",
-    "2.2.1": "BALL 1 - SIDE MIRROR VIEW (HEIGHT ADJUST)",
-    "2.2.2": "BALL 1 - SIDE MIRROR VIEW (INTERMEDIATE ZOOM)",
-    "2.2.3": "BALL 1 - SIDE MIRROR VIEW (REFINED ZOOM)",
-    "2.3.1": "BALL 1 - COARSE TOP + SIDE MIRROR DUAL VIEW (TOP CLOSE)",
-    "2.3.2": "BALL 1 - TOP VIEW (HALF ZOOM)",
-    "2.4.1": "LASER RECTANGLE - FINE TOP CAMERA VIEW",
-    "2.5.1": "BALL 1 - FINE TOP CAMERA VIEW",
-    "4.1.1": "BALL 2 - COARSE TOP + SIDE MIRROR DUAL VIEW",
-    "4.2.1": "BALL 2 - SIDE MIRROR VIEW (SIDE IN TRENCH)",
-    "4.2.2": "BALL 2 - SIDE MIRROR VIEW (INTERMEDIATE ZOOM)",
-    "4.2.3": "BALL 2 - SIDE MIRROR VIEW (REFINED ZOOM)",
-    "4.3.1": "BALL 2 - COARSE TOP + SIDE MIRROR DUAL VIEW (TOP CLOSE)",
-    "4.3.2": "BALL 2 - TOP VIEW (HALF ZOOM)",
-    "4.4.1": "LASER RECTANGLE - FINE TOP CAMERA VIEW",
-    "4.5.1": "BALL 2 - FINE TOP CAMERA VIEW",
+    "2.1.1": "BALL 1 - COARSE TOP VIEW",
+    "2.1.2": "BALL 1 - COARSE SIDE VIEW AT SAME POSE",
+    "2.2.1": "BALL 1 - WIDE SIDE VISUAL CONFIRMATION",
+    "3.1.1": "BALL 1 - SIDE VIEW (INTERMEDIATE ZOOM)",
+    "3.1.2": "BALL 1 - SIDE VIEW (REFINED GEOMETRY)",
+    "4.1.1": "BALL 1 - WIDE TOP FRAMING",
+    "4.1.2": "BALL 1 - TOP VIEW (HALF ZOOM)",
+    "4.1.3": "BALL 1 - FINE TOP RECTANGLE",
+    "4.1.4": "BALL 1 - FINE TOP BALL",
+    "6.1.1": "BALL 2 - COARSE TOP VIEW",
+    "6.1.2": "BALL 2 - COARSE SIDE VIEW AT SAME POSE",
+    "6.2.1": "BALL 2 - WIDE SIDE VISUAL CONFIRMATION",
+    "7.1.1": "BALL 2 - SIDE VIEW (INTERMEDIATE ZOOM)",
+    "7.1.2": "BALL 2 - SIDE VIEW (REFINED GEOMETRY)",
+    "8.1.1": "BALL 2 - WIDE TOP FRAMING",
+    "8.1.2": "BALL 2 - TOP VIEW (HALF ZOOM)",
+    "8.1.3": "BALL 2 - FINE TOP RECTANGLE",
+    "8.1.4": "BALL 2 - FINE TOP BALL",
 }
+
+SIDE_LINE_OPTIONS = (
+    ("laser_lasing_edge_sideview", "Laser lasing edge (SIDE view)"),
+    ("laser_air_edge_sideview", "Laser air edge (SIDE view)"),
+    ("laser_short_edge_sideview", "Laser short edge (SIDE view)"),
+)
+
+TOP_LINE_OPTIONS = (
+    ("laser_top_long_edge_topview", "Laser top long edge (TOP view)"),
+    ("laser_bottom_long_edge_topview", "Laser bottom long edge (TOP view)"),
+    ("laser_left_reference_topview", "Laser left Machine-X reference (TOP view)"),
+)
 
 CAPTURE_FEATURE_ROLE_OPTIONS = {
     "2.1.1": (
         ("ball_1_gross_ball", "Ball 1 circle (COARSE TOP view)"),
-        ("laser_reference", "Laser rectangle (COARSE TOP view)"),
+        *TOP_LINE_OPTIONS,
         ("chip_reference", "Chip edge (COARSE TOP view)"),
         ("trench_side_left", "Trench left side (COARSE TOP view)"),
-        ("trench_side_right", "Trench right side (COARSE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+    "2.1.2": (
         ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "2.2.1": (
+    "2.2.1": (("ignore", "Ignore this detection"),),
+    "3.1.1": (
         ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "2.2.2": (
+    "3.1.2": (
         ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "2.2.3": (
-        ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "2.3.1": (
-        ("ball_1_gross_ball", "Ball 1 circle (COARSE TOP view)"),
-        ("laser_reference", "Laser rectangle (COARSE TOP view)"),
-        ("chip_reference", "Chip edge (COARSE TOP view)"),
-        ("trench_side_left", "Trench left side (COARSE TOP view)"),
-        ("trench_side_right", "Trench right side (COARSE TOP view)"),
-        ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "2.3.2": (
-        ("ball_1_gross_ball", "Ball 1 circle (TOP view)"),
-        ("laser_reference", "Laser rectangle (TOP view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "2.4.1": (
-        ("laser_reference", "Laser rectangle (FINE TOP view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "2.5.1": (
-        ("ball_1_top_ball", "Ball 1 circle (FINE TOP view)"),
+        *SIDE_LINE_OPTIONS,
+        ("trench_left_edge_sideview", "Trench left edge (SIDE view)"),
         ("ignore", "Ignore this detection"),
     ),
     "4.1.1": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.2": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.3": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.4": (
+        ("ball_1_top_ball", "Ball 1 circle (FINE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+    "6.1.1": (
         ("ball_2_gross_ball", "Ball 2 circle (COARSE TOP view)"),
-        ("laser_reference", "Laser rectangle (COARSE TOP view)"),
+        *TOP_LINE_OPTIONS,
         ("chip_reference", "Chip edge (COARSE TOP view)"),
-        ("trench_side_left", "Trench left side (COARSE TOP view)"),
         ("trench_side_right", "Trench right side (COARSE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+    "6.1.2": (
         ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "4.2.1": (
+    "6.2.1": (("ignore", "Ignore this detection"),),
+    "7.1.1": (
         ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "4.2.2": (
+    "7.1.2": (
         ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("trench_left_edge_sideview", "Trench left edge (SIDE view)"),
         ("ignore", "Ignore this detection"),
     ),
-    "4.2.3": (
-        ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+    "8.1.1": (
+        *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "4.3.1": (
-        ("ball_2_gross_ball", "Ball 2 circle (COARSE TOP view)"),
-        ("laser_reference", "Laser rectangle (COARSE TOP view)"),
-        ("chip_reference", "Chip edge (COARSE TOP view)"),
-        ("trench_side_left", "Trench left side (COARSE TOP view)"),
-        ("trench_side_right", "Trench right side (COARSE TOP view)"),
-        ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
-        ("laser_rectangle_sideview", "Laser rectangle (SIDE MIRROR view)"),
-        ("trench_bottom_floor", "Trench floor line (SIDE MIRROR view)"),
+    "8.1.2": (
+        *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "4.3.2": (
-        ("ball_2_gross_ball", "Ball 2 circle (TOP view)"),
-        ("laser_reference", "Laser rectangle (TOP view)"),
+    "8.1.3": (
+        *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
-    "4.4.1": (
-        ("laser_reference", "Laser rectangle (FINE TOP view)"),
-        ("ignore", "Ignore this detection"),
-    ),
-    "4.5.1": (
+    "8.1.4": (
         ("ball_2_top_ball", "Ball 2 circle (FINE TOP view)"),
         ("ignore", "Ignore this detection"),
     ),
@@ -878,7 +870,7 @@ def detect_coarse_top_ball_circle(
     if gray_image.ndim != 2 or not rois:
         raise ValueError("coarse top recognition requires a grayscale image and ROI")
 
-    from cleanroom_detection_support import auto_detect_gross_ball_circle, gross_auto_feature_spec
+    from cleanroom_detection_support import auto_detect_gross_ball_circle
 
     height, width = gray_image.shape
     direct_view_max_y = int(math.floor(height * DIRECT_TOP_VIEW_MAX_Y_FRACTION))
@@ -893,8 +885,12 @@ def detect_coarse_top_ball_circle(
             "the lower mirror is not valid for this capture"
         )
 
-    spec = gross_auto_feature_spec({}, capture_id)
-    spec["roi"] = [x1, y1, x2, y2]
+    roi_short_edge = float(min(x2 - x1, y2 - y1))
+    spec = {
+        "roi": [x1, y1, x2, y2],
+        "min_radius_px": max(3, int(round(0.08 * roi_short_edge))),
+        "max_radius_px": max(4, int(round(0.49 * roi_short_edge))),
+    }
     gray_float = np.asarray(gray_image, dtype=float)
     if gray_float.size and float(np.nanmax(gray_float)) <= 1.0:
         gray_float = gray_float * 255.0
@@ -1497,14 +1493,12 @@ def format_relative_measurement_for_yase(
 
 
 def default_feature_role_for_selection(shape_kind: str, source: str) -> str:
-    """Return the V10 semantic role implied by a selected recognition item."""
+    """Return a conservative canonical role implied by a recognition item."""
 
     normalized_kind = str(shape_kind or "").strip()
     normalized_source = str(source or "").strip()
-    if normalized_kind == "rectangle":
-        return "laser_reference"
     if normalized_kind == "line" or normalized_source == "side_reference_line":
-        return "trench_bottom_floor"
+        return "laser_air_edge_sideview"
     if normalized_kind == "circle" or normalized_source == "silhouette_circle":
         return "ball_candidate"
     if normalized_kind == "silhouette":
@@ -1559,20 +1553,24 @@ def expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
     capture_key = str(capture_id)
     roles = {
         "2.1.1": "ball_1_gross_ball",
-        "2.4.1": "laser_reference",
-        "2.5.1": "ball_1_top_ball",
-        "2.2.2": "ball_1_side_ball",
-        "2.2.3": "ball_1_side_ball",
-        "2.3.2": "ball_1_gross_ball",
-        "4.1.1": "ball_2_gross_ball",
-        "4.4.1": "laser_reference",
-        "4.5.1": "ball_2_top_ball",
-        "4.2.2": "ball_2_side_ball",
-        "4.2.3": "ball_2_side_ball",
-        "4.3.2": "ball_2_gross_ball",
+        "2.1.2": "ball_1_side_ball",
+        "3.1.1": "ball_1_side_ball",
+        "3.1.2": "ball_1_side_ball",
+        "4.1.1": "laser_left_reference_topview",
+        "4.1.2": "laser_left_reference_topview",
+        "4.1.3": "laser_left_reference_topview",
+        "4.1.4": "ball_1_top_ball",
+        "6.1.1": "ball_2_gross_ball",
+        "6.1.2": "ball_2_side_ball",
+        "7.1.1": "ball_2_side_ball",
+        "7.1.2": "ball_2_side_ball",
+        "8.1.1": "laser_left_reference_topview",
+        "8.1.2": "laser_left_reference_topview",
+        "8.1.3": "laser_left_reference_topview",
+        "8.1.4": "ball_2_top_ball",
     }
-    if capture_key in {"2.2.2", "2.2.3", "4.2.2", "4.2.3"} and shape_kind == "rectangle":
-        return "laser_rectangle_sideview"
+    if capture_key in {"3.1.1", "3.1.2", "7.1.1", "7.1.2"} and shape_kind == "line":
+        return "laser_air_edge_sideview"
     return roles.get(capture_key, default_feature_role_for_selection(shape_kind, shape_kind))
 
 
@@ -4380,7 +4378,7 @@ class VisionRecognitionLab(tk.Toplevel):
         return tuple(self._rois)
 
     def reviewed_mirror_roi_payload(self) -> dict[str, float] | None:
-        if self._capture_id not in {"2.1.1", "2.2.1", "2.2.2", "2.3.1", "4.1.1", "4.2.1", "4.2.2", "4.3.1"} or not self._rois:
+        if self._capture_id not in {"2.1.1", "3.1.1", "3.1.2", "6.1.1", "7.1.1", "7.1.2"} or not self._rois:
             return None
         return {
             "x1": min(roi.normalized.x1 for roi in self._rois),
@@ -4776,7 +4774,7 @@ class VisionRecognitionLab(tk.Toplevel):
                 silhouette_algorithm_name=self.selected_silhouette_recognizer_name(),
                 silhouette_sensitivity=self.selected_silhouette_sensitivity(),
             )
-        if self._capture_id in {"2.1.1", "2.2.1", "2.2.2", "2.3.1", "4.1.1", "4.2.1", "4.2.2", "4.3.1"}:
+        if self._capture_id in {"2.1.1", "3.1.1", "3.1.2", "6.1.1", "7.1.1", "7.1.2"}:
             trench_lines = detect_side_trench_ruler_lines(self._source_gray_image, tuple(self._rois))
             if trench_lines:
                 result = VisionRecognitionResult(

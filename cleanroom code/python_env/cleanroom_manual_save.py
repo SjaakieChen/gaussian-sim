@@ -21,6 +21,8 @@ import traceback
 from datetime import datetime, timezone
 from typing import Any
 
+from cleanroom_workflow import CAPTURE_SPECS, capture_contract_payload
+
 try:
     from tmpython.statement import TMPythonStatementJ
 except Exception:  # pragma: no cover - developer machines do not have TMPython
@@ -34,30 +36,31 @@ SCHEMA_VERSION = 2
 ATOMIC_REPLACE_ATTEMPTS = 20
 ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 
-# Preserve the operator choices and ordering of the proven V10 manual saver,
-# then append root-workflow-specific archive labels.
+# Canonical current-root operator choices. Historical migration labels are deliberately
+# not exposed here, so a newly saved record cannot revive a stale position ID.
 MANUAL_SAVE_CHOICES: tuple[JsonDict, ...] = (
-    {"save_label": "1.0", "position_id": "1.0", "position_label": "pickup_b1_side_view", "source": "standard_position"},
+    {"save_label": "1.0", "position_id": "1.0", "settings_source_position_id": "1.1", "position_label": "ball_1_calibration_clearance", "source": "canonical_calibration_approach"},
     {"save_label": "1.1", "position_id": "1.1", "position_label": "pickup_b1_lowered_vacuum", "source": "standard_position"},
-    {"save_label": "2.1.1", "position_id": "2.1", "position_label": "dual_view_focus", "target": "ball_1", "view": "dual_top_and_side"},
+    {"save_label": "2.1.1", "position_id": "2.1", "position_label": "coarse_top", "target": "ball_1", "view": "coarse_top"},
+    {"save_label": "2.1.2", "position_id": "2.1", "position_label": "coarse_side", "target": "ball_1", "view": "coarse_side"},
     {"save_label": "2.2.1", "position_id": "2.2", "position_label": "side_height_dual", "target": "ball_1", "view": "side_confirm"},
-    {"save_label": "2.2.2", "position_id": "2.2", "position_label": "side_height_dual", "target": "ball_1", "view": "side_zoom_intermediate"},
-    {"save_label": "2.2.3", "position_id": "2.2", "position_label": "side_height_dual", "target": "ball_1", "view": "side_zoom_refine"},
-    {"save_label": "2.3.1", "position_id": "2.3", "position_label": "top_close", "target": "ball_1", "view": "top_ball_and_laser_confirm"},
-    {"save_label": "2.3.2", "position_id": "2.3", "position_label": "top_close", "target": "ball_1", "view": "top_half_zoom"},
-    {"save_label": "2.4.1", "position_id": "2.4", "position_label": "top_close_zoom_focus_plank", "target": "ball_1", "view": "fine_top_laser"},
-    {"save_label": "2.5.1", "position_id": "2.5", "position_label": "top_close_zoom_focus_ball", "target": "ball_1", "view": "fine_top_ball"},
-    {"save_label": "3.0", "position_id": "3.0", "position_label": "pickup_ball_2", "source": "standard_position"},
-    {"save_label": "3.1", "position_id": "3.1", "position_label": "pickup_ball_2_vac", "source": "standard_position"},
-    {"save_label": "4.1.1", "position_id": "4.1", "position_label": "dual_view_focus_ball", "target": "ball_2", "view": "dual_top_and_side"},
-    {"save_label": "4.2.1", "position_id": "4.2", "position_label": "dual_view_side_in_trench", "target": "ball_2", "view": "side_confirm"},
-    {"save_label": "4.2.2", "position_id": "4.2", "position_label": "dual_view_side_in_trench", "target": "ball_2", "view": "side_zoom_intermediate"},
-    {"save_label": "4.2.3", "position_id": "4.2", "position_label": "dual_view_side_in_trench", "target": "ball_2", "view": "side_zoom_refine"},
-    {"save_label": "4.3.1", "position_id": "4.3", "position_label": "top_close", "target": "ball_2", "view": "top_ball_and_laser_confirm"},
-    {"save_label": "4.3.2", "position_id": "4.3", "position_label": "top_close", "target": "ball_2", "view": "top_half_zoom"},
-    {"save_label": "4.4.1", "position_id": "4.4", "position_label": "top_close_focus_plank_zoom", "target": "ball_2", "view": "fine_top_laser"},
-    {"save_label": "4.5.1", "position_id": "4.5", "position_label": "top_close_focus_ball_zoom", "target": "ball_2", "view": "fine_top_ball"},
-    {"save_label": "5.0", "position_id": "5.0", "position_label": "final_position", "source": "manual_final_position"},
+    {"save_label": "3.1.1", "position_id": "3.1", "position_label": "side_intermediate", "target": "ball_1", "view": "side_zoom_intermediate"},
+    {"save_label": "3.1.2", "position_id": "3.1", "position_label": "side_refined_geometry", "target": "ball_1", "view": "side_zoom_refine"},
+    {"save_label": "4.1.1", "position_id": "4.1", "position_label": "wide_top", "target": "ball_1", "view": "top_ball_and_laser_confirm"},
+    {"save_label": "4.1.2", "position_id": "4.1", "position_label": "top_half_zoom", "target": "ball_1", "view": "top_half_zoom"},
+    {"save_label": "4.1.3", "position_id": "4.1", "position_label": "fine_top_rectangle", "target": "ball_1", "view": "fine_top_laser"},
+    {"save_label": "4.1.4", "position_id": "4.1", "position_label": "fine_top_ball", "target": "ball_1", "view": "fine_top_ball"},
+    {"save_label": "5.0", "position_id": "5.0", "settings_source_position_id": "5.1", "position_label": "ball_2_calibration_clearance", "source": "canonical_calibration_approach"},
+    {"save_label": "5.1", "position_id": "5.1", "position_label": "pickup_ball_2_vac", "source": "standard_position"},
+    {"save_label": "6.1.1", "position_id": "6.1", "position_label": "coarse_top", "target": "ball_2", "view": "coarse_top"},
+    {"save_label": "6.1.2", "position_id": "6.1", "position_label": "coarse_side", "target": "ball_2", "view": "coarse_side"},
+    {"save_label": "6.2.1", "position_id": "6.2", "position_label": "wide_side_confirm", "target": "ball_2", "view": "side_confirm"},
+    {"save_label": "7.1.1", "position_id": "7.1", "position_label": "side_intermediate", "target": "ball_2", "view": "side_zoom_intermediate"},
+    {"save_label": "7.1.2", "position_id": "7.1", "position_label": "side_refined_geometry", "target": "ball_2", "view": "side_zoom_refine"},
+    {"save_label": "8.1.1", "position_id": "8.1", "position_label": "wide_top", "target": "ball_2", "view": "top_ball_and_laser_confirm"},
+    {"save_label": "8.1.2", "position_id": "8.1", "position_label": "top_half_zoom", "target": "ball_2", "view": "top_half_zoom"},
+    {"save_label": "8.1.3", "position_id": "8.1", "position_label": "fine_top_rectangle", "target": "ball_2", "view": "fine_top_laser"},
+    {"save_label": "8.1.4", "position_id": "8.1", "position_label": "fine_top_ball", "target": "ball_2", "view": "fine_top_ball"},
 )
 
 
@@ -89,7 +92,7 @@ def choices_payload() -> list[JsonDict]:
     result: list[JsonDict] = []
     for raw in MANUAL_SAVE_CHOICES:
         choice = dict(raw)
-        choice["settings_source_position_id"] = choice["position_id"]
+        choice.setdefault("settings_source_position_id", choice["position_id"])
         choice["display_label"] = f"{choice['save_label']} - {choice['position_label']}"
         result.append(choice)
     return result
@@ -135,7 +138,12 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         )
     choice = choice_by_label[selected_label]
 
-    archive_root = absolute_path(params_in.get("archive_root"), "archive_root")
+    raw_archive_root = params_in.get("archive_root")
+    archive_root = (
+        absolute_path(raw_archive_root, "archive_root")
+        if raw_archive_root
+        else default_manual_archive_root()
+    )
     source_image = absolute_path(params_in.get("image_path"), "image_path")
     if not source_image.is_file():
         raise FileNotFoundError(f"manual-save image was not found at {source_image}")
@@ -169,12 +177,21 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "settings_source_position_id": choice["settings_source_position_id"],
         "target": choice.get("target"),
         "view": choice.get("view"),
+        "capture_contract": (
+            capture_contract_payload(selected_label)
+            if selected_label in CAPTURE_SPECS
+            else None
+        ),
         "copy_number": copy_number,
         "saved_at_utc": saved_at_utc,
         "source_image_path": machine_path_text(source_image),
         "saved_image_path": machine_path_text(saved_image),
         "saved_metadata_path": machine_path_text(metadata_path),
         "archive_folder": machine_path_text(folder),
+        "archive_root_relative_to_python_env": portable_python_env_path(archive_root),
+        "archive_folder_relative_to_python_env": portable_python_env_path(folder),
+        "saved_image_relative_to_python_env": portable_python_env_path(saved_image),
+        "saved_metadata_relative_to_python_env": portable_python_env_path(metadata_path),
         "machine_positions_um": machine_positions,
         "camera_settings": camera_settings,
         "lighting_settings": {
@@ -203,8 +220,12 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "save_label": selected_label,
         "copy_number": copy_number,
         "archive_folder": machine_path_text(folder),
+        "archive_root_relative_to_python_env": portable_python_env_path(archive_root),
+        "archive_folder_relative_to_python_env": portable_python_env_path(folder),
         "saved_image_path": machine_path_text(saved_image),
+        "saved_image_relative_to_python_env": portable_python_env_path(saved_image),
         "saved_metadata_path": machine_path_text(metadata_path),
+        "saved_metadata_relative_to_python_env": portable_python_env_path(metadata_path),
         "source_image_sha256": source_hash,
         "saved_image_sha256": saved_hash,
     }
@@ -224,6 +245,22 @@ def cancelled_response() -> JsonDict:
         "archive_saved": False,
         "move_count": 0,
     }
+
+
+def default_manual_archive_root() -> Path:
+    """Mirror the deployed ``python_env/log`` layout on every checkout."""
+
+    return Path(__file__).resolve().parent / "log" / "manual_saved_position_images"
+
+
+def portable_python_env_path(path: Path) -> str | None:
+    """Return a slash-separated path that survives migration-back copying."""
+
+    python_env = Path(__file__).resolve().parent
+    try:
+        return path.resolve().relative_to(python_env).as_posix()
+    except ValueError:
+        return None
 
 
 def required_machine_positions(params_in: JsonDict) -> JsonDict:

@@ -8,6 +8,7 @@ fresh machine coordinates.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import struct
@@ -20,6 +21,7 @@ from typing import Any, Callable
 
 from cleanroom_workflow import (
     CAMERA_CENTERING_DESTINATION_BY_SOURCE,
+    CAPTURE_FOCUS_POLICY,
     CAPTURE_SPECS,
     DEFAULT_BALL_RADIUS_UM,
     FINAL_TARGETS_UM,
@@ -29,20 +31,25 @@ from cleanroom_workflow import (
     circle_for_role,
     camera_center_prediction,
     load_cleanroom_data,
-    rectangle_for_role,
-    rectangle_frame,
+    SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS,
+    side_center_y_down_um,
     side_geometry,
+    top_line_frame,
 )
+from cleanroom_autofocus import ANNULUS_HALF_WIDTH_PX, open_autofocus_dialog
 
 
 JsonDict = dict[str, Any]
 
 DEFAULT_COLOR = "#808080"
-CONFIRMED_COLOR = "#d6b100"
+CONFIRMED_COLOR = "#ffd23f"
 DETECTED_COLOR = "#39c96b"
 SELECTED_COLOR = "#ff2a6d"
 PREVIEW_COLOR = "#27a4ff"
 NEXT_POSITION_COLOR = "#ff4fd8"
+CAMERA_FRAME_COLOR = "#2787ff"
+LOADED_SEED_COLOR = "#2f7df6"
+GEOMETRY_COLOR = "#ff3b30"
 CANVAS_BG = "#111111"
 ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f", "rectangle": "#ff4fd8"}
 MAX_VIEW_SCALE = 2.0
@@ -54,52 +61,56 @@ SAVED_ROLE_PREFIX = "[saved] "
 
 SIDE_VIEW_CAPTURE_IDS = frozenset(
     {
-        "2.1.1",
+        "2.1.2",
         "2.2.1",
-        "2.2.2",
-        "2.2.3",
-        "4.1.1",
-        "4.2.1",
-        "4.2.2",
-        "4.2.3",
+        "3.1.1",
+        "3.1.2",
+        "6.1.2",
+        "6.2.1",
+        "7.1.1",
+        "7.1.2",
     }
 )
-LOCAL_COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "2.3.1", "4.1.1", "4.3.1"})
+LOCAL_COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
 DEMO_CAPTURE_ORDER = (
     "2.1.1",
+    "2.1.2",
     "2.2.1",
-    "2.2.2",
-    "2.2.3",
-    "2.3.1",
-    "2.3.2",
-    "2.4.1",
-    "2.5.1",
+    "3.1.1",
+    "3.1.2",
     "4.1.1",
-    "4.2.1",
-    "4.2.2",
-    "4.2.3",
-    "4.3.1",
-    "4.3.2",
-    "4.4.1",
-    "4.5.1",
+    "4.1.2",
+    "4.1.3",
+    "4.1.4",
+    "6.1.1",
+    "6.1.2",
+    "6.2.1",
+    "7.1.1",
+    "7.1.2",
+    "8.1.1",
+    "8.1.2",
+    "8.1.3",
+    "8.1.4",
 )
 DEMO_MOVE_LABELS = {
-    "2.1.1": "ball 1 move 2.1 -> 2.2",
-    "2.2.1": "ball 1 side check; next action is camera zoom only",
-    "2.2.2": "ball 1 intermediate side zoom; next action is camera recenter and zoom",
-    "2.2.3": "ball 1 move 2.2 -> 2.3",
-    "2.3.1": "ball 1 clear-position check",
-    "2.3.2": "ball 1 half zoom; next action is camera recenter and zoom",
-    "2.4.1": "ball 1 final target on laser",
-    "2.5.1": "ball 1 final ball measurement",
-    "4.1.1": "ball 2 move 4.1 -> 4.2",
-    "4.2.1": "ball 2 side check; next action is camera zoom only",
-    "4.2.2": "ball 2 intermediate side zoom; next action is camera recenter and zoom",
-    "4.2.3": "ball 2 move 4.2 -> 4.3",
-    "4.3.1": "ball 2 clear-position check",
-    "4.3.2": "ball 2 half zoom; next action is camera recenter and zoom",
-    "4.4.1": "ball 2 final target on laser",
-    "4.5.1": "ball 2 final ball measurement",
+    "2.1.1": "Ball 1 coarse TOP review; no tower move",
+    "2.1.2": "Ball 1 coarse SIDE review at same pose; next tower move is 2.2.0",
+    "2.2.1": "Ball 1 wide side visual confirmation",
+    "3.1.1": "Ball 1 intermediate side camera recenter",
+    "3.1.2": "Ball 1 refined side geometry; next tower move is 4.1.0",
+    "4.1.1": "Ball 1 wide top framing",
+    "4.1.2": "Ball 1 half-zoom top camera recenter",
+    "4.1.3": "Ball 1 fine top rectangle",
+    "4.1.4": "Ball 1 fine top ball",
+    "6.1.1": "Ball 2 coarse TOP review; no tower move",
+    "6.1.2": "Ball 2 coarse SIDE review at same pose; next tower move is 6.2.0",
+    "6.2.1": "Ball 2 wide side visual confirmation",
+    "7.1.1": "Ball 2 intermediate side camera recenter",
+    "7.1.2": "Ball 2 refined side geometry; next tower move is 8.1.0",
+    "8.1.1": "Ball 2 wide top framing",
+    "8.1.2": "Ball 2 half-zoom top camera recenter",
+    "8.1.3": "Ball 2 fine top rectangle",
+    "8.1.4": "Ball 2 fine top ball",
 }
 
 DETECTION_IMPORT_ERROR: str | None = None
@@ -137,12 +148,16 @@ except Exception as exc:  # pragma: no cover - depends on local CV stack.
 
 
 ROLE_SHAPE_KIND = {
-    "laser_reference": "rectangle",
-    "laser_rectangle_sideview": "rectangle",
+    "laser_top_long_edge_topview": "line",
+    "laser_bottom_long_edge_topview": "line",
+    "laser_left_reference_topview": "line",
     "chip_reference": "line",
     "trench_side_left": "line",
     "trench_side_right": "line",
-    "trench_bottom_floor": "line",
+    "laser_lasing_edge_sideview": "line",
+    "laser_air_edge_sideview": "line",
+    "laser_short_edge_sideview": "line",
+    "trench_left_edge_sideview": "line",
 }
 
 ROLE_DISPLAY_LABELS = {
@@ -152,13 +167,42 @@ ROLE_DISPLAY_LABELS = {
     "ball_2_gross_ball": "Ball 2 gross ball - TOP view",
     "ball_2_top_ball": "Ball 2 fine ball - TOP view",
     "ball_2_side_ball": "Ball 2 ball - SIDE view",
-    "laser_reference": "Laser rectangle - TOP view",
-    "laser_rectangle_sideview": "Laser rectangle - SIDE view",
+    "laser_top_long_edge_topview": "Laser top long edge - TOP view",
+    "laser_bottom_long_edge_topview": "Laser bottom long edge - TOP view",
+    "laser_left_reference_topview": "Laser left Machine-X reference - TOP view",
     "chip_reference": "Chip edge - TOP view",
     "trench_side_left": "Trench left side - TOP view",
     "trench_side_right": "Trench right side - TOP view",
-    "trench_bottom_floor": "Trench floor - SIDE view",
+    "laser_lasing_edge_sideview": "Laser lasing edge - SIDE view",
+    "laser_air_edge_sideview": "Laser air edge - SIDE view",
+    "laser_short_edge_sideview": "Laser short edge - SIDE view",
+    "trench_left_edge_sideview": "Trench left edge - SIDE view",
 }
+
+OVERHANG_CAPTURE_IDS = frozenset({"3.1.2", "7.1.2"})
+
+
+def autofocus_ball_role(capture_id: str) -> str | None:
+    """Return the one operational ball role suitable for autofocus, if any."""
+
+    roles = ROLE_SPECS.get(capture_id, [])
+    for suffix in ("_top_ball", "_gross_ball", "_side_ball"):
+        for role in roles:
+            if role.endswith(suffix):
+                return role
+    return None
+
+
+def autofocus_enabled(capture_id: str) -> bool:
+    return bool(CAPTURE_FOCUS_POLICY.get(capture_id, {}).get("enabled"))
+
+
+def sha256_path(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def role_shape_kind(role: str) -> str:
@@ -293,7 +337,13 @@ def roi_width_height(roi: JsonDict) -> tuple[float, float]:
     return abs(float(roi["x2"]) - float(roi["x1"])), abs(float(roi["y2"]) - float(roi["y1"]))
 
 
-def selected_session_payload(capture_id: str, image_size: tuple[int, int], confirmed: dict[str, JsonDict]) -> JsonDict:
+def selected_session_payload(
+    capture_id: str,
+    image_size: tuple[int, int],
+    confirmed: dict[str, JsonDict],
+    *,
+    overhang_um: float | None = None,
+) -> JsonDict:
     selected = {}
     for role, entry in confirmed.items():
         payload = {
@@ -305,7 +355,7 @@ def selected_session_payload(capture_id: str, image_size: tuple[int, int], confi
         if entry.get("roi"):
             payload["roi"] = entry["roi"]
         selected[role] = [payload]
-    return {
+    result = {
         "action": "submitted",
         "capture_id": capture_id,
         "image_width_px": image_size[0],
@@ -313,6 +363,9 @@ def selected_session_payload(capture_id: str, image_size: tuple[int, int], confi
         "confirmed_role_count": len(confirmed),
         "selected_recognition": selected,
     }
+    if overhang_um is not None:
+        result["overhang_um"] = float(overhang_um)
+    return result
 
 
 def overlay_snapshot_payload(
@@ -324,6 +377,7 @@ def overlay_snapshot_payload(
     confirmed: dict[str, JsonDict],
     predictions: list[JsonDict],
     selected_detection_index: int | None,
+    loaded_seeds: dict[str, JsonDict] | None = None,
 ) -> JsonDict:
     """Return the final visible overlays in unscaled raw-image coordinates."""
 
@@ -378,12 +432,24 @@ def overlay_snapshot_payload(
             "detected": DETECTED_COLOR,
             "selected": SELECTED_COLOR,
             "prediction": NEXT_POSITION_COLOR,
+            "loaded_seed": LOADED_SEED_COLOR,
             "roi": clone(ROI_COLORS),
         },
         "defaults": default_items,
         "rois": clone(rois),
         "detections": detection_items,
         "confirmed": confirmed_items,
+        "loaded_seeds": [
+            {
+                "role": role,
+                "label": role_short_label(role),
+                "shape_kind": entry.get("shape_kind"),
+                "shape": clone(entry.get("shape") or {}),
+                "roi": clone(entry.get("roi")) if entry.get("roi") else None,
+                "source": "loaded_parent_seed",
+            }
+            for role, entry in (loaded_seeds or {}).items()
+        ],
         "predictions": clone(predictions),
     }
 
@@ -409,18 +475,10 @@ def _rectangle_local_um_to_image_px(frame: JsonDict, machine_x_um: float, machin
 
 
 def _laser_frame_indicator(session: JsonDict, machine_x_um: float, machine_z_um: float, label: str) -> JsonDict:
-    frame = rectangle_frame(rectangle_for_role(session, "laser_reference"))
-    # machine_x_um is source-edge-relative (matches FINAL_TARGETS_UM /
-    # top_ball_measurement); shift back to the centroid-relative frame that
-    # _rectangle_local_um_to_image_px expects.
-    center_relative_x_um = machine_x_um + float(frame["right_short_edge_x_um"])
-    x_px, y_px = _rectangle_local_um_to_image_px(frame, center_relative_x_um, machine_z_um)
+    frame = top_line_frame(session)
+    x_px, y_px = _rectangle_local_um_to_image_px(frame, machine_x_um, machine_z_um)
     radius_px = DEFAULT_BALL_RADIUS_UM / float(frame["um_per_pixel"])
     return _next_indicator("TOP", label, x_px, y_px, radius_px)
-
-
-def _side_y_um_to_image_y_px(geometry: JsonDict, side_y_um: float) -> float:
-    return float(geometry["top_y_px"]) + side_y_um / float(geometry["signed_um_per_pixel"])
 
 
 def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[JsonDict]:
@@ -428,14 +486,14 @@ def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[Js
     indicators = []
     top = prediction.get("top_prediction_px")
     if isinstance(top, dict):
-        indicators.append(
-            _next_indicator("TOP", str(top["label"]), float(top["x"]), float(top["y"]), float(top["radius"]))
-        )
+        item = _next_indicator("TOP", str(top["label"]), float(top["x"]), float(top["y"]), float(top["radius"]))
+        item["kind"] = "camera_frame"
+        indicators.append(item)
     side = prediction.get("side_prediction_px")
     if isinstance(side, dict):
-        indicators.append(
-            _next_indicator("SIDE", str(side["label"]), float(side["x"]), float(side["y"]), float(side["radius"]))
-        )
+        item = _next_indicator("SIDE", str(side["label"]), float(side["x"]), float(side["y"]), float(side["radius"]))
+        item["kind"] = "camera_frame"
+        indicators.append(item)
     return indicators
 
 
@@ -443,21 +501,33 @@ def _rise_side_image_indicator(session: JsonDict, target: str) -> JsonDict:
     side_ball_role = f"{target}_side_ball"
     side_ball = circle_for_role(session, side_ball_role)
     side = side_geometry(session, side_ball_role)
+    measured = side_center_y_down_um(session, side_ball_role)
     target_side_y_down_um = -(TRENCH_RAISED_TOP_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM)
-    target_side_y_px = _side_y_um_to_image_y_px(side, target_side_y_down_um)
-    return _next_indicator("SIDE", "next SIDE", side_ball.x, target_side_y_px, side_ball.radius)
+    delta_px = (
+        target_side_y_down_um - float(measured["side_y_down_um"])
+    ) / float(side["height_um_per_pixel"])
+    down = side["side_y_down_image_unit"]
+    return _next_indicator(
+        "SIDE",
+        "next SIDE tower position",
+        side_ball.x + delta_px * float(down["x"]),
+        side_ball.y + delta_px * float(down["y"]),
+        side_ball.radius,
+    )
 
 
 def next_position_indicators(capture_id: str, session: JsonDict) -> list[JsonDict]:
     target = str(CAPTURE_SPECS[capture_id]["target"])
     if capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
+        if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
+            # The paired coarse-top X component is stored in workflow memory,
+            # not in this side image. The accepted workflow record builds the
+            # camera plan only after both reviewed captures exist.
+            return []
         return _camera_prediction_indicators(capture_id, session)
-    # X.2.1 is followed only by camera recentering/zoom for X.2.2, so showing
-    # a future tower position there is redundant and misleading. X.2.3 is the
-    # accepted side image immediately before the actual X.2 -> X.3 ball move.
-    if capture_id in {"2.2.3", "4.2.3"}:
+    if capture_id in {"3.1.2", "7.1.2"}:
         return [_rise_side_image_indicator(session, target)]
-    if capture_id in {"2.4.1", "4.4.1"}:
+    if capture_id in {"4.1.3", "8.1.3"}:
         desired = FINAL_TARGETS_UM[target]
         return [
             _laser_frame_indicator(
@@ -510,7 +580,10 @@ def best_detection_index(
             candidates = in_preferred_roi
 
     semantic_text = {
-        "trench_bottom_floor": "trench floor",
+        "trench_left_edge_sideview": "trench left",
+        "laser_lasing_edge_sideview": "laser lasing",
+        "laser_air_edge_sideview": "laser air",
+        "laser_short_edge_sideview": "laser short",
     }.get(role)
     if semantic_text:
         semantic_matches = [
@@ -638,10 +711,12 @@ class CleanroomReviewApp(tk.Tk):
         request: JsonDict,
         *,
         role_setter_save_callback: Callable[[str, JsonDict], JsonDict] | None = None,
+        role_setter_clear_callback: Callable[[str, list[str]], JsonDict] | None = None,
     ):
         super().__init__()
         self.request = request
         self.role_setter_save_callback = role_setter_save_callback
+        self.role_setter_clear_callback = role_setter_clear_callback
         self.capture_id = str(request["capture_id"])
         self.image_path = Path(str(request["image_path"]))
         self.data = load_cleanroom_data(request)
@@ -659,6 +734,16 @@ class CleanroomReviewApp(tk.Tk):
             if isinstance(raw_capture_sources, dict)
             else {}
         )
+        raw_demo_sources = request.get("demo_capture_sources")
+        self.demo_capture_sources = (
+            {
+                str(capture_id): dict(source)
+                for capture_id, source in raw_demo_sources.items()
+                if str(capture_id) in CAPTURE_SPECS and isinstance(source, dict)
+            }
+            if isinstance(raw_demo_sources, dict)
+            else {}
+        )
         self.role_setter_capture_ids = [
             capture_id for capture_id in DEMO_CAPTURE_ORDER if capture_id in self.role_setter_capture_sources
         ]
@@ -670,8 +755,9 @@ class CleanroomReviewApp(tk.Tk):
             else {}
         )
         self.required_roles = ROLE_SPECS[self.capture_id]
+        self.has_required_roles = bool(self.required_roles)
         self.role_rois: dict[str, JsonDict] = {}
-        if self.role_setter_mode:
+        if self.role_setter_mode and self.required_roles:
             for role in self.required_roles:
                 entry = self.defaults.get(role)
                 if isinstance(entry, dict) and isinstance(entry.get("roi"), dict):
@@ -681,18 +767,48 @@ class CleanroomReviewApp(tk.Tk):
         self.role_key_by_display = {role_selector_label(role, set()): role for role in self.required_roles}
         self.role_display_values = [role_selector_label(role, set()) for role in self.required_roles]
         self.confirmed: dict[str, JsonDict] = {}
+        self.loaded_seed_provenance = (
+            dict(request.get("loaded_seed_provenance"))
+            if isinstance(request.get("loaded_seed_provenance"), dict)
+            else {}
+        )
+        self.loaded_seeds: dict[str, JsonDict] = {}
+        raw_loaded_seeds = request.get("loaded_role_seeds")
+        if isinstance(raw_loaded_seeds, dict):
+            for role in self.required_roles:
+                values = raw_loaded_seeds.get(role)
+                item = values[0] if isinstance(values, list) and values else values
+                if not isinstance(item, dict):
+                    continue
+                shape = item.get("shape")
+                shape_kind = str(item.get("shape_kind") or "")
+                if shape_kind == role_shape_kind(role) and isinstance(shape, dict):
+                    self.loaded_seeds[role] = {
+                        "shape_kind": shape_kind,
+                        "shape": json.loads(json.dumps(shape)),
+                        "roi": json.loads(json.dumps(item.get("roi"))) if isinstance(item.get("roi"), dict) else None,
+                        "source": "loaded_parent_seed",
+                    }
         self.rois: list[Any] = []
         self.auto_items: list[JsonDict] = []
         self.selected_detection_index: int | None = None
         self.next_position_indicators: list[JsonDict] = []
         self.pending_submit_result: JsonDict | None = None
         self.demo_image_dir = Path(str(request.get("demo_image_dir") or self.image_path.parent))
-        requested_demo_ids = [str(capture_id) for capture_id in request.get("demo_capture_ids", []) if str(capture_id) in CAPTURE_SPECS]
+        requested_demo_ids = [
+            str(capture_id)
+            for capture_id in request.get("demo_capture_ids", [])
+            if str(capture_id) in CAPTURE_SPECS
+        ]
         self.demo_capture_ids = requested_demo_ids or [self.capture_id]
         if self.capture_id not in self.demo_capture_ids:
             self.demo_capture_ids.insert(0, self.capture_id)
-        self.demo_capture_display_by_key = {capture_id: demo_capture_label(capture_id) for capture_id in self.demo_capture_ids}
+        self.demo_capture_display_by_key = {
+            capture_id: self.demo_capture_label(capture_id)
+            for capture_id in self.demo_capture_ids
+        }
         self.demo_capture_key_by_display = {label: capture_id for capture_id, label in self.demo_capture_display_by_key.items()}
+        self.demo_source_var = tk.StringVar(value=self.demo_source_text(self.capture_id))
         self.capture_title_var = tk.StringVar(value=self.capture_id)
         self.settings_var = tk.StringVar(value=settings_text(self.data, self.capture_id))
         self.demo_move_var = tk.StringVar(value=DEMO_MOVE_LABELS.get(self.capture_id, "review capture"))
@@ -702,6 +818,7 @@ class CleanroomReviewApp(tk.Tk):
         self.pan_start_origin: tuple[float, float] | None = None
         self.pan_moved = False
         self.hand_click_points: list[tuple[float, float]] = []
+        self.last_mode = "roi"
         self.preview_items: list[int] = []
         self.scale = 1.0
         self.requested_scale: float | None = None
@@ -717,6 +834,8 @@ class CleanroomReviewApp(tk.Tk):
 
         if self.role_setter_session_mode:
             self.title(f"Cleanroom role setter {self.capture_id} | run {self.role_setter_run_id}")
+        elif self.demo_mode:
+            self.title(self.demo_window_title(self.capture_id))
         else:
             self.title(
                 f"Cleanroom role setter {self.capture_id}"
@@ -733,11 +852,21 @@ class CleanroomReviewApp(tk.Tk):
         self.update_status()
         self.render_image(force=True)
         if self.demo_mode:
-            self.after(100, lambda: self.preview_next_position(show_messages=False))
+            self.after(
+                100,
+                lambda: self.preview_next_position(
+                    show_messages=False,
+                    activate_submission=False,
+                ),
+            )
         else:
             self.after(100, self.auto_detect_current_role_default)
 
     def _build(self) -> None:
+        style = ttk.Style(self)
+        style.configure("Accept.TButton", foreground="#087f23")
+        style.configure("Retake.TButton", foreground="#0957c3")
+        style.configure("Cancel.TButton", foreground="#b00020")
         main = ttk.Frame(self)
         main.pack(fill="both", expand=True)
 
@@ -816,6 +945,15 @@ class CleanroomReviewApp(tk.Tk):
                 side="left", fill="x", expand=True, padx=(4, 0)
             )
             ttk.Label(demo_frame, textvariable=self.demo_move_var, wraplength=330).pack(anchor="w", pady=(5, 0))
+            self.demo_source_label = tk.Label(
+                demo_frame,
+                textvariable=self.demo_source_var,
+                anchor="w",
+                justify="left",
+                wraplength=330,
+            )
+            self.demo_source_label.pack(fill="x", pady=(5, 0))
+            self.refresh_demo_source_label()
 
         ttk.Label(side, textvariable=self.capture_title_var, font=("", 12, "bold")).pack(anchor="w")
         ttk.Label(side, textvariable=self.settings_var, wraplength=330).pack(anchor="w", pady=(2, 10))
@@ -828,46 +966,61 @@ class CleanroomReviewApp(tk.Tk):
         ttk.Button(view_frame, text="+", width=3, command=self.zoom_in).pack(side="left")
         ttk.Button(view_frame, text="Fit", command=self.zoom_fit).pack(side="left", padx=(6, 0))
 
-        role_frame = ttk.LabelFrame(side, text="Role", padding=6)
-        role_frame.pack(fill="x", pady=(0, 6))
         self.role_var = tk.StringVar()
-        self.role_box = ttk.Combobox(role_frame, textvariable=self.role_var, values=self.role_display_values, state="readonly")
-        self.role_box.pack(fill="x")
-        self.role_box.bind("<<ComboboxSelected>>", self.on_role_changed)
-        self.refresh_role_selector(preserve_role=self.required_roles[0])
-
-        mode_frame = ttk.LabelFrame(side, text="Input mode", padding=6)
-        mode_frame.pack(fill="x", pady=(0, 6))
         self.mode_var = tk.StringVar(value="roi")
-        ttk.Radiobutton(mode_frame, text="ROI detection", value="roi", variable=self.mode_var, command=self.on_mode_changed).pack(
-            anchor="w"
-        )
-        if not self.role_setter_mode:
-            ttk.Radiobutton(
-                mode_frame, text="Hand-draw shape", value="hand", variable=self.mode_var, command=self.on_mode_changed
-            ).pack(anchor="w")
         self.shape_label_var = tk.StringVar()
-        ttk.Label(mode_frame, textvariable=self.shape_label_var, wraplength=330).pack(anchor="w", pady=(4, 0))
+        if self.has_required_roles:
+            role_frame = ttk.LabelFrame(side, text="Role", padding=6)
+            role_frame.pack(fill="x", pady=(0, 6))
+            self.role_box = ttk.Combobox(role_frame, textvariable=self.role_var, values=self.role_display_values, state="readonly")
+            self.role_box.pack(fill="x")
+            self.role_box.bind("<<ComboboxSelected>>", self.on_role_changed)
+            self.refresh_role_selector(preserve_role=self.required_roles[0])
 
-        detect_actions = ttk.LabelFrame(side, text="Detection", padding=6)
-        detect_actions.pack(fill="x", pady=(0, 6))
-        ttk.Button(detect_actions, text="Detect in saved ROI", command=self.detect_in_default_roi).pack(fill="x", pady=2)
-        ttk.Button(detect_actions, text="Run ROI detection", command=self.run_roi_detection).pack(fill="x", pady=2)
-        if not self.role_setter_mode:
-            ttk.Button(detect_actions, text="Confirm selected detection", command=self.confirm_selected_detection).pack(
-                fill="x", pady=2
-            )
+            mode_frame = ttk.LabelFrame(side, text="Input mode", padding=6)
+            mode_frame.pack(fill="x", pady=(0, 6))
+            ttk.Radiobutton(mode_frame, text="Automatic ROI detection", value="roi", variable=self.mode_var, command=self.on_mode_changed).pack(anchor="w")
+            if not self.role_setter_mode:
+                ttk.Radiobutton(
+                    mode_frame, text="Hand-draw shape", value="hand", variable=self.mode_var, command=self.on_mode_changed
+                ).pack(anchor="w")
+            ttk.Label(mode_frame, textvariable=self.shape_label_var, wraplength=330).pack(anchor="w", pady=(4, 0))
 
-        default_actions = ttk.LabelFrame(side, text="ROI authoring" if self.role_setter_mode else "Manual controls", padding=6)
-        default_actions.pack(fill="x", pady=(0, 6))
-        ttk.Button(
-            default_actions,
-            text="Clear saved ROI for role" if self.role_setter_mode else "Clear selected role",
-            command=self.clear_role,
-        ).pack(fill="x", pady=2)
-        ttk.Button(default_actions, text="Clear ROIs/detections", command=self.clear_rois_and_detections).pack(
-            fill="x", pady=2
-        )
+            detect_actions = ttk.LabelFrame(side, text="Detection", padding=6)
+            detect_actions.pack(fill="x", pady=(0, 6))
+            if not self.role_setter_mode:
+                ttk.Button(
+                    detect_actions,
+                    text="Accept selected detection",
+                    command=self.confirm_selected_detection,
+                    style="Accept.TButton",
+                ).pack(fill="x", pady=2)
+                if self.loaded_seeds:
+                    ttk.Button(
+                        detect_actions,
+                        text="Confirm loaded blue seed for this role",
+                        command=self.confirm_loaded_seed,
+                        style="Accept.TButton",
+                    ).pack(fill="x", pady=2)
+
+            default_actions = ttk.LabelFrame(side, text="ROI authoring" if self.role_setter_mode else "Manual controls", padding=6)
+            default_actions.pack(fill="x", pady=(0, 6))
+            ttk.Button(
+                default_actions,
+                text="Clear saved ROI for role" if self.role_setter_mode else "Clear selected role",
+                command=self.clear_role,
+            ).pack(fill="x", pady=2)
+            ttk.Button(default_actions, text="Clear ROIs/detections", command=self.clear_rois_and_detections).pack(fill="x", pady=2)
+        else:
+            self.shape_label_var.set("No drawn measurement is required; visually inspect the fresh image before submitting.")
+
+        if self.capture_id in OVERHANG_CAPTURE_IDS and not self.role_setter_mode:
+            overhang_frame = ttk.LabelFrame(side, text="Side overhang calibration", padding=6)
+            overhang_frame.pack(fill="x", pady=(0, 6))
+            ttk.Label(overhang_frame, text="Overhang (um)").pack(side="left")
+            self.overhang_var = tk.StringVar(value="50")
+            ttk.Entry(overhang_frame, textvariable=self.overhang_var, width=10).pack(side="right")
+            self.overhang_var.trace_add("write", lambda *_args: self.clear_next_position_preview())
 
         detected_frame = ttk.LabelFrame(
             side,
@@ -907,19 +1060,58 @@ class CleanroomReviewApp(tk.Tk):
 
         actions = ttk.Frame(side)
         actions.pack(fill="x")
-        if self.demo_mode:
-            ttk.Button(actions, text="Submit preview", command=self.preview_next_position).pack(fill="x", pady=2)
-        submit_text = "Save this capture's ROIs" if self.role_setter_session_mode else (
-            "Save role ROIs" if self.role_setter_mode else "Submit review"
-        )
-        self.submit_button = ttk.Button(actions, text=submit_text, command=self.submit)
-        self.submit_button.pack(fill="x", pady=2)
         if not self.role_setter_mode:
-            ttk.Button(actions, text="Retake image", command=self.retake).pack(fill="x", pady=2)
+            self.preview_button = ttk.Button(
+                actions,
+                text="Preview",
+                command=self.preview_next_position,
+            )
+            self.preview_button.pack(fill="x", pady=2)
+        submit_text = "Save this capture's ROIs" if self.role_setter_session_mode else (
+            "Save role ROIs" if self.role_setter_mode else "Execute"
+        )
+        self.submit_button = ttk.Button(
+            actions,
+            text=submit_text,
+            command=self.submit,
+            style="Accept.TButton",
+            state="normal" if self.role_setter_mode and self.required_roles else "disabled",
+        )
+        self.submit_button.pack(fill="x", pady=2)
+        if self.role_setter_mode and self.required_roles:
+            ttk.Button(
+                actions,
+                text="Save selected role ROI only",
+                command=self.submit_selected_role,
+            ).pack(fill="x", pady=2)
+            ttk.Button(
+                actions,
+                text="Delete selected saved default",
+                command=self.delete_selected_saved_default,
+                style="Cancel.TButton",
+            ).pack(fill="x", pady=2)
+        if not self.role_setter_mode:
+            retake_row = ttk.Frame(actions)
+            retake_row.pack(fill="x", pady=2)
+            ttk.Button(
+                retake_row,
+                text="Retake",
+                command=self.retake,
+                style="Retake.TButton",
+            ).pack(side="left", fill="x", expand=True)
+            if autofocus_enabled(self.capture_id):
+                ttk.Button(
+                    retake_row,
+                    text="Autofocus + Retake",
+                    command=self.autofocus_and_retake,
+                    style="Retake.TButton",
+                ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+            ttk.Separator(actions, orient="horizontal").pack(fill="x", pady=(10, 6))
         ttk.Button(
             actions,
             text="Finish" if self.role_setter_session_mode else "Cancel",
             command=self.finish_role_setter_session if self.role_setter_session_mode else self.cancel,
+            style="Cancel.TButton",
         ).pack(fill="x", pady=2)
         self.bind_side_mousewheel(side_outer)
 
@@ -969,6 +1161,12 @@ class CleanroomReviewApp(tk.Tk):
         return "break"
 
     def refresh_role_selector(self, preserve_role: str | None = None) -> None:
+        if not self.required_roles:
+            if hasattr(self, "role_box"):
+                self.role_box.configure(values=[])
+            if hasattr(self, "role_var"):
+                self.role_var.set("")
+            return
         role = preserve_role
         if role is None and hasattr(self, "role_var"):
             role = self.current_role()
@@ -985,7 +1183,42 @@ class CleanroomReviewApp(tk.Tk):
             self.role_var.set(role_selector_label(role, saved_roles))
 
     def image_path_for_demo_capture(self, capture_id: str) -> Path:
+        source = self.demo_capture_sources.get(capture_id)
+        if isinstance(source, dict) and source.get("image_path"):
+            return Path(str(source["image_path"]))
         return self.demo_image_dir / f"{capture_id}.PNG"
+
+    def demo_capture_label(self, capture_id: str) -> str:
+        source = self.demo_capture_sources.get(capture_id, {})
+        kind = str(source.get("source_kind") or "")
+        suffix = {
+            "run_evidence": "real run",
+            "manual_save": "manual save",
+            "bundled_standard": "standard",
+            "placeholder": "PLACEHOLDER",
+        }.get(kind)
+        base = demo_capture_label(capture_id)
+        return f"{base} | {suffix}" if suffix else base
+
+    def demo_source_text(self, capture_id: str) -> str:
+        source = self.demo_capture_sources.get(capture_id, {})
+        warning = str(source.get("warning") or "")
+        if warning:
+            return warning
+        label = str(source.get("source_label") or "bundled local demo image")
+        return f"Source: {label}"
+
+    def demo_window_title(self, capture_id: str) -> str:
+        source = self.demo_capture_sources.get(capture_id, {})
+        suffix = " [PLACEHOLDER - UI PRACTICE ONLY]" if source.get("placeholder") else ""
+        return f"Cleanroom review {capture_id}{suffix}"
+
+    def refresh_demo_source_label(self) -> None:
+        self.demo_source_var.set(self.demo_source_text(self.capture_id))
+        label = getattr(self, "demo_source_label", None)
+        if label is not None:
+            source = self.demo_capture_sources.get(self.capture_id, {})
+            label.configure(fg="#b00020" if source.get("placeholder") else "#245f2a")
 
     def role_setter_capture_label(self, capture_id: str) -> str:
         source = self.role_setter_capture_sources[capture_id]
@@ -1061,7 +1294,7 @@ class CleanroomReviewApp(tk.Tk):
         self.settings_var.set(settings_text(self.data, self.capture_id))
         self.submit_button.configure(text="Save this capture's ROIs")
         self.role_setter_capture_var.set(self.role_setter_capture_display_by_key[self.capture_id])
-        self.refresh_role_selector(preserve_role=self.required_roles[0])
+        self.refresh_role_selector(preserve_role=self.required_roles[0] if self.required_roles else None)
         self.populate_detection_tree()
         self.refresh_confirmed_tree()
         self.load_image_once()
@@ -1105,7 +1338,7 @@ class CleanroomReviewApp(tk.Tk):
         self.next_position_indicators = []
         self.pending_submit_result = None
         if hasattr(self, "submit_button"):
-            self.submit_button.configure(text="Submit review")
+            self.submit_button.configure(text="Execute", state="disabled")
         self.photo = None
         self.display_photo = None
         self.gray_image = None
@@ -1114,20 +1347,27 @@ class CleanroomReviewApp(tk.Tk):
         self.requested_scale = None
         self.origin = (0.0, 0.0)
         self.pan_offset = (0.0, 0.0)
-        self.title(f"Cleanroom review {self.capture_id}")
+        self.title(self.demo_window_title(self.capture_id))
         self.capture_title_var.set(self.capture_id)
         self.settings_var.set(settings_text(self.data, self.capture_id))
         self.demo_move_var.set(DEMO_MOVE_LABELS.get(self.capture_id, "review capture"))
+        self.refresh_demo_source_label()
         if hasattr(self, "demo_capture_var"):
             self.demo_capture_var.set(self.demo_capture_display_by_key.get(self.capture_id, demo_capture_label(self.capture_id)))
-        self.refresh_role_selector(preserve_role=self.required_roles[0])
+        self.refresh_role_selector(preserve_role=self.required_roles[0] if self.required_roles else None)
         self.populate_detection_tree()
         self.refresh_confirmed_tree()
         self.load_image_once()
         self.update_status()
         self.render_image(force=True)
         if auto_preview:
-            self.after(50, lambda: self.preview_next_position(show_messages=False))
+            self.after(
+                50,
+                lambda: self.preview_next_position(
+                    show_messages=False,
+                    activate_submission=False,
+                ),
+            )
 
     def current_demo_capture_index(self) -> int:
         try:
@@ -1149,6 +1389,8 @@ class CleanroomReviewApp(tk.Tk):
         self.switch_demo_capture(self.demo_capture_ids[index])
 
     def current_role(self) -> str:
+        if not self.required_roles:
+            return ""
         value = self.role_var.get().strip()
         if value in self.role_key_by_display:
             return self.role_key_by_display[value]
@@ -1162,6 +1404,8 @@ class CleanroomReviewApp(tk.Tk):
         return roi_kind_for_shape_kind(self.current_shape_kind())
 
     def on_role_changed(self, _event: tk.Event | None = None) -> None:
+        if not self.required_roles:
+            return
         self.cancel_in_progress()
         self.rois = []
         self.auto_items = []
@@ -1172,13 +1416,26 @@ class CleanroomReviewApp(tk.Tk):
         self.after_idle(self.auto_detect_current_role_default)
 
     def on_mode_changed(self) -> None:
-        self.cancel_in_progress()
+        new_mode = self.mode_var.get()
+        # Tk calls this command even when an already-selected radio button is
+        # clicked again.  Preserve incomplete line/rectangle points unless the
+        # mode actually changed.
+        if new_mode != self.last_mode:
+            self.cancel_in_progress()
+            self.last_mode = new_mode
         self.selected_detection_index = None
         self.update_status()
         self.populate_detection_tree()
         self.redraw_overlays()
 
     def update_status(self) -> None:
+        if not self.required_roles:
+            self.shape_label_var.set(
+                "No drawn measurement is required. Visually inspect the fresh image, then submit or retake."
+            )
+            self.status_var.set(f"{self.capture_id}: visual confirmation only")
+            self.refresh_confirmed_tree()
+            return
         role = self.current_role()
         role_label = role_display_label(role)
         shape_kind = role_shape_kind(role)
@@ -1403,6 +1660,7 @@ class CleanroomReviewApp(tk.Tk):
     def redraw_overlays(self) -> None:
         self.canvas.delete("overlay")
         self.draw_defaults()
+        self.draw_loaded_seeds()
         self.draw_rois()
         self.draw_auto_items()
         self.draw_confirmed()
@@ -1424,7 +1682,25 @@ class CleanroomReviewApp(tk.Tk):
 
     def draw_confirmed(self) -> None:
         for role, entry in self.confirmed.items():
-            self.draw_shape(entry.get("shape_kind"), entry.get("shape", {}), CONFIRMED_COLOR, dash=None, label=role_short_label(role))
+            self.draw_shape(
+                entry.get("shape_kind"),
+                entry.get("shape", {}),
+                CONFIRMED_COLOR,
+                dash=(4, 3),
+                label=role_short_label(role),
+            )
+
+    def draw_loaded_seeds(self) -> None:
+        for role, entry in self.loaded_seeds.items():
+            if role in self.confirmed:
+                continue
+            self.draw_shape(
+                entry.get("shape_kind"),
+                entry.get("shape", {}),
+                LOADED_SEED_COLOR,
+                dash=(5, 3),
+                label=f"loaded: {role_short_label(role)}",
+            )
 
     def draw_rois(self) -> None:
         for roi in self.rois:
@@ -1561,6 +1837,18 @@ class CleanroomReviewApp(tk.Tk):
 
     def draw_next_position_indicators(self) -> None:
         for indicator in self.next_position_indicators:
+            kind = str(indicator.get("kind") or "ball_target")
+            if kind == "geometry_line":
+                try:
+                    x1, y1 = self.image_to_canvas(float(indicator["x1"]), float(indicator["y1"]))
+                    x2, y2 = self.image_to_canvas(float(indicator["x2"]), float(indicator["y2"]))
+                except Exception:
+                    continue
+                self.canvas.create_line(
+                    x1, y1, x2, y2, fill=GEOMETRY_COLOR, width=3,
+                    tags=("overlay", "review_geometry"),
+                )
+                continue
             try:
                 x, y = self.image_to_canvas(float(indicator["x"]), float(indicator["y"]))
                 radius = max(float(indicator["radius"]) * self.scale, 8.0)
@@ -1569,12 +1857,37 @@ class CleanroomReviewApp(tk.Tk):
             except Exception:
                 continue
             tags = ("overlay", "next_position")
+            if kind == "geometry_point":
+                dot = 5.0
+                self.canvas.create_oval(
+                    x - dot, y - dot, x + dot, y + dot,
+                    outline=GEOMETRY_COLOR, fill=GEOMETRY_COLOR, width=2, tags=tags,
+                )
+                self.canvas.create_text(
+                    x, y - 12, text=label, fill=GEOMETRY_COLOR,
+                    font=("", 9, "bold"), tags=tags,
+                )
+                continue
+            color = CAMERA_FRAME_COLOR if kind == "camera_frame" else NEXT_POSITION_COLOR
+            if kind == "camera_frame":
+                # A blue frame/corner marker is deliberately not ball-shaped:
+                # it communicates a camera-only recenter/zoom.
+                box = max(radius, 16.0)
+                corner = max(8.0, box * 0.35)
+                for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
+                    cx, cy = x + sx * box, y + sy * box
+                    self.canvas.create_line(cx, cy, cx - sx * corner, cy, fill=color, width=3, tags=tags)
+                    self.canvas.create_line(cx, cy, cx, cy - sy * corner, fill=color, width=3, tags=tags)
+                self.canvas.create_line(x - arm, y, x + arm, y, fill=color, width=2, tags=tags)
+                self.canvas.create_line(x, y - arm, x, y + arm, fill=color, width=2, tags=tags)
+                self.canvas.create_text(x, y - box - 12, text=label, fill=color, font=("", 9, "bold"), tags=tags)
+                continue
             self.canvas.create_oval(
                 x - radius,
                 y - radius,
                 x + radius,
                 y + radius,
-                outline=NEXT_POSITION_COLOR,
+                outline=color,
                 width=NEXT_POSITION_OVERLAY_WIDTH,
                 tags=tags,
             )
@@ -1583,7 +1896,7 @@ class CleanroomReviewApp(tk.Tk):
                 y,
                 x + arm,
                 y,
-                fill=NEXT_POSITION_COLOR,
+                fill=color,
                 width=NEXT_POSITION_OVERLAY_WIDTH,
                 tags=tags,
             )
@@ -1592,7 +1905,7 @@ class CleanroomReviewApp(tk.Tk):
                 y - arm,
                 x,
                 y + arm,
-                fill=NEXT_POSITION_COLOR,
+                fill=color,
                 width=NEXT_POSITION_OVERLAY_WIDTH,
                 tags=tags,
             )
@@ -1601,15 +1914,15 @@ class CleanroomReviewApp(tk.Tk):
                 y - 3,
                 x + 3,
                 y + 3,
-                outline=NEXT_POSITION_COLOR,
-                fill=NEXT_POSITION_COLOR,
+                outline=color,
+                fill=color,
                 tags=tags,
             )
             self.canvas.create_text(
                 x,
                 y - radius - 12,
                 text=label,
-                fill=NEXT_POSITION_COLOR,
+                fill=color,
                 font=("", 9, "bold"),
                 tags=tags,
             )
@@ -1623,7 +1936,23 @@ class CleanroomReviewApp(tk.Tk):
         self.next_position_indicators = []
         self.pending_submit_result = None
         if hasattr(self, "submit_button"):
-            self.submit_button.configure(text="Save role ROIs" if self.role_setter_mode else "Submit review")
+            role_setter_mode = bool(self.__dict__.get("role_setter_mode", False))
+            role_setter_session_mode = bool(
+                self.__dict__.get("role_setter_session_mode", False)
+            )
+            text = (
+                "Save this capture's ROIs"
+                if role_setter_session_mode
+                else ("Save role ROIs" if role_setter_mode else "Execute")
+            )
+            self.submit_button.configure(
+                text=text,
+                state=(
+                    "normal"
+                    if role_setter_mode and self.required_roles
+                    else "disabled"
+                ),
+            )
 
     def cancel_in_progress(self) -> None:
         self.clear_preview_items()
@@ -1632,6 +1961,8 @@ class CleanroomReviewApp(tk.Tk):
         self.redraw_overlays()
 
     def on_press(self, event: tk.Event) -> None:
+        if not self.required_roles:
+            return
         self.clear_preview_items()
         canvas_x = self.canvas.canvasx(event.x)
         canvas_y = self.canvas.canvasy(event.y)
@@ -1796,17 +2127,36 @@ class CleanroomReviewApp(tk.Tk):
             return roi if isinstance(roi, dict) else None
         entry = self.defaults.get(role)
         if not isinstance(entry, dict):
+            entry = self.loaded_seeds.get(role)
+        if not isinstance(entry, dict):
             return None
         roi = entry.get("roi")
         return roi if isinstance(roi, dict) else None
 
     def auto_detect_current_role_default(self) -> None:
+        if not self.required_roles:
+            return
         role = self.current_role()
         if role in self.confirmed or self.mode_var.get() != "roi":
             return
-        if self.saved_roi_for_role(role) is None:
+        if DETECTION_IMPORT_ERROR is not None:
             return
-        self.detect_in_default_roi(quiet=True)
+        roi = self.saved_roi_for_role(role)
+        if roi is None:
+            width, height = self.image_size
+            if width <= 0 or height <= 0:
+                return
+            roi = {
+                "kind": self.current_roi_kind(),
+                "x1": 0.0,
+                "y1": 0.0,
+                "x2": float(width),
+                "y2": float(height),
+                "orientation": "right",
+            }
+        self.rois = [self.make_vision_roi(roi)]
+        self.run_roi_detection(preferred_roi=roi)
+        self.redraw_overlays()
 
     def detect_in_default_roi(self, *, quiet: bool = False) -> None:
         role = self.current_role()
@@ -2072,6 +2422,19 @@ class CleanroomReviewApp(tk.Tk):
         self.update_status()
         self.redraw_overlays()
 
+    def confirm_loaded_seed(self) -> None:
+        role = self.current_role()
+        seed = self.loaded_seeds.get(role)
+        if not seed:
+            messagebox.showwarning("No loaded seed", f"No blue loaded seed exists for {role}.")
+            return
+        self.confirmed[role] = json.loads(json.dumps(seed))
+        self.confirmed[role]["source"] = "operator_confirmed_loaded_parent_seed"
+        self.clear_next_position_preview()
+        self.refresh_role_selector(preserve_role=role)
+        self.update_status()
+        self.redraw_overlays()
+
     def preview_role_entries(self) -> tuple[dict[str, JsonDict], list[str], list[str]]:
         entries: dict[str, JsonDict] = {}
         defaulted: list[str] = []
@@ -2097,10 +2460,92 @@ class CleanroomReviewApp(tk.Tk):
                 }
                 defaulted.append(role)
                 continue
+            loaded = self.loaded_seeds.get(role)
+            if loaded:
+                entries[role] = loaded
+                defaulted.append(role)
+                continue
             missing.append(role)
         return entries, defaulted, missing
 
-    def preview_next_position(self, *, show_messages: bool = True) -> None:
+    def entered_overhang_um(self) -> float | None:
+        if self.capture_id not in OVERHANG_CAPTURE_IDS:
+            return None
+        try:
+            value = float(self.overhang_var.get())
+        except (TypeError, ValueError) as exc:
+            raise ValueError("Overhang (um) must be a finite number greater than zero") from exc
+        if not math.isfinite(value) or value <= 0.0:
+            raise ValueError("Overhang (um) must be a finite number greater than zero")
+        return value
+
+    def selected_session(self, entries: dict[str, JsonDict]) -> JsonDict:
+        session = selected_session_payload(
+            self.capture_id,
+            self.image_size,
+            entries,
+            overhang_um=self.entered_overhang_um(),
+        )
+        session["source_image_sha256"] = sha256_path(self.image_path)
+        if self.loaded_seed_provenance:
+            session["loaded_seed_provenance"] = json.loads(json.dumps(self.loaded_seed_provenance))
+        session["preview_binding"] = {
+            "source_image_sha256": session["source_image_sha256"],
+            "capture_id": self.capture_id,
+            "camera_and_zoom_readbacks": {
+                key: value
+                for key, value in self.request.items()
+                if (
+                    key.startswith("after_camera_")
+                    or key == "after_zoom_um"
+                    or key.startswith("camera_")
+                    or key == "zoom_um"
+                )
+            },
+            "accepted_roles": sorted(entries),
+        }
+        return session
+
+    @staticmethod
+    def side_geometry_review_indicators(geometry: JsonDict) -> list[JsonDict]:
+        points = []
+        for key, label in (("P_lasing_px", "P_lasing"), ("P_air_px", "P_air"), ("P_trench_px", "P_trench")):
+            point = geometry.get(key)
+            if not isinstance(point, dict):
+                continue
+            points.append(
+                {
+                    "kind": "geometry_point",
+                    "x": float(point["x"]),
+                    "y": float(point["y"]),
+                    "radius": 5.0,
+                    "label": label,
+                }
+            )
+        surface = geometry.get("P_air_px")
+        trench = geometry.get("P_trench_px")
+        if isinstance(surface, dict) and isinstance(trench, dict):
+            points.append(
+                {
+                    "kind": "geometry_line",
+                    "x1": float(surface["x"]),
+                    "y1": float(surface["y"]),
+                    "x2": float(trench["x"]),
+                    "y2": float(trench["y"]),
+                    "label": "accepted P_trench to P_air overhang segment",
+                }
+            )
+        return points
+
+    def preview_next_position(
+        self,
+        *,
+        show_messages: bool = True,
+        activate_submission: bool = True,
+    ) -> None:
+        self.pending_submit_result = None
+        if hasattr(self, "submit_button") and not self.role_setter_mode:
+            self.submit_button.configure(text="Execute", state="disabled")
         entries, defaulted, missing = self.preview_role_entries()
         if missing:
             self.next_position_indicators = []
@@ -2111,8 +2556,14 @@ class CleanroomReviewApp(tk.Tk):
                 messagebox.showwarning("Preview unavailable", text)
             return
         try:
-            session = selected_session_payload(self.capture_id, self.image_size, entries)
-            self.next_position_indicators = next_position_indicators(self.capture_id, session)
+            session = self.selected_session(entries)
+            if self.capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
+                session["camera_center_prediction"] = camera_center_prediction(self.capture_id, session)
+            indicators = next_position_indicators(self.capture_id, session)
+            if self.capture_id in OVERHANG_CAPTURE_IDS:
+                geometry = side_geometry(session, autofocus_ball_role(self.capture_id) or "")
+                session["accepted_side_geometry"] = json.loads(json.dumps(geometry))
+                indicators.extend(self.side_geometry_review_indicators(geometry))
         except Exception as exc:
             self.next_position_indicators = []
             self.redraw_overlays()
@@ -2121,83 +2572,13 @@ class CleanroomReviewApp(tk.Tk):
             if show_messages:
                 messagebox.showwarning("Preview unavailable", text)
             return
-        self.redraw_overlays()
-        if not self.next_position_indicators:
-            self.status_var.set("This capture has no same-image next-position preview.")
-            return
-        source_text = "confirmed roles"
-        if defaulted:
-            source_text += f" plus {len(defaulted)} grey default role(s)"
-        self.status_var.set(
-            f"Pink marker shows {len(self.next_position_indicators)} calculated next ball position(s) from {source_text}."
-        )
 
-    def submit(self) -> None:
-        if getattr(self, "role_setter_mode", False):
-            missing_rois = [role for role in self.required_roles if role not in self.role_rois]
-            if missing_rois:
-                messagebox.showerror("Missing ROIs", "Draw an ROI for these roles first: " + ", ".join(missing_rois))
-                return
-            result = {
-                "action": "submitted",
-                "capture_id": self.capture_id,
-                "image_width_px": self.image_size[0],
-                "image_height_px": self.image_size[1],
-                "saved_roi_count": len(self.role_rois),
-                "role_rois": {
-                    role: json.loads(json.dumps(self.role_rois[role]))
-                    for role in self.required_roles
-                },
-            }
-            self.result = result
-            save_callback = getattr(self, "role_setter_save_callback", None)
-            if save_callback is not None and getattr(self, "role_setter_session_mode", False):
-                try:
-                    saved_defaults = save_callback(self.capture_id, result)
-                except Exception as exc:
-                    messagebox.showerror("ROI save failed", f"Could not save {self.capture_id} ROI defaults: {exc}")
-                    return
-                if not isinstance(saved_defaults, dict):
-                    messagebox.showerror("ROI save failed", "The role-default save callback returned invalid data.")
-                    return
-                self.data["role_defaults"] = saved_defaults
-                self.defaults = saved_defaults.get("capture_defaults", {}).get(self.capture_id, {})
-                self.role_setter_dirty = False
-                if self.capture_id not in self.role_setter_saved_capture_ids:
-                    self.role_setter_saved_capture_ids.append(self.capture_id)
-                self.refresh_role_selector(preserve_role=self.current_role())
-                self.status_var.set(
-                    f"Saved {len(self.role_rois)} ROI defaults for {self.capture_id}. "
-                    "Detected shapes were not saved; choose another capture or Finish."
-                )
-                self.redraw_overlays()
-                return
-            self.destroy()
-            return
-
-        missing = [role for role in self.required_roles if role not in self.confirmed]
-        if missing:
-            messagebox.showerror("Missing roles", "Confirm these roles first: " + ", ".join(missing))
-            return
-        if self.pending_submit_result is not None:
-            self.result = self.pending_submit_result
-            self.destroy()
-            return
-
-        session = selected_session_payload(self.capture_id, self.image_size, self.confirmed)
         serialized_rois = []
         for roi in getattr(self, "rois", []):
             if isinstance(roi, dict):
                 serialized_rois.append(dict(roi))
             else:
                 serialized_rois.append(self.roi_payload(roi))
-        if self.capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
-            session["camera_center_prediction"] = camera_center_prediction(self.capture_id, session)
-        try:
-            indicators = next_position_indicators(self.capture_id, session)
-        except Exception as exc:
-            messagebox.showerror("Prediction failed", f"Cannot submit without a valid pink prediction: {exc}")
-            return
         session["next_position_indicators"] = json.loads(json.dumps(indicators))
         session["overlay_snapshot"] = overlay_snapshot_payload(
             required_roles=list(self.required_roles),
@@ -2207,18 +2588,210 @@ class CleanroomReviewApp(tk.Tk):
             confirmed=self.confirmed,
             predictions=indicators,
             selected_detection_index=getattr(self, "selected_detection_index", None),
+            loaded_seeds=self.loaded_seeds,
         )
-        if indicators:
+        self.next_position_indicators = indicators
+
+        all_roles_confirmed = not defaulted and all(
+            role in self.confirmed for role in self.required_roles
+        )
+        if activate_submission and all_roles_confirmed:
             self.pending_submit_result = session
-            self.next_position_indicators = indicators
-            self.submit_button.configure(text="Confirm submit")
+            if hasattr(self, "submit_button"):
+                self.submit_button.configure(text="Execute", state="normal")
+        self.redraw_overlays()
+
+        if defaulted:
             self.status_var.set(
-                "Pink prediction shown from the confirmed roles. Check it, then click Confirm submit."
+                f"Preview shown with {len(defaulted)} unconfirmed grey default/blue loaded seed role(s). "
+                "Confirm every role, then click Preview again to activate Execute."
+            )
+            return
+        if not activate_submission:
+            self.status_var.set(
+                "Calculated preview shown for orientation only. Click Preview to activate Execute."
+            )
+            return
+        if not self.next_position_indicators:
+            self.status_var.set(
+                "Preview activated. This capture has no same-image target marker; Execute is now enabled."
+            )
+            return
+        self.status_var.set(
+            "Preview activated from confirmed roles. Review the marker/geometry, then click Execute; blue is camera-only and red is intersection geometry."
+        )
+
+    def submit_role_setter_roles(self, selected_roles: list[str]) -> None:
+        selected_roles = list(dict.fromkeys(selected_roles))
+        missing_rois = [role for role in selected_roles if role not in self.role_rois]
+        if not selected_roles or missing_rois:
+            messagebox.showerror(
+                "Missing ROIs",
+                "Draw an ROI for the selected role(s) first: " + ", ".join(missing_rois or selected_roles),
+            )
+            return
+        result = {
+            "action": "submitted",
+            "capture_id": self.capture_id,
+            "image_width_px": self.image_size[0],
+            "image_height_px": self.image_size[1],
+            "saved_roi_count": len(selected_roles),
+            "selected_roles": list(selected_roles),
+            "role_rois": {
+                role: json.loads(json.dumps(self.role_rois[role]))
+                for role in selected_roles
+            },
+        }
+        self.result = result
+        save_callback = getattr(self, "role_setter_save_callback", None)
+        if save_callback is not None and getattr(self, "role_setter_session_mode", False):
+            try:
+                saved_defaults = save_callback(self.capture_id, result)
+            except Exception as exc:
+                messagebox.showerror("ROI save failed", f"Could not save {self.capture_id} ROI defaults: {exc}")
+                return
+            if not isinstance(saved_defaults, dict):
+                messagebox.showerror("ROI save failed", "The role-default save callback returned invalid data.")
+                return
+            self.data["role_defaults"] = saved_defaults
+            self.defaults = saved_defaults.get("capture_defaults", {}).get(self.capture_id, {})
+            self.role_setter_dirty = False
+            if self.capture_id not in self.role_setter_saved_capture_ids:
+                self.role_setter_saved_capture_ids.append(self.capture_id)
+            self.refresh_role_selector(preserve_role=self.current_role())
+            self.status_var.set(
+                f"Saved {len(selected_roles)} selected ROI default(s) for {self.capture_id}. "
+                "Unselected canonical defaults were preserved."
             )
             self.redraw_overlays()
             return
+        self.destroy()
 
-        self.result = session
+    def submit_selected_role(self) -> None:
+        self.submit_role_setter_roles([self.current_role()])
+
+    def delete_selected_saved_default(self) -> None:
+        role = self.current_role()
+        if role not in self.defaults:
+            messagebox.showinfo("No saved default", f"No canonical saved default exists for {role}.")
+            return
+        if not messagebox.askyesno(
+            "Delete canonical default",
+            f"Delete the saved canonical ROI default for {role}? This is separate from promotion.",
+        ):
+            return
+        clear_callback = getattr(self, "role_setter_clear_callback", None)
+        if clear_callback is not None and getattr(self, "role_setter_session_mode", False):
+            try:
+                saved_defaults = clear_callback(self.capture_id, [role])
+            except Exception as exc:
+                messagebox.showerror("Default clear failed", f"Could not clear {role}: {exc}")
+                return
+            self.data["role_defaults"] = saved_defaults
+            self.defaults = saved_defaults.get("capture_defaults", {}).get(self.capture_id, {})
+            self.role_rois.pop(role, None)
+            self.role_setter_dirty = False
+            self.refresh_role_selector(preserve_role=role)
+            self.update_status()
+            self.redraw_overlays()
+            return
+        self.result = {
+            "action": "clear_roles",
+            "capture_id": self.capture_id,
+            "selected_roles": [role],
+        }
+        self.destroy()
+
+    def submit(self) -> None:
+        if getattr(self, "role_setter_mode", False):
+            selected_roles = [role for role in self.required_roles if role in self.role_rois]
+            if not selected_roles:
+                messagebox.showerror("Missing ROIs", "Draw at least one ROI before saving.")
+                return
+            self.submit_role_setter_roles(selected_roles)
+            return
+
+        missing = [role for role in self.required_roles if role not in self.confirmed]
+        if missing:
+            messagebox.showerror("Missing roles", "Confirm these roles first: " + ", ".join(missing))
+            return
+        if self.pending_submit_result is None:
+            messagebox.showwarning(
+                "Preview required",
+                "Click Preview after confirming all roles, review the displayed result, then click Execute.",
+            )
+            return
+
+        self.result = self.pending_submit_result
+        self.destroy()
+
+    def autofocus_seed_roi(self) -> JsonDict | None:
+        role = autofocus_ball_role(self.capture_id)
+        if not role:
+            return None
+        entry = self.confirmed.get(role)
+        if not entry and self.current_role() == role and self.selected_detection_index is not None:
+            if 0 <= self.selected_detection_index < len(self.auto_items):
+                candidate = self.auto_items[self.selected_detection_index]
+                if candidate.get("shape_kind") == "circle":
+                    entry = candidate
+        if not entry:
+            candidates = [item for item in self.auto_items if item.get("shape_kind") == "circle"]
+            if candidates:
+                entry = max(candidates, key=lambda item: float(item.get("score") or 0.0))
+        if not entry or entry.get("shape_kind") != "circle":
+            return None
+        shape = entry.get("shape")
+        if not isinstance(shape, dict):
+            return None
+        try:
+            radius = float(shape["radius"])
+            center_x = float(shape["x"])
+            center_y = float(shape["y"])
+        except (KeyError, TypeError, ValueError):
+            return None
+        if not all(math.isfinite(value) for value in (center_x, center_y, radius)) or radius <= 1.0:
+            return None
+        return {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": center_x - radius,
+            "y1": center_y - radius,
+            "x2": center_x + radius,
+            "y2": center_y + radius,
+        }
+
+    def autofocus_and_retake(self) -> None:
+        seed = self.autofocus_seed_roi()
+        try:
+            setup = open_autofocus_dialog(
+                str(self.image_path),
+                roi=seed,
+                score=None,
+                verdict=None,
+                peak_found=None,
+                annulus_half_width_px=ANNULUS_HALF_WIDTH_PX,
+            )
+        except Exception as exc:
+            messagebox.showerror("Autofocus setup failed", str(exc))
+            return
+        if setup.get("cancelled"):
+            self.status_var.set("Autofocus setup cancelled; the current image remains unchanged and no motion was requested.")
+            return
+        roi = setup.get("roi")
+        if not isinstance(roi, dict):
+            messagebox.showerror("Autofocus setup failed", "The autofocus setup returned no valid circle.")
+            return
+        self.result = {
+            "action": "autofocus_requested",
+            "capture_id": self.capture_id,
+            "roi": json.loads(json.dumps(roi)),
+            "annulus_half_width_px": float(setup["annulus_half_width_px"]),
+            "source_image_sha256": sha256_path(self.image_path),
+            "memory_updated": False,
+        }
+        # Starting autofocus makes this review frame non-submittable. YASE now
+        # owns Camera_Y motion and must loop to a fresh same-ID retake.
         self.destroy()
 
     def retake(self) -> None:

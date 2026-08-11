@@ -1,4 +1,4 @@
-"""5-step batch-scan autofocus: TMPython entry point.
+"""Seven-position centered/adaptive autofocus: TMPython entry point.
 
 Called repeatedly by ``SUB_CleanroomAutofocus_Guarded.xseq`` inside one
 continuous guarded run (see that file's generator,
@@ -6,15 +6,15 @@ continuous guarded run (see that file's generator,
 motion (``MoveStage``) and image capture (``Grab``/``IMAQWriteFile``); this
 module only computes the next move target, scores retaken images, tracks
 where the sharpness peak is being bracketed to, and shows the operator two
-small dialogs (draw the ROI once; a peak-scan review after every batch of
-5 moves).
+small dialogs (draw/adjust the ball circle and scored ring once; a peak-scan
+review after every complete seven-position window).
 
 Status: statically validated, not yet machine-run -- see the
 ``autofocus_prototype`` folder's README and this module's own docstring
 notes below on what still needs confirming on the real rig (the ``Camera_Y``
 sign convention for "toward focus").
 
-Four commands, dispatched via ``CleanroomAutofocusStep.run()``'s
+Five commands, dispatched via ``CleanroomAutofocusStep.run()``'s
 ``command`` field (same one-class/multiple-commands shape as
 ``cleanroom_workflow.CleanroomWorkflowStep``):
 
@@ -24,20 +24,22 @@ Four commands, dispatched via ``CleanroomAutofocusStep.run()``'s
   persisted state and returns the next absolute ``Camera_Y`` target for the
   in-progress batch.
 * ``autofocus_record_step`` -- called right after YASE has moved and
-  retaken. Scores the new frame, records it into the current batch (no UI).
-  Returns ``action: "continue_batch"`` while the batch (5 points) is still
+  retaken. Scores the new frame, records it into the current window (no UI).
+  Returns ``action: "continue_batch"`` while the window (7 points) is still
   filling, or ``action: "batch_ready"`` once it is full.
-* ``autofocus_batch_review`` -- called once a batch is full. Analyzes the
-  5 points for a bracketed peak (see ``peak_scan.analyze_batch``), updates
-  direction/step size/origin for the next batch, shows the operator the
-  review dialog (with a peak-found/searching indicator), and persists the
-  updated state. Returns ``action: "continue"`` (next batch) or
-  ``"session_complete"`` (operator clicked Focused, or cancelled).
+* ``autofocus_batch_review`` -- called once a window is full. Analyzes all
+  7 points (see ``peak_scan.analyze_batch``), updates the adaptive scan state,
+  and requests a move to the unique measured best point. A tied window has no
+  safe automatic target and requests review without a move.
+* ``autofocus_window_review`` -- verifies the best-point Camera_Y readback,
+  then shows exactly one review dialog for the completed seven-sample window.
+  The operator may continue, accept the measured focus, or cancel so the
+  calling capture is forced through a fresh retake.
 
-The operator is only ever prompted after a full batch of 5 moves, not after
+The operator is only ever prompted after a full window of 7 moves, not after
 every single move -- individual moves within a batch are fully automatic.
 There is deliberately no travel or step-count safety cap: the per-batch
-bound (at most 5 unreviewed moves of ``step_um`` each) is the safety
+bound (exactly 7 reviewed samples with spacing capped at 500 um) is the safety
 property, and the operator can always stop from the review UI.
 
 Each ``TMPython_ExecuteScript`` call is a fresh Python interpreter -- there
@@ -52,14 +54,17 @@ the shared ``cleanroom_vision_memory.json``.
 from __future__ import annotations
 
 import dataclasses
+import hashlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import time
 import traceback
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -98,8 +103,10 @@ ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 # axis-sign mistakes. Verify empirically before trusting a real move.
 FOCUS_STAGE = "Camera_Y"
 
-INITIAL_STEP_UM = 500.0
-BATCH_SIZE = 5  # kept as a local alias of peak_scan.BATCH_SIZE for readability here
+INITIAL_STEP_UM = 400.0
+MAX_STEP_UM = 500.0
+BATCH_SIZE = 7  # one complete centered/directional autofocus window
+READBACK_TOLERANCE_UM = 1.0
 ANNULUS_HALF_WIDTH_PX = 45.0
 MIN_ANNULUS_HALF_WIDTH_PX = 1.0
 MAX_ANNULUS_HALF_WIDTH_PX = 1000.0
@@ -127,7 +134,7 @@ ZOOM_STEP_FACTOR = 1.25
 
 
 class CleanroomAutofocusStep(TMPythonStatementJ):
-    """TMPython entry point for the 5-step batch-scan autofocus loop."""
+    """TMPython entry point for the seven-position autofocus loop."""
 
     def run(self, params_in: JsonDict) -> JsonDict:
         try:
@@ -159,9 +166,12 @@ def run_autofocus_step(params_in: JsonDict) -> JsonDict:
         return autofocus_record_step(params_in)
     if command == "autofocus_batch_review":
         return autofocus_batch_review(params_in)
+    if command == "autofocus_window_review":
+        return autofocus_window_review(params_in)
     raise ValueError(
         f"unsupported command {command!r}; expected one of "
-        "autofocus_start, autofocus_next_target, autofocus_record_step, autofocus_batch_review"
+        "autofocus_start, autofocus_next_target, autofocus_record_step, "
+        "autofocus_batch_review, autofocus_window_review"
     )
 
 
@@ -214,50 +224,63 @@ def focus_score(
 
 
 def autofocus_start(params_in: JsonDict) -> JsonDict:
-    """One-shot: draw the ROI on the just-grabbed frame, start a fresh session."""
+    """Lock the operator-selected ROI and create the first centered window."""
 
     image_path = required_text(params_in, "image_path")
     current_camera_y_um = finite_float(params_in.get("current_camera_y_um"), "current_camera_y_um")
 
-    dialog = open_autofocus_dialog(
-        image_path,
-        roi=None,
-        score=None,
-        verdict=None,
-        peak_found=None,
-        annulus_half_width_px=ANNULUS_HALF_WIDTH_PX,
-    )
-    if dialog.get("cancelled"):
-        result = {
-            "schema_version": SCHEMA_VERSION,
-            "ok": True,
-            "action": "cancelled",
-            "status": "operator cancelled ROI selection; no autofocus session started",
-            "move_count": 0,
+    roi_in = as_dict(params_in.get("roi"))
+    if not roi_in and all(params_in.get(key) is not None for key in ("roi_center_x", "roi_center_y", "roi_radius")):
+        roi_in = {
+            "center_x": params_in.get("roi_center_x"),
+            "center_y": params_in.get("roi_center_y"),
+            "radius": params_in.get("roi_radius"),
         }
-        write_json_atomic(result, params_in.get("output_path"))
-        return result
-
-    roi_in = as_dict(dialog.get("roi"))
+    dialog: JsonDict = {}
+    if not roi_in:
+        dialog = open_autofocus_dialog(
+            image_path,
+            roi=None,
+            score=None,
+            verdict=None,
+            peak_found=None,
+            annulus_half_width_px=ANNULUS_HALF_WIDTH_PX,
+        )
+        if dialog.get("cancelled"):
+            result = {
+                "schema_version": SCHEMA_VERSION,
+                "ok": True,
+                "action": "cancelled",
+                "status": "operator cancelled ROI selection; no autofocus session started",
+                "move_count": 0,
+                "camera_y_moved": False,
+            }
+            write_json_atomic(result, params_in.get("output_path"))
+            return result
+        roi_in = as_dict(dialog.get("roi"))
     shape = CircleShape(
         center_x=finite_float(roi_in.get("center_x"), "roi.center_x"),
         center_y=finite_float(roi_in.get("center_y"), "roi.center_y"),
         radius=finite_float(roi_in.get("radius"), "roi.radius"),
     )
     annulus_half_width_px = validated_annulus_half_width(
-        dialog.get("annulus_half_width_px"), shape
+        params_in.get("annulus_half_width_px", dialog.get("annulus_half_width_px")), shape
     )
-    gray = read_grayscale_image(image_path)
-    baseline_score = focus_score(gray, shape, annulus_half_width_px)
-
     controller = PeakScanController(initial_step_um=INITIAL_STEP_UM, initial_direction=1)
-    controller.start(z_um=current_camera_y_um, score=baseline_score)
+    controller.start(z_um=current_camera_y_um)
 
     state = {
         "schema_version": SCHEMA_VERSION,
+        "session_id": str(params_in.get("session_id") or uuid.uuid4().hex),
+        "capture_id": str(params_in.get("capture_id") or "manual_autofocus"),
+        "run_id": str(params_in.get("run_id") or ""),
         "roi": circle_shape_to_dict(shape),
         "annulus_half_width_px": annulus_half_width_px,
         "controller": serialize_controller(controller),
+        "camera_y_moved": False,
+        "setup_image_path": image_path,
+        "setup_image_sha256": sha256_file(Path(image_path)),
+        "windows": [],
     }
     persist_autofocus_state(state, params_in)
 
@@ -267,11 +290,15 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
         "action": "loop",
         "status": (
             f"ROI set (radius {shape.radius:.0f}px, ring half-width "
-            f"{annulus_half_width_px:.0f}px); baseline score {baseline_score:,.1f} "
-            f"at {FOCUS_STAGE}={current_camera_y_um:,.1f} um. Scanning in batches of "
-            f"{BATCH_SIZE} moves of {INITIAL_STEP_UM:,.0f} um each."
+            f"{annulus_half_width_px:.0f}px) at {FOCUS_STAGE}={current_camera_y_um:,.1f} um. "
+            f"The first complete window is centered here with {BATCH_SIZE} commanded "
+            f"move/captures at {INITIAL_STEP_UM:,.0f} um spacing; first target is "
+            f"{current_camera_y_um - 3 * INITIAL_STEP_UM:,.1f} um."
         ),
         "move_count": 0,
+        "window_size": BATCH_SIZE,
+        "step_um": INITIAL_STEP_UM,
+        "first_target_camera_y_um": current_camera_y_um - 3 * INITIAL_STEP_UM,
     }
     write_json_atomic(result, params_in.get("output_path"))
     return result
@@ -291,11 +318,15 @@ def autofocus_next_target(params_in: JsonDict) -> JsonDict:
         "ok": True,
         "action": "move",
         "status": (
-            f"batch step {step_number}/{BATCH_SIZE}: move to {FOCUS_STAGE} "
-            f"{target_camera_y_um:,.1f} um (step size {controller.step_um:,.1f} um, "
-            f"direction {'+' if controller.direction > 0 else '-'})"
+            f"window {controller.window_index + 1}, sample {step_number}/{BATCH_SIZE}: "
+            f"move to {FOCUS_STAGE} {target_camera_y_um:,.1f} um "
+            f"({controller.mode}, spacing {controller.step_um:,.1f} um)"
         ),
         "target_camera_y_um": target_camera_y_um,
+        "window_index": controller.window_index,
+        "sample_index": controller.batch_index,
+        "scan_mode": controller.mode,
+        "step_um": controller.step_um,
         "move_count": 1,
     }
     write_json_atomic(result, params_in.get("output_path"))
@@ -307,6 +338,9 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
 
     image_path = required_text(params_in, "image_path")
     current_camera_y_um = finite_float(params_in.get("current_camera_y_um"), "current_camera_y_um")
+    commanded_camera_y_um = finite_float(
+        params_in.get("commanded_camera_y_um"), "commanded_camera_y_um"
+    )
 
     state = load_autofocus_state(params_in)
     shape = circle_shape_from_dict(as_dict(state.get("roi")))
@@ -315,9 +349,54 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
     )
     controller = deserialize_controller(as_dict(state.get("controller")))
 
+    expected = controller.next_target_um()
+    if abs(commanded_camera_y_um - expected) > 1e-6:
+        raise ValueError(
+            f"commanded target {commanded_camera_y_um:.6f} does not match persisted "
+            f"window target {expected:.6f}"
+        )
+    readback_error_um = current_camera_y_um - commanded_camera_y_um
+    if abs(readback_error_um) > READBACK_TOLERANCE_UM:
+        raise ValueError(
+            f"Camera_Y readback {current_camera_y_um:.6f} differs from target "
+            f"{commanded_camera_y_um:.6f} by {readback_error_um:+.6f} um; "
+            f"tolerance is {READBACK_TOLERANCE_UM:.6f} um"
+        )
     gray = read_grayscale_image(image_path)
     score = focus_score(gray, shape, annulus_half_width_px)
-    batch_complete = controller.record_step(z_um=current_camera_y_um, score=score)
+    window_index = controller.window_index
+    sample_index = controller.batch_index
+    archived_image = archive_autofocus_frame(
+        image_path,
+        state,
+        params_in,
+        window_index=window_index,
+        sample_index=sample_index,
+    )
+    batch_complete = controller.record_step(
+        z_um=current_camera_y_um,
+        score=score,
+        position_tolerance_um=READBACK_TOLERANCE_UM,
+    )
+    state["camera_y_moved"] = True
+    evidence = state.setdefault("sample_evidence", [])
+    if not isinstance(evidence, list):
+        raise ValueError("autofocus sample_evidence is malformed")
+    evidence.append(
+        {
+            "window_index": window_index,
+            "sample_index": sample_index,
+            "scan_mode": controller.mode,
+            "step_um": controller.step_um,
+            "commanded_camera_y_um": commanded_camera_y_um,
+            "readback_camera_y_um": current_camera_y_um,
+            "readback_error_um": readback_error_um,
+            "focus_score": score,
+            "image_path": str(archived_image),
+            "image_sha256": sha256_file(archived_image),
+            "recorded_at_utc": utc_now_text(),
+        }
+    )
 
     state["controller"] = serialize_controller(controller)
     persist_autofocus_state(state, params_in)
@@ -332,6 +411,11 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
             f"(score {score:,.1f} at {FOCUS_STAGE}={current_camera_y_um:,.1f} um)"
         ),
         "focus_score": score,
+        "window_index": window_index,
+        "sample_index": sample_index,
+        "commanded_camera_y_um": commanded_camera_y_um,
+        "readback_camera_y_um": current_camera_y_um,
+        "readback_error_um": readback_error_um,
         "move_count": 0,
     }
     write_json_atomic(result, params_in.get("output_path"))
@@ -339,71 +423,155 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
 
 
 def autofocus_batch_review(params_in: JsonDict) -> JsonDict:
-    """Analyze the completed batch, update state, and ask the operator."""
-
-    image_path = required_text(params_in, "image_path")
+    """Analyze a complete window and request the exact measured best move."""
 
     state = load_autofocus_state(params_in)
-    shape = circle_shape_from_dict(as_dict(state.get("roi")))
-    annulus_half_width_px = validated_annulus_half_width(
-        state.get("annulus_half_width_px"), shape
-    )
     controller = deserialize_controller(as_dict(state.get("controller")))
 
     analysis = controller.finish_batch()
-
     state["controller"] = serialize_controller(controller)
+    state["pending_analysis"] = dataclasses.asdict(analysis)
+    completed_evidence = [
+        entry
+        for entry in (state.get("sample_evidence") or [])
+        if int(as_dict(entry).get("window_index") or 0) == controller.window_index - 1
+    ]
+    windows = state.setdefault("windows", [])
+    if not isinstance(windows, list):
+        raise ValueError("autofocus windows evidence is malformed")
+    windows.append(
+        {
+            "window_index": controller.window_index - 1,
+            "analysis": dataclasses.asdict(analysis),
+            "samples": completed_evidence,
+            "analyzed_at_utc": utc_now_text(),
+        }
+    )
     persist_autofocus_state(state, params_in)
 
     verdict = describe_batch_analysis(analysis, controller)
-    dialog = open_autofocus_dialog(
-        image_path,
-        roi=state["roi"],
-        score=analysis.peak_score,
-        verdict=verdict,
-        peak_found=analysis.peak_found,
-        annulus_half_width_px=annulus_half_width_px,
-    )
-
-    if dialog.get("cancelled") or dialog.get("decision") == "focused":
-        best = controller.best_point
-        status = (
-            f"operator stopped. Best score {best.score:,.1f} at {FOCUS_STAGE}={best.z_um:,.1f} um."
-            if best
-            else "operator stopped."
-        )
-        result = {
-            "schema_version": SCHEMA_VERSION,
-            "ok": True,
-            "action": "session_complete",
-            "status": status,
-            "move_count": 0,
-        }
-        write_json_atomic(result, params_in.get("output_path"))
-        return result
-
+    # For uncertain noise with one unique valid maximum, leave Camera_Y at
+    # that already-measured point before review. Ties have no safe automatic
+    # choice and therefore review without another move.
+    action = "move_to_best" if analysis.peak_z_um is not None else "review_without_move"
     result = {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
-        "action": "continue",
+        "action": action,
         "status": verdict,
+        "move_count": 0 if analysis.peak_z_um is None else 1,
+        "target_camera_y_um": analysis.peak_z_um,
+        "peak_state": analysis.peak_state,
+        "window_index": controller.window_index - 1,
+    }
+    write_json_atomic(result, params_in.get("output_path"))
+    return result
+
+
+def autofocus_window_review(params_in: JsonDict) -> JsonDict:
+    """Verify the best-point move, then show one review for all seven samples."""
+
+    current_camera_y_um = finite_float(params_in.get("current_camera_y_um"), "current_camera_y_um")
+    state = load_autofocus_state(params_in)
+    controller = deserialize_controller(as_dict(state.get("controller")))
+    analysis_data = as_dict(state.get("pending_analysis"))
+    if not analysis_data:
+        raise ValueError("no pending autofocus window analysis")
+    analysis = BatchAnalysis(**analysis_data)
+    if analysis.peak_z_um is not None:
+        error = current_camera_y_um - analysis.peak_z_um
+        if abs(error) > READBACK_TOLERANCE_UM:
+            raise ValueError(
+                f"best-point Camera_Y readback mismatch {error:+.6f} um; "
+                f"tolerance is {READBACK_TOLERANCE_UM:.6f} um"
+            )
+
+    window = as_dict((state.get("windows") or [])[-1])
+    samples = [as_dict(item) for item in (window.get("samples") or [])]
+    best_image_path = required_text(params_in, "image_path")
+    if analysis.peak_z_um is not None:
+        matches = [
+            item for item in samples
+            if abs(finite_float(item.get("readback_camera_y_um"), "sample.readback") - analysis.peak_z_um)
+            <= READBACK_TOLERANCE_UM
+        ]
+        if matches:
+            best_image_path = str(matches[0].get("image_path") or best_image_path)
+    verdict = describe_batch_analysis(analysis, controller)
+    dialog = open_autofocus_dialog(
+        best_image_path,
+        roi=as_dict(state.get("roi")),
+        score=analysis.peak_score,
+        verdict=verdict,
+        peak_found=analysis.peak_found,
+        annulus_half_width_px=finite_float(state.get("annulus_half_width_px"), "annulus_half_width_px"),
+        samples=samples,
+        peak_state=analysis.peak_state,
+    )
+    decision = str(dialog.get("decision") or "cancelled")
+    state["last_operator_decision"] = {
+        "decision": decision,
+        "window_index": int(window.get("window_index") or 0),
+        "decided_at_utc": utc_now_text(),
+    }
+    state.pop("pending_analysis", None)
+    persist_autofocus_state(state, params_in)
+
+    if dialog.get("cancelled") or decision == "cancelled":
+        action = "cancelled_after_move" if state.get("camera_y_moved") else "cancelled"
+        status = "operator cancelled autofocus; the calling capture must retake before review continues"
+    elif decision == "focused" and analysis.peak_z_um is not None:
+        action = "session_complete"
+        status = (
+            f"operator accepted measured focus peak {analysis.peak_z_um:,.1f} um "
+            f"with score {analysis.peak_score:,.1f}"
+        )
+    elif decision == "continue" and analysis.peak_state not in {"uncertain", "focused"}:
+        action = "continue"
+        status = verdict
+    else:
+        action = "uncertain"
+        status = analysis.uncertain_reason or "autofocus window is uncertain"
+    result = {
+        "schema_version": SCHEMA_VERSION,
+        "ok": action not in {"uncertain"},
+        "action": action,
+        "status": status,
         "move_count": 0,
+        "camera_y_moved": bool(state.get("camera_y_moved")),
+        "selected_best_camera_y_um": analysis.peak_z_um,
+        "peak_state": analysis.peak_state,
     }
     write_json_atomic(result, params_in.get("output_path"))
     return result
 
 
 def describe_batch_analysis(analysis: BatchAnalysis, controller: PeakScanController) -> str:
-    axis_word = f"+{FOCUS_STAGE}" if analysis.direction_hint > 0 else f"-{FOCUS_STAGE}"
-    if analysis.peak_found:
+    if analysis.peak_state == "interior":
         return (
-            f"Peak found at {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
-            f"(score {analysis.peak_score:,.1f}). Halving step to {controller.step_um:,.1f} um "
-            f"and rescanning around it."
+            f"Interior peak at {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
+            f"(score {analysis.peak_score:,.1f}). The next centered window uses "
+            f"{controller.step_um:,.1f} um spacing."
         )
+    if analysis.peak_state == "edge bracketed":
+        return (
+            f"Direction reversal brackets the focus peak at the shared edge "
+            f"{analysis.peak_z_um:,.1f} um (score {analysis.peak_score:,.1f}). "
+            f"The next centered window uses {analysis.next_step_um:,.1f} um spacing."
+        )
+    if analysis.peak_state == "focused":
+        return (
+            f"FOCUSED: unique measured best at {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
+            f"(score {analysis.peak_score:,.1f}); diagnostic={analysis.diagnostic or 'multiple_local_peaks'}. "
+            "No automatic continuation is authorized; operator acceptance is required."
+        )
+    if analysis.peak_state == "uncertain":
+        return f"UNCERTAIN: {analysis.uncertain_reason}. No automatic next scan is authorized."
+    axis_word = f"+{FOCUS_STAGE}" if analysis.direction_hint > 0 else f"-{FOCUS_STAGE}"
     return (
-        f"No peak bracketed yet -- continuing to scan toward {axis_word} "
-        f"(step size unchanged at {controller.step_um:,.1f} um)."
+        f"Peak is {analysis.peak_state}; next directional scan starts from "
+        f"{analysis.next_anchor_um:,.1f} um toward {axis_word} at "
+        f"{analysis.next_step_um:,.1f} um spacing (maximum {MAX_STEP_UM:,.0f} um)."
     )
 
 
@@ -452,27 +620,103 @@ def serialize_controller(controller: PeakScanController) -> JsonDict:
     return {
         "step_um": controller.step_um,
         "direction": controller.direction,
-        "origin": dataclasses.asdict(controller.origin) if controller.origin is not None else None,
+        "center_um": controller.center_um,
+        "anchor_um": controller.anchor_um,
+        "mode": controller.mode,
+        "last_peak_um": controller.last_peak_um,
         "batch": [dataclasses.asdict(point) for point in controller.batch],
         "history": [dataclasses.asdict(point) for point in controller.history],
+        "completed_windows": [
+            {
+                **{key: value for key, value in window.items() if key != "analysis"},
+                "analysis": dataclasses.asdict(window["analysis"]),
+            }
+            for window in controller.completed_windows
+        ],
+        "last_analysis": (
+            dataclasses.asdict(controller.last_analysis)
+            if controller.last_analysis is not None
+            else None
+        ),
     }
 
 
 def deserialize_controller(data: JsonDict) -> PeakScanController:
-    origin_in = data.get("origin")
-    if not isinstance(origin_in, dict):
-        raise ValueError("autofocus controller state has no origin (missing start())")
+    center_um = finite_float(data.get("center_um"), "controller.center_um")
     controller = PeakScanController(
         initial_step_um=finite_float(data.get("step_um"), "controller.step_um"),
         initial_direction=int(data.get("direction") or 1),
     )
-    controller.origin = BatchPoint(
-        z_um=finite_float(origin_in.get("z_um"), "controller.origin.z_um"),
-        score=finite_float(origin_in.get("score"), "controller.origin.score"),
+    controller.center_um = center_um
+    controller.anchor_um = finite_float(data.get("anchor_um", center_um), "controller.anchor_um")
+    controller.mode = str(data.get("mode") or "centered")
+    if controller.mode not in {"centered", "directional"}:
+        raise ValueError("controller.mode must be centered or directional")
+    controller.last_peak_um = (
+        finite_float(data.get("last_peak_um"), "controller.last_peak_um")
+        if data.get("last_peak_um") is not None
+        else None
     )
-    controller.batch = [BatchPoint(**entry) for entry in (data.get("batch") or [])]
-    controller.history = [BatchPoint(**entry) for entry in (data.get("history") or [])]
+    controller.batch = [validated_batch_point(entry, "controller.batch") for entry in (data.get("batch") or [])]
+    controller.history = [validated_batch_point(entry, "controller.history") for entry in (data.get("history") or [])]
+    controller.completed_windows = []
+    for raw_window in data.get("completed_windows") or []:
+        window = as_dict(raw_window)
+        analysis = BatchAnalysis(**as_dict(window.get("analysis")))
+        controller.completed_windows.append({**window, "analysis": analysis})
+    last_analysis = as_dict(data.get("last_analysis"))
+    controller.last_analysis = BatchAnalysis(**last_analysis) if last_analysis else None
     return controller
+
+
+def validated_batch_point(raw: Any, label: str) -> BatchPoint:
+    entry = as_dict(raw)
+    return BatchPoint(
+        z_um=finite_float(entry.get("z_um"), f"{label}.z_um"),
+        score=finite_float(entry.get("score"), f"{label}.score"),
+    )
+
+
+def autofocus_evidence_root(params_in: JsonDict, state: JsonDict) -> Path:
+    raw = params_in.get("evidence_root_dir")
+    if raw:
+        root = Path(str(raw))
+    else:
+        root = autofocus_state_path(params_in).parent / "cleanroom_autofocus_evidence"
+    return root / str(state.get("session_id") or "unknown_session")
+
+
+def archive_autofocus_frame(
+    image_path: str,
+    state: JsonDict,
+    params_in: JsonDict,
+    *,
+    window_index: int,
+    sample_index: int,
+) -> Path:
+    source = Path(image_path)
+    if not source.is_file():
+        raise FileNotFoundError(f"autofocus frame is missing: {source}")
+    destination = (
+        autofocus_evidence_root(params_in, state)
+        / f"window_{window_index:03d}"
+        / f"sample_{sample_index:02d}{source.suffix.lower() or '.bmp'}"
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(destination.suffix + ".tmp")
+    shutil.copyfile(source, temporary)
+    replace_with_retry(temporary, destination)
+    if sha256_file(source) != sha256_file(destination):
+        raise IOError("autofocus frame archive hash mismatch")
+    return destination
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -488,6 +732,8 @@ def open_autofocus_dialog(
     verdict: str | None,
     peak_found: bool | None,
     annulus_half_width_px: float = ANNULUS_HALF_WIDTH_PX,
+    samples: list[JsonDict] | None = None,
+    peak_state: str | None = None,
 ) -> JsonDict:
     runner = Path(__file__).with_name("_cleanroom_autofocus_subprocess_runner.py")
     if not runner.is_file():
@@ -499,6 +745,8 @@ def open_autofocus_dialog(
         "verdict": verdict,
         "peak_found": peak_found,
         "annulus_half_width_px": annulus_half_width_px,
+        "samples": samples or [],
+        "peak_state": peak_state,
     }
     with tempfile.TemporaryDirectory(prefix="cleanroom_autofocus_") as temporary:
         args_path = Path(temporary) / "args.json"
@@ -532,6 +780,8 @@ def run_autofocus_dialog_ui(
     verdict: str | None,
     peak_found: bool | None = None,
     annulus_half_width_px: float = ANNULUS_HALF_WIDTH_PX,
+    samples: list[JsonDict] | None = None,
+    peak_state: str | None = None,
 ) -> JsonDict:
     """The actual Tk dialog. Draw mode if ``roi`` is None, else batch-review mode.
 
@@ -560,7 +810,9 @@ def run_autofocus_dialog_ui(
     # clean process, which is every real invocation from the subprocess
     # runner.
     root = tk.Tk()
-    draw_mode = roi is None
+    # ``verdict is None`` is the setup UI.  It may be seeded with the accepted
+    # ball detection supplied by the parent capture-review window.
+    draw_mode = verdict is None
     root.title("Cleanroom Autofocus" + (" - draw ROI" if draw_mode else " - batch review"))
     # This dialog is launched from a background TMPython subprocess (see
     # COMMON_MISTAKES.md #17) with no guarantee it opens on top of whatever
@@ -732,6 +984,13 @@ def run_autofocus_dialog_ui(
         reset_view_button.grid(row=6, column=0, sticky="w")
 
         drawn_shape: dict[str, float] = {}
+        if isinstance(roi, dict) and roi:
+            seeded = circle_shape_from_dict(roi)
+            drawn_shape.update(
+                center_x=seeded.center_x,
+                center_y=seeded.center_y,
+                radius=seeded.radius,
+            )
         drag_start: dict[str, float] = {}
         drag_preview_ids: list[int] = []
 
@@ -770,6 +1029,14 @@ def run_autofocus_dialog_ui(
             render()
 
         ring_half_width_var.trace_add("write", refresh_ring_preview)
+        if drawn_shape:
+            ring_spinbox.configure(
+                to=min(
+                    MAX_ANNULUS_HALF_WIDTH_PX,
+                    max(MIN_ANNULUS_HALF_WIDTH_PX, drawn_shape["radius"] - 0.001),
+                )
+            )
+            refresh_ring_preview()
 
         def on_press(event: Any) -> None:
             drag_start["x"], drag_start["y"] = event.x, event.y
@@ -844,7 +1111,11 @@ def run_autofocus_dialog_ui(
             "half_width": saved_half_width,
         }
 
-        if peak_found:
+        if peak_state == "focused":
+            peak_text, peak_color = "FOCUSED - OPERATOR ACCEPTANCE REQUIRED", "#2ecc71"
+        elif peak_state == "uncertain":
+            peak_text, peak_color = "UNCERTAIN - NO AUTOMATIC CONTINUATION", "#e74c3c"
+        elif peak_found:
             peak_text, peak_color = "PEAK FOUND", "#2ecc71"
         elif peak_found is False:
             peak_text, peak_color = "SEARCHING -- no peak bracketed yet", "#f39c12"
@@ -876,16 +1147,37 @@ def run_autofocus_dialog_ui(
             justify="left",
         ).grid(row=4, column=0, sticky="w", pady=(0, 12))
 
+        sample_text = "\n".join(
+            f"{int(entry.get('sample_index', index)) + 1}: "
+            f"Y={float(entry.get('readback_camera_y_um')):,.1f} um  "
+            f"score={float(entry.get('focus_score')):,.1f}"
+            for index, entry in enumerate(samples or [])
+        )
+        if sample_text:
+            ttk.Label(
+                panel,
+                text="Seven measured samples:\n" + sample_text,
+                wraplength=320,
+                justify="left",
+                font=("Consolas", 9),
+            ).grid(row=5, column=0, sticky="w", pady=(0, 12))
+
         continue_button = ttk.Button(panel, text="Continue scanning")
         focused_button = ttk.Button(panel, text="Focused -- stop here")
+        cancel_button = ttk.Button(panel, text="Cancel / abort")
         reset_view_button = ttk.Button(panel, text="Reset View", command=on_reset_view)
-        continue_button.grid(row=5, column=0, sticky="w", pady=(0, 4))
-        focused_button.grid(row=6, column=0, sticky="w", pady=(0, 4))
-        reset_view_button.grid(row=7, column=0, sticky="w")
+        continue_button.grid(row=6, column=0, sticky="w", pady=(0, 4))
+        focused_button.grid(row=7, column=0, sticky="w", pady=(0, 4))
+        cancel_button.grid(row=8, column=0, sticky="w", pady=(8, 4))
+        reset_view_button.grid(row=9, column=0, sticky="w")
+        if peak_state in {"uncertain", "focused"}:
+            continue_button.configure(state="disabled")
+        if peak_state == "uncertain" and peak_found is not True:
+            focused_button.configure(state="disabled")
 
         def on_continue() -> None:
             result.clear()
-            result.update({"cancelled": False, "decision": "step"})
+            result.update({"cancelled": False, "decision": "continue"})
             root.destroy()
 
         def on_focused() -> None:
@@ -893,9 +1185,15 @@ def run_autofocus_dialog_ui(
             result.update({"cancelled": False, "decision": "focused"})
             root.destroy()
 
+        def on_cancel() -> None:
+            result.clear()
+            result.update({"cancelled": True, "decision": "cancelled"})
+            root.destroy()
+
         continue_button.configure(command=on_continue)
         focused_button.configure(command=on_focused)
-        root.protocol("WM_DELETE_WINDOW", on_focused)
+        cancel_button.configure(command=on_cancel)
+        root.protocol("WM_DELETE_WINDOW", on_cancel)
 
     render()
     root.mainloop()

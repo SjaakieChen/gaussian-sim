@@ -47,6 +47,7 @@ import numpy as np
 _SUB_ROOT = Path(__file__).resolve().parent
 _REPO_ROOT = _SUB_ROOT.parents[1]
 _AUTOFOCUS_LAB = _REPO_ROOT / "autofocus lab"
+_ACTIVE_REFERENCE_DATA = _REPO_ROOT / "cleanroom code" / "reference_data" / "newhead"
 sys.path.insert(0, str(_SUB_ROOT))
 sys.path.insert(0, str(_AUTOFOCUS_LAB))
 
@@ -54,7 +55,7 @@ from camera_interface import CameraInterface, load_simulated_camera  # noqa: E40
 from focus_metrics import CircleShape, crop_and_mask_annulus, score_image_circle  # noqa: E402
 from hill_climb import FocusStep, HillClimbController  # noqa: E402
 
-DEFAULT_SIM_IMAGE = _AUTOFOCUS_LAB / "samples" / "4.5.1" / "copy_003" / "image.bmp"
+DEFAULT_SIM_IMAGE = _ACTIVE_REFERENCE_DATA / "8.1.4.PNG"
 SESSIONS_DIR = _SUB_ROOT / "sessions"
 ANNULUS_HALF_WIDTH_PX = 45.0
 MAX_PREVIEW_WIDTH = 620
@@ -405,7 +406,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--sim-image", type=Path, default=DEFAULT_SIM_IMAGE,
-        help="Sharp sample image the simulated camera blurs (default: a real 4.5.1 capture).",
+        help="Sharp sample image the simulated camera blurs (default: the active 8.1.4 reference capture).",
     )
     parser.add_argument(
         "--initial-step-um", type=float, default=INITIAL_STEP_UM,
