@@ -65,6 +65,9 @@ class LoadedRunChooser(tk.Tk):
         self.capture_by_label: dict[str, str] = {}
         self.preview_photo: tk.PhotoImage | None = None
         self.preview_scale = 1.0
+        self.busy = False
+        self.loaded_run_label = ""
+        self.selection_valid = False
 
         self.title(
             "OFFLINE DEMO - Cleanroom Load Run (NO MOTION)"
@@ -84,7 +87,10 @@ class LoadedRunChooser(tk.Tk):
                 "OFFLINE EMULATION ONLY. Load, position selection, move route, settings, and resume are previews; "
                 "this process has no TestMaster or stage connection."
                 if self.demo_mode
-                else "Load Run is read-only. Selecting a capture is preview-only. The Move button returns a guarded proposal to YASE."
+                else (
+                    "Load Run is read-only. Selecting a capture is preview-only. The Move button returns a guarded "
+                    "proposal to YASE. YASE waits while this window is open; Cancel or close X returns without motion."
+                )
             ),
             wraplength=1000,
         ).pack(anchor="w", pady=(0, 8))
@@ -100,13 +106,23 @@ class LoadedRunChooser(tk.Tk):
                 self.run_by_label[label] = path
         self.run_box = ttk.Combobox(outer, textvariable=self.run_var, values=list(self.run_by_label), state="readonly")
         self.run_box.pack(fill="x")
+        self.run_box.bind("<<ComboboxSelected>>", self.on_run_selected)
         if self.run_by_label:
             self.run_var.set(next(iter(self.run_by_label)))
-        ttk.Button(
+        self.load_button = ttk.Button(
             outer,
             text="Load emulated run (read only)" if self.demo_mode else "Load Run (read only)",
             command=self.load_run,
-        ).pack(fill="x", pady=5)
+        )
+        self.load_button.pack(fill="x", pady=5)
+        self.load_status_var = tk.StringVar(
+            value=(
+                "Loading does not move anything. Choose a run, then press Load Run."
+                if self.run_by_label
+                else "No saved runs were found. Cancel or close this window; no motion will be requested."
+            )
+        )
+        ttk.Label(outer, textvariable=self.load_status_var, wraplength=1000).pack(anchor="w", pady=(0, 4))
 
         self.capture_var = tk.StringVar()
         self.capture_box = ttk.Combobox(outer, textvariable=self.capture_var, state="readonly")
@@ -136,11 +152,13 @@ class LoadedRunChooser(tk.Tk):
 
         actions = ttk.Frame(outer)
         actions.pack(fill="x")
-        ttk.Button(
+        self.move_button = ttk.Button(
             actions,
             text="Preview simulated move (NO MOTION)" if self.demo_mode else "Move to loaded position",
             command=self.confirm_move,
-        ).pack(side="left", fill="x", expand=True)
+            state="disabled",
+        )
+        self.move_button.pack(side="left", fill="x", expand=True)
         if self.demo_mode:
             ttk.Button(
                 actions,
@@ -149,6 +167,8 @@ class LoadedRunChooser(tk.Tk):
             ).pack(side="left", fill="x", expand=True, padx=(6, 0))
         ttk.Button(actions, text="Cancel", command=self.cancel).pack(side="left", fill="x", expand=True, padx=(6, 0))
         self.protocol("WM_DELETE_WINDOW", self.cancel)
+        self.bind("<Escape>", lambda _event: self.cancel())
+        self.sync_button_states()
         if self.demo_mode:
             self.after(50, self.load_run)
 
@@ -158,44 +178,91 @@ class LoadedRunChooser(tk.Tk):
         self.details.insert("1.0", text)
         self.details.configure(state="disabled")
 
-    def load_run(self) -> None:
-        if self.demo_mode:
-            if not self.demo_records:
-                messagebox.showerror("Demo unavailable", "No resolved demo captures were supplied.")
-                return
-            loaded = {
-                "run_id": str(self.request.get("demo_run_id") or "OFFLINE_DEMO_CURRENT_ROOT"),
-                "run_directory": "OFFLINE_EMULATION_ONLY",
-                "captures": self.demo_records,
-            }
-        else:
-            path = self.run_by_label.get(self.run_var.get())
-            if path is None:
-                messagebox.showwarning("No run", "Choose a run first.")
-                return
-            try:
-                loaded = load_compatible_run_evidence(str(path))
-            except Exception as exc:
-                messagebox.showerror("Incompatible run", str(exc))
-                return
-        self.loaded = loaded
+    def selection_matches_run(self) -> bool:
+        return bool(
+            self.loaded
+            and self.loaded_run_label == self.run_var.get()
+            and self.capture_by_label.get(self.capture_var.get())
+            and self.selection_valid
+        )
+
+    def sync_button_states(self) -> None:
+        self.run_box.configure(state="disabled" if self.busy else "readonly")
+        self.load_button.configure(
+            state="normal" if self.run_by_label and not self.busy else "disabled"
+        )
+        self.move_button.configure(
+            state="normal" if not self.busy and self.selection_matches_run() else "disabled"
+        )
+
+    def clear_loaded_selection(self, status: str) -> None:
+        self.loaded = {}
+        self.loaded_run_label = ""
         self.capture_by_label = {}
-        ordered_capture_ids = [
-            capture_id for capture_id in CAPTURE_ORDER if capture_id in loaded["captures"]
-        ]
-        for capture_id in ordered_capture_ids:
-            item = loaded["captures"][capture_id]
-            revision = "DEMO" if self.demo_mode else str(item["revision"])
-            label = (
-                f"{capture_id}  rev {revision}  {item['target']}  {item['view']}  "
-                f"{str(item.get('raw_image_sha256') or '')[:12]}"
-            )
-            self.capture_by_label[label] = capture_id
-        labels = list(self.capture_by_label)
-        self.capture_box.configure(values=labels)
-        if labels:
+        self.capture_var.set("")
+        self.capture_box.configure(values=())
+        self.selection_valid = False
+        self.preview_photo = None
+        self.preview_canvas.delete("all")
+        self.preview_legend_var.set(
+            "Grey dotted = current ROI default; blue = reviewed location loaded from the selected run."
+        )
+        self.set_details(status)
+        self.load_status_var.set(status)
+        self.sync_button_states()
+
+    def on_run_selected(self, _event: tk.Event | None = None) -> None:
+        if self.loaded and self.run_var.get() == self.loaded_run_label:
+            return
+        self.clear_loaded_selection(
+            "Run selection changed. Press Load Run to validate it before choosing a position."
+        )
+
+    def set_busy(self, busy: bool) -> None:
+        self.busy = busy
+        self.configure(cursor="watch" if busy else "")
+        self.sync_button_states()
+        self.update_idletasks()
+
+    def load_run(self) -> None:
+        if self.busy:
+            return
+        selected_label = self.run_var.get()
+        self.clear_loaded_selection("Loading and validating the selected run. No motion is possible here.")
+        self.set_busy(True)
+        try:
+            if self.demo_mode:
+                if not self.demo_records:
+                    raise ValueError("no resolved demo captures were supplied")
+                loaded = {
+                    "run_id": str(self.request.get("demo_run_id") or "OFFLINE_DEMO_CURRENT_ROOT"),
+                    "run_directory": "OFFLINE_EMULATION_ONLY",
+                    "captures": self.demo_records,
+                }
+            else:
+                path = self.run_by_label.get(selected_label)
+                if path is None:
+                    raise ValueError("choose a run first")
+                loaded = load_compatible_run_evidence(str(path))
+            self.loaded = loaded
+            self.loaded_run_label = selected_label
+            ordered_capture_ids = [
+                capture_id for capture_id in CAPTURE_ORDER if capture_id in loaded["captures"]
+            ]
+            for capture_id in ordered_capture_ids:
+                item = loaded["captures"][capture_id]
+                revision = "DEMO" if self.demo_mode else str(item["revision"])
+                label = (
+                    f"{capture_id}  rev {revision}  {item['target']}  {item['view']}  "
+                    f"{str(item.get('raw_image_sha256') or '')[:12]}"
+                )
+                self.capture_by_label[label] = capture_id
+            labels = list(self.capture_by_label)
+            self.capture_box.configure(values=labels)
+            if not labels:
+                raise ValueError("the selected run contains no accepted captures")
             start_capture_id = str(self.request.get("start_capture_id") or "")
-            selected_label = next(
+            capture_label = next(
                 (
                     label
                     for label, capture_id in self.capture_by_label.items()
@@ -203,8 +270,18 @@ class LoadedRunChooser(tk.Tk):
                 ),
                 labels[0],
             )
-            self.capture_var.set(selected_label)
+            self.capture_var.set(capture_label)
             self.show_capture()
+            self.load_status_var.set(
+                f"Loaded and validated {loaded['run_id']} read-only. Choose a capture, then review the route before Move."
+            )
+        except Exception as exc:
+            self.clear_loaded_selection(
+                "The selected run was not loaded. Choose another run or Cancel; no motion was requested."
+            )
+            messagebox.showerror("Incompatible run", str(exc), parent=self)
+        finally:
+            self.set_busy(False)
 
     def selected_capture_id(self) -> str:
         capture_id = self.capture_by_label.get(self.capture_var.get())
@@ -304,8 +381,10 @@ class LoadedRunChooser(tk.Tk):
         ]
 
     def show_capture(self) -> None:
+        self.selection_valid = False
         try:
             self.set_details(self.preview_text())
+            self.selection_valid = True
         except Exception as exc:
             self.set_details(f"Cannot preview selected capture: {exc}")
         try:
@@ -322,6 +401,7 @@ class LoadedRunChooser(tk.Tk):
             self.preview_legend_var.set(
                 "Image/overlay preview unavailable; the read-only pose and route details remain visible below."
             )
+        self.sync_button_states()
 
     def capture_image_path(self, item: JsonDict) -> Path:
         if self.demo_mode:
@@ -491,10 +571,27 @@ class LoadedRunChooser(tk.Tk):
 
     def confirm_move(self) -> None:
         try:
+            if not self.selection_matches_run():
+                raise ValueError("press Load Run for the currently selected run before choosing Move")
             capture_id = self.selected_capture_id()
             preview = self.preview_text()
+            selected = self.selected_record(capture_id)
+            item = selected["item"]
+            tower = TARGET_TOWER[str(item["target"])]
+            route = self.preview_route_rows(selected)
+            confirmation = (
+                f"Run: {self.loaded['run_id']}\n"
+                f"Capture: {capture_id}, revision {item['revision']}\n"
+                f"Active arm: {tower}; the other arm is untouched\n\n"
+                f"1. Clearance first: {route[0]['stage']} to {route[0]['target_um']:.3f} um.\n"
+                "2. Move and verify Camera_X, Camera_Z, Zoom, and Camera_Y.\n"
+                "3. Move and verify the active arm Z and X while elevated.\n"
+                f"4. Final descent: {route[-1]['stage']} to {route[-1]['target_um']:.3f} um.\n"
+                "5. Restore and verify the recorded exposure and illumination settings.\n\n"
+                "The exact eight-stage route is shown in the main window. Return this proposal to YASE for guarded execution?"
+            )
         except Exception as exc:
-            messagebox.showerror("Move unavailable", str(exc))
+            messagebox.showerror("Move unavailable", str(exc), parent=self)
             return
         if self.demo_mode:
             messagebox.showinfo(
@@ -502,11 +599,15 @@ class LoadedRunChooser(tk.Tk):
                 preview
                 + "\n\nNO MOTION WAS SENT. On the machine, YASE would independently confirm and execute "
                 "these eight stages, query every readback, restore settings, and verify the final pose.",
+                parent=self,
             )
             return
         if not messagebox.askyesno(
             "Confirm guarded loaded-position move",
-            preview + "\n\nReturn this exact proposal to YASE for guarded execution?",
+            confirmation,
+            parent=self,
+            icon=messagebox.WARNING,
+            default=messagebox.NO,
         ):
             return
         self.result = {
@@ -522,12 +623,13 @@ class LoadedRunChooser(tk.Tk):
             capture_id = self.selected_capture_id()
             item = self.selected_record(capture_id)["item"]
         except Exception as exc:
-            messagebox.showerror("Resume unavailable", str(exc))
+            messagebox.showerror("Resume unavailable", str(exc), parent=self)
             return
         if item.get("checkpoint_complete") is not True:
             messagebox.showwarning(
                 "Resume unavailable",
                 "This selected capture has no complete checkpoint. The machine workflow would fail closed.",
+                parent=self,
             )
             return
         messagebox.showinfo(
@@ -540,6 +642,7 @@ class LoadedRunChooser(tk.Tk):
             "4. recapture this same checkpoint without setup motion; and\n"
             "5. open a fresh review with loaded locations in blue.\n\n"
             "Continuation remains blocked until that new capture is accepted. NO STATE OR MOTION WAS CREATED HERE.",
+            parent=self,
         )
 
     def cancel(self) -> None:

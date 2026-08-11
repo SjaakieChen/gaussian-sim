@@ -993,6 +993,108 @@ def test_offline_loaded_run_route_preview_is_exact_and_never_includes_inactive_a
     assert not any(row["stage"].startswith("Align_") and row["stage"].endswith("1") for row in rows)
 
 
+class _UiVarStub:
+    def __init__(self, value=""):
+        self.value = value
+
+    def get(self):
+        return self.value
+
+    def set(self, value):
+        self.value = value
+
+
+class _UiWidgetStub:
+    def __init__(self):
+        self.options = {}
+
+    def configure(self, **options):
+        self.options.update(options)
+
+
+def test_loaded_run_ui_run_change_invalidates_stale_move_selection():
+    chooser = object.__new__(loaded_ui.LoadedRunChooser)
+    chooser.loaded = {"run_id": "run-a"}
+    chooser.loaded_run_label = "run-a label"
+    chooser.run_var = _UiVarStub("run-b label")
+    chooser.capture_var = _UiVarStub("capture from run a")
+    chooser.capture_by_label = {"capture from run a": "2.2.1"}
+    chooser.selection_valid = True
+    chooser.busy = False
+    chooser.run_by_label = {"run-a label": Path("a"), "run-b label": Path("b")}
+    chooser.run_box = _UiWidgetStub()
+    chooser.load_button = _UiWidgetStub()
+    chooser.move_button = _UiWidgetStub()
+    chooser.capture_box = _UiWidgetStub()
+    chooser.preview_canvas = SimpleNamespace(delete=lambda *_args: None)
+    chooser.preview_legend_var = _UiVarStub()
+    chooser.load_status_var = _UiVarStub()
+    chooser.preview_photo = object()
+    details = []
+    chooser.set_details = details.append
+
+    loaded_ui.LoadedRunChooser.on_run_selected(chooser)
+
+    assert chooser.loaded == {}
+    assert chooser.capture_by_label == {}
+    assert chooser.capture_var.get() == ""
+    assert chooser.selection_valid is False
+    assert chooser.move_button.options["state"] == "disabled"
+    assert "Press Load Run" in chooser.load_status_var.get()
+    assert details == [chooser.load_status_var.get()]
+
+
+def test_loaded_run_ui_move_confirmation_is_parented_concise_and_defaults_to_no(monkeypatch):
+    chooser = object.__new__(loaded_ui.LoadedRunChooser)
+    chooser.demo_mode = False
+    chooser.loaded = {"run_id": "run-a", "run_directory": "run-a-dir"}
+    chooser.result = {"cancelled": True}
+    chooser.selection_matches_run = lambda: True
+    chooser.selected_capture_id = lambda: "2.2.1"
+    chooser.preview_text = lambda: "full details that remain in the main window"
+    chooser.selected_record = lambda _capture_id: {
+        "item": {"target": "ball_1", "revision": 7}
+    }
+    chooser.preview_route_rows = lambda _selected: [
+        {"stage": "Align_Y1", "target_um": 31000.0},
+        {"stage": "Align_Y1", "target_um": 11000.0},
+    ]
+    destroyed = []
+    chooser.destroy = lambda: destroyed.append(True)
+    calls = []
+
+    def reject_move(title, message, **options):
+        calls.append((title, message, options))
+        return False
+
+    monkeypatch.setattr(loaded_ui.messagebox, "askyesno", reject_move)
+
+    loaded_ui.LoadedRunChooser.confirm_move(chooser)
+
+    assert chooser.result == {"cancelled": True}
+    assert destroyed == []
+    assert len(calls) == 1
+    title, message, options = calls[0]
+    assert title == "Confirm guarded loaded-position move"
+    assert "Run: run-a" in message
+    assert "Capture: 2.2.1, revision 7" in message
+    assert "Clearance first" in message
+    assert "full details" not in message
+    assert options["parent"] is chooser
+    assert options["icon"] == loaded_ui.messagebox.WARNING
+    assert options["default"] == loaded_ui.messagebox.NO
+
+
+def test_loaded_run_machine_sequences_have_no_modal_yase_dialogs():
+    for filename in (
+        "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
+        "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
+    ):
+        root = ET.parse(CLEANROOM_ROOT / "SUB_cleanroom_manual" / filename).getroot()
+        names = [str(statement.attrib.get("Name") or "") for statement in root.findall("Statement")]
+        assert not any("dialog" in name.lower() for name in names)
+
+
 def _write_operational_checkpoint_run(tmp_path: Path, *, transition_status: str = "complete"):
     run_id = "parent-load-run"
     capture_id = "2.2.1"
