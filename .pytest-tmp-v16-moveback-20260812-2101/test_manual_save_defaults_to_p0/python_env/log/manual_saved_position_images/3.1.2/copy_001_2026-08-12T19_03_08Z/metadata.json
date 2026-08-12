@@ -1,0 +1,84 @@
+{
+  "analog_readbacks": {},
+  "archive_folder": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_manual_save_defaults_to_p0/python_env/log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z",
+  "archive_folder_relative_to_python_env": "log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z",
+  "archive_root_relative_to_python_env": "log/manual_saved_position_images",
+  "archive_type": "manual_save_position_image",
+  "camera_settings": {
+    "exposure": 200000.0,
+    "source": "local test",
+    "zoom_um": 0.0
+  },
+  "capture_contract": {
+    "capture_id": "3.1.2",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+    "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": true,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "3.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "ball_1_side_ball",
+      "laser_lasing_edge_sideview",
+      "laser_air_edge_sideview",
+      "laser_short_edge_sideview",
+      "trench_left_edge_sideview"
+    ],
+    "schema_version": 4,
+    "target": "ball_1",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "side_zoom_refine"
+  },
+  "copy_number": 1,
+  "lighting_settings": {},
+  "machine_positions_um": {
+    "camera": {
+      "machine_x_um": -38997.0,
+      "machine_y_um": -45996.0,
+      "machine_z_um": -97694.0
+    },
+    "tower_1": {
+      "machine_x_um": -26622.991842,
+      "machine_y_um": 11199.999301,
+      "machine_z_um": 50397.838237
+    },
+    "tower_2": {
+      "machine_x_um": 35300.00183,
+      "machine_y_um": 11599.981292,
+      "machine_z_um": -34100.009371
+    },
+    "zoom": {
+      "zoom_um": 0.0
+    }
+  },
+  "move_count": 0,
+  "operational_memory_updated": false,
+  "operator_selection": {
+    "selected_save_label": "3.1.2",
+    "ui_result": {}
+  },
+  "position_id": "3.1",
+  "position_label": "side_refined_geometry",
+  "read_only": true,
+  "record_type": "cleanroom_manual_saved_position_image",
+  "run_scoped": false,
+  "save_label": "3.1.2",
+  "saved_at_utc": "2026-08-12T19:03:08Z",
+  "saved_image_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_manual_save_defaults_to_p0/python_env/log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z/image.bmp",
+  "saved_image_relative_to_python_env": "log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z/image.bmp",
+  "saved_image_sha256": "50dcd69e566c5b042004bc9c0bbf856eddfe3eeee54031912f069735f34d6c16",
+  "saved_metadata_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_manual_save_defaults_to_p0/python_env/log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z/metadata.json",
+  "saved_metadata_relative_to_python_env": "log/manual_saved_position_images/3.1.2/copy_001_2026-08-12T19_03_08Z/metadata.json",
+  "schema_version": 2,
+  "settings_source_position_id": "3.1",
+  "source_image_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_manual_save_defaults_to_p0/input.bmp",
+  "source_image_sha256": "50dcd69e566c5b042004bc9c0bbf856eddfe3eeee54031912f069735f34d6c16",
+  "target": "ball_1",
+  "view": "side_zoom_refine"
+}

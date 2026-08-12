@@ -67,7 +67,6 @@ COARSE_SKIP_ACTION = "vision_lab_skip_coarse_assume_aligned"
 FEATURE_ROLE_CHOICES = (
     "laser_top_long_edge_topview",
     "laser_bottom_long_edge_topview",
-    "laser_left_reference_topview",
     "ball_candidate",
     "ball_1_gross_ball",
     "ball_1_top_ball",
@@ -117,7 +116,7 @@ SIDE_LINE_OPTIONS = (
 TOP_LINE_OPTIONS = (
     ("laser_top_long_edge_topview", "Laser top long edge (TOP view)"),
     ("laser_bottom_long_edge_topview", "Laser bottom long edge (TOP view)"),
-    ("laser_left_reference_topview", "Laser left Machine-X reference (TOP view)"),
+    ("trench_side_left", "Trench left (TOP view, Machine X zero)"),
 )
 
 CAPTURE_FEATURE_ROLE_OPTIONS = {
@@ -125,7 +124,6 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
         ("ball_1_gross_ball", "Ball 1 circle (COARSE TOP view)"),
         *TOP_LINE_OPTIONS,
         ("chip_reference", "Chip edge (COARSE TOP view)"),
-        ("trench_side_left", "Trench left side (COARSE TOP view)"),
         ("ignore", "Ignore this detection"),
     ),
     "2.1.2": (
@@ -1556,17 +1554,17 @@ def expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
         "2.1.2": "ball_1_side_ball",
         "3.1.1": "ball_1_side_ball",
         "3.1.2": "ball_1_side_ball",
-        "4.1.1": "laser_left_reference_topview",
-        "4.1.2": "laser_left_reference_topview",
-        "4.1.3": "laser_left_reference_topview",
+        "4.1.1": "trench_side_left",
+        "4.1.2": "trench_side_left",
+        "4.1.3": "trench_side_left",
         "4.1.4": "ball_1_top_ball",
         "6.1.1": "ball_2_gross_ball",
         "6.1.2": "ball_2_side_ball",
         "7.1.1": "ball_2_side_ball",
         "7.1.2": "ball_2_side_ball",
-        "8.1.1": "laser_left_reference_topview",
-        "8.1.2": "laser_left_reference_topview",
-        "8.1.3": "laser_left_reference_topview",
+        "8.1.1": "trench_side_left",
+        "8.1.2": "trench_side_left",
+        "8.1.3": "trench_side_left",
         "8.1.4": "ball_2_top_ball",
     }
     if capture_key in {"3.1.1", "3.1.2", "7.1.1", "7.1.2"} and shape_kind == "line":

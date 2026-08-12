@@ -1,0 +1,30 @@
+{
+  "captures": [
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/annotated_image.png",
+      "capture_id": "2.1.1",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-07T09:48:00Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260807T093741Z_343d6548"
+    }
+  ],
+  "latest_by_capture": {
+    "2.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/annotated_image.png",
+      "capture_id": "2.1.1",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-07T09:48:00Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260807T093741Z_343d6548/captures/2.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260807T093741Z_343d6548"
+    }
+  },
+  "record_type": "cleanroom_run_evidence_manifest",
+  "run_id": "20260807T093741Z_343d6548",
+  "schema_version": 2,
+  "updated_at_utc": "2026-08-07T09:48:01Z"
+}

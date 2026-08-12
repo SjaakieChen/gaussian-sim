@@ -229,7 +229,7 @@
       "zoom_um": 4000.0
     }
   },
-  "description": "Active canonical V15 cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
+  "description": "Active canonical V16 cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
   "role_default_source": "reference_data/vision_role_defaults.json",
   "role_defaults": {
     "capture_defaults": {
@@ -259,9 +259,8 @@
       "ball_1_gross_ball",
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview",
-      "chip_reference",
-      "trench_side_left"
+      "trench_side_left",
+      "chip_reference"
     ],
     "2.1.2": [
       "ball_1_side_ball",
@@ -286,17 +285,17 @@
     "4.1.1": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "4.1.2": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "4.1.3": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "4.1.4": [
       "ball_1_top_ball"
@@ -305,7 +304,7 @@
       "ball_2_gross_ball",
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview",
+      "trench_side_left",
       "chip_reference",
       "trench_side_right"
     ],
@@ -332,17 +331,17 @@
     "8.1.1": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "8.1.2": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "8.1.3": [
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "laser_left_reference_topview"
+      "trench_side_left"
     ],
     "8.1.4": [
       "ball_2_top_ball"

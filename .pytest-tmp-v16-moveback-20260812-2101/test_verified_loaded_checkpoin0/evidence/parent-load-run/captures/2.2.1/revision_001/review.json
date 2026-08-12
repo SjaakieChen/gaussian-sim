@@ -1,0 +1,111 @@
+{
+  "annotated_image_sha256": "ad0dae3b1f7a902149f41cf598bec1201ea97b6752322eb665ec9ee226eded94",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9,
+    "actual_readbacks": {
+      "Illu_1": 0.9,
+      "Illu_2": 0.9,
+      "Illu_Coax": 0.9,
+      "exposure": 10990.0
+    },
+    "exposure": 10990.0
+  },
+  "capture_contract": {
+    "capture_id": "2.2.1",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+    "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": true,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "2.2",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [],
+    "schema_version": 4,
+    "target": "ball_1",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "side_confirm"
+  },
+  "capture_id": "2.2.1",
+  "checkpoint_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_verified_loaded_checkpoin0/evidence/parent-load-run/captures/2.2.1/revision_001/checkpoint.json",
+  "checkpoint_sha256": "2718eaea01aaa16aad38a798ec27308ce0e4f8b471679609f1debc8c61faa953",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": 101.0,
+      "machine_y_um": 202.0,
+      "machine_z_um": 303.0
+    },
+    "tower_1": {
+      "machine_x_um": 1001.0,
+      "machine_y_um": 11000.0,
+      "machine_z_um": 12003.0
+    },
+    "tower_2": {
+      "machine_x_um": 9001.0,
+      "machine_y_um": 9002.0,
+      "machine_z_um": 9003.0
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": 101.0,
+      "machine_y_um": 202.0,
+      "machine_z_um": 303.0
+    },
+    "tower_1": {
+      "machine_x_um": 1001.0,
+      "machine_y_um": 11000.0,
+      "machine_z_um": 12003.0
+    },
+    "tower_2": {
+      "machine_x_um": 9001.0,
+      "machine_y_um": 9002.0,
+      "machine_z_um": 9003.0
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "prediction": "#ff4fd8"
+    },
+    "confirmed": [],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "detections": [],
+    "predictions": [],
+    "rois": [],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-11T12:00:00Z",
+  "review_session": {
+    "selected_recognition": {}
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {},
+  "run_id": "parent-load-run",
+  "saved_annotated_image_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_verified_loaded_checkpoin0/evidence/parent-load-run/captures/2.2.1/revision_001/annotated_image.png",
+  "saved_raw_image_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_verified_loaded_checkpoin0/evidence/parent-load-run/captures/2.2.1/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30",
+  "saved_review_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_verified_loaded_checkpoin0/evidence/parent-load-run/captures/2.2.1/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/cleanroom code/data/standard_images/newhead/2.2.1.PNG",
+  "source_image_sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30"
+}

@@ -1,0 +1,55 @@
+{
+  "annulus_half_width_px": 23.0,
+  "camera_y_moved": true,
+  "capture_id": "8.1.4",
+  "controller": {
+    "anchor_um": -1000.0,
+    "batch": [
+      {
+        "score": 123.0,
+        "z_um": -2199.5
+      }
+    ],
+    "center_um": -1000.0,
+    "completed_windows": [],
+    "direction": 1,
+    "history": [
+      {
+        "score": 123.0,
+        "z_um": -2199.5
+      }
+    ],
+    "last_analysis": null,
+    "last_peak_um": null,
+    "mode": "centered",
+    "step_um": 400.0
+  },
+  "roi": {
+    "kind": "circle",
+    "orientation": "right",
+    "x1": 102.0,
+    "x2": 498.0,
+    "y1": 102.0,
+    "y2": 498.0
+  },
+  "run_id": "test-run",
+  "sample_evidence": [
+    {
+      "commanded_camera_y_um": -2200.0,
+      "focus_score": 123.0,
+      "image_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\.pytest-tmp-v16-moveback-20260812-2101\\test_next_target_and_record_st0\\evidence\\test-session\\window_000\\sample_00.png",
+      "image_sha256": "d4d2f78079dcfd4d8c0e8fa3d01ba47a2161ad33ffc157c9054c16597a7d340a",
+      "readback_camera_y_um": -2199.5,
+      "readback_error_um": 0.5,
+      "recorded_at_utc": "2026-08-12T19:03:03Z",
+      "sample_index": 0,
+      "scan_mode": "centered",
+      "step_um": 400.0,
+      "window_index": 0
+    }
+  ],
+  "schema_version": 2,
+  "session_id": "test-session",
+  "updated_at_utc": "2026-08-12T19:03:03Z",
+  "windows": []
+}

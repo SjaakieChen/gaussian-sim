@@ -1,0 +1,12 @@
+{
+  "roi": {
+    "kind": "circle",
+    "orientation": "right",
+    "x1": -374.26406871192853,
+    "y1": -374.26406871192853,
+    "x2": 474.26406871192853,
+    "y2": 474.26406871192853
+  },
+  "source": "drawn_in_autofocus_lab_app",
+  "note": "Hand-drawn interactively by dragging on the full-frame canvas in autofocus_lab.py (replaces any earlier hand-fit shape)."
+}

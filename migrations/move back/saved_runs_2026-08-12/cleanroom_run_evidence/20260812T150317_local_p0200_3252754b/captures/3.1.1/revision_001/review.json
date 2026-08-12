@@ -1,0 +1,852 @@
+{
+  "annotated_image_sha256": "be942111bf8e29a52fd4124bdfa1d0fee2c3bf07790808229a3dcbceb18d4790",
+  "camera_center_prediction": {
+    "camera_axis_scale_um_per_pixel": {
+      "machine_x_um": 2.380952380952381,
+      "machine_z_um": 2.2845852132433526
+    },
+    "destination_capture_id": "3.1.2",
+    "pixel_source_rule": "side ball is a position; pre-refined horizontal scale may use its known 500um diameter, while vertical scale uses the labeled 150um rectangle height; the two axes are not assumed isotropic",
+    "predicted_ball_center_px": {
+      "x": 1303.0,
+      "y": 830.0
+    },
+    "prediction_kind": "side_recenter",
+    "scale_provenance": {
+      "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+      "machine_z_um": {
+        "physical_reference_um": 150.0,
+        "pixel_length": 65.65743274992566,
+        "signed_axis": "p_air_short_to_p_lasing_short_signed_axis_v2",
+        "source_capture_id": "3.1.1",
+        "source_revision": 1,
+        "source_roles": [
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "um_per_pixel": 2.2845852132433526
+      }
+    },
+    "side_prediction_px": {
+      "kind": "camera_frame",
+      "label": "predicted feature in next camera frame (camera only)",
+      "radius": 18.0,
+      "x": 1303.0,
+      "y": 830.0
+    },
+    "source_capture_id": "3.1.1",
+    "target": "ball_1"
+  },
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.2,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.9,
+      "Illu_2": 0.9,
+      "Illu_Coax": 0.2,
+      "exposure": 199990.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 200000.0,
+    "readback_record": {
+      "Illu_1": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_2": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_Coax": {
+        "difference": 0.0,
+        "observed": 0.2,
+        "observed_is_authoritative": true,
+        "requested": 0.2
+      },
+      "exposure": {
+        "difference": -10.0,
+        "observed": 199990.0,
+        "observed_is_authoritative": true,
+        "requested": 200000.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -37684.5,
+      "machine_y_um": -46998.0,
+      "machine_z_um": -99732.75
+    },
+    "recorded_zoom_um": 2000.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "source": "canonical root capture contract",
+    "zoom_um": 2000.0
+  },
+  "capture_contract": {
+    "capture_id": "3.1.1",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": true,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "3.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "ball_1_side_ball",
+      "laser_lasing_edge_sideview",
+      "laser_air_edge_sideview",
+      "laser_short_edge_sideview"
+    ],
+    "schema_version": 3,
+    "target": "ball_1",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "side_zoom_intermediate"
+  },
+  "capture_id": "3.1.1",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/3.1.1/revision_001/checkpoint.json",
+  "checkpoint_sha256": "43687fe6f47882186b688259c42bdcaf82ffce5c7bd88d734f71dd5b579d2e26",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -37684.5,
+      "machine_y_um": -46998.0,
+      "machine_z_um": -99732.75
+    },
+    "tower_1": {
+      "machine_x_um": 6429.008219,
+      "machine_y_um": 11819.997077,
+      "machine_z_um": 13472.753221
+    },
+    "tower_2": {
+      "machine_x_um": 35900.010141,
+      "machine_y_um": 12099.989894,
+      "machine_z_um": -33900.028359
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -37684.5,
+      "machine_y_um": -46998.0,
+      "machine_z_um": -99732.75
+    },
+    "tower_1": {
+      "machine_x_um": 6429.12857,
+      "machine_y_um": 11819.99226,
+      "machine_z_um": 13472.647439
+    },
+    "tower_2": {
+      "machine_x_um": 35900.029279,
+      "machine_y_um": 12099.985256,
+      "machine_z_um": -33900.018935
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Ball 1 ball\nSIDE view",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1140.2649352637056,
+          "x2": 1445.7350647362944,
+          "y1": 684.2649352637058,
+          "y2": 989.7350647362942
+        },
+        "role": "ball_1_side_ball",
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 105.0,
+          "score": 0.47138500295363905,
+          "x": 1303.0,
+          "y": 830.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      },
+      {
+        "label": "Laser lasing edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 890.5,
+          "x2": 1112.5,
+          "y1": 736.0,
+          "y2": 772.5
+        },
+        "role": "laser_lasing_edge_sideview",
+        "shape": {
+          "label": "component",
+          "score": 0.999287135481312,
+          "x1": 945.0001213623705,
+          "x2": 907.0006265919766,
+          "y1": 758.0332834675272,
+          "y2": 758.1718420103157
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Laser air edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 775.0,
+          "x2": 1101.0,
+          "y1": 801.0,
+          "y2": 853.0
+        },
+        "role": "laser_air_edge_sideview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.2935939088442077,
+          "x1": 1071.0,
+          "x2": 975.0,
+          "y1": 823.0,
+          "y2": 822.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Laser short edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        },
+        "role": "laser_short_edge_sideview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.23166659265179265,
+          "x1": 1084.0,
+          "x2": 1085.0,
+          "y1": 799.0,
+          "y2": 774.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [
+      {
+        "index": 0,
+        "label": "auto 1",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.961706295090521,
+          "x1": 1082.1232607757408,
+          "x2": 1080.6101588150834,
+          "y1": 766.2954825350159,
+          "y2": 823.2552879183395
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 1,
+        "label": "auto 2",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        },
+        "selected": true,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.23166659265179265,
+          "x1": 1084.0,
+          "x2": 1085.0,
+          "y1": 799.0,
+          "y2": 774.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 2,
+        "label": "auto 3",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.18541652217130358,
+          "x1": 1082.0,
+          "x2": 1083.0,
+          "y1": 820.0,
+          "y2": 800.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "loaded_seeds": [],
+    "predictions": [
+      {
+        "kind": "camera_frame",
+        "label": "predicted feature in next camera frame (camera only)",
+        "radius": 18.0,
+        "view": "SIDE",
+        "x": 1303.0,
+        "y": 830.0
+      }
+    ],
+    "rois": [
+      {
+        "kind": "edges",
+        "orientation": "right",
+        "x1": 1070.5,
+        "x2": 1103.5,
+        "y1": 741.5,
+        "y2": 848.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-12T13:11:20Z",
+  "review_session": {
+    "action": "submitted",
+    "camera_center_prediction": {
+      "camera_axis_scale_um_per_pixel": {
+        "machine_x_um": 2.380952380952381,
+        "machine_z_um": 2.2845852132433526
+      },
+      "destination_capture_id": "3.1.2",
+      "pixel_source_rule": "side ball is a position; pre-refined horizontal scale may use its known 500um diameter, while vertical scale uses the labeled 150um rectangle height; the two axes are not assumed isotropic",
+      "predicted_ball_center_px": {
+        "x": 1303.0,
+        "y": 830.0
+      },
+      "prediction_kind": "side_recenter",
+      "scale_provenance": {
+        "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+        "machine_z_um": {
+          "physical_reference_um": 150.0,
+          "pixel_length": 65.65743274992566,
+          "signed_axis": "p_air_short_to_p_lasing_short_signed_axis_v2",
+          "source_capture_id": "3.1.1",
+          "source_revision": 1,
+          "source_roles": [
+            "laser_lasing_edge_sideview",
+            "laser_air_edge_sideview",
+            "laser_short_edge_sideview"
+          ],
+          "um_per_pixel": 2.2845852132433526
+        }
+      },
+      "side_prediction_px": {
+        "kind": "camera_frame",
+        "label": "predicted feature in next camera frame (camera only)",
+        "radius": 18.0,
+        "x": 1303.0,
+        "y": 830.0
+      },
+      "source_capture_id": "3.1.1",
+      "target": "ball_1"
+    },
+    "capture_id": "3.1.1",
+    "confirmed_role_count": 4,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "kind": "camera_frame",
+        "label": "predicted feature in next camera frame (camera only)",
+        "radius": 18.0,
+        "view": "SIDE",
+        "x": 1303.0,
+        "y": 830.0
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Ball 1 ball\nSIDE view",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 1140.2649352637056,
+            "x2": 1445.7350647362944,
+            "y1": 684.2649352637058,
+            "y2": 989.7350647362942
+          },
+          "role": "ball_1_side_ball",
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 105.0,
+            "score": 0.47138500295363905,
+            "x": 1303.0,
+            "y": 830.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        },
+        {
+          "label": "Laser lasing edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 890.5,
+            "x2": 1112.5,
+            "y1": 736.0,
+            "y2": 772.5
+          },
+          "role": "laser_lasing_edge_sideview",
+          "shape": {
+            "label": "component",
+            "score": 0.999287135481312,
+            "x1": 945.0001213623705,
+            "x2": 907.0006265919766,
+            "y1": 758.0332834675272,
+            "y2": 758.1718420103157
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Laser air edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 775.0,
+            "x2": 1101.0,
+            "y1": 801.0,
+            "y2": 853.0
+          },
+          "role": "laser_air_edge_sideview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.2935939088442077,
+            "x1": 1071.0,
+            "x2": 975.0,
+            "y1": 823.0,
+            "y2": 822.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Laser short edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1070.5,
+            "x2": 1103.5,
+            "y1": 741.5,
+            "y2": 848.0
+          },
+          "role": "laser_short_edge_sideview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.23166659265179265,
+            "x1": 1084.0,
+            "x2": 1085.0,
+            "y1": 799.0,
+            "y2": 774.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [
+        {
+          "index": 0,
+          "label": "auto 1",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1070.5,
+            "x2": 1103.5,
+            "y1": 741.5,
+            "y2": 848.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.961706295090521,
+            "x1": 1082.1232607757408,
+            "x2": 1080.6101588150834,
+            "y1": 766.2954825350159,
+            "y2": 823.2552879183395
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 1,
+          "label": "auto 2",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1070.5,
+            "x2": 1103.5,
+            "y1": 741.5,
+            "y2": 848.0
+          },
+          "selected": true,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.23166659265179265,
+            "x1": 1084.0,
+            "x2": 1085.0,
+            "y1": 799.0,
+            "y2": 774.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 2,
+          "label": "auto 3",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1070.5,
+            "x2": 1103.5,
+            "y1": 741.5,
+            "y2": 848.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.18541652217130358,
+            "x1": 1082.0,
+            "x2": 1083.0,
+            "y1": 820.0,
+            "y2": 800.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "loaded_seeds": [],
+      "predictions": [
+        {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 18.0,
+          "view": "SIDE",
+          "x": 1303.0,
+          "y": 830.0
+        }
+      ],
+      "rois": [
+        {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        }
+      ],
+      "schema_version": 1
+    },
+    "preview_binding": {
+      "accepted_roles": [
+        "ball_1_side_ball",
+        "laser_air_edge_sideview",
+        "laser_lasing_edge_sideview",
+        "laser_short_edge_sideview"
+      ],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -37684.5,
+        "after_camera_machine_y_um": -46998.0,
+        "after_camera_machine_z_um": -99732.75,
+        "after_zoom_um": 2000.0,
+        "camera_settings": {
+          "Illu_1": 0.9,
+          "Illu_2": 0.9,
+          "Illu_Coax": 0.2,
+          "exposure": 200000.0,
+          "source": "canonical root capture contract",
+          "zoom_um": 2000.0
+        }
+      },
+      "capture_id": "3.1.1",
+      "source_capture_revision": 1,
+      "source_image_sha256": "c879e38cd0b8f4eea0f2e8f695995e8c0939a48f53cb3971693da41c4c7e20ba"
+    },
+    "revision": 1,
+    "selected_recognition": {
+      "ball_1_side_ball": [
+        {
+          "feature_role": "ball_1_side_ball",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 1140.2649352637056,
+            "x2": 1445.7350647362944,
+            "y1": 684.2649352637058,
+            "y2": 989.7350647362942
+          },
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 105.0,
+            "score": 0.47138500295363905,
+            "x": 1303.0,
+            "y": 830.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        }
+      ],
+      "laser_air_edge_sideview": [
+        {
+          "feature_role": "laser_air_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 775.0,
+            "x2": 1101.0,
+            "y1": 801.0,
+            "y2": 853.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.2935939088442077,
+            "x1": 1071.0,
+            "x2": 975.0,
+            "y1": 823.0,
+            "y2": 822.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "laser_lasing_edge_sideview": [
+        {
+          "feature_role": "laser_lasing_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 890.5,
+            "x2": 1112.5,
+            "y1": 736.0,
+            "y2": 772.5
+          },
+          "shape": {
+            "label": "component",
+            "score": 0.999287135481312,
+            "x1": 945.0001213623705,
+            "x2": 907.0006265919766,
+            "y1": 758.0332834675272,
+            "y2": 758.1718420103157
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "laser_short_edge_sideview": [
+        {
+          "feature_role": "laser_short_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1070.5,
+            "x2": 1103.5,
+            "y1": 741.5,
+            "y2": 848.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.23166659265179265,
+            "x1": 1084.0,
+            "x2": 1085.0,
+            "y1": 799.0,
+            "y2": 774.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ]
+    },
+    "source_image_sha256": "c879e38cd0b8f4eea0f2e8f695995e8c0939a48f53cb3971693da41c4c7e20ba"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "ball_1_side_ball": [
+      {
+        "feature_role": "ball_1_side_ball",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 1140.2649352637056,
+          "x2": 1445.7350647362944,
+          "y1": 684.2649352637058,
+          "y2": 989.7350647362942
+        },
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 105.0,
+          "score": 0.47138500295363905,
+          "x": 1303.0,
+          "y": 830.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      }
+    ],
+    "laser_air_edge_sideview": [
+      {
+        "feature_role": "laser_air_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 775.0,
+          "x2": 1101.0,
+          "y1": 801.0,
+          "y2": 853.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.2935939088442077,
+          "x1": 1071.0,
+          "x2": 975.0,
+          "y1": 823.0,
+          "y2": 822.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "laser_lasing_edge_sideview": [
+      {
+        "feature_role": "laser_lasing_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 890.5,
+          "x2": 1112.5,
+          "y1": 736.0,
+          "y2": 772.5
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.999287135481312,
+          "x1": 945.0001213623705,
+          "x2": 907.0006265919766,
+          "y1": 758.0332834675272,
+          "y2": 758.1718420103157
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "laser_short_edge_sideview": [
+      {
+        "feature_role": "laser_short_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1070.5,
+          "x2": 1103.5,
+          "y1": 741.5,
+          "y2": 848.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.23166659265179265,
+          "x1": 1084.0,
+          "x2": 1085.0,
+          "y1": 799.0,
+          "y2": 774.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ]
+  },
+  "run_id": "20260812T150317_local_p0200_3252754b",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/3.1.1/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/3.1.1/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "c879e38cd0b8f4eea0f2e8f695995e8c0939a48f53cb3971693da41c4c7e20ba",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/3.1.1/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "c879e38cd0b8f4eea0f2e8f695995e8c0939a48f53cb3971693da41c4c7e20ba"
+}

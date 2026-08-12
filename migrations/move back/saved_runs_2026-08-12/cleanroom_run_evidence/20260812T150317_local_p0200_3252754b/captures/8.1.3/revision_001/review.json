@@ -1,0 +1,1008 @@
+{
+  "annotated_image_sha256": "458dbdfedc78fb43d21d15696fa42962e58c372eca1a6fef6e87aa0ae52d288e",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.2,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
+      "Illu_Coax": 0.05,
+      "exposure": 199990.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 200000.0,
+    "readback_record": {
+      "Illu_1": {
+        "difference": -0.9,
+        "observed": 0.0,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_2": {
+        "difference": -0.9,
+        "observed": 0.0,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_Coax": {
+        "difference": -0.15000000000000002,
+        "observed": 0.05,
+        "observed_is_authoritative": true,
+        "requested": 0.2
+      },
+      "exposure": {
+        "difference": -10.0,
+        "observed": 199990.0,
+        "observed_is_authoritative": true,
+        "requested": 200000.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -38498.25,
+      "machine_y_um": -44496.75,
+      "machine_z_um": -96699.0
+    },
+    "recorded_zoom_um": 4000.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "source": "canonical root capture contract",
+    "zoom_um": 4000.0
+  },
+  "capture_contract": {
+    "capture_id": "8.1.3",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": false,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "8.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "laser_top_long_edge_topview",
+      "laser_bottom_long_edge_topview",
+      "trench_side_left"
+    ],
+    "schema_version": 3,
+    "target": "ball_2",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "fine_top_laser"
+  },
+  "capture_id": "8.1.3",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/8.1.3/revision_001/checkpoint.json",
+  "checkpoint_sha256": "629527b2c8824d4439c740342ba01b6f8f2cd87500e6afb6bd777ac08da38e75",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -38498.25,
+      "machine_y_um": -44496.75,
+      "machine_z_um": -96699.0
+    },
+    "tower_1": {
+      "machine_x_um": 5729.160483,
+      "machine_y_um": 12773.650756,
+      "machine_z_um": 14621.396472
+    },
+    "tower_2": {
+      "machine_x_um": -947.888767,
+      "machine_y_um": 13696.839439,
+      "machine_z_um": -15526.377565
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -38498.25,
+      "machine_y_um": -44496.75,
+      "machine_z_um": -96699.0
+    },
+    "tower_1": {
+      "machine_x_um": 5729.180067,
+      "machine_y_um": 12773.637663,
+      "machine_z_um": 14621.481973
+    },
+    "tower_2": {
+      "machine_x_um": -947.880264,
+      "machine_y_um": 13696.809059,
+      "machine_z_um": -15526.302153
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Laser top long edge\nTOP view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 0.0,
+          "x2": 1686.0,
+          "y1": 15.0,
+          "y2": 90.0
+        },
+        "role": "laser_top_long_edge_topview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.26274681540700195,
+          "x1": 1571.0,
+          "x2": 1128.0,
+          "y1": 57.0,
+          "y2": 42.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Trench left\nTOP view (Machine X zero)",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1511.0,
+          "x2": 1685.0,
+          "y1": 4.0,
+          "y2": 888.0
+        },
+        "role": "trench_side_left",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.30626680399608874,
+          "x1": 1528.0,
+          "x2": 1533.0,
+          "y1": 845.0,
+          "y2": 574.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Laser bottom long edge\nTOP view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "role": "laser_bottom_long_edge_topview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.7075911019285984,
+          "x1": 1544.0,
+          "x2": 400.0,
+          "y1": 572.0,
+          "y2": 552.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [
+      {
+        "index": 0,
+        "label": "auto 1",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9999939011926626,
+          "x1": 1481.14861883326,
+          "x2": 60.989389814648916,
+          "y1": 569.9380776149306,
+          "y2": 546.6469481292139
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 1,
+        "label": "auto 2",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9991172804460027,
+          "x1": 875.3861055633846,
+          "x2": 871.5161922571139,
+          "y1": 483.9321502077485,
+          "y2": 518.9465278509031
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 2,
+        "label": "auto 3",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9943136744524425,
+          "x1": 872.4183450511074,
+          "x2": 867.901681700977,
+          "y1": 520.7772300738511,
+          "y2": 552.8453061544601
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 3,
+        "label": "auto 4",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9923472279988177,
+          "x1": 1564.9076618101276,
+          "x2": 1539.8879968233678,
+          "y1": 582.3488794235061,
+          "y2": 580.6361462200554
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 4,
+        "label": "auto 5",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9887033606329078,
+          "x1": 884.4782285074573,
+          "x2": 876.7309200792082,
+          "y1": 483.9422755577798,
+          "y2": 553.9702312438254
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 5,
+        "label": "auto 6",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9209472133069985,
+          "x1": 1533.290568152062,
+          "x2": 1511.0994475416721,
+          "y1": 587.317289675599,
+          "y2": 568.3699312275437
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 6,
+        "label": "auto 7",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9186324521897126,
+          "x1": 1183.2349040156635,
+          "x2": 1181.0020757957573,
+          "y1": 489.83563668219386,
+          "y2": 513.8139560376044
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 7,
+        "label": "auto 8",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": true,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.7075911019285984,
+          "x1": 1544.0,
+          "x2": 400.0,
+          "y1": 572.0,
+          "y2": 552.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 8,
+        "label": "auto 9",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.19544808564406912,
+          "x1": 480.0,
+          "x2": 164.0,
+          "y1": 554.0,
+          "y2": 549.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 9,
+        "label": "auto 10",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.16453122345764312,
+          "x1": 327.0,
+          "x2": 61.0,
+          "y1": 551.0,
+          "y2": 546.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "loaded_seeds": [],
+    "predictions": [
+      {
+        "label": "final target",
+        "radius": 257.92963807819046,
+        "view": "TOP",
+        "x": 2557.9944959795084,
+        "y": 332.74545557626084
+      }
+    ],
+    "rois": [
+      {
+        "kind": "edges",
+        "orientation": "right",
+        "x1": 61.0,
+        "x2": 1677.0,
+        "y1": 484.0,
+        "y2": 590.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-12T13:43:48Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "8.1.3",
+    "confirmed_role_count": 3,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "label": "final target",
+        "radius": 257.92963807819046,
+        "view": "TOP",
+        "x": 2557.9944959795084,
+        "y": 332.74545557626084
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Laser top long edge\nTOP view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 0.0,
+            "x2": 1686.0,
+            "y1": 15.0,
+            "y2": 90.0
+          },
+          "role": "laser_top_long_edge_topview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.26274681540700195,
+            "x1": 1571.0,
+            "x2": 1128.0,
+            "y1": 57.0,
+            "y2": 42.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Trench left\nTOP view (Machine X zero)",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1511.0,
+            "x2": 1685.0,
+            "y1": 4.0,
+            "y2": 888.0
+          },
+          "role": "trench_side_left",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.30626680399608874,
+            "x1": 1528.0,
+            "x2": 1533.0,
+            "y1": 845.0,
+            "y2": 574.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Laser bottom long edge\nTOP view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "role": "laser_bottom_long_edge_topview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.7075911019285984,
+            "x1": 1544.0,
+            "x2": 400.0,
+            "y1": 572.0,
+            "y2": 552.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [
+        {
+          "index": 0,
+          "label": "auto 1",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9999939011926626,
+            "x1": 1481.14861883326,
+            "x2": 60.989389814648916,
+            "y1": 569.9380776149306,
+            "y2": 546.6469481292139
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 1,
+          "label": "auto 2",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9991172804460027,
+            "x1": 875.3861055633846,
+            "x2": 871.5161922571139,
+            "y1": 483.9321502077485,
+            "y2": 518.9465278509031
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 2,
+          "label": "auto 3",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9943136744524425,
+            "x1": 872.4183450511074,
+            "x2": 867.901681700977,
+            "y1": 520.7772300738511,
+            "y2": 552.8453061544601
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 3,
+          "label": "auto 4",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9923472279988177,
+            "x1": 1564.9076618101276,
+            "x2": 1539.8879968233678,
+            "y1": 582.3488794235061,
+            "y2": 580.6361462200554
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 4,
+          "label": "auto 5",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9887033606329078,
+            "x1": 884.4782285074573,
+            "x2": 876.7309200792082,
+            "y1": 483.9422755577798,
+            "y2": 553.9702312438254
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 5,
+          "label": "auto 6",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9209472133069985,
+            "x1": 1533.290568152062,
+            "x2": 1511.0994475416721,
+            "y1": 587.317289675599,
+            "y2": 568.3699312275437
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 6,
+          "label": "auto 7",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9186324521897126,
+            "x1": 1183.2349040156635,
+            "x2": 1181.0020757957573,
+            "y1": 489.83563668219386,
+            "y2": 513.8139560376044
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 7,
+          "label": "auto 8",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": true,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.7075911019285984,
+            "x1": 1544.0,
+            "x2": 400.0,
+            "y1": 572.0,
+            "y2": 552.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 8,
+          "label": "auto 9",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.19544808564406912,
+            "x1": 480.0,
+            "x2": 164.0,
+            "y1": 554.0,
+            "y2": 549.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 9,
+          "label": "auto 10",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.16453122345764312,
+            "x1": 327.0,
+            "x2": 61.0,
+            "y1": 551.0,
+            "y2": 546.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "loaded_seeds": [],
+      "predictions": [
+        {
+          "label": "final target",
+          "radius": 257.92963807819046,
+          "view": "TOP",
+          "x": 2557.9944959795084,
+          "y": 332.74545557626084
+        }
+      ],
+      "rois": [
+        {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        }
+      ],
+      "schema_version": 1
+    },
+    "preview_binding": {
+      "accepted_roles": [
+        "laser_bottom_long_edge_topview",
+        "laser_top_long_edge_topview",
+        "trench_side_left"
+      ],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -38498.25,
+        "after_camera_machine_y_um": -44496.75,
+        "after_camera_machine_z_um": -96699.0,
+        "after_zoom_um": 4000.0,
+        "camera_settings": {
+          "Illu_1": 0.9,
+          "Illu_2": 0.9,
+          "Illu_Coax": 0.2,
+          "exposure": 200000.0,
+          "source": "canonical root capture contract",
+          "zoom_um": 4000.0
+        }
+      },
+      "capture_id": "8.1.3",
+      "source_capture_revision": 1,
+      "source_image_sha256": "a3779844d61a14c77acec97f0165d8a8c9bbf24860c9f30de7e27eb021ca9627"
+    },
+    "revision": 1,
+    "selected_recognition": {
+      "laser_bottom_long_edge_topview": [
+        {
+          "feature_role": "laser_bottom_long_edge_topview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 61.0,
+            "x2": 1677.0,
+            "y1": 484.0,
+            "y2": 590.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.7075911019285984,
+            "x1": 1544.0,
+            "x2": 400.0,
+            "y1": 572.0,
+            "y2": 552.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "laser_top_long_edge_topview": [
+        {
+          "feature_role": "laser_top_long_edge_topview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 0.0,
+            "x2": 1686.0,
+            "y1": 15.0,
+            "y2": 90.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.26274681540700195,
+            "x1": 1571.0,
+            "x2": 1128.0,
+            "y1": 57.0,
+            "y2": 42.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "trench_side_left": [
+        {
+          "feature_role": "trench_side_left",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1511.0,
+            "x2": 1685.0,
+            "y1": 4.0,
+            "y2": 888.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.30626680399608874,
+            "x1": 1528.0,
+            "x2": 1533.0,
+            "y1": 845.0,
+            "y2": 574.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ]
+    },
+    "source_image_sha256": "a3779844d61a14c77acec97f0165d8a8c9bbf24860c9f30de7e27eb021ca9627"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "laser_bottom_long_edge_topview": [
+      {
+        "feature_role": "laser_bottom_long_edge_topview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 61.0,
+          "x2": 1677.0,
+          "y1": 484.0,
+          "y2": 590.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.7075911019285984,
+          "x1": 1544.0,
+          "x2": 400.0,
+          "y1": 572.0,
+          "y2": 552.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "laser_top_long_edge_topview": [
+      {
+        "feature_role": "laser_top_long_edge_topview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 0.0,
+          "x2": 1686.0,
+          "y1": 15.0,
+          "y2": 90.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.26274681540700195,
+          "x1": 1571.0,
+          "x2": 1128.0,
+          "y1": 57.0,
+          "y2": 42.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "trench_side_left": [
+      {
+        "feature_role": "trench_side_left",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1511.0,
+          "x2": 1685.0,
+          "y1": 4.0,
+          "y2": 888.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.30626680399608874,
+          "x1": 1528.0,
+          "x2": 1533.0,
+          "y1": 845.0,
+          "y2": 574.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ]
+  },
+  "run_id": "20260812T150317_local_p0200_3252754b",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/8.1.3/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/8.1.3/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "a3779844d61a14c77acec97f0165d8a8c9bbf24860c9f30de7e27eb021ca9627",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T150317_local_p0200_3252754b/captures/8.1.3/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "a3779844d61a14c77acec97f0165d8a8c9bbf24860c9f30de7e27eb021ca9627"
+}

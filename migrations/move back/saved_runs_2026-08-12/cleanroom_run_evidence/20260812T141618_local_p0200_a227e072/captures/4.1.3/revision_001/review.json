@@ -1,0 +1,1927 @@
+{
+  "annotated_image_sha256": "99f9f7db932ae8b78a827e5307f01e683b958b93f5a7138e50222eef2a6bab76",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.2,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.9,
+      "Illu_2": 0.9,
+      "Illu_Coax": 0.2,
+      "exposure": 199990.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 200000.0,
+    "readback_record": {
+      "Illu_1": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_2": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_Coax": {
+        "difference": 0.0,
+        "observed": 0.2,
+        "observed_is_authoritative": true,
+        "requested": 0.2
+      },
+      "exposure": {
+        "difference": -10.0,
+        "observed": 199990.0,
+        "observed_is_authoritative": true,
+        "requested": 200000.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -37872.0,
+      "machine_y_um": -44997.0,
+      "machine_z_um": -95667.75
+    },
+    "recorded_zoom_um": 4000.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "source": "canonical root capture contract",
+    "zoom_um": 4000.0
+  },
+  "capture_contract": {
+    "capture_id": "4.1.3",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": false,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "4.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "laser_top_long_edge_topview",
+      "laser_bottom_long_edge_topview",
+      "trench_side_left"
+    ],
+    "schema_version": 2,
+    "target": "ball_1",
+    "view": "fine_top_laser"
+  },
+  "capture_id": "4.1.3",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T141618_local_p0200_a227e072/captures/4.1.3/revision_001/checkpoint.json",
+  "checkpoint_sha256": "85f5507b6a324dcc48b9117a3ea95f7c65c0d89f85381056390b7ec37b1fe956",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -37872.0,
+      "machine_y_um": -44997.0,
+      "machine_z_um": -95667.75
+    },
+    "tower_1": {
+      "machine_x_um": 3445.012494,
+      "machine_y_um": 12741.473971,
+      "machine_z_um": 14626.332071
+    },
+    "tower_2": {
+      "machine_x_um": 35899.859071,
+      "machine_y_um": 12100.006205,
+      "machine_z_um": -33899.955624
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -37872.0,
+      "machine_y_um": -44997.0,
+      "machine_z_um": -95667.75
+    },
+    "tower_1": {
+      "machine_x_um": 3445.043517,
+      "machine_y_um": 12741.475062,
+      "machine_z_um": 14626.319565
+    },
+    "tower_2": {
+      "machine_x_um": 35899.973636,
+      "machine_y_um": 12099.957758,
+      "machine_z_um": -33899.929453
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Laser top long edge\nTOP view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 20.0,
+          "x2": 1100.0,
+          "y1": 912.0,
+          "y2": 1236.0
+        },
+        "role": "laser_top_long_edge_topview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20260920164785176,
+          "x1": 537.0,
+          "x2": 756.0,
+          "y1": 1138.0,
+          "y2": 1135.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Laser bottom long edge\nTOP view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 24.0,
+          "x2": 1084.0,
+          "y1": 1524.0,
+          "y2": 1740.0
+        },
+        "role": "laser_bottom_long_edge_topview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.24319604702057232,
+          "x1": 564.0,
+          "x2": 306.0,
+          "y1": 1637.0,
+          "y2": 1633.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "label": "Trench left\nTOP view (Machine X zero)",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "role": "trench_side_left",
+        "shape": {
+          "label": "component",
+          "score": 0.9986649658203929,
+          "x1": 990.4976187416491,
+          "x2": 967.2632149006074,
+          "y1": 384.0462682909989,
+          "y2": 1136.1008156297826
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [
+      {
+        "index": 0,
+        "label": "auto 1",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9999653906370032,
+          "x1": 1107.691020240001,
+          "x2": 1095.0345145929978,
+          "y1": 384.0102758865106,
+          "y2": 1235.1194780635165
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 1,
+        "label": "auto 2",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9999352211847885,
+          "x1": 964.0052004899729,
+          "x2": 955.6212044638729,
+          "y1": 384.01486363546707,
+          "y2": 951.0091855871476
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 2,
+        "label": "auto 3",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9997157232245321,
+          "x1": 1096.5006031421096,
+          "x2": 1094.2978366723107,
+          "y1": 384.00548588999237,
+          "y2": 585.0142224221413
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 3,
+        "label": "auto 4",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9994708611859647,
+          "x1": 1137.519932292626,
+          "x2": 1135.7633918793538,
+          "y1": 459.9799272857854,
+          "y2": 501.990106880522
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 4,
+        "label": "auto 5",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.999358670684419,
+          "x1": 1091.657463805881,
+          "x2": 1087.7344088754207,
+          "y1": 755.0135749739916,
+          "y2": 945.0151636961515
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 5,
+        "label": "auto 6",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9993091031228931,
+          "x1": 1123.2478874883423,
+          "x2": 1120.8979693801234,
+          "y1": 1012.0097044720036,
+          "y2": 1072.0351543305705
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 6,
+        "label": "auto 7",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9990491614742626,
+          "x1": 1124.0090360240577,
+          "x2": 1122.1000126514066,
+          "y1": 495.00035905033616,
+          "y2": 543.0437094799378
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 7,
+        "label": "auto 8",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9989301440343085,
+          "x1": 1135.3284817896608,
+          "x2": 1133.7030128828105,
+          "y1": 579.0540194932445,
+          "y2": 619.0285863155742
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 8,
+        "label": "auto 9",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9987913199693648,
+          "x1": 1117.385745453537,
+          "x2": 1116.0596055987817,
+          "y1": 1010.9796298062271,
+          "y2": 1050.9688142053062
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 9,
+        "label": "auto 10",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9987106425468399,
+          "x1": 1129.367213997675,
+          "x2": 1129.0271410572282,
+          "y1": 1053.0094892833072,
+          "y2": 1102.0071289735954
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 10,
+        "label": "auto 11",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": true,
+        "shape": {
+          "label": "component",
+          "score": 0.9986649658203929,
+          "x1": 990.4976187416491,
+          "x2": 967.2632149006074,
+          "y1": 384.0462682909989,
+          "y2": 1136.1008156297826
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 11,
+        "label": "auto 12",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9986560719261957,
+          "x1": 1074.1258718117715,
+          "x2": 1073.6823871120528,
+          "y1": 421.0022320078569,
+          "y2": 446.01210035332053
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 12,
+        "label": "auto 13",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9986005869449324,
+          "x1": 1141.7807802843254,
+          "x2": 1129.4943781384186,
+          "y1": 788.9757280066632,
+          "y2": 899.9440175788137
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 13,
+        "label": "auto 14",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9982624327659282,
+          "x1": 1143.7704618750256,
+          "x2": 1135.9094981752162,
+          "y1": 384.09332778508815,
+          "y2": 448.9890373097913
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 14,
+        "label": "auto 15",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9982310349341403,
+          "x1": 996.3740176324302,
+          "x2": 994.6079558228032,
+          "y1": 589.9558082510648,
+          "y2": 614.9723233133268
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 15,
+        "label": "auto 16",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.998127710463981,
+          "x1": 1138.8064648915183,
+          "x2": 1141.2274945428248,
+          "y1": 705.9272342341663,
+          "y2": 766.0311171013984
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 16,
+        "label": "auto 17",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9973503867662716,
+          "x1": 1094.6041214224317,
+          "x2": 1084.9791719711302,
+          "y1": 582.2024150516204,
+          "y2": 801.1309759654436
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 17,
+        "label": "auto 18",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9971716728849119,
+          "x1": 1127.0330791897472,
+          "x2": 1128.835490772026,
+          "y1": 435.98750231399777,
+          "y2": 584.9777951317224
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 18,
+        "label": "auto 19",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9967924832503681,
+          "x1": 1086.8362530903967,
+          "x2": 1084.2189839844345,
+          "y1": 945.0259774477277,
+          "y2": 1130.0313919365285
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 19,
+        "label": "auto 20",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9966721168294325,
+          "x1": 1127.317303557804,
+          "x2": 1112.2416697667325,
+          "y1": 862.0557451919203,
+          "y2": 947.8667734308275
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 20,
+        "label": "auto 21",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.996562729865223,
+          "x1": 961.1679203434267,
+          "x2": 927.199893618799,
+          "y1": 384.32126899030857,
+          "y2": 1142.1912070498881
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 21,
+        "label": "auto 22",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9954421194505638,
+          "x1": 1002.0213658912767,
+          "x2": 996.8488652760568,
+          "y1": 604.0028894986655,
+          "y2": 642.2500384223915
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 22,
+        "label": "auto 23",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9944675989101406,
+          "x1": 993.8938332558595,
+          "x2": 995.4435215717949,
+          "y1": 1062.9485214633867,
+          "y2": 1150.063266362915
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 23,
+        "label": "auto 24",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9934946172705549,
+          "x1": 1072.083300545103,
+          "x2": 1070.455785233831,
+          "y1": 1029.0046625766927,
+          "y2": 1058.0814845844347
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 24,
+        "label": "auto 25",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9932999251104181,
+          "x1": 999.8879461658978,
+          "x2": 997.2429307267955,
+          "y1": 724.8986854162426,
+          "y2": 753.9310265780864
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 25,
+        "label": "auto 26",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9929142204605391,
+          "x1": 997.3928571457017,
+          "x2": 998.1875078558714,
+          "y1": 813.016093516355,
+          "y2": 842.99502973522
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 26,
+        "label": "auto 27",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9928884185587183,
+          "x1": 1126.7461125030218,
+          "x2": 1121.6446542224487,
+          "y1": 688.8371109884065,
+          "y2": 822.0629767714586
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 27,
+        "label": "auto 28",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9926966307522852,
+          "x1": 1061.9178976059618,
+          "x2": 1062.3935917319927,
+          "y1": 944.0051478589204,
+          "y2": 1043.998127575801
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 28,
+        "label": "auto 29",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9924101371310646,
+          "x1": 994.2404576032184,
+          "x2": 995.4512034327234,
+          "y1": 987.9443553734986,
+          "y2": 1014.9349017066106
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      },
+      {
+        "index": 29,
+        "label": "auto 30",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "score": 0.9920066707047924,
+          "x1": 1060.2187077749982,
+          "x2": 1059.8663577588088,
+          "y1": 1087.9854027792428,
+          "y2": 1130.9825153636364
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "loaded_seeds": [],
+    "predictions": [
+      {
+        "label": "final target",
+        "radius": 255.57440689683233,
+        "view": "TOP",
+        "x": 664.0506951462642,
+        "y": 1387.2901988860729
+      }
+    ],
+    "rois": [
+      {
+        "kind": "edges",
+        "orientation": "right",
+        "x1": 856.0,
+        "x2": 1160.0,
+        "y1": 384.0,
+        "y2": 1240.0
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-12T12:35:31Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "4.1.3",
+    "confirmed_role_count": 3,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "label": "final target",
+        "radius": 255.57440689683233,
+        "view": "TOP",
+        "x": 664.0506951462642,
+        "y": 1387.2901988860729
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Laser top long edge\nTOP view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 20.0,
+            "x2": 1100.0,
+            "y1": 912.0,
+            "y2": 1236.0
+          },
+          "role": "laser_top_long_edge_topview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.20260920164785176,
+            "x1": 537.0,
+            "x2": 756.0,
+            "y1": 1138.0,
+            "y2": 1135.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Laser bottom long edge\nTOP view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 24.0,
+            "x2": 1084.0,
+            "y1": 1524.0,
+            "y2": 1740.0
+          },
+          "role": "laser_bottom_long_edge_topview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.24319604702057232,
+            "x1": 564.0,
+            "x2": 306.0,
+            "y1": 1637.0,
+            "y2": 1633.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "label": "Trench left\nTOP view (Machine X zero)",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "role": "trench_side_left",
+          "shape": {
+            "label": "component",
+            "score": 0.9986649658203929,
+            "x1": 990.4976187416491,
+            "x2": 967.2632149006074,
+            "y1": 384.0462682909989,
+            "y2": 1136.1008156297826
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [
+        {
+          "index": 0,
+          "label": "auto 1",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9999653906370032,
+            "x1": 1107.691020240001,
+            "x2": 1095.0345145929978,
+            "y1": 384.0102758865106,
+            "y2": 1235.1194780635165
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 1,
+          "label": "auto 2",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9999352211847885,
+            "x1": 964.0052004899729,
+            "x2": 955.6212044638729,
+            "y1": 384.01486363546707,
+            "y2": 951.0091855871476
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 2,
+          "label": "auto 3",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9997157232245321,
+            "x1": 1096.5006031421096,
+            "x2": 1094.2978366723107,
+            "y1": 384.00548588999237,
+            "y2": 585.0142224221413
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 3,
+          "label": "auto 4",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9994708611859647,
+            "x1": 1137.519932292626,
+            "x2": 1135.7633918793538,
+            "y1": 459.9799272857854,
+            "y2": 501.990106880522
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 4,
+          "label": "auto 5",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.999358670684419,
+            "x1": 1091.657463805881,
+            "x2": 1087.7344088754207,
+            "y1": 755.0135749739916,
+            "y2": 945.0151636961515
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 5,
+          "label": "auto 6",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9993091031228931,
+            "x1": 1123.2478874883423,
+            "x2": 1120.8979693801234,
+            "y1": 1012.0097044720036,
+            "y2": 1072.0351543305705
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 6,
+          "label": "auto 7",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9990491614742626,
+            "x1": 1124.0090360240577,
+            "x2": 1122.1000126514066,
+            "y1": 495.00035905033616,
+            "y2": 543.0437094799378
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 7,
+          "label": "auto 8",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9989301440343085,
+            "x1": 1135.3284817896608,
+            "x2": 1133.7030128828105,
+            "y1": 579.0540194932445,
+            "y2": 619.0285863155742
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 8,
+          "label": "auto 9",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9987913199693648,
+            "x1": 1117.385745453537,
+            "x2": 1116.0596055987817,
+            "y1": 1010.9796298062271,
+            "y2": 1050.9688142053062
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 9,
+          "label": "auto 10",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9987106425468399,
+            "x1": 1129.367213997675,
+            "x2": 1129.0271410572282,
+            "y1": 1053.0094892833072,
+            "y2": 1102.0071289735954
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 10,
+          "label": "auto 11",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": true,
+          "shape": {
+            "label": "component",
+            "score": 0.9986649658203929,
+            "x1": 990.4976187416491,
+            "x2": 967.2632149006074,
+            "y1": 384.0462682909989,
+            "y2": 1136.1008156297826
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 11,
+          "label": "auto 12",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9986560719261957,
+            "x1": 1074.1258718117715,
+            "x2": 1073.6823871120528,
+            "y1": 421.0022320078569,
+            "y2": 446.01210035332053
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 12,
+          "label": "auto 13",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9986005869449324,
+            "x1": 1141.7807802843254,
+            "x2": 1129.4943781384186,
+            "y1": 788.9757280066632,
+            "y2": 899.9440175788137
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 13,
+          "label": "auto 14",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9982624327659282,
+            "x1": 1143.7704618750256,
+            "x2": 1135.9094981752162,
+            "y1": 384.09332778508815,
+            "y2": 448.9890373097913
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 14,
+          "label": "auto 15",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9982310349341403,
+            "x1": 996.3740176324302,
+            "x2": 994.6079558228032,
+            "y1": 589.9558082510648,
+            "y2": 614.9723233133268
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 15,
+          "label": "auto 16",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.998127710463981,
+            "x1": 1138.8064648915183,
+            "x2": 1141.2274945428248,
+            "y1": 705.9272342341663,
+            "y2": 766.0311171013984
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 16,
+          "label": "auto 17",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9973503867662716,
+            "x1": 1094.6041214224317,
+            "x2": 1084.9791719711302,
+            "y1": 582.2024150516204,
+            "y2": 801.1309759654436
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 17,
+          "label": "auto 18",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9971716728849119,
+            "x1": 1127.0330791897472,
+            "x2": 1128.835490772026,
+            "y1": 435.98750231399777,
+            "y2": 584.9777951317224
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 18,
+          "label": "auto 19",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9967924832503681,
+            "x1": 1086.8362530903967,
+            "x2": 1084.2189839844345,
+            "y1": 945.0259774477277,
+            "y2": 1130.0313919365285
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 19,
+          "label": "auto 20",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9966721168294325,
+            "x1": 1127.317303557804,
+            "x2": 1112.2416697667325,
+            "y1": 862.0557451919203,
+            "y2": 947.8667734308275
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 20,
+          "label": "auto 21",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.996562729865223,
+            "x1": 961.1679203434267,
+            "x2": 927.199893618799,
+            "y1": 384.32126899030857,
+            "y2": 1142.1912070498881
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 21,
+          "label": "auto 22",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9954421194505638,
+            "x1": 1002.0213658912767,
+            "x2": 996.8488652760568,
+            "y1": 604.0028894986655,
+            "y2": 642.2500384223915
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 22,
+          "label": "auto 23",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9944675989101406,
+            "x1": 993.8938332558595,
+            "x2": 995.4435215717949,
+            "y1": 1062.9485214633867,
+            "y2": 1150.063266362915
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 23,
+          "label": "auto 24",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9934946172705549,
+            "x1": 1072.083300545103,
+            "x2": 1070.455785233831,
+            "y1": 1029.0046625766927,
+            "y2": 1058.0814845844347
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 24,
+          "label": "auto 25",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9932999251104181,
+            "x1": 999.8879461658978,
+            "x2": 997.2429307267955,
+            "y1": 724.8986854162426,
+            "y2": 753.9310265780864
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 25,
+          "label": "auto 26",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9929142204605391,
+            "x1": 997.3928571457017,
+            "x2": 998.1875078558714,
+            "y1": 813.016093516355,
+            "y2": 842.99502973522
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 26,
+          "label": "auto 27",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9928884185587183,
+            "x1": 1126.7461125030218,
+            "x2": 1121.6446542224487,
+            "y1": 688.8371109884065,
+            "y2": 822.0629767714586
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 27,
+          "label": "auto 28",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9926966307522852,
+            "x1": 1061.9178976059618,
+            "x2": 1062.3935917319927,
+            "y1": 944.0051478589204,
+            "y2": 1043.998127575801
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 28,
+          "label": "auto 29",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9924101371310646,
+            "x1": 994.2404576032184,
+            "x2": 995.4512034327234,
+            "y1": 987.9443553734986,
+            "y2": 1014.9349017066106
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        },
+        {
+          "index": 29,
+          "label": "auto 30",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "score": 0.9920066707047924,
+            "x1": 1060.2187077749982,
+            "x2": 1059.8663577588088,
+            "y1": 1087.9854027792428,
+            "y2": 1130.9825153636364
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "loaded_seeds": [],
+      "predictions": [
+        {
+          "label": "final target",
+          "radius": 255.57440689683233,
+          "view": "TOP",
+          "x": 664.0506951462642,
+          "y": 1387.2901988860729
+        }
+      ],
+      "rois": [
+        {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        }
+      ],
+      "schema_version": 1
+    },
+    "preview_binding": {
+      "accepted_roles": [
+        "laser_bottom_long_edge_topview",
+        "laser_top_long_edge_topview",
+        "trench_side_left"
+      ],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -37872.0,
+        "after_camera_machine_y_um": -44997.0,
+        "after_camera_machine_z_um": -95667.75,
+        "after_zoom_um": 4000.0,
+        "camera_settings": {
+          "Illu_1": 0.9,
+          "Illu_2": 0.9,
+          "Illu_Coax": 0.2,
+          "exposure": 200000.0,
+          "source": "canonical root capture contract",
+          "zoom_um": 4000.0
+        }
+      },
+      "capture_id": "4.1.3",
+      "source_capture_revision": 1,
+      "source_image_sha256": "082554cd1b9e3e3776a5b42e794dbefec761ad8a2a99f863575c8ce2021cc596"
+    },
+    "revision": 1,
+    "selected_recognition": {
+      "laser_bottom_long_edge_topview": [
+        {
+          "feature_role": "laser_bottom_long_edge_topview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 24.0,
+            "x2": 1084.0,
+            "y1": 1524.0,
+            "y2": 1740.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.24319604702057232,
+            "x1": 564.0,
+            "x2": 306.0,
+            "y1": 1637.0,
+            "y2": 1633.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "laser_top_long_edge_topview": [
+        {
+          "feature_role": "laser_top_long_edge_topview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 20.0,
+            "x2": 1100.0,
+            "y1": 912.0,
+            "y2": 1236.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.20260920164785176,
+            "x1": 537.0,
+            "x2": 756.0,
+            "y1": 1138.0,
+            "y2": 1135.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ],
+      "trench_side_left": [
+        {
+          "feature_role": "trench_side_left",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 856.0,
+            "x2": 1160.0,
+            "y1": 384.0,
+            "y2": 1240.0
+          },
+          "shape": {
+            "label": "component",
+            "score": 0.9986649658203929,
+            "x1": 990.4976187416491,
+            "x2": 967.2632149006074,
+            "y1": 384.0462682909989,
+            "y2": 1136.1008156297826
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized"
+        }
+      ]
+    },
+    "source_image_sha256": "082554cd1b9e3e3776a5b42e794dbefec761ad8a2a99f863575c8ce2021cc596"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "laser_bottom_long_edge_topview": [
+      {
+        "feature_role": "laser_bottom_long_edge_topview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 24.0,
+          "x2": 1084.0,
+          "y1": 1524.0,
+          "y2": 1740.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.24319604702057232,
+          "x1": 564.0,
+          "x2": 306.0,
+          "y1": 1637.0,
+          "y2": 1633.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "laser_top_long_edge_topview": [
+      {
+        "feature_role": "laser_top_long_edge_topview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 20.0,
+          "x2": 1100.0,
+          "y1": 912.0,
+          "y2": 1236.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20260920164785176,
+          "x1": 537.0,
+          "x2": 756.0,
+          "y1": 1138.0,
+          "y2": 1135.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ],
+    "trench_side_left": [
+      {
+        "feature_role": "trench_side_left",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 856.0,
+          "x2": 1160.0,
+          "y1": 384.0,
+          "y2": 1240.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9986649658203929,
+          "x1": 990.4976187416491,
+          "x2": 967.2632149006074,
+          "y1": 384.0462682909989,
+          "y2": 1136.1008156297826
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized"
+      }
+    ]
+  },
+  "run_id": "20260812T141618_local_p0200_a227e072",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T141618_local_p0200_a227e072/captures/4.1.3/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T141618_local_p0200_a227e072/captures/4.1.3/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "082554cd1b9e3e3776a5b42e794dbefec761ad8a2a99f863575c8ce2021cc596",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T141618_local_p0200_a227e072/captures/4.1.3/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "082554cd1b9e3e3776a5b42e794dbefec761ad8a2a99f863575c8ce2021cc596"
+}

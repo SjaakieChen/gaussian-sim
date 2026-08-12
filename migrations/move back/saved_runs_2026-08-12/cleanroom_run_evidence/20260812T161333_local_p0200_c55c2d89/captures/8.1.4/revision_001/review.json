@@ -1,0 +1,470 @@
+{
+  "annotated_image_sha256": "6aed1371a61a92a7cc9ec349aecc9eb17004f5a0021d8dc44f6306f3bd742ab4",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.9,
+      "Illu_2": 0.9,
+      "Illu_Coax": 0.9,
+      "exposure": 75005.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 75005.0,
+    "readback_record": {
+      "Illu_1": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_2": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_Coax": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "exposure": {
+        "difference": 0.0,
+        "observed": 75005.0,
+        "observed_is_authoritative": true,
+        "requested": 75005.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -38476.5,
+      "machine_y_um": -44196.75,
+      "machine_z_um": -96653.25
+    },
+    "recorded_zoom_um": 4000.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "source": "canonical root capture contract",
+    "zoom_um": 4000.0
+  },
+  "capture_contract": {
+    "capture_id": "8.1.4",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": true,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "8.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "ball_2_top_ball"
+    ],
+    "schema_version": 3,
+    "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+    "target": "ball_2",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "fine_top_ball"
+  },
+  "capture_id": "8.1.4",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/checkpoint.json",
+  "checkpoint_sha256": "ca89f0fa8bed71f5239194df2664f8b41744ef28ae9cbe5ba8f9b9640a44af4c",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -38476.5,
+      "machine_y_um": -44196.75,
+      "machine_z_um": -96653.25
+    },
+    "tower_1": {
+      "machine_x_um": 5673.930799,
+      "machine_y_um": 12724.922883,
+      "machine_z_um": 14636.387326
+    },
+    "tower_2": {
+      "machine_x_um": -1060.289858,
+      "machine_y_um": 13717.495022,
+      "machine_z_um": -15005.754895
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -38476.5,
+      "machine_y_um": -44196.75,
+      "machine_z_um": -96653.25
+    },
+    "tower_1": {
+      "machine_x_um": 5674.025228,
+      "machine_y_um": 12724.932535,
+      "machine_z_um": 14636.44327
+    },
+    "tower_2": {
+      "machine_x_um": -1060.281332,
+      "machine_y_um": 13717.508425,
+      "machine_z_um": -15005.748362
+    },
+    "zoom": {
+      "zoom_um": 4000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Ball 2 fine ball\nTOP view",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        },
+        "role": "ball_2_top_ball",
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 269.0,
+          "score": 0.37734543155519473,
+          "x": 1132.0,
+          "y": 933.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [
+      {
+        "index": 0,
+        "label": "auto 1",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        },
+        "selected": true,
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 269.0,
+          "score": 0.37734543155519473,
+          "x": 1132.0,
+          "y": 933.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      },
+      {
+        "index": 1,
+        "label": "auto 2",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        },
+        "selected": false,
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 144.0,
+          "score": 0.32778447199516025,
+          "x": 1009.0,
+          "y": 908.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      },
+      {
+        "index": 2,
+        "label": "auto 3",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        },
+        "selected": false,
+        "shape": {
+          "label": "component",
+          "radius": 11.25,
+          "score": 0.6083255602623555,
+          "x": 1000.5,
+          "y": 1093.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      }
+    ],
+    "loaded_seeds": [],
+    "predictions": [],
+    "rois": [
+      {
+        "kind": "circle",
+        "orientation": "right",
+        "x1": 678.6812959673653,
+        "x2": 1529.3187040326347,
+        "y1": 478.6812959673652,
+        "y2": 1329.3187040326347
+      }
+    ],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-12T14:40:10Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "8.1.4",
+    "confirmed_role_count": 1,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Ball 2 fine ball\nTOP view",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 678.6812959673653,
+            "x2": 1529.3187040326347,
+            "y1": 478.6812959673652,
+            "y2": 1329.3187040326347
+          },
+          "role": "ball_2_top_ball",
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 269.0,
+            "score": 0.37734543155519473,
+            "x": 1132.0,
+            "y": 933.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [
+        {
+          "index": 0,
+          "label": "auto 1",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 678.6812959673653,
+            "x2": 1529.3187040326347,
+            "y1": 478.6812959673652,
+            "y2": 1329.3187040326347
+          },
+          "selected": true,
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 269.0,
+            "score": 0.37734543155519473,
+            "x": 1132.0,
+            "y": 933.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        },
+        {
+          "index": 1,
+          "label": "auto 2",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 678.6812959673653,
+            "x2": 1529.3187040326347,
+            "y1": 478.6812959673652,
+            "y2": 1329.3187040326347
+          },
+          "selected": false,
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 144.0,
+            "score": 0.32778447199516025,
+            "x": 1009.0,
+            "y": 908.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        },
+        {
+          "index": 2,
+          "label": "auto 3",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 678.6812959673653,
+            "x2": 1529.3187040326347,
+            "y1": 478.6812959673652,
+            "y2": 1329.3187040326347
+          },
+          "selected": false,
+          "shape": {
+            "label": "component",
+            "radius": 11.25,
+            "score": 0.6083255602623555,
+            "x": 1000.5,
+            "y": 1093.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        }
+      ],
+      "loaded_seeds": [],
+      "predictions": [],
+      "rois": [
+        {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        }
+      ],
+      "schema_version": 1
+    },
+    "preview_binding": {
+      "accepted_roles": [
+        "ball_2_top_ball"
+      ],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -38476.5,
+        "after_camera_machine_y_um": -44196.75,
+        "after_camera_machine_z_um": -96653.25,
+        "after_zoom_um": 4000.0,
+        "camera_settings": {
+          "Illu_1": 0.9,
+          "Illu_2": 0.9,
+          "Illu_Coax": 0.9,
+          "exposure": 75005.0,
+          "source": "canonical root capture contract",
+          "zoom_um": 4000.0
+        }
+      },
+      "capture_id": "8.1.4",
+      "source_capture_revision": 1,
+      "source_image_sha256": "73ad41cf9ecc9f8187d9eaf61294c5368f8b31e86967f28f97e0ea300e2ffb3a"
+    },
+    "revision": 1,
+    "selected_recognition": {
+      "ball_2_top_ball": [
+        {
+          "feature_role": "ball_2_top_ball",
+          "roi": {
+            "kind": "circle",
+            "orientation": "right",
+            "x1": 678.6812959673653,
+            "x2": 1529.3187040326347,
+            "y1": 478.6812959673652,
+            "y2": 1329.3187040326347
+          },
+          "shape": {
+            "label": "blur-tolerant hough",
+            "radius": 269.0,
+            "score": 0.37734543155519473,
+            "x": 1132.0,
+            "y": 933.0
+          },
+          "shape_kind": "circle",
+          "source": "blur_tolerant_hough"
+        }
+      ]
+    },
+    "source_image_sha256": "73ad41cf9ecc9f8187d9eaf61294c5368f8b31e86967f28f97e0ea300e2ffb3a"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "ball_2_top_ball": [
+      {
+        "feature_role": "ball_2_top_ball",
+        "roi": {
+          "kind": "circle",
+          "orientation": "right",
+          "x1": 678.6812959673653,
+          "x2": 1529.3187040326347,
+          "y1": 478.6812959673652,
+          "y2": 1329.3187040326347
+        },
+        "shape": {
+          "label": "blur-tolerant hough",
+          "radius": 269.0,
+          "score": 0.37734543155519473,
+          "x": 1132.0,
+          "y": 933.0
+        },
+        "shape_kind": "circle",
+        "source": "blur_tolerant_hough"
+      }
+    ]
+  },
+  "run_id": "20260812T161333_local_p0200_c55c2d89",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "73ad41cf9ecc9f8187d9eaf61294c5368f8b31e86967f28f97e0ea300e2ffb3a",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "73ad41cf9ecc9f8187d9eaf61294c5368f8b31e86967f28f97e0ea300e2ffb3a"
+}

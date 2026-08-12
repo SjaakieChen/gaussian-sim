@@ -16,6 +16,7 @@ migration_v11\
 migration_v12\
 migration_v13\
 migration_v14\
+migration_v15\
 ```
 
 Each version keeps its YASE files, Python helpers, dev-side files, and
@@ -23,13 +24,18 @@ Each version keeps its YASE files, Python helpers, dev-side files, and
 version's own `README.md` for its current review/verification status - a
 higher version number does not by itself mean more thoroughly verified.
 
-`migration_v14` is the newest package. It is the audited, self-contained
+`migration_v15` is the newest package. It is the audited, self-contained
 deployment-staging snapshot of the current cleanroom workflow. It trusts only
-the V13 August 4 manual-save metadata for 1.1, 2.1, 3.1, and 4.1; it does not
-use edited V13 workflow code as a correctness baseline. Its own `README.md`,
-`package_manifest.json`, and validator describe the exact movement contracts,
-autofocus ring-width control, YASE statement checks, exclusions, and remaining
-machine-commissioning gates.
+the V13 August 4 manual-save metadata for legacy 1.1, 2.1, 3.1, and 4.1, mapped
+to active 1.1, 2.1, 5.1, and 6.1; it does not use edited V13 workflow code as a
+correctness baseline. Its own `README.md`, `package_manifest.json`, and
+validator describe the exact movement contracts, autofocus ring-width and
+seven-position search, independent deployed-statement checks, exclusions, and
+remaining machine-commissioning gates.
+
+`migration_v14` is the preceding machine-reference snapshot. It partly worked
+on the machine and is useful as configuration/behavior evidence, but it is not
+kept synchronized with V15 and is not treated as a correctness baseline.
 
 `migration_v13` is an earlier staging snapshot of the current
 `cleanroom code\` tree (same `python_env`/`SUB_cleanroom_vision_workflow`

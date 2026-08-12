@@ -26,6 +26,7 @@ from cleanroom_workflow import (
     CAPTURE_FOCUS_POLICY,
     CAPTURE_SPECS,
     DEFAULT_BALL_RADIUS_UM,
+    DEFAULT_OVERHANG_UM,
     FINAL_TARGETS_UM,
     ROLE_SPECS,
     TRENCH_RAISED_TOP_CLEARANCE_UM,
@@ -52,6 +53,8 @@ NEXT_POSITION_COLOR = "#ff4fd8"
 CAMERA_FRAME_COLOR = "#2787ff"
 LOADED_SEED_COLOR = "#2f7df6"
 GEOMETRY_COLOR = "#ff3b30"
+USER_SCALE_COLOR = "#ff3b30"
+FIXED_SCALE_COLOR = "#00d4ff"
 CANVAS_BG = "#111111"
 ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f", "rectangle": "#ff4fd8"}
 MAX_VIEW_SCALE = 2.0
@@ -152,7 +155,6 @@ except Exception as exc:  # pragma: no cover - depends on local CV stack.
 ROLE_SHAPE_KIND = {
     "laser_top_long_edge_topview": "line",
     "laser_bottom_long_edge_topview": "line",
-    "laser_left_reference_topview": "line",
     "chip_reference": "line",
     "trench_side_left": "line",
     "trench_side_right": "line",
@@ -171,9 +173,8 @@ ROLE_DISPLAY_LABELS = {
     "ball_2_side_ball": "Ball 2 ball - SIDE view",
     "laser_top_long_edge_topview": "Laser top long edge - TOP view",
     "laser_bottom_long_edge_topview": "Laser bottom long edge - TOP view",
-    "laser_left_reference_topview": "Laser left Machine-X reference - TOP view",
     "chip_reference": "Chip edge - TOP view",
-    "trench_side_left": "Trench left side - TOP view",
+    "trench_side_left": "Trench left - TOP view (Machine X zero)",
     "trench_side_right": "Trench right side - TOP view",
     "laser_lasing_edge_sideview": "Laser lasing edge - SIDE view",
     "laser_air_edge_sideview": "Laser air edge - SIDE view",
@@ -337,6 +338,17 @@ def box_roi_from_drag(kind: str, start: tuple[float, float], end: tuple[float, f
 
 def roi_width_height(roi: JsonDict) -> tuple[float, float]:
     return abs(float(roi["x2"]) - float(roi["x1"])), abs(float(roi["y2"]) - float(roi["y1"]))
+
+
+def roi_covers_full_image(roi: JsonDict, image_size: tuple[int, int]) -> bool:
+    """Return True only when an ROI spans the complete captured image."""
+
+    width, height = image_size
+    if width <= 0 or height <= 0:
+        return False
+    left, right = sorted((float(roi["x1"]), float(roi["x2"])))
+    top, bottom = sorted((float(roi["y1"]), float(roi["y2"])))
+    return left <= 0.0 and top <= 0.0 and right >= float(width) and bottom >= float(height)
 
 
 def selected_session_payload(
@@ -753,7 +765,7 @@ class CleanroomReviewApp(tk.Tk):
         self.role_setter_dirty = False
         self.defaults = (
             self.data.get("role_defaults", {}).get("capture_defaults", {}).get(self.capture_id, {})
-            if isinstance(self.data.get("role_defaults"), dict)
+            if self.role_setter_mode and isinstance(self.data.get("role_defaults"), dict)
             else {}
         )
         self.required_roles = ROLE_SPECS[self.capture_id]
@@ -772,6 +784,16 @@ class CleanroomReviewApp(tk.Tk):
         self.loaded_seed_provenance = (
             dict(request.get("loaded_seed_provenance"))
             if isinstance(request.get("loaded_seed_provenance"), dict)
+            else {}
+        )
+        self.paired_top_session = (
+            json.loads(json.dumps(request.get("paired_top_session")))
+            if isinstance(request.get("paired_top_session"), dict)
+            else {}
+        )
+        self.paired_top_provenance = (
+            json.loads(json.dumps(request.get("paired_top_provenance")))
+            if isinstance(request.get("paired_top_provenance"), dict)
             else {}
         )
         self.loaded_seeds: dict[str, JsonDict] = {}
@@ -863,8 +885,6 @@ class CleanroomReviewApp(tk.Tk):
                     activate_submission=False,
                 ),
             )
-        else:
-            self.after(100, self.auto_detect_current_role_default)
 
     def _build(self) -> None:
         style = ttk.Style(self)
@@ -1309,7 +1329,6 @@ class CleanroomReviewApp(tk.Tk):
         self.load_image_once()
         self.update_status()
         self.render_image(force=True)
-        self.after(50, self.auto_detect_current_role_default)
 
     def finish_role_setter_session(self) -> None:
         if not self.confirm_role_setter_change():
@@ -1335,11 +1354,7 @@ class CleanroomReviewApp(tk.Tk):
         self.cancel_in_progress()
         self.capture_id = capture_id
         self.image_path = image_path
-        self.defaults = (
-            self.data.get("role_defaults", {}).get("capture_defaults", {}).get(self.capture_id, {})
-            if isinstance(self.data.get("role_defaults"), dict)
-            else {}
-        )
+        self.defaults = {}
         self.required_roles = ROLE_SPECS[self.capture_id]
         self.confirmed = json.loads(json.dumps(self.demo_review_cache.get(capture_id, {})))
         self.role_rois = {}
@@ -1470,7 +1485,6 @@ class CleanroomReviewApp(tk.Tk):
         self.update_status()
         self.populate_detection_tree()
         self.redraw_overlays()
-        self.after_idle(self.auto_detect_current_role_default)
 
     def on_mode_changed(self) -> None:
         new_mode = self.mode_var.get()
@@ -1899,12 +1913,28 @@ class CleanroomReviewApp(tk.Tk):
                 try:
                     x1, y1 = self.image_to_canvas(float(indicator["x1"]), float(indicator["y1"]))
                     x2, y2 = self.image_to_canvas(float(indicator["x2"]), float(indicator["y2"]))
+                    color = str(indicator.get("color") or GEOMETRY_COLOR)
+                    label = str(indicator.get("label") or "")
+                    label_x = 0.5 * (x1 + x2) + float(indicator.get("label_dx") or 0.0)
+                    label_y = 0.5 * (y1 + y2) + float(indicator.get("label_dy") or 0.0)
+                    label_anchor = str(indicator.get("label_anchor") or "center")
                 except Exception:
                     continue
                 self.canvas.create_line(
-                    x1, y1, x2, y2, fill=GEOMETRY_COLOR, width=3,
+                    x1, y1, x2, y2, fill=color, width=4,
                     tags=("overlay", "review_geometry"),
                 )
+                if label:
+                    self.canvas.create_text(
+                        label_x + 1, label_y + 1, text=label, fill=CANVAS_BG,
+                        font=("", 9, "bold"), anchor=label_anchor,
+                        tags=("overlay", "review_geometry"),
+                    )
+                    self.canvas.create_text(
+                        label_x, label_y, text=label, fill=color,
+                        font=("", 9, "bold"), anchor=label_anchor,
+                        tags=("overlay", "review_geometry"),
+                    )
                 continue
             try:
                 x, y = self.image_to_canvas(float(indicator["x"]), float(indicator["y"]))
@@ -2118,6 +2148,12 @@ class CleanroomReviewApp(tk.Tk):
         width, height = roi_width_height(payload)
         if width < 3.0 or height < 3.0:
             return
+        if roi_covers_full_image(payload, self.image_size):
+            messagebox.showwarning(
+                "Feature-specific ROI required",
+                "Full-image detection is disabled. Draw a smaller ROI around the feature.",
+            )
+            return
         if self.role_setter_mode:
             role = self.current_role()
             self.role_rois[role] = json.loads(json.dumps(payload))
@@ -2178,57 +2214,6 @@ class CleanroomReviewApp(tk.Tk):
         self.update_status()
         self.redraw_overlays()
 
-    def saved_roi_for_role(self, role: str) -> JsonDict | None:
-        if self.role_setter_mode:
-            roi = self.role_rois.get(role)
-            return roi if isinstance(roi, dict) else None
-        entry = self.defaults.get(role)
-        if not isinstance(entry, dict):
-            entry = self.loaded_seeds.get(role)
-        if not isinstance(entry, dict):
-            return None
-        roi = entry.get("roi")
-        return roi if isinstance(roi, dict) else None
-
-    def auto_detect_current_role_default(self) -> None:
-        if not self.required_roles:
-            return
-        role = self.current_role()
-        if role in self.confirmed or self.mode_var.get() != "roi":
-            return
-        if DETECTION_IMPORT_ERROR is not None:
-            return
-        roi = self.saved_roi_for_role(role)
-        if roi is None:
-            width, height = self.image_size
-            if width <= 0 or height <= 0:
-                return
-            roi = {
-                "kind": self.current_roi_kind(),
-                "x1": 0.0,
-                "y1": 0.0,
-                "x2": float(width),
-                "y2": float(height),
-                "orientation": "right",
-            }
-        self.rois = [self.make_vision_roi(roi)]
-        self.run_roi_detection(preferred_roi=roi)
-        self.redraw_overlays()
-
-    def detect_in_default_roi(self, *, quiet: bool = False) -> None:
-        role = self.current_role()
-        roi = self.saved_roi_for_role(role)
-        if roi is None:
-            if not quiet:
-                messagebox.showwarning("No saved ROI", f"No saved ROI exists for {role}.")
-            return
-        if DETECTION_IMPORT_ERROR is not None:
-            messagebox.showerror("ROI detection unavailable", DETECTION_IMPORT_ERROR)
-            return
-        self.rois = [self.make_vision_roi(roi)]
-        self.run_roi_detection(preferred_roi=roi)
-        self.redraw_overlays()
-
     def clear_role(self) -> None:
         role = self.current_role()
         if getattr(self, "role_setter_mode", False):
@@ -2281,8 +2266,20 @@ class CleanroomReviewApp(tk.Tk):
             messagebox.showerror("ROI detection unavailable", DETECTION_IMPORT_ERROR)
             return
         if not self.rois:
-            self.status_var.set("Draw an ROI or use a grey default ROI first.")
+            self.status_var.set("Draw a feature-specific ROI before running detection.")
             return
+        for raw_roi in self.rois:
+            roi = self.roi_payload(raw_roi)
+            if roi_covers_full_image(roi, self.image_size):
+                self.auto_items = []
+                self.selected_detection_index = None
+                self.populate_detection_tree()
+                self.status_var.set("Full-image detection is disabled; draw a smaller feature-specific ROI.")
+                messagebox.showwarning(
+                    "Feature-specific ROI required",
+                    "Full-image detection is disabled. Draw a smaller ROI around the feature.",
+                )
+                return
         # Never leave a candidate from the prior role or prior ROI selectable
         # if recognition of the new ROI fails.
         self.auto_items = []
@@ -2546,6 +2543,8 @@ class CleanroomReviewApp(tk.Tk):
         session["source_image_sha256"] = sha256_path(self.image_path)
         if self.loaded_seed_provenance:
             session["loaded_seed_provenance"] = json.loads(json.dumps(self.loaded_seed_provenance))
+        if self.paired_top_provenance:
+            session["paired_top_provenance"] = json.loads(json.dumps(self.paired_top_provenance))
         session["preview_binding"] = {
             "source_image_sha256": session["source_image_sha256"],
             "capture_id": self.capture_id,
@@ -2566,7 +2565,11 @@ class CleanroomReviewApp(tk.Tk):
     @staticmethod
     def side_geometry_review_indicators(geometry: JsonDict) -> list[JsonDict]:
         points = []
-        for key, label in (("P_lasing_px", "P_lasing"), ("P_air_px", "P_air"), ("P_trench_px", "P_trench")):
+        for key, label in (
+            ("P_lasing_trench_px", "P_lasing_trench"),
+            ("P_lasing_short_px", "P_lasing_short"),
+            ("P_air_short_px", "P_air_short"),
+        ):
             point = geometry.get(key)
             if not isinstance(point, dict):
                 continue
@@ -2579,17 +2582,46 @@ class CleanroomReviewApp(tk.Tk):
                     "label": label,
                 }
             )
-        surface = geometry.get("P_air_px")
-        trench = geometry.get("P_trench_px")
-        if isinstance(surface, dict) and isinstance(trench, dict):
+        trench = geometry.get("P_lasing_trench_px")
+        lasing_short = geometry.get("P_lasing_short_px")
+        air_short = geometry.get("P_air_short_px")
+        if isinstance(trench, dict) and isinstance(lasing_short, dict):
+            entered_overhang_um = float(geometry["overhang_um"])
             points.append(
                 {
                     "kind": "geometry_line",
-                    "x1": float(surface["x"]),
-                    "y1": float(surface["y"]),
-                    "x2": float(trench["x"]),
-                    "y2": float(trench["y"]),
-                    "label": "accepted P_trench to P_air overhang segment",
+                    "x1": float(trench["x"]),
+                    "y1": float(trench["y"]),
+                    "x2": float(lasing_short["x"]),
+                    "y2": float(lasing_short["y"]),
+                    "color": USER_SCALE_COLOR,
+                    "label": (
+                        f"USER INPUT scale: overhang = {entered_overhang_um:g} um "
+                        f"(default {DEFAULT_OVERHANG_UM:g} um)"
+                    ),
+                    "label_dx": 0.0,
+                    "label_dy": -26.0,
+                    "label_anchor": "center",
+                    "scale_source": "user_input",
+                    "physical_distance_um": entered_overhang_um,
+                }
+            )
+        if isinstance(lasing_short, dict) and isinstance(air_short, dict):
+            fixed_height_um = float(geometry["height_um"])
+            points.append(
+                {
+                    "kind": "geometry_line",
+                    "x1": float(lasing_short["x"]),
+                    "y1": float(lasing_short["y"]),
+                    "x2": float(air_short["x"]),
+                    "y2": float(air_short["y"]),
+                    "color": FIXED_SCALE_COLOR,
+                    "label": f"FIXED scale: side height = {fixed_height_um:g} um",
+                    "label_dx": 14.0,
+                    "label_dy": 0.0,
+                    "label_anchor": "w",
+                    "scale_source": "fixed_workflow_constant",
+                    "physical_distance_um": fixed_height_um,
                 }
             )
         return points
@@ -2615,7 +2647,16 @@ class CleanroomReviewApp(tk.Tk):
         try:
             session = self.selected_session(entries)
             if self.capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
-                session["camera_center_prediction"] = camera_center_prediction(self.capture_id, session)
+                paired_top_session = (
+                    self.paired_top_session
+                    if self.capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS
+                    else None
+                )
+                session["camera_center_prediction"] = camera_center_prediction(
+                    self.capture_id,
+                    session,
+                    paired_top_session=paired_top_session,
+                )
             indicators = next_position_indicators(self.capture_id, session)
             if self.capture_id in OVERHANG_CAPTURE_IDS:
                 geometry = side_geometry(session, autofocus_ball_role(self.capture_id) or "")

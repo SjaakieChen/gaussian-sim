@@ -51,21 +51,18 @@ TRENCH_SIDE_SURFACE_GAP_UM = 150.0
 TRENCH_COARSE_FLOOR_CLEARANCE_UM = 100.0
 TRENCH_RAISED_TOP_CLEARANCE_UM = 700.0
 DEFAULT_OVERHANG_UM = 50.0
-BALL_2_FINE_SIDE_SURFACE_GAP_UM = 150.0
 MIN_SIDE_CALIBRATION_LENGTH_PX = 3.0
-LASER_CLEARANCE_UM = 100.0
+LASER_CLEARANCE_UM = 50.0
 RISE_AND_CLEAR_X_CLEARANCE_UM = 50.0
 ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM = 20000.0
 APPLIED_MOVE_POSITION_TOLERANCE_UM = 1.0
-CAPTURE_SETTINGS_SETTLE_DELAY_MS = 500
-ILLUMINATION_READBACK_TOLERANCE = 0.001
-EXPOSURE_READBACK_TOLERANCE = 1.0
+CAPTURE_SETTINGS_SETTLE_DELAY_MS = 100
 LOADED_POSITION_CLEARANCE_UM = 20000.0
 
 TOP_VIEW_LINE_ROLES = (
     "laser_top_long_edge_topview",
     "laser_bottom_long_edge_topview",
-    "laser_left_reference_topview",
+    "trench_side_left",
 )
 SIDE_VIEW_LINE_ROLES = (
     "laser_lasing_edge_sideview",
@@ -74,18 +71,32 @@ SIDE_VIEW_LINE_ROLES = (
 )
 
 
-# machine_x_um is measured from the selected left trench/reference line (the
-# source/optical-axis reference), not a rectangle centroid: ball_1 = 39 um source gap
-# + 250 um radius; ball_2 = 1278 um source-to-taper span - 39 um taper gap -
-# 250 um radius. See top_ball_measurement()'s source_edge_x_um shift.
+# machine_x_um is measured from the selected left trench/reference line.  The
+# nominal 39/150/39 um surface-gap layout puts the unshifted ball centers at
+# 289/939 um.  Apply the operator-requested +50 um overhang-avoidance shift once
+# here and only during final placement.  This yields 339/989 um centers, keeps
+# 150 um between the ball surfaces, and preserves 39 um at the opposite wall.
+FINAL_MACHINE_X_OFFSET_UM = 50.0
+FINAL_X_TARGET_CONVENTION = "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2"
+FINAL_BASE_TARGET_X_UM = {"ball_1": 289.0, "ball_2": 939.0}
 FINAL_TARGETS_UM: dict[str, dict[str, float]] = {
-    "ball_1": {"machine_x_um": 289.0, "machine_y_um": 0.0, "machine_z_um": 0.0},
-    "ball_2": {"machine_x_um": 989.0, "machine_y_um": 0.0, "machine_z_um": 0.0},
+    "ball_1": {
+        "machine_x_um": FINAL_BASE_TARGET_X_UM["ball_1"] + FINAL_MACHINE_X_OFFSET_UM,
+        "machine_y_um": 0.0,
+        "machine_z_um": 0.0,
+    },
+    "ball_2": {
+        "machine_x_um": FINAL_BASE_TARGET_X_UM["ball_2"] + FINAL_MACHINE_X_OFFSET_UM,
+        "machine_y_um": 0.0,
+        "machine_z_um": 0.0,
+    },
 }
-FINAL_CENTER_SPACING_UM = 700.0
+FINAL_CENTER_SPACING_UM = 650.0
 FINAL_SURFACE_GAPS_UM = {
-    "source_to_ball_1_surface_gap_um": 39.0,
-    "ball_1_to_ball_2_surface_gap_um": 200.0,
+    "nominal_source_to_ball_1_surface_gap_um": 39.0,
+    "overhang_avoidance_shift_um": FINAL_MACHINE_X_OFFSET_UM,
+    "effective_source_to_ball_1_surface_gap_um": 39.0 + FINAL_MACHINE_X_OFFSET_UM,
+    "ball_1_to_ball_2_surface_gap_um": 150.0,
     "ball_2_to_taper_surface_gap_um": 39.0,
     "ball_surface_to_trench_floor_gap_um": 50.0,
 }
@@ -119,6 +130,11 @@ XZ_ANCHOR_REFERENCE_CAPTURE = {"ball_1": "4.1.3", "ball_2": "8.1.3"}
 XZ_ANCHOR_BALL_CAPTURE = {"ball_1": "4.1.4", "ball_2": "8.1.4"}
 Y_ANCHOR_PRECISION_ORDER = ("coarse", "refined")
 XZ_ANCHOR_PRECISION_ORDER = ("coarse", "fine")
+SIDE_Y_CONVENTION = "p_air_short_to_p_lasing_short_signed_axis_v2"
+FINE_XZ_ANCHOR_CONVENTION = "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2"
+TOP_X_COORDINATE_CONVENTION = (
+    "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1"
+)
 
 CALIBRATION_BY_TARGET = {
     "ball_1": {
@@ -138,7 +154,6 @@ ROLE_SPECS: dict[str, list[str]] = {
         "ball_1_gross_ball",
         *TOP_VIEW_LINE_ROLES,
         "chip_reference",
-        "trench_side_left",
     ],
     "2.1.2": [
         "ball_1_side_ball",
@@ -221,7 +236,7 @@ CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
     for capture_id in CAPTURE_SPECS
 }
 
-CAPTURE_CONTRACT_VERSION = 2
+CAPTURE_CONTRACT_VERSION = 4
 CAPTURE_ID_SCHEME = "cleanroom_root_split_top_side_v1"
 
 
@@ -245,6 +260,9 @@ def capture_contract_payload(capture_id: str) -> JsonDict:
         "position_id": str(spec["position_id"]),
         "target": str(spec["target"]),
         "view": str(spec["view"]),
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+        "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
+        "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
         "required_roles": list(ROLE_SPECS[capture_id]),
         "focus_policy": deepcopy_json(CAPTURE_FOCUS_POLICY[capture_id]),
     }
@@ -363,7 +381,7 @@ def _camera_only_position(position_id: str, label: str, *, exposure: float = 109
 DEFAULT_CLEANROOM_DATA: JsonDict = {
     "schema_version": SCHEMA_VERSION,
     "description": (
-        "Active canonical V15 cleanroom source data. Position 1.1 and 5.1 are the "
+        "Active canonical V16 cleanroom source data. Position 1.1 and 5.1 are the "
         "operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 "
         "are the operator-trusted chip-entry coordinates. Historical workflow "
         "logic is not inherited."
@@ -848,10 +866,16 @@ def flatten_moves(moves: list[JsonDict], *, action: str, status: str, extra: Jso
 
 def new_run_id() -> str:
     # Short suffix keeps evidence paths (run_id/captures/<id>/revision_.../file)
-    # under Windows/OneDrive path-length limits; second-resolution timestamp
-    # plus 32 bits of randomness is ample for manually started cleanroom runs.
-    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    return f"{timestamp}_{uuid.uuid4().hex[:8]}"
+    # under Windows/OneDrive path-length limits. The operator-facing run name
+    # uses the machine's local wall clock. Encode the UTC offset without '+' or
+    # '-' so the run ID and its sanitized evidence-folder name remain identical.
+    local_now = datetime.now().astimezone()
+    raw_offset = local_now.strftime("%z")
+    if len(raw_offset) != 5 or raw_offset[0] not in "+-" or not raw_offset[1:].isdigit():
+        raise RuntimeError("the machine local timezone did not provide a numeric UTC offset")
+    offset = ("p" if raw_offset[0] == "+" else "m") + raw_offset[1:]
+    timestamp = local_now.strftime("%Y%m%dT%H%M%S")
+    return f"{timestamp}_local_{offset}_{uuid.uuid4().hex[:8]}"
 
 
 def require_active_run(memory: JsonDict) -> JsonDict:
@@ -864,6 +888,26 @@ def require_active_run(memory: JsonDict) -> JsonDict:
         raise ValueError(
             f"cleanroom run {run_id} is {status or 'not active'}; "
             "run SUB_CleanroomStartRun_ReadOnly before workflow motion"
+        )
+    if str(run.get("side_y_convention") or "") != SIDE_Y_CONVENTION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses an incompatible side-Y convention; "
+            "start a fresh run and repeat its captures before workflow motion"
+        )
+    if str(run.get("fine_xz_anchor_convention") or "") != FINE_XZ_ANCHOR_CONVENTION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses an incompatible fine top-view X/Z anchor convention; "
+            "start a fresh run and repeat its top captures before workflow motion"
+        )
+    if str(run.get("final_x_target_convention") or "") != FINAL_X_TARGET_CONVENTION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses incompatible final Machine-X targets; "
+            "start a fresh run and repeat its captures before workflow motion"
+        )
+    if str(run.get("top_x_coordinate_convention") or "") != TOP_X_COORDINATE_CONVENTION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses an incompatible top-view Machine-X convention; "
+            "start a fresh run and repeat its captures before workflow motion"
         )
     return run
 
@@ -977,9 +1021,14 @@ def validate_stage_readback(params: JsonDict) -> JsonDict:
 
 
 def validate_setting_readbacks(params: JsonDict) -> JsonDict:
-    """Validate exposure and illumination after the required settle interval."""
+    """Record finite exposure and illumination readbacks without rejecting overrides.
 
-    validated: JsonDict = {}
+    Requested setpoints remain provenance.  The observed values are authoritative
+    because an operator may deliberately adjust camera settings after a command.
+    Stage-position readback validation is separate and remains fail-closed.
+    """
+
+    recorded: JsonDict = {}
     for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2"):
         setpoint_key = f"setpoint_{key}"
         actual_key = f"actual_{key}"
@@ -989,32 +1038,23 @@ def validate_setting_readbacks(params: JsonDict) -> JsonDict:
             raise ValueError(f"{key} readback is required")
         expected = finite_float(params[setpoint_key], setpoint_key)
         observed = finite_float(params[actual_key], actual_key)
-        tolerance = (
-            EXPOSURE_READBACK_TOLERANCE
-            if key == "exposure"
-            else ILLUMINATION_READBACK_TOLERANCE
-        )
-        error = observed - expected
-        if abs(error) > tolerance:
-            raise ValueError(
-                f"{key} readback {observed:.6f} differs from setpoint {expected:.6f} "
-                f"by {error:+.6f}; tolerance is {tolerance:.6f}"
-            )
-        validated[key] = {
+        difference = observed - expected
+        recorded[key] = {
             "setpoint": expected,
             "actual": observed,
-            "error": error,
-            "tolerance": tolerance,
+            "difference": difference,
+            "actual_is_authoritative": True,
         }
-    if not validated:
+    if not recorded:
         raise ValueError("at least one setting setpoint/readback pair is required")
     return {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
-        "action": "setting_readbacks_validated",
-        "status": "camera setting readbacks match their commanded setpoints",
+        "action": "setting_readbacks_recorded",
+        "status": "camera setting readbacks recorded; operator differences are allowed",
         "move_count": 0,
-        "validated_settings": validated,
+        "validated_settings": recorded,
+        "setting_differences_allowed": True,
         "settle_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
     }
 
@@ -1062,6 +1102,10 @@ def begin_run(params: JsonDict) -> JsonDict:
     memory["active_run"] = {
         "run_id": run_id,
         "status": "active",
+        "side_y_convention": SIDE_Y_CONVENTION,
+        "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
+        "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
         "started_at_utc": started_at,
         "completed_at_utc": None,
         "latest_capture_revisions": {},
@@ -1373,6 +1417,16 @@ def record_capture(params: JsonDict) -> JsonDict:
     review_session = as_dict(params.get("review_session"))
     if not review_session:
         ui_params = deepcopy_json(params)
+        if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
+            paired_top_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
+            paired_top_record = recorded_capture(memory, paired_top_capture_id)
+            ui_params["paired_top_session"] = deepcopy_json(paired_top_record.get("session"))
+            ui_params["paired_top_provenance"] = {
+                "run_id": paired_top_record.get("run_id"),
+                "capture_id": paired_top_capture_id,
+                "revision": paired_top_record.get("revision"),
+                "source_image_sha256": paired_top_record.get("source_image_sha256"),
+            }
         if capture_id == resume_required and run.get("resume_checkpoint_accepted") is not True:
             ui_params["loaded_role_seeds"] = deepcopy_json(run.get("loaded_role_seeds"))
             ui_params["loaded_seed_provenance"] = {
@@ -1719,7 +1773,7 @@ def capture_settings_payload(params: JsonDict, after_pose: JsonDict) -> JsonDict
     )
     if as_dict(CAPTURE_SPECS.get(capture_id)).get("live_pose_only"):
         required_readback_keys.update(("exposure", "Illu_Coax", "Illu_1", "Illu_2"))
-    readback_validation: JsonDict = {}
+    readback_record: JsonDict = {}
     for key in sorted(required_readback_keys):
         if key not in result:
             raise ValueError(f"capture {capture_id} has no recorded command setpoint for {key}")
@@ -1727,28 +1781,18 @@ def capture_settings_payload(params: JsonDict, after_pose: JsonDict) -> JsonDict
             raise ValueError(f"capture {capture_id} is missing required {key} readback")
         expected = finite_float(result[key], f"camera_settings.{key}")
         observed = finite_float(actual[key], f"actual_readbacks.{key}")
-        tolerance = (
-            EXPOSURE_READBACK_TOLERANCE
-            if key == "exposure"
-            else ILLUMINATION_READBACK_TOLERANCE
-        )
-        error = observed - expected
-        if abs(error) > tolerance:
-            raise ValueError(
-                f"capture {capture_id} {key} readback {observed:.6f} differs from "
-                f"commanded/inherited setpoint {expected:.6f} by {error:+.6f}; "
-                f"tolerance is {tolerance:.6f}"
-            )
-        readback_validation[key] = {
-            "expected": expected,
+        difference = observed - expected
+        readback_record[key] = {
+            "requested": expected,
             "observed": observed,
-            "error": error,
-            "tolerance": tolerance,
+            "difference": difference,
+            "observed_is_authoritative": True,
         }
     result["commanded_setting_keys"] = commanded_keys
     result["required_readback_keys"] = sorted(required_readback_keys)
-    result["readback_validation"] = readback_validation
-    result["readback_validation_passed"] = True
+    result["readback_record"] = readback_record
+    result["readbacks_recorded"] = True
+    result["setting_differences_allowed"] = True
     return result
 
 
@@ -2329,7 +2373,7 @@ def loaded_capture_record(loaded: JsonDict, capture_id: str) -> JsonDict:
     require_complete_machine_pose(pose, f"loaded {capture_id} machine_positions_after_grab_um")
     settings = as_dict(review.get("camera_settings"))
     actual = as_dict(settings.get("actual_readbacks"))
-    validated: JsonDict = {}
+    recorded: JsonDict = {}
     for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2"):
         if settings.get(key) is None or actual.get(key) is None:
             raise ValueError(
@@ -2337,28 +2381,19 @@ def loaded_capture_record(loaded: JsonDict, capture_id: str) -> JsonDict:
             )
         expected = finite_float(settings[key], f"loaded {capture_id}.settings.{key}")
         observed = finite_float(actual[key], f"loaded {capture_id}.actual.{key}")
-        tolerance = (
-            EXPOSURE_READBACK_TOLERANCE
-            if key == "exposure"
-            else ILLUMINATION_READBACK_TOLERANCE
-        )
-        error = observed - expected
-        if abs(error) > tolerance:
-            raise ValueError(
-                f"loaded capture {capture_id} recorded {key} readback outside tolerance"
-            )
-        validated[key] = {
-            "setpoint": expected,
+        difference = observed - expected
+        recorded[key] = {
+            "requested_setpoint": expected,
             "recorded_actual": observed,
-            "recorded_error": error,
-            "tolerance": tolerance,
+            "difference": difference,
+            "recorded_actual_is_authoritative": True,
         }
     return {
         "item": item,
         "review": review,
         "pose": pose,
-        "settings": {key: validated[key]["setpoint"] for key in validated},
-        "recorded_setting_validation": validated,
+        "settings": {key: recorded[key]["recorded_actual"] for key in recorded},
+        "recorded_setting_validation": recorded,
     }
 
 
@@ -2654,6 +2689,10 @@ def fork_loaded_run(params: JsonDict) -> JsonDict:
     child["active_run"] = {
         "run_id": child_run_id,
         "status": "active",
+        "side_y_convention": SIDE_Y_CONVENTION,
+        "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
+        "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
         "started_at_utc": utc_now_text(),
         "completed_at_utc": None,
         "latest_capture_revisions": {},
@@ -2868,6 +2907,7 @@ def make_y_anchor(record: JsonDict, *, precision: str) -> JsonDict:
         "target": target,
         "precision": precision,
         "coordinate_frame": "side_y_down_from_trench_top",
+        "side_y_convention": SIDE_Y_CONVENTION,
         "source_capture_id": capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
         "source_machine_y_um": measured_machine_y_um,
@@ -2893,7 +2933,8 @@ def make_coarse_xz_anchor(record: JsonDict) -> JsonDict:
         "run_id": required_text(record, "run_id"),
         "target": target,
         "precision": "coarse",
-        "coordinate_frame": "top_left_reference_machine_x_zero_and_500um_midheight",
+        "coordinate_frame": "top_trench_left_machine_x_zero_and_500um_midheight",
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
         "source_capture_id": capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
         "source_machine_x_um": measured_machine_x_um,
@@ -2913,36 +2954,27 @@ def make_fine_xz_anchor(memory: JsonDict, record: JsonDict) -> JsonDict:
     reference_capture_id = XZ_ANCHOR_REFERENCE_CAPTURE[target]
     reference_record = recorded_capture(memory, reference_capture_id)
     machine_positions = as_dict(record.get("machine_positions_um"))
-    top_measurement = top_ball_measurement(
+    measurement = top_ball_measurement(
         memory,
         reference_capture_id=reference_capture_id,
         ball_capture_id=capture_id,
         target=target,
     )
-    refined_side_capture_id = Y_ANCHOR_SOURCE_CAPTURE[target]
-    refined_side_record = recorded_capture(memory, refined_side_capture_id)
-    refined_side_positions = as_dict(refined_side_record.get("machine_positions_um"))
-    side_measurement = side_center_z_um(
-        as_dict(refined_side_record.get("session")), f"{target}_side_ball"
-    )
     measured_machine_x_um = axis_value(machine_positions, tower, "machine_x_um")
-    measured_machine_z_um = axis_value(refined_side_positions, tower, "machine_z_um")
-    relative_x_um = finite_float(top_measurement["measured_machine_x_um"], "fine measured x")
-    relative_z_um = finite_float(side_measurement["side_machine_z_um"], "fine measured side z")
+    measured_machine_z_um = axis_value(machine_positions, tower, "machine_z_um")
+    relative_x_um = finite_float(measurement["measured_machine_x_um"], "fine measured x")
+    relative_z_um = finite_float(measurement["measured_machine_z_um"], "fine measured z")
     return {
         "run_id": required_text(record, "run_id"),
         "target": target,
         "precision": "fine",
-        "coordinate_frame": (
-            "machine_x_from_fine_top_left_reference; "
-            "machine_z_from_refined_side_P_trench_to_P_air_axis"
-        ),
+        "coordinate_frame": "fine_top_trench_left_machine_x_zero_and_500um_midheight_machine_xz",
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+        "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
         "source_reference_capture_id": reference_capture_id,
         "source_reference_capture_revision": int(reference_record.get("revision") or 0),
         "source_ball_capture_id": capture_id,
         "source_ball_capture_revision": int(record.get("revision") or 0),
-        "source_side_capture_id": refined_side_capture_id,
-        "source_side_capture_revision": int(refined_side_record.get("revision") or 0),
         "source_machine_x_um": measured_machine_x_um,
         "source_machine_z_um": measured_machine_z_um,
         "source_relative_x_um": relative_x_um,
@@ -2954,12 +2986,11 @@ def make_fine_xz_anchor(memory: JsonDict, record: JsonDict) -> JsonDict:
             "source_revision": int(reference_record.get("revision") or 0),
             "source_roles": list(TOP_VIEW_LINE_ROLES),
             "physical_reference_um": LASER_RECTANGLE_SHORT_EDGE_UM,
-            "pixel_length": as_dict(top_measurement["top_line_frame"])["reference_span_px"],
-            "signed_axis": "left_reference_intersections_define_machine_x_zero_and_bottom_to_top_machine_z",
-            "um_per_pixel": as_dict(top_measurement["top_line_frame"])["um_per_pixel"],
+            "pixel_length": as_dict(measurement["top_line_frame"])["reference_span_px"],
+            "signed_axis": "trench_left_intersections_define_machine_x_zero_and_bottom_to_top_machine_z",
+            "um_per_pixel": as_dict(measurement["top_line_frame"])["um_per_pixel"],
         },
-        "overhang_scale_provenance": deepcopy_json(side_measurement["overhang_scale_provenance"]),
-        "ball_center_policy": "position only; never used as fine scale",
+        "ball_center_policy": "top-view position only; the reviewed 500 um rectangle span supplies the fine X/Z scale",
         "recorded_at_utc": utc_now_text(),
     }
 
@@ -3026,6 +3057,11 @@ def y_position_anchor(memory: JsonDict, target: str, *, required_precision: str 
     if required_precision and precision != required_precision:
         raise ValueError(f"{target} requires a {required_precision} Y anchor; active precision is {precision}")
     require_entity_run_id(anchor, run, f"{target} Y anchor")
+    if str(anchor.get("side_y_convention") or "") != SIDE_Y_CONVENTION:
+        raise ValueError(
+            f"{target} Y anchor uses an incompatible side-Y convention; "
+            "start a fresh run and repeat its side capture"
+        )
     return anchor
 
 
@@ -3056,6 +3092,16 @@ def xz_position_anchor(memory: JsonDict, target: str, *, required_precision: str
     if required_precision and precision != required_precision:
         raise ValueError(f"{target} requires a {required_precision} X/Z anchor; active precision is {precision}")
     require_entity_run_id(anchor, run, f"{target} X/Z anchor")
+    if str(anchor.get("top_x_coordinate_convention") or "") != TOP_X_COORDINATE_CONVENTION:
+        raise ValueError(
+            f"{target} X/Z anchor uses an incompatible top-view Machine-X convention; "
+            "start a fresh run and repeat its top capture"
+        )
+    if precision == "fine" and str(anchor.get("fine_xz_anchor_convention") or "") != FINE_XZ_ANCHOR_CONVENTION:
+        raise ValueError(
+            f"{target} fine X/Z anchor uses an incompatible fine top-view X/Z convention; "
+            "start a fresh run and repeat its fine-top rectangle and ball captures"
+        )
     return anchor
 
 
@@ -3191,21 +3237,43 @@ def _line_far_endpoint(line: Line, point: JsonDict) -> tuple[float, float]:
     return max(endpoints, key=lambda value: math.hypot(value[0] - p[0], value[1] - p[1]))
 
 
-def top_line_frame(session: JsonDict) -> JsonDict:
-    """Build the top-view Machine X/Z frame from three reviewed lines.
-
-    The left reference is Machine X zero. Its intersections with the labeled
-    top and bottom long edges are 500 um apart. Machine X points from that
-    reference into the long edges; Machine Z points from bottom to top.
-    """
+def top_reference_intersections(session: JsonDict, reference_role: str) -> JsonDict:
+    """Return named rectangle/reference intersections without using endpoint order."""
 
     top = line_for_role(session, "laser_top_long_edge_topview")
     bottom = line_for_role(session, "laser_bottom_long_edge_topview")
-    reference = line_for_role(session, "laser_left_reference_topview")
-    top_hit = line_intersection(reference, top, label="top/left-reference")
-    bottom_hit = line_intersection(reference, bottom, label="bottom/left-reference")
+    reference = line_for_role(session, reference_role)
+    top_hit = line_intersection(reference, top, label=f"top/{reference_role}")
+    bottom_hit = line_intersection(reference, bottom, label=f"bottom/{reference_role}")
     p_top = as_dict(top_hit["point"])
     p_bottom = as_dict(bottom_hit["point"])
+    return {
+        "top_line": top,
+        "bottom_line": bottom,
+        "P_top_px": deepcopy_json(p_top),
+        "P_bottom_px": deepcopy_json(p_bottom),
+        "midpoint_px": {
+            "x": 0.5 * (float(p_top["x"]) + float(p_bottom["x"])),
+            "y": 0.5 * (float(p_top["y"]) + float(p_bottom["y"])),
+        },
+    }
+
+
+def top_line_frame(session: JsonDict) -> JsonDict:
+    """Build the top-view Machine X/Z frame from three reviewed lines.
+
+    Trench left is Machine X zero. Its intersections with the labeled top and
+    bottom long edges are 500 um apart. Positive Machine Z is the named
+    bottom-to-top direction. Positive Machine X is its clockwise image-plane
+    normal, which is the verified +Align_X/image-right direction. Hough line
+    endpoints are deliberately treated as undirected and cannot select a sign.
+    """
+
+    intersections = top_reference_intersections(session, "trench_side_left")
+    top = intersections["top_line"]
+    bottom = intersections["bottom_line"]
+    p_top = as_dict(intersections["P_top_px"])
+    p_bottom = as_dict(intersections["P_bottom_px"])
 
     z_dx = finite_float(p_top.get("x"), "P_top.x") - finite_float(p_bottom.get("x"), "P_bottom.x")
     z_dy = finite_float(p_top.get("y"), "P_top.y") - finite_float(p_bottom.get("y"), "P_bottom.y")
@@ -3214,33 +3282,26 @@ def top_line_frame(session: JsonDict) -> JsonDict:
         raise ValueError("top/bottom intersections do not define a usable 500 um reference span")
     z_unit = (z_dx / span_px, z_dy / span_px)
 
-    long_units: list[tuple[float, float]] = []
-    for label_name, line_value, point in (
-        ("top", top, p_top),
-        ("bottom", bottom, p_bottom),
-    ):
-        far = _line_far_endpoint(line_value, point)
-        dx = far[0] - float(point["x"])
-        dy = far[1] - float(point["y"])
+    # In image coordinates (+x right, +y down), the clockwise normal of an
+    # upward +Z vector is the verified positive Machine-X direction. The two
+    # reviewed long edges validate that named frame, but their arbitrary
+    # endpoint ordering never participates in its sign.
+    x_unit = (-z_unit[1], z_unit[0])
+    long_axis_alignments: list[float] = []
+    for label_name, line_value in (("top", top), ("bottom", bottom)):
+        dx = line_value.x2 - line_value.x1
+        dy = line_value.y2 - line_value.y1
         length = math.hypot(dx, dy)
         if length < MIN_SIDE_CALIBRATION_LENGTH_PX:
             raise ValueError(f"{label_name} top-view long edge is too short")
-        long_units.append((dx / length, dy / length))
-    if long_units[0][0] * long_units[1][0] + long_units[0][1] * long_units[1][1] < 0.8:
-        raise ValueError("top and bottom long-edge labels point in inconsistent directions")
-    x_dx = long_units[0][0] + long_units[1][0]
-    x_dy = long_units[0][1] + long_units[1][1]
-    x_length = math.hypot(x_dx, x_dy)
-    if x_length < 1e-9:
-        raise ValueError("top-view long edges do not define Machine X")
-    x_unit = (x_dx / x_length, x_dy / x_length)
-    if abs(x_unit[0] * z_unit[0] + x_unit[1] * z_unit[1]) > 0.25:
-        raise ValueError("top-view long edges are not sufficiently perpendicular to the 500 um reference span")
+        alignment = abs((dx / length) * x_unit[0] + (dy / length) * x_unit[1])
+        if alignment < 0.8:
+            raise ValueError(
+                f"{label_name} top-view long edge is not aligned with canonical Machine X"
+            )
+        long_axis_alignments.append(alignment)
 
-    origin = {
-        "x": 0.5 * (float(p_top["x"]) + float(p_bottom["x"])),
-        "y": 0.5 * (float(p_top["y"]) + float(p_bottom["y"])),
-    }
+    origin = deepcopy_json(intersections["midpoint_px"])
     scale = LASER_RECTANGLE_SHORT_EDGE_UM / span_px
     return {
         "origin_px": origin,
@@ -3252,13 +3313,20 @@ def top_line_frame(session: JsonDict) -> JsonDict:
         "reference_span_px": span_px,
         "short_edge_length_px": span_px,
         "um_per_pixel": scale,
-        "left_reference_x_um": 0.0,
+        "trench_left_x_um": 0.0,
         "top_edge_z_um": LASER_RECTANGLE_SHORT_EDGE_UM / 2.0,
         "bottom_edge_z_um": -LASER_RECTANGLE_SHORT_EDGE_UM / 2.0,
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+        "long_edge_axis_alignment": {
+            "top": long_axis_alignments[0],
+            "bottom": long_axis_alignments[1],
+        },
+        "endpoint_order_invariant": True,
         "source_roles": list(TOP_VIEW_LINE_ROLES),
         "coordinate_rule": (
-            "Machine X zero is the reviewed left reference line; positive X follows the "
-            "top/bottom long edges and positive Z is P_bottom to P_top"
+            "Machine X zero is the reviewed Trench left - TOP view line; positive Z is "
+            "P_bottom to P_top; positive X is the clockwise image-plane normal of positive Z "
+            "and matches increasing Align_X. Detected line endpoint order has no sign meaning."
         ),
     }
 
@@ -3276,7 +3344,10 @@ def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
     if finite_float(p_lasing.get("y"), "P_lasing.y") >= finite_float(p_air.get("y"), "P_air.y"):
         raise ValueError("lasing edge must be above the air edge in image pixels")
 
-    # Physical down is air -> lasing even though that is upward in raw pixels.
+    # The unsigned 150 um calibration distance is between P_lasing_short and
+    # P_air_short. Its signed coordinate axis must retain the verified machine
+    # mapping P_air_short -> P_lasing_short; endpoint naming does not redefine
+    # that shared side-Y sign.
     height_dx = finite_float(p_lasing["x"], "P_lasing.x") - finite_float(p_air["x"], "P_air.x")
     height_dy = finite_float(p_lasing["y"], "P_lasing.y") - finite_float(p_air["y"], "P_air.y")
     height_px = math.hypot(height_dx, height_dy)
@@ -3307,6 +3378,8 @@ def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
     geometry: JsonDict = {
         "P_lasing_px": deepcopy_json(p_lasing),
         "P_air_px": deepcopy_json(p_air),
+        "P_lasing_short_px": deepcopy_json(p_lasing),
+        "P_air_short_px": deepcopy_json(p_air),
         "height_segment_px": height_px,
         "height_um": LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
         "height_um_per_pixel": height_scale,
@@ -3316,8 +3389,8 @@ def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
         "air_y_px": float(p_air["y"]),
         "signed_um_per_pixel": height_scale * (1.0 if down_unit["y"] >= 0.0 else -1.0),
         "coordinate_rule": (
-            "side_y_down is the labeled physical vector P_air to P_lasing; lasing must be "
-            "above air in raw image pixels and increasing Align_Y is physical up"
+            "the 150 um distance is P_lasing_short to P_air_short; the verified signed side_y_down "
+            "axis remains P_air_short to P_lasing_short and increasing Align_Y is physical up"
         ),
         "scale_provenance": {
             "source_capture_id": str(session.get("capture_id") or ""),
@@ -3325,7 +3398,7 @@ def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
             "source_roles": list(SIDE_VIEW_LINE_ROLES),
             "physical_reference_um": LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
             "pixel_length": height_px,
-            "signed_axis": "P_air_to_P_lasing_is_positive_physical_down",
+            "signed_axis": SIDE_Y_CONVENTION,
             "um_per_pixel": height_scale,
         },
     }
@@ -3333,43 +3406,47 @@ def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
     roles = {str(item.get("feature_role") or item.get("role") or "") for item in selected_items(session)}
     if "trench_left_edge_sideview" in roles:
         trench = line_for_role(session, "trench_left_edge_sideview")
-        trench_hit = line_intersection(air, trench, label="air/trench-left")
+        trench_hit = line_intersection(lasing, trench, label="lasing/trench-left")
         p_trench = as_dict(trench_hit["point"])
-        overhang_dx = float(p_trench["x"]) - float(p_air["x"])
-        overhang_dy = float(p_trench["y"]) - float(p_air["y"])
+        # The entered overhang spans P(lasing intersect trench) to
+        # P(lasing intersect short). Labels define the direction; do not infer
+        # it from an air/trench intersection or raw image left/right ordering.
+        overhang_dx = float(p_lasing["x"]) - float(p_trench["x"])
+        overhang_dy = float(p_lasing["y"]) - float(p_trench["y"])
         overhang_px = math.hypot(overhang_dx, overhang_dy)
         if overhang_px < MIN_SIDE_CALIBRATION_LENGTH_PX:
             raise ValueError("the overhang calibration segment is too short")
-        directed_dot = overhang_dx * rectangle_inward["x"] + overhang_dy * rectangle_inward["y"]
-        if directed_dot >= 0.0:
-            raise ValueError("P_trench is on the laser side of P_air, not the overhang side")
         width = finite_float(session.get("image_width_px", 0.0), "image_width_px")
         height = finite_float(session.get("image_height_px", 0.0), "image_height_px")
         if width > 0.0 and height > 0.0:
             if overhang_px > 4.0 * math.hypot(width, height):
                 raise ValueError("P_trench intersection is implausibly far from the reviewed image")
         overhang_um = positive_float(session.get("overhang_um", DEFAULT_OVERHANG_UM), "Overhang (um)")
-        z_scale = overhang_um / overhang_px
-        # Positive side Machine Z is P_trench -> P_air and maps to increasing
-        # Align_Z. This is deliberately opposite the overhang construction
-        # vector used above to check which side of the rectangle was selected.
-        z_dx = float(p_air["x"]) - float(p_trench["x"])
-        z_dy = float(p_air["y"]) - float(p_trench["y"])
+        overhang_scale = overhang_um / overhang_px
         geometry.update(
             {
                 "P_trench_px": deepcopy_json(p_trench),
+                "P_lasing_trench_px": deepcopy_json(p_trench),
                 "overhang_segment_px": overhang_px,
                 "overhang_um": overhang_um,
-                "side_z_um_per_pixel": z_scale,
-                "side_z_image_unit": {"x": z_dx / overhang_px, "y": z_dy / overhang_px},
+                "overhang_um_per_pixel": overhang_scale,
+                "overhang_image_unit": {
+                    "x": overhang_dx / overhang_px,
+                    "y": overhang_dy / overhang_px,
+                },
                 "overhang_scale_provenance": {
                     "source_capture_id": str(session.get("capture_id") or ""),
                     "source_revision": int(session.get("revision") or 0),
-                    "source_roles": ["laser_air_edge_sideview", "laser_short_edge_sideview", "trench_left_edge_sideview"],
+                    "source_roles": [
+                        "laser_lasing_edge_sideview",
+                        "laser_short_edge_sideview",
+                        "trench_left_edge_sideview",
+                    ],
                     "physical_reference_um": overhang_um,
                     "pixel_length": overhang_px,
-                    "signed_axis": "P_trench_to_P_air_is_positive_side_machine_z_and_increasing_Align_Z",
-                    "um_per_pixel": z_scale,
+                    "signed_axis": "P_lasing_trench_to_P_lasing_short_inspection_only",
+                    "used_for_tower_motion": False,
+                    "um_per_pixel": overhang_scale,
                 },
             }
         )
@@ -3392,29 +3469,9 @@ def side_center_y_down_um(session: JsonDict, ball_role: str) -> JsonDict:
         "side_y_um": y_um,
         "um_per_pixel": geometry["um_per_pixel"],
         "signed_um_per_pixel": geometry["signed_um_per_pixel"],
+        "P_lasing_px": deepcopy_json(geometry["P_lasing_px"]),
         "P_air_px": deepcopy_json(air),
         "scale_provenance": deepcopy_json(geometry["scale_provenance"]),
-    }
-
-
-def side_center_z_um(session: JsonDict, ball_role: str) -> JsonDict:
-    ball = circle_for_role(session, ball_role)
-    geometry = side_geometry(session, ball_role)
-    if "side_z_um_per_pixel" not in geometry:
-        raise ValueError("refined side geometry with accepted overhang is required for Machine Z")
-    trench = as_dict(geometry["P_trench_px"])
-    axis = as_dict(geometry["side_z_image_unit"])
-    projected_px = (
-        (ball.x - float(trench["x"])) * float(axis["x"])
-        + (ball.y - float(trench["y"])) * float(axis["y"])
-    )
-    return {
-        "ball_center_px": {"x": ball.x, "y": ball.y},
-        "side_machine_z_um": projected_px * float(geometry["side_z_um_per_pixel"]),
-        "side_z_um_per_pixel": float(geometry["side_z_um_per_pixel"]),
-        "P_air_px": deepcopy_json(geometry["P_air_px"]),
-        "P_trench_px": deepcopy_json(geometry["P_trench_px"]),
-        "overhang_scale_provenance": deepcopy_json(geometry["overhang_scale_provenance"]),
     }
 
 
@@ -3731,15 +3788,6 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
     side_ball_role = f"{target}_side_ball"
     ball = circle_for_role(top_session, ball_role)
     um_per_pixel_top = ball_um_per_pixel(ball)
-    wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
-    wall = line_for_role(top_session, wall_role)
-    wall_x = wall.x_mid
-    side_offset_um = DEFAULT_BALL_RADIUS_UM + TRENCH_SIDE_SURFACE_GAP_UM
-    if target == "ball_1":
-        target_ball_x_px = wall_x + side_offset_um / um_per_pixel_top
-    else:
-        target_ball_x_px = wall_x - side_offset_um / um_per_pixel_top
-    delta_x_um = (target_ball_x_px - ball.x) * um_per_pixel_top
 
     chip = line_for_role(top_session, "chip_reference")
     delta_z_um = -(chip.y_mid - ball.y) * um_per_pixel_top
@@ -3754,7 +3802,9 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
     coarse_top = top_ball_relative_to_laser_same_capture(top_session, ball_role)
     captured_relative_x_um = finite_float(coarse_top["measured_machine_x_um"], "coarse captured x")
     captured_relative_z_um = finite_float(coarse_top["measured_machine_z_um"], "coarse captured z")
-    target_relative_x_um = captured_relative_x_um + delta_x_um
+    top_frame = as_dict(coarse_top["top_line_frame"])
+    target_x = coarse_trench_target_x(top_session, target, top_frame)
+    target_relative_x_um = finite_float(target_x["target_relative_x_um"], "coarse target x")
     target_relative_z_um = captured_relative_z_um + delta_z_um
     current_relative_x_um, current_relative_z_um = current_tracked_xz_um(
         memory, target, current_positions, required_precision="coarse"
@@ -3773,10 +3823,15 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
             "source_side_capture_id": side_capture_id,
             "anchor_precision": "coarse",
             "top_um_per_pixel": um_per_pixel_top,
+            "top_ball_um_per_pixel": um_per_pixel_top,
+            "top_frame_um_per_pixel": top_frame["um_per_pixel"],
             "side_um_per_pixel": side["um_per_pixel"],
-            "wall_role": wall_role,
+            "wall_role": target_x["wall_role"],
+            "target_x_provenance": deepcopy_json(target_x),
             "side_y_rule": side["coordinate_rule"],
             "captured_side_y_down_um": captured_side_y_um,
+            "captured_relative_x_um": captured_relative_x_um,
+            "captured_relative_z_um": captured_relative_z_um,
             "current_tracked_side_y_down_um": current_side_y_um,
             "target_relative_x_um": target_relative_x_um,
             "target_relative_z_um": target_relative_z_um,
@@ -3820,6 +3875,8 @@ def rectangle_frame(rectangle: Rectangle) -> JsonDict:
         "center_px": {"x": center_x, "y": center_y},
         "machine_x_axis_image_unit": {"x": ux, "y": uy},
         "machine_z_axis_image_unit": {"x": zx, "y": zy},
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+        "endpoint_order_invariant": True,
         "short_edge_length_px": short_length,
         "long_edge_length_px": long_length,
         "long_edge_index": long_index,
@@ -3827,6 +3884,10 @@ def rectangle_frame(rectangle: Rectangle) -> JsonDict:
         "right_short_edge_x_um": max(point["machine_x_um"] for point in local),
         "top_edge_z_um": max(point["machine_z_um"] for point in local),
         "bottom_edge_z_um": min(point["machine_z_um"] for point in local),
+        "coordinate_rule": (
+            "positive Machine X is image-right along the undirected rectangle long axis; "
+            "positive Machine Z is its image-up normal"
+        ),
     }
 
 
@@ -3839,6 +3900,39 @@ def project_delta_to_rectangle_frame(delta_px: JsonDict, frame: JsonDict) -> Jso
     return {
         "machine_x_um": (dx * finite_float(x_axis["x"], "x_axis.x") + dy * finite_float(x_axis["y"], "x_axis.y")) * scale,
         "machine_z_um": (dx * finite_float(z_axis["x"], "z_axis.x") + dy * finite_float(z_axis["y"], "z_axis.y")) * scale,
+    }
+
+
+def coarse_trench_target_x(session: JsonDict, target: str, frame: JsonDict) -> JsonDict:
+    """Resolve the coarse X target entirely in the canonical top-view frame."""
+
+    if target not in TARGET_TOWER:
+        raise ValueError(f"unsupported coarse-trench target {target}")
+    wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
+    intersections = top_reference_intersections(session, wall_role)
+    wall_midpoint = as_dict(intersections["midpoint_px"])
+    origin = as_dict(frame["center_px"])
+    wall_delta = {
+        "image_x_px": finite_float(wall_midpoint.get("x"), f"{wall_role}.midpoint.x")
+        - finite_float(origin.get("x"), "top frame origin.x"),
+        "image_y_px": finite_float(wall_midpoint.get("y"), f"{wall_role}.midpoint.y")
+        - finite_float(origin.get("y"), "top frame origin.y"),
+    }
+    wall_machine = project_delta_to_rectangle_frame(wall_delta, frame)
+    wall_x_um = finite_float(wall_machine["machine_x_um"], f"{wall_role}.machine_x_um")
+    center_offset_um = DEFAULT_BALL_RADIUS_UM + TRENCH_SIDE_SURFACE_GAP_UM
+    signed_offset_um = center_offset_um if target == "ball_1" else -center_offset_um
+    return {
+        "wall_role": wall_role,
+        "wall_midpoint_px": deepcopy_json(wall_midpoint),
+        "wall_relative_x_um": wall_x_um,
+        "wall_to_ball_center_x_um": signed_offset_um,
+        "target_relative_x_um": wall_x_um + signed_offset_um,
+        "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+        "target_rule": (
+            "Ball 1 is one radius plus the coarse surface gap in +Machine X from trench left; "
+            "Ball 2 is the same distance in -Machine X from trench right"
+        ),
     }
 
 
@@ -3874,38 +3968,30 @@ def rise_and_clear_deltas(memory: JsonDict, spec: JsonDict, current_positions: J
     # margin, rather than letting the ball edge sit exactly on the edge.
     target_x_um = -(DEFAULT_BALL_RADIUS_UM + RISE_AND_CLEAR_X_CLEARANCE_UM)
     if target == "ball_1":
-        target_z_um = finite_float(frame["top_edge_z_um"], "top_edge_z_um") + LASER_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM
-        z_source = "coarse top three-line frame clearance"
-        z_scale_provenance = deepcopy_json(frame)
-    else:
-        # The Ball 2 fine-side request is a 150 um surface gap to the right of
-        # the labeled rectangle edge.  In the refined side overhang frame this
-        # puts its 250 um-radius center at +400 um from P_air. The ball is
-        # a position only; the overhang segment supplies the pixel scale.
-        side_z = side_center_z_um(refine_session, side_role)
-        refine_positions = as_dict(refine_record.get("machine_positions_um"))
-        refine_raw_z_um = axis_value(refine_positions, TARGET_TOWER[target], "machine_z_um")
-        current_raw_z_um = axis_value(current_positions, TARGET_TOWER[target], "machine_z_um")
-        current_side_z_um = (
-            finite_float(side_z["side_machine_z_um"], "captured side Machine Z")
-            + current_raw_z_um
-            - refine_raw_z_um
+        target_z_um = (
+            finite_float(frame["top_edge_z_um"], "top_edge_z_um")
+            + LASER_CLEARANCE_UM
+            + DEFAULT_BALL_RADIUS_UM
         )
-        target_z_um = BALL_2_FINE_SIDE_SURFACE_GAP_UM + DEFAULT_BALL_RADIUS_UM
-        z_source = "refined side P_trench-to-P_air overhang axis"
-        z_scale_provenance = deepcopy_json(side_z["overhang_scale_provenance"])
+    else:
+        target_z_um = (
+            finite_float(frame["bottom_edge_z_um"], "bottom_edge_z_um")
+            - LASER_CLEARANCE_UM
+            - DEFAULT_BALL_RADIUS_UM
+        )
+    z_source = "coarse top three-line frame clearance"
+    z_scale_provenance = deepcopy_json(frame)
     current_x_um, current_z_um = current_tracked_xz_um(
         memory, target, current_positions, required_precision="coarse"
     )
-    if target == "ball_2":
-        current_z_um = current_side_z_um
     current_side_y_um = current_tracked_side_y_down_um(
         memory, target, current_positions, required_precision="refined"
     )
+    machine_z_delta_um = target_z_um - current_z_um
     return {
         "machine_y_um": current_side_y_um - target_side_y_um,
         "machine_x_um": target_x_um - current_x_um,
-        "machine_z_um": target_z_um - current_z_um,
+        "machine_z_um": machine_z_delta_um,
         "target_side_y_down_um": target_side_y_um,
         "measurement": {
             "refine_capture_id": spec["refine_capture_id"],
@@ -3920,9 +4006,7 @@ def rise_and_clear_deltas(memory: JsonDict, spec: JsonDict, current_positions: J
             "target_laser_clear_z_um": target_z_um,
             "machine_z_source": z_source,
             "machine_z_scale_provenance": z_scale_provenance,
-            "ball_2_surface_gap_um": (
-                BALL_2_FINE_SIDE_SURFACE_GAP_UM if target == "ball_2" else None
-            ),
+            "pre_fine_surface_gap_um": LASER_CLEARANCE_UM,
             "ball_radius_used_as_physical_clearance_um": DEFAULT_BALL_RADIUS_UM,
         },
     }
@@ -3976,9 +4060,10 @@ def final_place_deltas(memory: JsonDict, spec: JsonDict, current_positions: Json
     current_y = current_tracked_side_y_down_um(
         memory, target, current_positions, required_precision="refined"
     )
+    requested_machine_z_delta_um = desired["machine_z_um"] - current_z
     return {
         "machine_x_um": desired["machine_x_um"] - current_x,
-        "machine_z_um": desired["machine_z_um"] - current_z,
+        "machine_z_um": requested_machine_z_delta_um,
         # side_y_down and raw machine Y have opposite signs.
         "machine_y_um": current_y - desired["machine_y_um"],
         "target_side_y_down_um": desired["machine_y_um"],
@@ -3989,8 +4074,14 @@ def final_place_deltas(memory: JsonDict, spec: JsonDict, current_positions: Json
             "current_tracked_machine_x_um": current_x,
             "current_tracked_machine_z_um": current_z,
             "current_tracked_side_y_down_um": current_y,
+            "requested_machine_z_delta_um": requested_machine_z_delta_um,
+            "commanded_align_z_delta_um": requested_machine_z_delta_um,
+            "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
+            "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
         },
         "target_coordinates_um": deepcopy_json(desired),
+        "final_machine_x_offset_um": FINAL_MACHINE_X_OFFSET_UM,
+        "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
     }
 
 
@@ -4347,6 +4438,8 @@ def final_ball_to_laser(params: JsonDict) -> JsonDict:
         "move_count": 0,
         "run_id": run["run_id"],
         "target_coordinates_um": deepcopy_json(FINAL_TARGETS_UM),
+        "final_machine_x_offset_um": FINAL_MACHINE_X_OFFSET_UM,
+        "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
         "measured_coordinates_um": compact,
         "coordinate_residuals_um": residuals,
         "measured_center_spacing_um": spacing,
@@ -4377,21 +4470,32 @@ def measurement_plan_snapshot() -> JsonDict:
             "fine_top_xz_view": {
                 "image_x_px": "machine_x_um (positive toward the laser rectangle's long-axis, image right)",
                 "image_y_px": "negative machine_z_um",
+                "coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+                "construction_rule": (
+                    "positive Z is the named P_bottom-to-P_top direction; positive X is its "
+                    "clockwise image-plane normal and matches increasing Align_X"
+                ),
+                "line_endpoint_rule": "detected line endpoints are undirected and cannot select an axis sign",
             },
             "side_y_view": {
-                "side_y_down_um": "positive along P_air to P_lasing; lasing must be above air in raw image pixels and the physical span is 150 um",
-                "side_machine_z_um": "positive along P_trench to P_air using the operator overhang (default 50 um)",
+                "side_y_down_um": "the calibration distance is P_lasing_short to P_air_short; the verified signed axis remains P_air_short to P_lasing_short so the 2.2.1/6.2.1 tower move maps downward correctly",
+                "overhang_inspection": "P_lasing_trench to P_lasing_short uses the operator overhang (default 50 um) for review only and never commands Align_Z",
                 "machine_y_um": "increases upward (confirmed against the real machine); opposite physical direction from side_y_down_um",
             },
         },
         "final_targets_um": {
-            "reference_feature": "reviewed left top-view reference line is Machine X/source zero",
+            "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero",
+            "base_machine_x_um": deepcopy_json(FINAL_BASE_TARGET_X_UM),
+            "final_machine_x_offset_um": FINAL_MACHINE_X_OFFSET_UM,
+            "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
             **deepcopy_json(FINAL_TARGETS_UM),
             "center_spacing_um": FINAL_CENTER_SPACING_UM,
         },
         "final_surface_gaps_um": deepcopy_json(FINAL_SURFACE_GAPS_UM),
         "position_anchor_policy": {
             "current_position_rule": "active anchor plus every fresh QueryStage change; manual and commanded moves are included once",
+            "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
+            "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
             "y_precision_order": list(Y_ANCHOR_PRECISION_ORDER),
             "xz_precision_order": list(XZ_ANCHOR_PRECISION_ORDER),
             "coarse_xz_sources": deepcopy_json(COARSE_XZ_ANCHOR_SOURCE_CAPTURE),
@@ -4402,8 +4506,20 @@ def measurement_plan_snapshot() -> JsonDict:
             "final_required_precision": {"machine_y_um": "refined", "machine_x_um": "fine", "machine_z_um": "fine"},
         },
         "run_memory_policy": {
-            "run_id": "UUID-based and required on every operational record, plan, transition, anchor, and workflow-ready state",
+            "run_id": "machine-local wall-clock timestamp with an encoded UTC offset and random suffix; required on every operational record, plan, transition, anchor, and workflow-ready state",
             "start_rule": "begin_run preserves calibrations only and clears all previous run-scoped state",
+            "top_x_convention_rule": (
+                "runs and X/Z anchors must carry the current top-X coordinate convention; old or missing "
+                "conventions are rejected and require a fresh run"
+            ),
+            "fine_xz_anchor_convention_rule": (
+                "runs, capture contracts, and fine X/Z anchors must carry the current top-view-only "
+                "Machine X/Z convention; old, missing, or side-derived Z conventions require a fresh run"
+            ),
+            "final_x_target_convention_rule": (
+                "runs and capture contracts must carry the current final-X target convention; "
+                "the +50 um offset is applied only to final Machine-X targets"
+            ),
             "legacy_rule": "older schemas are rejected; this root contract has no compatibility converter",
             "motion_rule": "every movement-producing command rejects missing, completed, or mismatched active runs",
             "revision_rule": "run identity supplements rather than replaces source-capture revision checks",
@@ -4460,7 +4576,6 @@ def measurement_plan_snapshot() -> JsonDict:
             "laser_rectangle_short_edge_um": LASER_RECTANGLE_SHORT_EDGE_UM,
             "laser_rectangle_side_height_um": LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
             "default_overhang_um": DEFAULT_OVERHANG_UM,
-            "ball_2_fine_side_surface_gap_um": BALL_2_FINE_SIDE_SURFACE_GAP_UM,
             "trench_top_to_floor_um": TRENCH_TOP_TO_FLOOR_UM,
             "trench_side_surface_gap_um": TRENCH_SIDE_SURFACE_GAP_UM,
             "trench_coarse_floor_clearance_um": TRENCH_COARSE_FLOOR_CLEARANCE_UM,

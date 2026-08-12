@@ -1,0 +1,10 @@
+{
+  "action": "manual_save_position_failed",
+  "move_count": 0,
+  "ok": false,
+  "operational_memory_updated": false,
+  "read_only": true,
+  "schema_version": 2,
+  "status": "CleanroomManualSavePositionStep failed: unsupported schema_version 3; expected 2",
+  "traceback": "Traceback (most recent call last):\n  File \"D:\\TestMasterData\\Process\\Python_Automation\\python_env\\cleanroom_manual_save.py\", line 72, in run\n    return save_position_image_archive(params_in)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"D:\\TestMasterData\\Process\\Python_Automation\\python_env\\cleanroom_manual_save.py\", line 104, in save_position_image_archive\n    require_schema(params_in)\n  File \"D:\\TestMasterData\\Process\\Python_Automation\\python_env\\cleanroom_manual_save.py\", line 556, in require_schema\n    raise ValueError(\nValueError: unsupported schema_version 3; expected 2\n"
+}

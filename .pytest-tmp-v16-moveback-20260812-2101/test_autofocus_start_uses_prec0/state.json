@@ -1,0 +1,32 @@
+{
+  "annulus_half_width_px": 23.0,
+  "camera_y_moved": false,
+  "capture_id": "8.1.4",
+  "controller": {
+    "anchor_um": -1000.0,
+    "batch": [],
+    "center_um": -1000.0,
+    "completed_windows": [],
+    "direction": 1,
+    "history": [],
+    "last_analysis": null,
+    "last_peak_um": null,
+    "mode": "centered",
+    "step_um": 400.0
+  },
+  "roi": {
+    "kind": "circle",
+    "orientation": "right",
+    "x1": 102.0,
+    "x2": 498.0,
+    "y1": 102.0,
+    "y2": 498.0
+  },
+  "run_id": "",
+  "schema_version": 2,
+  "session_id": "9c4a0cbd347a40219760e6cfabb2e825",
+  "setup_image_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\.pytest-tmp-v16-moveback-20260812-2101\\test_autofocus_start_uses_prec0\\frame.png",
+  "setup_image_sha256": "d4d2f78079dcfd4d8c0e8fa3d01ba47a2161ad33ffc157c9054c16597a7d340a",
+  "updated_at_utc": "2026-08-12T19:03:03Z",
+  "windows": []
+}

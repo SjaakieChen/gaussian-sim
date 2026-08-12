@@ -1,6 +1,6 @@
 {
   "action": "submitted",
-  "capture_id": "4.5.1",
+  "capture_id": "8.1.4",
   "image_height_px": 1944,
   "image_width_px": 2592,
   "role_rois": {
@@ -15,7 +15,7 @@
   },
   "saved_roi_count": 1,
   "source_provenance": {
-    "capture_id": "4.5.1",
+    "capture_id": "8.1.4",
     "raw_image_sha256": "cab06563be7f956e6d6b70cffa6ec0cdd6b3098aac3046dbefe47ca38d3556fa",
     "revision": 1,
     "run_id": "20260804T091750Z_a044597ce26e4bc0af0a41a7f2a164b4"

@@ -48,8 +48,6 @@ from cleanroom_role_setter import (  # noqa: E402
 from cleanroom_workflow import (  # noqa: E402
     CAPTURE_ORDER_BY_TARGET,
     CAPTURE_SPECS,
-    EXPOSURE_READBACK_TOLERANCE,
-    ILLUMINATION_READBACK_TOLERANCE,
     ROLE_SPECS,
     SCHEMA_VERSION,
     capture_camera_pose,
@@ -303,14 +301,10 @@ def demo_loaded_run_request(
         }
         validation = {
             key: {
-                "setpoint": value,
+                "requested_setpoint": value,
                 "recorded_actual": value,
-                "recorded_error": 0.0,
-                "tolerance": (
-                    EXPOSURE_READBACK_TOLERANCE
-                    if key == "exposure"
-                    else ILLUMINATION_READBACK_TOLERANCE
-                ),
+                "difference": 0.0,
+                "recorded_actual_is_authoritative": True,
             }
             for key, value in commanded_settings.items()
         }

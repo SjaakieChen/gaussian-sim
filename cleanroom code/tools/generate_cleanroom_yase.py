@@ -36,6 +36,7 @@ from cleanroom_workflow import (  # noqa: E402
     export_default_data,
     export_measurement_plan,
 )
+from cleanroom_autofocus import SCHEMA_VERSION as AUTOFOCUS_SCHEMA_VERSION  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
@@ -539,7 +540,7 @@ def autofocus_sequence() -> str:
     sequence_name = "SUB_CleanroomAutofocus_Guarded"
 
     start_payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": AUTOFOCUS_SCHEMA_VERSION,
         "command": "autofocus_start",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
@@ -560,7 +561,7 @@ def autofocus_sequence() -> str:
         *build_json(start_payload, [("current_camera_y_um", "d_CurrentCameraYUm")], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok("L_Error_Python"),
+        *parse_ok("L_Error_Python", expected_schema_version=AUTOFOCUS_SCHEMA_VERSION),
         json_get("String", "action", "s_AutofocusAction"),
         json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
         ifnum("d_AutofocusMoveCount", "=", "0.0"),
@@ -603,26 +604,26 @@ def autofocus_loop_statements(
     validate_no_best_move_label = f"L_Autofocus_{safe}_ValidateNoBestMove"
     review_action_label = f"L_Autofocus_{safe}_ReviewAction"
     next_target_payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": AUTOFOCUS_SCHEMA_VERSION,
         "command": "autofocus_next_target",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
     }
     record_payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": AUTOFOCUS_SCHEMA_VERSION,
         "command": "autofocus_record_step",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
         "image_path": IMAGE_PATH,
     }
     analyze_payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": AUTOFOCUS_SCHEMA_VERSION,
         "command": "autofocus_batch_review",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
     }
     review_payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": AUTOFOCUS_SCHEMA_VERSION,
         "command": "autofocus_window_review",
         "state_path": AUTOFOCUS_STATE_PATH,
         "output_path": AUTOFOCUS_RESULT_PATH,
@@ -633,7 +634,7 @@ def autofocus_loop_statements(
         *build_json(next_target_payload, [], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok(error_label),
+        *parse_ok(error_label, expected_schema_version=AUTOFOCUS_SCHEMA_VERSION),
         json_get("String", "action", "s_AutofocusAction"),
         json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
         ifstring("s_AutofocusAction", "=", "move"),
@@ -658,7 +659,7 @@ def autofocus_loop_statements(
         ),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok(error_label),
+        *parse_ok(error_label, expected_schema_version=AUTOFOCUS_SCHEMA_VERSION),
         json_get("String", "action", "s_AutofocusAction"),
         json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
         ifnum("d_AutofocusMoveCount", "=", "0.0"),
@@ -674,7 +675,7 @@ def autofocus_loop_statements(
         *build_json(analyze_payload, [], "s_PythonInputJson"),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok(error_label),
+        *parse_ok(error_label, expected_schema_version=AUTOFOCUS_SCHEMA_VERSION),
         json_get("String", "action", "s_AutofocusAction"),
         json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
         ifstring("s_AutofocusAction", "=", "move_to_best"),
@@ -700,7 +701,7 @@ def autofocus_loop_statements(
         ),
         tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE),
         display("s_PythonResultJson"),
-        *parse_ok(error_label),
+        *parse_ok(error_label, expected_schema_version=AUTOFOCUS_SCHEMA_VERSION),
         json_get("String", "action", "s_AutofocusAction"),
         json_get("Numeric", "move_count", "d_AutofocusMoveCount"),
         ifnum("d_AutofocusMoveCount", "=", "0.0"),
@@ -1083,7 +1084,7 @@ def capture_block(
     if autofocus_ball_capture(capture_id):
         autofocus_failure_retake_label = f"L_Capture_{safe}_AutofocusFailureRetake"
         start_payload = {
-            "schema_version": SCHEMA_VERSION,
+            "schema_version": AUTOFOCUS_SCHEMA_VERSION,
             "command": "autofocus_start",
             "state_path": AUTOFOCUS_STATE_PATH,
             "output_path": AUTOFOCUS_RESULT_PATH,
@@ -1111,7 +1112,12 @@ def capture_block(
         )
         statements.append(tmpython(AUTOFOCUS_CLASS, module=AUTOFOCUS_MODULE))
         statements.append(display("s_PythonResultJson"))
-        statements.extend(parse_ok(autofocus_failure_retake_label))
+        statements.extend(
+            parse_ok(
+                autofocus_failure_retake_label,
+                expected_schema_version=AUTOFOCUS_SCHEMA_VERSION,
+            )
+        )
         statements.append(json_get("String", "action", "s_AutofocusAction"))
         statements.append(json_get("Numeric", "move_count", "d_AutofocusMoveCount"))
         statements.append(ifnum("d_AutofocusMoveCount", "=", "0.0"))
@@ -1722,14 +1728,18 @@ def build_json_with_string_vars(
     return statements
 
 
-def parse_ok(error_label_name: str) -> list[str]:
+def parse_ok(
+    error_label_name: str,
+    *,
+    expected_schema_version: int = SCHEMA_VERSION,
+) -> list[str]:
     return [
         json_get("String", "status", "s_PythonStatus"),
         json_get("Boolean", "ok", "b_PythonOk"),
         ifnum("b_PythonOk", "=", "0.0"),
         goto(error_label_name),
         json_get("Numeric", "schema_version", "d_SchemaVersion"),
-        ifnum("d_SchemaVersion", "<>", f"{SCHEMA_VERSION}.0"),
+        ifnum("d_SchemaVersion", "<>", f"{expected_schema_version}.0"),
         goto(error_label_name),
     ]
 

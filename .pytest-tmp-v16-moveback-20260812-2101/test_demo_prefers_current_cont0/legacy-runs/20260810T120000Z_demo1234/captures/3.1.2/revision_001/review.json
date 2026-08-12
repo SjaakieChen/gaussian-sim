@@ -1,0 +1,1 @@
+{"schema_version": 3, "record_type": "cleanroom_accepted_capture_evidence", "run_id": "20260810T120000Z_demo1234", "capture_id": "3.1.2", "capture_contract": {"capture_id": "3.1.2", "capture_id_scheme": "historical_reused_id"}, "revision": 1, "recorded_at_utc": "2026-08-10T12:00:00Z", "saved_raw_image_sha256": "8f08e118ac67c3c4da21921b1c74d34e5f7be48e6b25cf4fdb25a029b9253bdc"}

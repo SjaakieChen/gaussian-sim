@@ -1,0 +1,18 @@
+{
+  "action": "vision_lab_closed_without_rois",
+  "image_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\.pytest-tmp-v16-moveback-20260812-2101\\test_vision_recognition_lab_st0\\python_vision_input.bmp",
+  "measurement": null,
+  "measurements": [],
+  "ok": true,
+  "ready_for_recognition": false,
+  "recognition_result": null,
+  "relative_measurement": null,
+  "result_output_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\.pytest-tmp-v16-moveback-20260812-2101\\test_vision_recognition_lab_st0\\vision_recognition_result.json",
+  "roi_count": 0,
+  "rois": [],
+  "schema_version": 3,
+  "selected_recognition": {},
+  "session_status": "dry run loaded 32 x 24 image",
+  "status": "dry run loaded 32 x 24 image",
+  "yase_display": "dry run loaded 32 x 24 image"
+}

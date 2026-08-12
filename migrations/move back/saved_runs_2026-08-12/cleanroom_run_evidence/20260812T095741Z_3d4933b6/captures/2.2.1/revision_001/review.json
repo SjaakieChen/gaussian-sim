@@ -1,0 +1,221 @@
+{
+  "annotated_image_sha256": "605afd5e6bbc3a3b75896eb719fff3957e46a30db6482c271bf7e6a9f987d22c",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.9,
+    "Illu_2": 0.9,
+    "Illu_Coax": 0.9,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.9,
+      "Illu_2": 0.9,
+      "Illu_Coax": 0.9,
+      "exposure": 10990.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 10990.0,
+    "readback_record": {
+      "Illu_1": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_2": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "Illu_Coax": {
+        "difference": 0.0,
+        "observed": 0.9,
+        "observed_is_authoritative": true,
+        "requested": 0.9
+      },
+      "exposure": {
+        "difference": 0.0,
+        "observed": 10990.0,
+        "observed_is_authoritative": true,
+        "requested": 10990.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -38997.0,
+      "machine_y_um": -45996.0,
+      "machine_z_um": -97694.25
+    },
+    "recorded_zoom_um": 0.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "source": "canonical root capture contract",
+    "zoom_um": 0.0
+  },
+  "capture_contract": {
+    "capture_id": "2.2.1",
+    "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+    "focus_policy": {
+      "annulus_half_width_px": 45.0,
+      "enabled": true,
+      "operator_confirmation_required": true,
+      "roi_kind": "circle",
+      "stage": "Camera_Y"
+    },
+    "position_id": "2.2",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [],
+    "schema_version": 2,
+    "target": "ball_1",
+    "view": "side_confirm"
+  },
+  "capture_id": "2.2.1",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T095741Z_3d4933b6/captures/2.2.1/revision_001/checkpoint.json",
+  "checkpoint_sha256": "3a7421d13845c3287eb0453ca8809328c7ebedf2415f15151c29b53399ab3942",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -38997.0,
+      "machine_y_um": -45996.0,
+      "machine_z_um": -97694.25
+    },
+    "tower_1": {
+      "machine_x_um": 6296.179584,
+      "machine_y_um": 11798.071218,
+      "machine_z_um": 13597.453321
+    },
+    "tower_2": {
+      "machine_x_um": 35899.998612,
+      "machine_y_um": 12099.943204,
+      "machine_z_um": -33899.978615
+    },
+    "zoom": {
+      "zoom_um": 0.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -38997.0,
+      "machine_y_um": -45996.0,
+      "machine_z_um": -97694.25
+    },
+    "tower_1": {
+      "machine_x_um": 6296.051539,
+      "machine_y_um": 11798.053,
+      "machine_z_um": 13597.401982
+    },
+    "tower_2": {
+      "machine_x_um": 35899.810016,
+      "machine_y_um": 12099.93858,
+      "machine_z_um": -33900.030627
+    },
+    "zoom": {
+      "zoom_um": 0.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f",
+        "rectangle": "#ff4fd8"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [],
+    "loaded_seeds": [],
+    "predictions": [],
+    "rois": [],
+    "schema_version": 1
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-12T10:02:18Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "2.2.1",
+    "confirmed_role_count": 0,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [],
+    "overlay_snapshot": {
+      "colors": {
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f",
+          "rectangle": "#ff4fd8"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [],
+      "loaded_seeds": [],
+      "predictions": [],
+      "rois": [],
+      "schema_version": 1
+    },
+    "preview_binding": {
+      "accepted_roles": [],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -38997.0,
+        "after_camera_machine_y_um": -45996.0,
+        "after_camera_machine_z_um": -97694.25,
+        "after_zoom_um": 0.0,
+        "camera_settings": {
+          "Illu_1": 0.9,
+          "Illu_2": 0.9,
+          "Illu_Coax": 0.9,
+          "exposure": 10990.0,
+          "source": "canonical root capture contract",
+          "zoom_um": 0.0
+        }
+      },
+      "capture_id": "2.2.1",
+      "source_capture_revision": 1,
+      "source_image_sha256": "4cc66f048519f2d75009d2759957ba002214ef35e6dddf498e54ebb9796f16ca"
+    },
+    "revision": 1,
+    "selected_recognition": {},
+    "source_image_sha256": "4cc66f048519f2d75009d2759957ba002214ef35e6dddf498e54ebb9796f16ca"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {},
+  "run_id": "20260812T095741Z_3d4933b6",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T095741Z_3d4933b6/captures/2.2.1/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T095741Z_3d4933b6/captures/2.2.1/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "4cc66f048519f2d75009d2759957ba002214ef35e6dddf498e54ebb9796f16ca",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T095741Z_3d4933b6/captures/2.2.1/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "4cc66f048519f2d75009d2759957ba002214ef35e6dddf498e54ebb9796f16ca"
+}

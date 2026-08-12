@@ -1,0 +1,74 @@
+{
+  "captures": [
+    {
+      "annotated_image": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+        "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 4,
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "2.2.1",
+      "checkpoint": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2718eaea01aaa16aad38a798ec27308ce0e4f8b471679609f1debc8c61faa953",
+      "folder": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001",
+      "raw_image": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-11T12:00:00Z",
+      "review": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "parent-load-run"
+    }
+  ],
+  "latest_by_capture": {
+    "2.2.1": {
+      "annotated_image": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+        "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 4,
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "2.2.1",
+      "checkpoint": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2718eaea01aaa16aad38a798ec27308ce0e4f8b471679609f1debc8c61faa953",
+      "folder": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001",
+      "raw_image": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-11T12:00:00Z",
+      "review": "C:/Users/chenj/OneDrive - Imperial College London/Imec/Coding/Gaussian sim/.pytest-tmp-v16-moveback-20260812-2101/test_load_run_is_read_only_and0/evidence/parent-load-run/captures/2.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "parent-load-run"
+    }
+  },
+  "record_type": "cleanroom_run_evidence_manifest",
+  "run_id": "parent-load-run",
+  "schema_version": 3,
+  "updated_at_utc": "2026-08-12T19:03:09Z"
+}

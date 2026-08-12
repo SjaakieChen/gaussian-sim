@@ -1,0 +1,2187 @@
+{
+  "active_run": {
+    "completed_at_utc": null,
+    "latest_capture_revisions": {
+      "2.1.1": 1,
+      "2.2.1": 1,
+      "3.1.1": 1
+    },
+    "run_id": "20260811T093314Z_db27cfa0",
+    "started_at_utc": "2026-08-11T09:33:14Z",
+    "status": "active"
+  },
+  "calibrations": {
+    "ball_1": {
+      "daily_offset_um": {
+        "machine_x_um": 500.0135799999989,
+        "machine_y_um": -599.9828550000002,
+        "machine_z_um": 1000.0145039999989
+      },
+      "entry_position_id": "2.1",
+      "live_pickup_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -3500.25,
+          "machine_y_um": -45996.75,
+          "machine_z_um": -119193.75
+        },
+        "tower_1": {
+          "machine_x_um": -26122.978262,
+          "machine_y_um": 10600.016446,
+          "machine_z_um": 51397.852741
+        },
+        "tower_2": {
+          "machine_x_um": 34799.996901,
+          "machine_y_um": 9699.977721,
+          "machine_z_um": -32899.937796
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "offset_application_rule": "apply once to the first entry target only",
+      "pickup_position_id": "1.1",
+      "recorded_at_utc": "2026-08-11T08:36:24Z",
+      "stored_pickup_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -74996.25,
+          "machine_y_um": -44001.0,
+          "machine_z_um": -60395.25
+        },
+        "tower_1": {
+          "machine_x_um": -26622.991842,
+          "machine_y_um": 11199.999301,
+          "machine_z_um": 50397.838237
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "target": "ball_1",
+      "tower": "tower_1"
+    },
+    "ball_2": {
+      "daily_offset_um": {
+        "machine_x_um": -499.95756999999867,
+        "machine_y_um": -1899.998907000001,
+        "machine_z_um": 1199.9243360000037
+      },
+      "entry_position_id": "6.1",
+      "live_pickup_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -3500.25,
+          "machine_y_um": -45996.75,
+          "machine_z_um": -119193.75
+        },
+        "tower_1": {
+          "machine_x_um": -26123.013563,
+          "machine_y_um": 10600.016406,
+          "machine_z_um": 51397.878781
+        },
+        "tower_2": {
+          "machine_x_um": 34800.04426,
+          "machine_y_um": 9699.982385,
+          "machine_z_um": -32900.085035
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "offset_application_rule": "apply once to the first entry target only",
+      "pickup_position_id": "5.1",
+      "recorded_at_utc": "2026-08-11T08:36:30Z",
+      "stored_pickup_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -3500.25,
+          "machine_y_um": -45996.75,
+          "machine_z_um": -119193.75
+        },
+        "tower_2": {
+          "machine_x_um": 35300.00183,
+          "machine_y_um": 11599.981292,
+          "machine_z_um": -34100.009371
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "target": "ball_2",
+      "tower": "tower_2"
+    }
+  },
+  "camera_centering_plans": {
+    "3.1.1": {
+      "ball_2_fine_top_framing_correction": {
+        "applied": false,
+        "image_effect": "shift scene downward so the rectangle top edge and ball region remain visible",
+        "image_pixels": 0.0,
+        "machine_z_um": 0.0,
+        "source_scale_provenance": null
+      },
+      "calculated_at_utc": "2026-08-11T09:38:06Z",
+      "camera_delta_um": {
+        "machine_x_um": 966.3163963370661,
+        "machine_z_um": -1635.6847207337157
+      },
+      "camera_y_policy": "use the destination capture's stored or capture-specific Camera_Y",
+      "destination_capture_id": "3.1.1",
+      "image_center_px": {
+        "x": 1296.0,
+        "y": 972.0
+      },
+      "pixel_offset_prediction_minus_center_px": {
+        "image_x_px": 231.20621714392428,
+        "image_y_px": 414.15806429501686
+      },
+      "prediction": {
+        "camera_axis_scale_um_per_pixel": {
+          "machine_x_um": 4.179456799535545,
+          "machine_z_um": 3.9494213966785634
+        },
+        "destination_capture_id": "3.1.1",
+        "pixel_source_rule": "top prediction X combined with side prediction Y",
+        "predicted_ball_center_px": {
+          "x": 1527.2062171439243,
+          "y": 1386.1580642950169
+        },
+        "prediction_kind": "coarse_to_trench",
+        "side_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 64.08002808988148,
+          "x": 1163.5,
+          "y": 1386.1580642950169
+        },
+        "source_capture_id": "2.1.1",
+        "target": "ball_1",
+        "top_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 59.81638571495272,
+          "x": 1527.2062171439243,
+          "y": 767.9336511972172
+        }
+      },
+      "preview_binding": {
+        "accepted_roles": [
+          "ball_1_gross_ball",
+          "ball_1_side_ball",
+          "chip_reference",
+          "laser_reference",
+          "laser_side_end_edge",
+          "laser_side_surface_edge",
+          "laser_side_top_edge",
+          "trench_side_left"
+        ],
+        "source_camera_pose_um": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "source_capture_id": "2.1.1",
+        "source_capture_revision": 1,
+        "source_image_sha256": "33bada1f0805b08264ab48326e0802c6c7609087573428ec227e8ffcfb78534c",
+        "source_zoom_um": 0.0
+      },
+      "run_id": "20260811T093314Z_db27cfa0",
+      "source_camera_pose_um": {
+        "machine_x_um": -38997.0,
+        "machine_z_um": -97694.25
+      },
+      "source_capture_id": "2.1.1",
+      "source_capture_revision": 1,
+      "source_image_sha256": "33bada1f0805b08264ab48326e0802c6c7609087573428ec227e8ffcfb78534c",
+      "target": "ball_1",
+      "target_camera_pose_um": {
+        "machine_x_um": -38030.68360366293,
+        "machine_z_um": -99329.93472073371
+      },
+      "zoom_policy": "move Camera_X/Camera_Z first, then apply the stored capture zoom"
+    },
+    "3.1.2": {
+      "ball_2_fine_top_framing_correction": {
+        "applied": false,
+        "image_effect": "shift scene downward so the rectangle top edge and ball region remain visible",
+        "image_pixels": 0.0,
+        "machine_z_um": 0.0,
+        "source_scale_provenance": {
+          "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+          "machine_z_um": {
+            "physical_reference_um": 150.0,
+            "pixel_length": 64.67284235579173,
+            "signed_axis": "P_top_to_P_surface_is_positive_side_y_down",
+            "source_capture_id": "3.1.1",
+            "source_revision": 1,
+            "source_roles": [
+              "laser_side_top_edge",
+              "laser_side_surface_edge",
+              "laser_side_end_edge"
+            ],
+            "um_per_pixel": 2.319366128595195
+          }
+        }
+      },
+      "calculated_at_utc": "2026-08-11T09:41:47Z",
+      "camera_delta_um": {
+        "machine_x_um": -75.75757575757575,
+        "machine_z_um": -53.345420957689484
+      },
+      "camera_y_policy": "use the destination capture's stored or capture-specific Camera_Y",
+      "destination_capture_id": "3.1.2",
+      "image_center_px": {
+        "x": 1296.0,
+        "y": 972.0
+      },
+      "pixel_offset_prediction_minus_center_px": {
+        "image_x_px": -30.0,
+        "image_y_px": 23.0
+      },
+      "prediction": {
+        "camera_axis_scale_um_per_pixel": {
+          "machine_x_um": 2.525252525252525,
+          "machine_z_um": 2.319366128595195
+        },
+        "destination_capture_id": "3.1.2",
+        "pixel_source_rule": "side ball is a position; pre-refined horizontal scale may use its known 500um diameter, while vertical scale uses the labeled 150um rectangle height; the two axes are not assumed isotropic",
+        "predicted_ball_center_px": {
+          "x": 1266.0,
+          "y": 995.0
+        },
+        "prediction_kind": "side_recenter",
+        "scale_provenance": {
+          "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+          "machine_z_um": {
+            "physical_reference_um": 150.0,
+            "pixel_length": 64.67284235579173,
+            "signed_axis": "P_top_to_P_surface_is_positive_side_y_down",
+            "source_capture_id": "3.1.1",
+            "source_revision": 1,
+            "source_roles": [
+              "laser_side_top_edge",
+              "laser_side_surface_edge",
+              "laser_side_end_edge"
+            ],
+            "um_per_pixel": 2.319366128595195
+          }
+        },
+        "side_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 18.0,
+          "x": 1266.0,
+          "y": 995.0
+        },
+        "source_capture_id": "3.1.1",
+        "target": "ball_1"
+      },
+      "preview_binding": {
+        "accepted_roles": [
+          "ball_1_side_ball",
+          "laser_side_end_edge",
+          "laser_side_surface_edge",
+          "laser_side_top_edge"
+        ],
+        "source_camera_pose_um": {
+          "machine_x_um": -38031.0,
+          "machine_y_um": -47373.0,
+          "machine_z_um": -99330.0
+        },
+        "source_capture_id": "3.1.1",
+        "source_capture_revision": 1,
+        "source_image_sha256": "c46e9baeff02a93853e043c64fa3d808b8e9caeb5d0f093721e437a5be90b8c8",
+        "source_zoom_um": 2000.0
+      },
+      "run_id": "20260811T093314Z_db27cfa0",
+      "source_camera_pose_um": {
+        "machine_x_um": -38031.0,
+        "machine_z_um": -99330.0
+      },
+      "source_capture_id": "3.1.1",
+      "source_capture_revision": 1,
+      "source_image_sha256": "c46e9baeff02a93853e043c64fa3d808b8e9caeb5d0f093721e437a5be90b8c8",
+      "target": "ball_1",
+      "target_camera_pose_um": {
+        "machine_x_um": -38106.757575757576,
+        "machine_z_um": -99383.34542095769
+      },
+      "zoom_policy": "move Camera_X/Camera_Z first, then apply the stored capture zoom"
+    }
+  },
+  "capture_history": {},
+  "capture_records": {
+    "2.1.1": {
+      "camera_center_prediction": {
+        "camera_axis_scale_um_per_pixel": {
+          "machine_x_um": 4.179456799535545,
+          "machine_z_um": 3.9494213966785634
+        },
+        "destination_capture_id": "3.1.1",
+        "pixel_source_rule": "top prediction X combined with side prediction Y",
+        "predicted_ball_center_px": {
+          "x": 1527.2062171439243,
+          "y": 1386.1580642950169
+        },
+        "prediction_kind": "coarse_to_trench",
+        "side_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 64.08002808988148,
+          "x": 1163.5,
+          "y": 1386.1580642950169
+        },
+        "source_capture_id": "2.1.1",
+        "target": "ball_1",
+        "top_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 59.81638571495272,
+          "x": 1527.2062171439243,
+          "y": 767.9336511972172
+        }
+      },
+      "camera_settings": {
+        "Illu_Coax": 0.2,
+        "actual_readback_complete": true,
+        "actual_readbacks": {
+          "Illu_1": 0.0,
+          "Illu_2": 0.0,
+          "Illu_Coax": 0.05,
+          "exposure": 199990.0
+        },
+        "exposure": 200000.0,
+        "recorded_camera_pose_um": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "recorded_zoom_um": 0.0,
+        "source": "operator-required V14 black rectangle/trench settings",
+        "zoom_um": 0.0
+      },
+      "capture_id": "2.1.1",
+      "evidence_reference": {
+        "capture_id": "2.1.1",
+        "operational_use": false,
+        "revision": 1,
+        "run_id": "20260811T093314Z_db27cfa0"
+      },
+      "fresh_pose_contract": {
+        "pose_source": "YASE QueryStage before and after the exact reviewed grab",
+        "retake_button_requeries_machine_coordinates": true
+      },
+      "image_dimensions_px": {
+        "image_height_px": 1944,
+        "image_width_px": 2592
+      },
+      "image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+      "machine_positions_after_grab_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 4876.948584,
+          "machine_y_um": 12100.014438,
+          "machine_z_um": 15398.069256
+        },
+        "tower_2": {
+          "machine_x_um": 34800.10421,
+          "machine_y_um": 9699.971911,
+          "machine_z_um": -32899.935522
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "machine_positions_before_grab_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 4876.951059,
+          "machine_y_um": 12100.014489,
+          "machine_z_um": 15398.212379
+        },
+        "tower_2": {
+          "machine_x_um": 34800.016559,
+          "machine_y_um": 9699.962592,
+          "machine_z_um": -32900.113479
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "machine_positions_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 4876.948584,
+          "machine_y_um": 12100.014438,
+          "machine_z_um": 15398.069256
+        },
+        "tower_2": {
+          "machine_x_um": 34800.10421,
+          "machine_y_um": 9699.971911,
+          "machine_z_um": -32899.935522
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "position_id": "2.1",
+      "recorded_at_utc": "2026-08-11T09:38:06Z",
+      "revision": 1,
+      "run_id": "20260811T093314Z_db27cfa0",
+      "session": {
+        "action": "submitted",
+        "camera_center_prediction": {
+          "camera_axis_scale_um_per_pixel": {
+            "machine_x_um": 4.179456799535545,
+            "machine_z_um": 3.9494213966785634
+          },
+          "destination_capture_id": "3.1.1",
+          "pixel_source_rule": "top prediction X combined with side prediction Y",
+          "predicted_ball_center_px": {
+            "x": 1527.2062171439243,
+            "y": 1386.1580642950169
+          },
+          "prediction_kind": "coarse_to_trench",
+          "side_prediction_px": {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 64.08002808988148,
+            "x": 1163.5,
+            "y": 1386.1580642950169
+          },
+          "source_capture_id": "2.1.1",
+          "target": "ball_1",
+          "top_prediction_px": {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 59.81638571495272,
+            "x": 1527.2062171439243,
+            "y": 767.9336511972172
+          }
+        },
+        "capture_id": "2.1.1",
+        "confirmed_role_count": 8,
+        "image_height_px": 1944,
+        "image_width_px": 2592,
+        "next_position_indicators": [
+          {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 59.81638571495272,
+            "view": "TOP",
+            "x": 1527.2062171439243,
+            "y": 767.9336511972172
+          },
+          {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 64.08002808988148,
+            "view": "SIDE",
+            "x": 1163.5,
+            "y": 1386.1580642950169
+          }
+        ],
+        "overlay_snapshot": {
+          "colors": {
+            "confirmed": "#ffd23f",
+            "default": "#808080",
+            "detected": "#39c96b",
+            "prediction": "#ff4fd8",
+            "roi": {
+              "circle": "#00c8ff",
+              "edges": "#ffd23f",
+              "rectangle": "#ff4fd8"
+            },
+            "selected": "#ff2a6d"
+          },
+          "confirmed": [
+            {
+              "label": "Ball 1 gross ball\nTOP view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1104.1836142850473,
+                "x2": 1223.8163857149527,
+                "y1": 315.18361428504727,
+                "y2": 434.81638571495273
+              },
+              "role": "ball_1_gross_ball",
+              "shape": {
+                "label": "hand-drawn circle",
+                "radius": 59.81638571495272,
+                "score": 1.0,
+                "x": 1164.0,
+                "y": 375.0
+              },
+              "shape_kind": "circle",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser rectangle\nTOP view",
+              "roi": {
+                "kind": "rectangle",
+                "orientation": "right",
+                "x1": 1251.0,
+                "x2": 1439.0,
+                "y1": 569.0,
+                "y2": 707.0
+              },
+              "role": "laser_reference",
+              "shape": {
+                "corners": [
+                  {
+                    "x": 1429.0,
+                    "y": 584.0
+                  },
+                  {
+                    "x": 1428.0,
+                    "y": 697.0
+                  },
+                  {
+                    "x": 1264.0,
+                    "y": 694.0
+                  },
+                  {
+                    "x": 1261.0,
+                    "y": 579.0
+                  }
+                ],
+                "label": "hand-drawn rectangle",
+                "missing_side": null,
+                "score": 1.0,
+                "x1": 1261.0,
+                "x2": 1429.0,
+                "y1": 579.0,
+                "y2": 697.0
+              },
+              "shape_kind": "rectangle",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Chip edge\nTOP view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1602.0,
+                "x2": 1759.0,
+                "y1": 749.0,
+                "y2": 777.0
+              },
+              "role": "chip_reference",
+              "shape": {
+                "label": "component",
+                "score": 0.9981033479484216,
+                "x1": 1758.9749648482814,
+                "x2": 1638.1114499303444,
+                "y1": 769.1972802940437,
+                "y2": 766.6700221003906
+              },
+              "shape_kind": "line",
+              "source": "skimage_hough_sized"
+            },
+            {
+              "label": "Trench left side\nTOP view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1421.0,
+                "x2": 1460.0,
+                "y1": 251.0,
+                "y2": 810.0
+              },
+              "role": "trench_side_left",
+              "shape": {
+                "label": "skimage hough",
+                "score": 0.17679473281469787,
+                "x1": 1431.0,
+                "x2": 1432.0,
+                "y1": 572.0,
+                "y2": 473.0
+              },
+              "shape_kind": "line",
+              "source": "skimage_hough_sized"
+            },
+            {
+              "label": "Ball 1 ball\nSIDE view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1099.4199719101184,
+                "x2": 1227.5800280898816,
+                "y1": 1560.9199719101184,
+                "y2": 1689.0800280898816
+              },
+              "role": "ball_1_side_ball",
+              "shape": {
+                "label": "hand-drawn circle",
+                "radius": 64.08002808988148,
+                "score": 1.0,
+                "x": 1163.5,
+                "y": 1625.0
+              },
+              "shape_kind": "circle",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser top edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1120.0,
+                "x2": 1444.0,
+                "y1": 1398.0,
+                "y2": 1421.5
+              },
+              "role": "laser_side_top_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1434.0,
+                "x2": 1130.0,
+                "y1": 1411.5,
+                "y2": 1408.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser surface edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1139.0,
+                "x2": 1445.0,
+                "y1": 1363.5,
+                "y2": 1383.5
+              },
+              "role": "laser_side_surface_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1435.0,
+                "x2": 1149.0,
+                "y1": 1373.5,
+                "y2": 1373.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser end edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1421.0,
+                "x2": 1442.0,
+                "y1": 1359.0,
+                "y2": 1435.0
+              },
+              "role": "laser_side_end_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1431.0,
+                "x2": 1432.0,
+                "y1": 1369.0,
+                "y2": 1425.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "coordinate_frame": "raw_image_pixels_origin_top_left",
+          "defaults": [
+            {
+              "label": "Ball 1 gross ball\nTOP view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 959.7818061039206,
+                "x2": 1158.2181938960794,
+                "y1": 253.78180610392064,
+                "y2": 452.21819389607936
+              },
+              "role": "ball_1_gross_ball",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser rectangle\nTOP view",
+              "roi": {
+                "kind": "rectangle",
+                "orientation": "right",
+                "x1": 1157.275,
+                "x2": 1393.225,
+                "y1": 540.7,
+                "y2": 725.3
+              },
+              "role": "laser_reference",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Chip edge\nTOP view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1286.4,
+                "x2": 1759.6,
+                "y1": 681.25,
+                "y2": 752.75
+              },
+              "role": "chip_reference",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Trench left side\nTOP view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1328.0,
+                "x2": 1406.0,
+                "y1": 271.2,
+                "y2": 793.8
+              },
+              "role": "trench_side_left",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Ball 1 ball\nSIDE view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 978.1028630049863,
+                "x2": 1137.8971369950139,
+                "y1": 1569.6028630049861,
+                "y2": 1729.3971369950139
+              },
+              "role": "ball_1_side_ball",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser top edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1196.025,
+                "x2": 1373.475,
+                "y1": 1312.35,
+                "y2": 1339.65
+              },
+              "role": "laser_side_top_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser surface edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1197.4,
+                "x2": 1371.6,
+                "y1": 1351.85,
+                "y2": 1379.15
+              },
+              "role": "laser_side_surface_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser end edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1328.275,
+                "x2": 1356.225,
+                "y1": 1307.575,
+                "y2": 1384.925
+              },
+              "role": "laser_side_end_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            }
+          ],
+          "desktop_or_window_chrome_included": false,
+          "detections": [],
+          "predictions": [
+            {
+              "kind": "camera_frame",
+              "label": "predicted feature in next camera frame (camera only)",
+              "radius": 59.81638571495272,
+              "view": "TOP",
+              "x": 1527.2062171439243,
+              "y": 767.9336511972172
+            },
+            {
+              "kind": "camera_frame",
+              "label": "predicted feature in next camera frame (camera only)",
+              "radius": 64.08002808988148,
+              "view": "SIDE",
+              "x": 1163.5,
+              "y": 1386.1580642950169
+            }
+          ],
+          "rois": [],
+          "schema_version": 1
+        },
+        "preview_binding": {
+          "accepted_roles": [
+            "ball_1_gross_ball",
+            "ball_1_side_ball",
+            "chip_reference",
+            "laser_reference",
+            "laser_side_end_edge",
+            "laser_side_surface_edge",
+            "laser_side_top_edge",
+            "trench_side_left"
+          ],
+          "camera_and_zoom_readbacks": {
+            "after_camera_machine_x_um": -38997.0,
+            "after_camera_machine_y_um": -47245.5,
+            "after_camera_machine_z_um": -97694.25,
+            "after_zoom_um": 0.0,
+            "camera_settings": {
+              "Illu_Coax": 0.2,
+              "exposure": 200000.0,
+              "source": "operator-required V14 black rectangle/trench settings",
+              "zoom_um": 0.0
+            }
+          },
+          "capture_id": "2.1.1",
+          "source_capture_revision": 1,
+          "source_image_sha256": "33bada1f0805b08264ab48326e0802c6c7609087573428ec227e8ffcfb78534c"
+        },
+        "revision": 1,
+        "selected_recognition": {
+          "ball_1_gross_ball": [
+            {
+              "feature_role": "ball_1_gross_ball",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1104.1836142850473,
+                "x2": 1223.8163857149527,
+                "y1": 315.18361428504727,
+                "y2": 434.81638571495273
+              },
+              "shape": {
+                "label": "hand-drawn circle",
+                "radius": 59.81638571495272,
+                "score": 1.0,
+                "x": 1164.0,
+                "y": 375.0
+              },
+              "shape_kind": "circle",
+              "source": "hand_drawn"
+            }
+          ],
+          "ball_1_side_ball": [
+            {
+              "feature_role": "ball_1_side_ball",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1099.4199719101184,
+                "x2": 1227.5800280898816,
+                "y1": 1560.9199719101184,
+                "y2": 1689.0800280898816
+              },
+              "shape": {
+                "label": "hand-drawn circle",
+                "radius": 64.08002808988148,
+                "score": 1.0,
+                "x": 1163.5,
+                "y": 1625.0
+              },
+              "shape_kind": "circle",
+              "source": "hand_drawn"
+            }
+          ],
+          "chip_reference": [
+            {
+              "feature_role": "chip_reference",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1602.0,
+                "x2": 1759.0,
+                "y1": 749.0,
+                "y2": 777.0
+              },
+              "shape": {
+                "label": "component",
+                "score": 0.9981033479484216,
+                "x1": 1758.9749648482814,
+                "x2": 1638.1114499303444,
+                "y1": 769.1972802940437,
+                "y2": 766.6700221003906
+              },
+              "shape_kind": "line",
+              "source": "skimage_hough_sized"
+            }
+          ],
+          "laser_reference": [
+            {
+              "feature_role": "laser_reference",
+              "roi": {
+                "kind": "rectangle",
+                "orientation": "right",
+                "x1": 1251.0,
+                "x2": 1439.0,
+                "y1": 569.0,
+                "y2": 707.0
+              },
+              "shape": {
+                "corners": [
+                  {
+                    "x": 1429.0,
+                    "y": 584.0
+                  },
+                  {
+                    "x": 1428.0,
+                    "y": 697.0
+                  },
+                  {
+                    "x": 1264.0,
+                    "y": 694.0
+                  },
+                  {
+                    "x": 1261.0,
+                    "y": 579.0
+                  }
+                ],
+                "label": "hand-drawn rectangle",
+                "missing_side": null,
+                "score": 1.0,
+                "x1": 1261.0,
+                "x2": 1429.0,
+                "y1": 579.0,
+                "y2": 697.0
+              },
+              "shape_kind": "rectangle",
+              "source": "hand_drawn"
+            }
+          ],
+          "laser_side_end_edge": [
+            {
+              "feature_role": "laser_side_end_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1421.0,
+                "x2": 1442.0,
+                "y1": 1359.0,
+                "y2": 1435.0
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1431.0,
+                "x2": 1432.0,
+                "y1": 1369.0,
+                "y2": 1425.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "laser_side_surface_edge": [
+            {
+              "feature_role": "laser_side_surface_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1139.0,
+                "x2": 1445.0,
+                "y1": 1363.5,
+                "y2": 1383.5
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1435.0,
+                "x2": 1149.0,
+                "y1": 1373.5,
+                "y2": 1373.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "laser_side_top_edge": [
+            {
+              "feature_role": "laser_side_top_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1120.0,
+                "x2": 1444.0,
+                "y1": 1398.0,
+                "y2": 1421.5
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1434.0,
+                "x2": 1130.0,
+                "y1": 1411.5,
+                "y2": 1408.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "trench_side_left": [
+            {
+              "feature_role": "trench_side_left",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1421.0,
+                "x2": 1460.0,
+                "y1": 251.0,
+                "y2": 810.0
+              },
+              "shape": {
+                "label": "skimage hough",
+                "score": 0.17679473281469787,
+                "x1": 1431.0,
+                "x2": 1432.0,
+                "y1": 572.0,
+                "y2": 473.0
+              },
+              "shape_kind": "line",
+              "source": "skimage_hough_sized"
+            }
+          ]
+        },
+        "source_image_sha256": "33bada1f0805b08264ab48326e0802c6c7609087573428ec227e8ffcfb78534c"
+      },
+      "source_image_sha256": "33bada1f0805b08264ab48326e0802c6c7609087573428ec227e8ffcfb78534c",
+      "target": "ball_1",
+      "view": "dual_top_and_side"
+    },
+    "2.2.1": {
+      "camera_settings": {
+        "actual_readback_complete": true,
+        "actual_readbacks": {
+          "Illu_1": 0.0,
+          "Illu_2": 0.0,
+          "Illu_Coax": 0.05,
+          "exposure": 201005.0
+        },
+        "exposure": 10990.0,
+        "recorded_camera_pose_um": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -45996.0,
+          "machine_z_um": -97694.25
+        },
+        "recorded_zoom_um": 0.0,
+        "source": "canonical V14 machine reference setting; verify during commissioning",
+        "zoom_um": 0.0
+      },
+      "capture_id": "2.2.1",
+      "evidence_reference": {
+        "capture_id": "2.2.1",
+        "operational_use": false,
+        "revision": 1,
+        "run_id": "20260811T093314Z_db27cfa0"
+      },
+      "fresh_pose_contract": {
+        "pose_source": "YASE QueryStage before and after the exact reviewed grab",
+        "retake_button_requeries_machine_coordinates": true
+      },
+      "image_dimensions_px": {
+        "image_height_px": 1944,
+        "image_width_px": 2592
+      },
+      "image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+      "machine_positions_after_grab_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -45996.0,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 6394.972443,
+          "machine_y_um": 11175.74456,
+          "machine_z_um": 13755.915386
+        },
+        "tower_2": {
+          "machine_x_um": 34800.025805,
+          "machine_y_um": 9699.981409,
+          "machine_z_um": -32899.93297
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "machine_positions_before_grab_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -45996.0,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 6395.00733,
+          "machine_y_um": 11175.756282,
+          "machine_z_um": 13755.922987
+        },
+        "tower_2": {
+          "machine_x_um": 34800.021096,
+          "machine_y_um": 9699.979078,
+          "machine_z_um": -32899.994724
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "machine_positions_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -45996.0,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 6394.972443,
+          "machine_y_um": 11175.74456,
+          "machine_z_um": 13755.915386
+        },
+        "tower_2": {
+          "machine_x_um": 34800.025805,
+          "machine_y_um": 9699.981409,
+          "machine_z_um": -32899.93297
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "position_id": "2.2",
+      "recorded_at_utc": "2026-08-11T09:38:33Z",
+      "revision": 1,
+      "run_id": "20260811T093314Z_db27cfa0",
+      "session": {
+        "action": "submitted",
+        "capture_id": "2.2.1",
+        "confirmed_role_count": 0,
+        "image_height_px": 1944,
+        "image_width_px": 2592,
+        "next_position_indicators": [],
+        "overlay_snapshot": {
+          "colors": {
+            "confirmed": "#ffd23f",
+            "default": "#808080",
+            "detected": "#39c96b",
+            "prediction": "#ff4fd8",
+            "roi": {
+              "circle": "#00c8ff",
+              "edges": "#ffd23f",
+              "rectangle": "#ff4fd8"
+            },
+            "selected": "#ff2a6d"
+          },
+          "confirmed": [],
+          "coordinate_frame": "raw_image_pixels_origin_top_left",
+          "defaults": [],
+          "desktop_or_window_chrome_included": false,
+          "detections": [],
+          "predictions": [],
+          "rois": [],
+          "schema_version": 1
+        },
+        "preview_binding": {
+          "accepted_roles": [],
+          "camera_and_zoom_readbacks": {
+            "after_camera_machine_x_um": -38997.0,
+            "after_camera_machine_y_um": -45996.0,
+            "after_camera_machine_z_um": -97694.25,
+            "after_zoom_um": 0.0,
+            "camera_settings": {
+              "exposure": 10990.0,
+              "source": "canonical V14 machine reference setting; verify during commissioning",
+              "zoom_um": 0.0
+            }
+          },
+          "capture_id": "2.2.1",
+          "source_capture_revision": 1,
+          "source_image_sha256": "6dfaf562dd1735849e897fb6cde2ace9e2fe071059aed8b8bd0e8cf223c8d01f"
+        },
+        "revision": 1,
+        "selected_recognition": {},
+        "source_image_sha256": "6dfaf562dd1735849e897fb6cde2ace9e2fe071059aed8b8bd0e8cf223c8d01f"
+      },
+      "source_image_sha256": "6dfaf562dd1735849e897fb6cde2ace9e2fe071059aed8b8bd0e8cf223c8d01f",
+      "target": "ball_1",
+      "view": "side_confirm"
+    },
+    "3.1.1": {
+      "camera_center_prediction": {
+        "camera_axis_scale_um_per_pixel": {
+          "machine_x_um": 2.525252525252525,
+          "machine_z_um": 2.319366128595195
+        },
+        "destination_capture_id": "3.1.2",
+        "pixel_source_rule": "side ball is a position; pre-refined horizontal scale may use its known 500um diameter, while vertical scale uses the labeled 150um rectangle height; the two axes are not assumed isotropic",
+        "predicted_ball_center_px": {
+          "x": 1266.0,
+          "y": 995.0
+        },
+        "prediction_kind": "side_recenter",
+        "scale_provenance": {
+          "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+          "machine_z_um": {
+            "physical_reference_um": 150.0,
+            "pixel_length": 64.67284235579173,
+            "signed_axis": "P_top_to_P_surface_is_positive_side_y_down",
+            "source_capture_id": "3.1.1",
+            "source_revision": 1,
+            "source_roles": [
+              "laser_side_top_edge",
+              "laser_side_surface_edge",
+              "laser_side_end_edge"
+            ],
+            "um_per_pixel": 2.319366128595195
+          }
+        },
+        "side_prediction_px": {
+          "kind": "camera_frame",
+          "label": "predicted feature in next camera frame (camera only)",
+          "radius": 18.0,
+          "x": 1266.0,
+          "y": 995.0
+        },
+        "source_capture_id": "3.1.1",
+        "target": "ball_1"
+      },
+      "camera_settings": {
+        "Illu_Coax": 0.2,
+        "actual_readback_complete": true,
+        "actual_readbacks": {
+          "Illu_1": 0.0,
+          "Illu_2": 0.0,
+          "Illu_Coax": 0.2,
+          "exposure": 199990.0
+        },
+        "exposure": 200000.0,
+        "recorded_camera_pose_um": {
+          "machine_x_um": -38031.0,
+          "machine_y_um": -47373.0,
+          "machine_z_um": -99330.0
+        },
+        "recorded_zoom_um": 2000.0,
+        "source": "operator-required V14 black rectangle/trench settings",
+        "zoom_um": 2000.0
+      },
+      "capture_id": "3.1.1",
+      "evidence_reference": {
+        "capture_id": "3.1.1",
+        "operational_use": false,
+        "revision": 1,
+        "run_id": "20260811T093314Z_db27cfa0"
+      },
+      "fresh_pose_contract": {
+        "pose_source": "YASE QueryStage before and after the exact reviewed grab",
+        "retake_button_requeries_machine_coordinates": true
+      },
+      "image_dimensions_px": {
+        "image_height_px": 1944,
+        "image_width_px": 2592
+      },
+      "image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+      "machine_positions_after_grab_um": {
+        "camera": {
+          "machine_x_um": -38031.0,
+          "machine_y_um": -47373.0,
+          "machine_z_um": -99330.0
+        },
+        "tower_1": {
+          "machine_x_um": 6395.021236,
+          "machine_y_um": 11175.749291,
+          "machine_z_um": 13755.973242
+        },
+        "tower_2": {
+          "machine_x_um": 34799.994821,
+          "machine_y_um": 9699.99547,
+          "machine_z_um": -32899.838056
+        },
+        "zoom": {
+          "zoom_um": 2000.0
+        }
+      },
+      "machine_positions_before_grab_um": {
+        "camera": {
+          "machine_x_um": -38031.0,
+          "machine_y_um": -47373.0,
+          "machine_z_um": -99330.0
+        },
+        "tower_1": {
+          "machine_x_um": 6394.926181,
+          "machine_y_um": 11175.742194,
+          "machine_z_um": 13755.914919
+        },
+        "tower_2": {
+          "machine_x_um": 34799.968691,
+          "machine_y_um": 9699.962939,
+          "machine_z_um": -32900.084817
+        },
+        "zoom": {
+          "zoom_um": 2000.0
+        }
+      },
+      "machine_positions_um": {
+        "camera": {
+          "machine_x_um": -38031.0,
+          "machine_y_um": -47373.0,
+          "machine_z_um": -99330.0
+        },
+        "tower_1": {
+          "machine_x_um": 6395.021236,
+          "machine_y_um": 11175.749291,
+          "machine_z_um": 13755.973242
+        },
+        "tower_2": {
+          "machine_x_um": 34799.994821,
+          "machine_y_um": 9699.99547,
+          "machine_z_um": -32899.838056
+        },
+        "zoom": {
+          "zoom_um": 2000.0
+        }
+      },
+      "position_id": "3.1",
+      "recorded_at_utc": "2026-08-11T09:41:47Z",
+      "revision": 1,
+      "run_id": "20260811T093314Z_db27cfa0",
+      "session": {
+        "action": "submitted",
+        "camera_center_prediction": {
+          "camera_axis_scale_um_per_pixel": {
+            "machine_x_um": 2.525252525252525,
+            "machine_z_um": 2.319366128595195
+          },
+          "destination_capture_id": "3.1.2",
+          "pixel_source_rule": "side ball is a position; pre-refined horizontal scale may use its known 500um diameter, while vertical scale uses the labeled 150um rectangle height; the two axes are not assumed isotropic",
+          "predicted_ball_center_px": {
+            "x": 1266.0,
+            "y": 995.0
+          },
+          "prediction_kind": "side_recenter",
+          "scale_provenance": {
+            "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+            "machine_z_um": {
+              "physical_reference_um": 150.0,
+              "pixel_length": 64.67284235579173,
+              "signed_axis": "P_top_to_P_surface_is_positive_side_y_down",
+              "source_capture_id": "3.1.1",
+              "source_revision": 1,
+              "source_roles": [
+                "laser_side_top_edge",
+                "laser_side_surface_edge",
+                "laser_side_end_edge"
+              ],
+              "um_per_pixel": 2.319366128595195
+            }
+          },
+          "side_prediction_px": {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 18.0,
+            "x": 1266.0,
+            "y": 995.0
+          },
+          "source_capture_id": "3.1.1",
+          "target": "ball_1"
+        },
+        "capture_id": "3.1.1",
+        "confirmed_role_count": 4,
+        "image_height_px": 1944,
+        "image_width_px": 2592,
+        "next_position_indicators": [
+          {
+            "kind": "camera_frame",
+            "label": "predicted feature in next camera frame (camera only)",
+            "radius": 18.0,
+            "view": "SIDE",
+            "x": 1266.0,
+            "y": 995.0
+          }
+        ],
+        "overlay_snapshot": {
+          "colors": {
+            "confirmed": "#ffd23f",
+            "default": "#808080",
+            "detected": "#39c96b",
+            "prediction": "#ff4fd8",
+            "roi": {
+              "circle": "#00c8ff",
+              "edges": "#ffd23f",
+              "rectangle": "#ff4fd8"
+            },
+            "selected": "#ff2a6d"
+          },
+          "confirmed": [
+            {
+              "label": "Ball 1 ball\nSIDE view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1054.2485324069983,
+                "x2": 1447.7514675930017,
+                "y1": 817.2485324069983,
+                "y2": 1210.7514675930017
+              },
+              "role": "ball_1_side_ball",
+              "shape": {
+                "label": "blur-tolerant hough",
+                "radius": 99.0,
+                "score": 0.6134329042131461,
+                "x": 1266.0,
+                "y": 995.0
+              },
+              "shape_kind": "circle",
+              "source": "blur_tolerant_hough"
+            },
+            {
+              "label": "Laser top edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 807.5,
+                "x2": 1096.0,
+                "y1": 993.0,
+                "y2": 1013.5
+              },
+              "role": "laser_side_top_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1086.0,
+                "x2": 817.5,
+                "y1": 1003.0,
+                "y2": 1003.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser surface edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 818.5,
+                "x2": 1099.0,
+                "y1": 923.5,
+                "y2": 948.5
+              },
+              "role": "laser_side_surface_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1089.0,
+                "x2": 828.5,
+                "y1": 938.5,
+                "y2": 933.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            },
+            {
+              "label": "Laser end edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1070.5,
+                "x2": 1091.0,
+                "y1": 921.0,
+                "y2": 1035.0
+              },
+              "role": "laser_side_end_edge",
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1080.5,
+                "x2": 1081.0,
+                "y1": 931.0,
+                "y2": 1025.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "coordinate_frame": "raw_image_pixels_origin_top_left",
+          "defaults": [
+            {
+              "label": "Ball 1 ball\nSIDE view",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1054.2485324069983,
+                "x2": 1447.7514675930017,
+                "y1": 817.2485324069983,
+                "y2": 1210.7514675930017
+              },
+              "role": "ball_1_side_ball",
+              "source": "v14_operator_confirmed_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser top edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 854.55,
+                "x2": 1092.45,
+                "y1": 869.475,
+                "y2": 900.025
+              },
+              "role": "laser_side_top_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser surface edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 856.7,
+                "x2": 1093.3,
+                "y1": 942.35,
+                "y2": 969.65
+              },
+              "role": "laser_side_surface_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            },
+            {
+              "label": "Laser end edge\nSIDE view",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1041.85,
+                "x2": 1069.15,
+                "y1": 863.15,
+                "y2": 978.85
+              },
+              "role": "laser_side_end_edge",
+              "source": "v14_operator_rectangle_edge_roi_expanded_30_percent"
+            }
+          ],
+          "desktop_or_window_chrome_included": false,
+          "detections": [],
+          "predictions": [
+            {
+              "kind": "camera_frame",
+              "label": "predicted feature in next camera frame (camera only)",
+              "radius": 18.0,
+              "view": "SIDE",
+              "x": 1266.0,
+              "y": 995.0
+            }
+          ],
+          "rois": [],
+          "schema_version": 1
+        },
+        "preview_binding": {
+          "accepted_roles": [
+            "ball_1_side_ball",
+            "laser_side_end_edge",
+            "laser_side_surface_edge",
+            "laser_side_top_edge"
+          ],
+          "camera_and_zoom_readbacks": {
+            "after_camera_machine_x_um": -38031.0,
+            "after_camera_machine_y_um": -47373.0,
+            "after_camera_machine_z_um": -99330.0,
+            "after_zoom_um": 2000.0,
+            "camera_settings": {
+              "Illu_Coax": 0.2,
+              "exposure": 200000.0,
+              "source": "operator-required V14 black rectangle/trench settings",
+              "zoom_um": 2000.0
+            }
+          },
+          "capture_id": "3.1.1",
+          "source_capture_revision": 1,
+          "source_image_sha256": "c46e9baeff02a93853e043c64fa3d808b8e9caeb5d0f093721e437a5be90b8c8"
+        },
+        "revision": 1,
+        "selected_recognition": {
+          "ball_1_side_ball": [
+            {
+              "feature_role": "ball_1_side_ball",
+              "roi": {
+                "kind": "circle",
+                "orientation": "right",
+                "x1": 1054.2485324069983,
+                "x2": 1447.7514675930017,
+                "y1": 817.2485324069983,
+                "y2": 1210.7514675930017
+              },
+              "shape": {
+                "label": "blur-tolerant hough",
+                "radius": 99.0,
+                "score": 0.6134329042131461,
+                "x": 1266.0,
+                "y": 995.0
+              },
+              "shape_kind": "circle",
+              "source": "blur_tolerant_hough"
+            }
+          ],
+          "laser_side_end_edge": [
+            {
+              "feature_role": "laser_side_end_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 1070.5,
+                "x2": 1091.0,
+                "y1": 921.0,
+                "y2": 1035.0
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1080.5,
+                "x2": 1081.0,
+                "y1": 931.0,
+                "y2": 1025.0
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "laser_side_surface_edge": [
+            {
+              "feature_role": "laser_side_surface_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 818.5,
+                "x2": 1099.0,
+                "y1": 923.5,
+                "y2": 948.5
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1089.0,
+                "x2": 828.5,
+                "y1": 938.5,
+                "y2": 933.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ],
+          "laser_side_top_edge": [
+            {
+              "feature_role": "laser_side_top_edge",
+              "roi": {
+                "kind": "edges",
+                "orientation": "right",
+                "x1": 807.5,
+                "x2": 1096.0,
+                "y1": 993.0,
+                "y2": 1013.5
+              },
+              "shape": {
+                "label": "hand-drawn line",
+                "score": 1.0,
+                "x1": 1086.0,
+                "x2": 817.5,
+                "y1": 1003.0,
+                "y2": 1003.5
+              },
+              "shape_kind": "line",
+              "source": "hand_drawn"
+            }
+          ]
+        },
+        "source_image_sha256": "c46e9baeff02a93853e043c64fa3d808b8e9caeb5d0f093721e437a5be90b8c8"
+      },
+      "source_image_sha256": "c46e9baeff02a93853e043c64fa3d808b8e9caeb5d0f093721e437a5be90b8c8",
+      "target": "ball_1",
+      "view": "side_zoom_intermediate"
+    }
+  },
+  "created_at_utc": "2026-08-11T09:33:14Z",
+  "schema_version": 2,
+  "transitions": {
+    "1.2.0": {
+      "anchor_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -45996.0,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 6349.051741,
+          "machine_y_um": 13043.122722,
+          "machine_z_um": 13802.780695
+        },
+        "tower_2": {
+          "machine_x_um": 34800.019082,
+          "machine_y_um": 9699.964709,
+          "machine_z_um": -32900.032756
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "applied_moves": [
+        {
+          "expected_target_um": 32100.016408,
+          "observed_target_um": 32100.028559,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -45996.0,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 6349.080092,
+              "machine_y_um": 32100.028559,
+              "machine_z_um": 13802.868857
+            },
+            "tower_2": {
+              "machine_x_um": 34800.064161,
+              "machine_y_um": 9699.96241,
+              "machine_z_um": -32899.876249
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:33:28Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_Y1",
+          "target_error_um": 0.012150999998993939
+        },
+        {
+          "expected_target_um": 15398.154975,
+          "observed_target_um": 15398.256247,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -45996.0,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 6349.10277,
+              "machine_y_um": 32100.005355,
+              "machine_z_um": 15398.256247
+            },
+            "tower_2": {
+              "machine_x_um": 34800.019062,
+              "machine_y_um": 9699.964719,
+              "machine_z_um": -32900.03045
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:33:29Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_Z1",
+          "target_error_um": 0.10127199999988079
+        },
+        {
+          "expected_target_um": 4876.954987999999,
+          "observed_target_um": 4877.038731,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -45996.0,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 4877.038731,
+              "machine_y_um": 32100.002771,
+              "machine_z_um": 15398.284666
+            },
+            "tower_2": {
+              "machine_x_um": 34799.962096,
+              "machine_y_um": 9699.976317,
+              "machine_z_um": -32899.911653
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:33:30Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_X1",
+          "target_error_um": 0.08374300000104995
+        },
+        {
+          "expected_target_um": 12100.016408,
+          "observed_target_um": 12099.999835,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -45996.0,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 4877.02988,
+              "machine_y_um": 12099.999835,
+              "machine_z_um": 15398.321969
+            },
+            "tower_2": {
+              "machine_x_um": 34800.016667,
+              "machine_y_um": 9699.983335,
+              "machine_z_um": -32900.0469
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:33:37Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_Y1",
+          "target_error_um": -0.016572999998970772
+        }
+      ],
+      "calibrated_pickup_y_um": 10600.016446,
+      "calibration_offset_reuse_allowed": false,
+      "calibration_offset_used": true,
+      "clearance_above_entry_target_um": 20000.0,
+      "clearance_machine_y_um": 32100.016408,
+      "completed_at_utc": "2026-08-11T09:33:37Z",
+      "created_at_utc": "2026-08-11T09:33:21Z",
+      "daily_offset_um": {
+        "machine_x_um": 500.0135799999989,
+        "machine_y_um": -599.9828550000002,
+        "machine_z_um": 1000.0145039999989
+      },
+      "entry_axis_order": [
+        "machine_y_um",
+        "machine_z_um",
+        "machine_x_um",
+        "machine_y_um"
+      ],
+      "entry_start_rule": "fresh arbitrary active-tower pose accepted once per active run",
+      "kind": "calibrated_entry",
+      "next_index": 4,
+      "offset_adjusted_entry_y_um": 12100.016408,
+      "planned_moves": [
+        {
+          "confirm_text": "ball_1_entry_raise_from_calibration: move Align_Y1 to 32100.016 um (stored 2.1 entry Y plus daily offset plus 20000 um).",
+          "delta_um": 19056.893686,
+          "metadata": {
+            "calibrated_pickup_y_um": 10600.016446,
+            "clearance_above_entry_target_um": 20000.0,
+            "offset_adjusted_entry_y_um": 12100.016408
+          },
+          "move_mode": "Absolute",
+          "phase": "ball_1_entry_raise_from_calibration",
+          "stage": "Align_Y1",
+          "target_um": 32100.016408,
+          "velocity": "VelocityAlignMedium"
+        },
+        {
+          "confirm_text": "ball_1_entry_z_before_x: move Align_Z1 to 15398.155 um (stored entry Z plus daily calibration offset while held at clearance Y).",
+          "delta_um": 1595.37428,
+          "metadata": {},
+          "move_mode": "Absolute",
+          "phase": "ball_1_entry_z_before_x",
+          "stage": "Align_Z1",
+          "target_um": 15398.154975,
+          "velocity": "VelocityAlignMedium"
+        },
+        {
+          "confirm_text": "ball_1_entry_x_after_z: move Align_X1 to 4876.955 um (stored entry X plus daily calibration offset while held at clearance Y).",
+          "delta_um": -1472.0967530000016,
+          "metadata": {},
+          "move_mode": "Absolute",
+          "phase": "ball_1_entry_x_after_z",
+          "stage": "Align_X1",
+          "target_um": 4876.954987999999,
+          "velocity": "VelocityAlignMedium"
+        },
+        {
+          "confirm_text": "ball_1_entry_lower_to_2.1: move Align_Y1 to 12100.016 um (stored entry Y plus daily calibration offset after Z and X are complete).",
+          "delta_um": -20000.0,
+          "metadata": {},
+          "move_mode": "Absolute",
+          "phase": "ball_1_entry_lower_to_2.1",
+          "stage": "Align_Y1",
+          "target_um": 12100.016408,
+          "velocity": "VelocityAlignMedium"
+        }
+      ],
+      "run_id": "20260811T093314Z_db27cfa0",
+      "status": "complete",
+      "target": "ball_1",
+      "target_axes_um": {
+        "machine_x_um": 4876.954987999999,
+        "machine_y_um": 12100.016408,
+        "machine_z_um": 15398.154975
+      },
+      "transition_id": "1.2.0"
+    },
+    "2.2.0": {
+      "anchor_machine_positions_um": {
+        "camera": {
+          "machine_x_um": -38997.0,
+          "machine_y_um": -47245.5,
+          "machine_z_um": -97694.25
+        },
+        "tower_1": {
+          "machine_x_um": 4876.909862,
+          "machine_y_um": 12100.028978,
+          "machine_z_um": 15398.113839
+        },
+        "tower_2": {
+          "machine_x_um": 34799.959431,
+          "machine_y_um": 9699.979027,
+          "machine_z_um": -32899.932867
+        },
+        "zoom": {
+          "zoom_um": 0.0
+        }
+      },
+      "applied_moves": [
+        {
+          "expected_target_um": 6394.9532778757575,
+          "observed_target_um": 6394.81206,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -47245.5,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 6394.81206,
+              "machine_y_um": 12100.040993,
+              "machine_z_um": 15398.374112
+            },
+            "tower_2": {
+              "machine_x_um": 34799.966535,
+              "machine_y_um": 9699.951278,
+              "machine_z_um": -32899.880483
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:38:08Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_X1",
+          "target_error_um": -0.14121787575732014
+        },
+        {
+          "expected_target_um": 13755.820035737463,
+          "observed_target_um": 13755.944471,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -47245.5,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 6394.970174,
+              "machine_y_um": 12100.016967,
+              "machine_z_um": 13755.944471
+            },
+            "tower_2": {
+              "machine_x_um": 34799.902466,
+              "machine_y_um": 9699.999954,
+              "machine_z_um": -32900.061358
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:38:09Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_Z1",
+          "target_error_um": 0.12443526253809978
+        },
+        {
+          "expected_target_um": 11175.761484977627,
+          "observed_target_um": 11175.769331,
+          "position_tolerance_um": 1.0,
+          "post_move_positions_um": {
+            "camera": {
+              "machine_x_um": -38997.0,
+              "machine_y_um": -47245.5,
+              "machine_z_um": -97694.25
+            },
+            "tower_1": {
+              "machine_x_um": 6394.963142,
+              "machine_y_um": 11175.769331,
+              "machine_z_um": 13755.710736
+            },
+            "tower_2": {
+              "machine_x_um": 34799.968906,
+              "machine_y_um": 9699.993002,
+              "machine_z_um": -32900.008968
+            },
+            "zoom": {
+              "zoom_um": 0.0
+            }
+          },
+          "recorded_at_utc": "2026-08-11T09:38:10Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "stage": "Align_Y1",
+          "target_error_um": 0.007846022372177686
+        }
+      ],
+      "completed_at_utc": "2026-08-11T09:38:10Z",
+      "created_at_utc": "2026-08-11T09:38:07Z",
+      "deltas_um": {
+        "machine_x_um": 1518.0434158757573,
+        "machine_y_um": -924.267493022373,
+        "machine_z_um": -1642.2938032625366
+      },
+      "kind": "coarse_to_trench",
+      "measurement": {
+        "anchor_precision": "coarse",
+        "captured_side_y_down_um": -974.252953022373,
+        "current_tracked_relative_x_um": -1210.0012895059526,
+        "current_tracked_relative_z_um": 1141.5219318608379,
+        "current_tracked_side_y_down_um": -974.267493022373,
+        "side_um_per_pixel": 3.9494213966785634,
+        "side_y_rule": "side_y_down is the labeled vector from P_top to P_surface; raw image ordering and line click order do not choose the sign",
+        "source_capture_id": "2.1.1",
+        "target_relative_x_um": 308.0421263698047,
+        "target_relative_z_um": -500.7718714016987,
+        "top_um_per_pixel": 4.179456799535545,
+        "wall_role": "trench_side_left"
+      },
+      "next_index": 3,
+      "planned_moves": [
+        {
+          "confirm_text": "2.2.0: move Align_X1 to 6394.953 um (vision-derived absolute target anchored at transition start).",
+          "delta_um": 1518.043415875757,
+          "metadata": {
+            "axis": "machine_x_um",
+            "target": "ball_1",
+            "transition_id": "2.2.0"
+          },
+          "move_mode": "Absolute",
+          "phase": "2.2.0",
+          "stage": "Align_X1",
+          "target_um": 6394.9532778757575,
+          "velocity": "VelocityAlignMedium"
+        },
+        {
+          "confirm_text": "2.2.0: move Align_Z1 to 13755.820 um (vision-derived absolute target anchored at transition start).",
+          "delta_um": -1642.293803262537,
+          "metadata": {
+            "axis": "machine_z_um",
+            "target": "ball_1",
+            "transition_id": "2.2.0"
+          },
+          "move_mode": "Absolute",
+          "phase": "2.2.0",
+          "stage": "Align_Z1",
+          "target_um": 13755.820035737463,
+          "velocity": "VelocityAlignMedium"
+        },
+        {
+          "confirm_text": "2.2.0: move Align_Y1 to 11175.761 um (vision-derived absolute target anchored at transition start).",
+          "delta_um": -924.267493022373,
+          "metadata": {
+            "axis": "machine_y_um",
+            "target": "ball_1",
+            "transition_id": "2.2.0"
+          },
+          "move_mode": "Absolute",
+          "phase": "2.2.0",
+          "stage": "Align_Y1",
+          "target_um": 11175.761484977627,
+          "velocity": "VelocityAlignMedium"
+        }
+      ],
+      "run_id": "20260811T093314Z_db27cfa0",
+      "source_capture_revisions": {
+        "2.1.1": 1
+      },
+      "status": "complete",
+      "target": "ball_1",
+      "transition_id": "2.2.0"
+    }
+  },
+  "updated_at_utc": "2026-08-11T09:41:47Z",
+  "workflow_status": {},
+  "xz_position_tracking": {
+    "ball_1": {
+      "active_precision": "coarse",
+      "anchors": {
+        "coarse": {
+          "coordinate_frame": "laser_rectangle_right_short_edge_and_short_axis_center",
+          "precision": "coarse",
+          "recorded_at_utc": "2026-08-11T09:38:06Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "source_capture_id": "2.1.1",
+          "source_capture_revision": 1,
+          "source_machine_x_um": 4876.948584,
+          "source_machine_z_um": 15398.069256,
+          "source_relative_x_um": -1209.9625675059533,
+          "source_relative_z_um": 1141.477348860839,
+          "target": "ball_1",
+          "zero_machine_x_um": 6086.911151505953,
+          "zero_machine_z_um": 14256.591907139162
+        }
+      },
+      "available_precisions": [
+        "coarse"
+      ],
+      "coordinate_frame": "laser_rectangle_right_short_edge_and_short_axis_center",
+      "precision": "coarse",
+      "recorded_at_utc": "2026-08-11T09:38:06Z",
+      "run_id": "20260811T093314Z_db27cfa0",
+      "source_capture_id": "2.1.1",
+      "source_capture_revision": 1,
+      "source_machine_x_um": 4876.948584,
+      "source_machine_z_um": 15398.069256,
+      "source_relative_x_um": -1209.9625675059533,
+      "source_relative_z_um": 1141.477348860839,
+      "target": "ball_1",
+      "zero_machine_x_um": 6086.911151505953,
+      "zero_machine_z_um": 14256.591907139162
+    }
+  },
+  "y_position_tracking": {
+    "ball_1": {
+      "active_precision": "coarse",
+      "anchors": {
+        "coarse": {
+          "coordinate_frame": "side_y_down_from_trench_top",
+          "precision": "coarse",
+          "recorded_at_utc": "2026-08-11T09:38:06Z",
+          "run_id": "20260811T093314Z_db27cfa0",
+          "source_capture_id": "2.1.1",
+          "source_capture_revision": 1,
+          "source_machine_y_um": 12100.014438,
+          "source_side_y_down_um": -974.252953022373,
+          "target": "ball_1",
+          "zero_machine_y_um": 11125.761484977627
+        }
+      },
+      "available_precisions": [
+        "coarse"
+      ],
+      "coordinate_frame": "side_y_down_from_trench_top",
+      "precision": "coarse",
+      "recorded_at_utc": "2026-08-11T09:38:06Z",
+      "run_id": "20260811T093314Z_db27cfa0",
+      "source_capture_id": "2.1.1",
+      "source_capture_revision": 1,
+      "source_machine_y_um": 12100.014438,
+      "source_side_y_down_um": -974.252953022373,
+      "target": "ball_1",
+      "zero_machine_y_um": 11125.761484977627
+    }
+  }
+}

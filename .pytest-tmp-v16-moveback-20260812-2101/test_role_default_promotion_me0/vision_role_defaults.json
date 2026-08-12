@@ -1,0 +1,1 @@
+{"schema_version": 2, "capture_id_scheme": "cleanroom_root_split_top_side_v1", "capture_defaults": {"4.1.3": {"laser_top_long_edge_topview": {"roi": {"kind": "edges", "x1": 10.0, "y1": 10.0, "x2": 40.0, "y2": 40.0}, "source": "existing"}, "laser_bottom_long_edge_topview": {"roi": {"kind": "edges", "x1": 10.0, "y1": 10.0, "x2": 40.0, "y2": 40.0}, "source": "existing"}}}}

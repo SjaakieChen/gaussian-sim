@@ -1,0 +1,1308 @@
+{
+  "captures": [
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_gross_ball",
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left",
+          "chip_reference"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_top"
+      },
+      "capture_id": "2.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "034520baf4602127ad34ce4b77baa22301ac43044b720b7751017eae99d2a140",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:16:47Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_side"
+      },
+      "capture_id": "2.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "d6246b659ec7ef217c7c7e5dfa37779a8654a03da4d433289cd94f1f468cf05e",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:20:20Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "2.2.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2478244a3271c54d36d361bc726f8fd181f2260545ca51d22f600ee746c88ece",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:21:49Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "3.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "3.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_intermediate"
+      },
+      "capture_id": "3.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "605c17214ca8a36531f2a4b602826b68bbcc4767356105301d76db81555c3e7c",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:23:45Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "3.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "3.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview",
+          "trench_left_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_refine"
+      },
+      "capture_id": "3.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "dfa0034cc348195535d7a516379b5eae4ea001c5c2ad398b1ed9d7434c430c75",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:24:45Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_ball_and_laser_confirm"
+      },
+      "capture_id": "4.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "3f220a861ffbf7f2631ba687aff8bde4200bab35efaf0016b9e800da9b20f814",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:25:33Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_half_zoom"
+      },
+      "capture_id": "4.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "8b87fe936baecbdadacbb6fe924ed59fe9ac9982b8054958a110cb16e84a4b1f",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:09Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.3",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_laser"
+      },
+      "capture_id": "4.1.3",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/checkpoint.json",
+      "checkpoint_sha256": "e251ea98e92b73029a9039d4081859606c7abc54a076e7e8138a6c98021e27ff",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:47Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.4",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_top_ball"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_ball"
+      },
+      "capture_id": "4.1.4",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/checkpoint.json",
+      "checkpoint_sha256": "895bda0f0d99bd84a9f64929b10a8b1d8c6397fb7c16c3e45a51f821f9f5daf0",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:57Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_gross_ball",
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left",
+          "chip_reference",
+          "trench_side_right"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_top"
+      },
+      "capture_id": "6.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "74e84ed7cd751690d4d60b719469703b5f91a06c9548ed70891ae8d5fc4f32af",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:28:15Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_side"
+      },
+      "capture_id": "6.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "71c832f0d7d258c6abc9a6975a2ae53a2d106d50fa5dc5d04fe88ca88bf883db",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:30:50Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "6.2.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "1c43d8485810764c7d6f719bbe2fba6fa0c54232f8504b7ad6e1608b291ab695",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:31:02Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "7.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "7.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_intermediate"
+      },
+      "capture_id": "7.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "31ee1428610d371f52bac668f90f871f1a96ac607a113299b716e3ec4639deaa",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:32:01Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "7.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "7.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview",
+          "trench_left_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_refine"
+      },
+      "capture_id": "7.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2dfb4301536874b9328c507edae89a0ff83398d41d44be4f2de875a36158831e",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:34:59Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_ball_and_laser_confirm"
+      },
+      "capture_id": "8.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "8c8be2054157d8b8c735d4dccc9cbada0872ba0bc6d221c6d111d030be0c2743",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:36:53Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_half_zoom"
+      },
+      "capture_id": "8.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "28be623852105076231f6ede7f7cd169d76db357b779d0188354986062950424",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:37:51Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.3",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_laser"
+      },
+      "capture_id": "8.1.3",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/checkpoint.json",
+      "checkpoint_sha256": "590edcf4da1cd70eb8ce4b5be2f44d6c03e36d258e2b0413212ac18188ce6fb9",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:40:01Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.4",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_top_ball"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_ball"
+      },
+      "capture_id": "8.1.4",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/checkpoint.json",
+      "checkpoint_sha256": "ca89f0fa8bed71f5239194df2664f8b41744ef28ae9cbe5ba8f9b9640a44af4c",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:40:10Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    }
+  ],
+  "latest_by_capture": {
+    "2.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_gross_ball",
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left",
+          "chip_reference"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_top"
+      },
+      "capture_id": "2.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "034520baf4602127ad34ce4b77baa22301ac43044b720b7751017eae99d2a140",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:16:47Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "2.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_side"
+      },
+      "capture_id": "2.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "d6246b659ec7ef217c7c7e5dfa37779a8654a03da4d433289cd94f1f468cf05e",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:20:20Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "2.2.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "2.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "2.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "2.2.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2478244a3271c54d36d361bc726f8fd181f2260545ca51d22f600ee746c88ece",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:21:49Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/2.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "3.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "3.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "3.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_intermediate"
+      },
+      "capture_id": "3.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "605c17214ca8a36531f2a4b602826b68bbcc4767356105301d76db81555c3e7c",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:23:45Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "3.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "3.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "3.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview",
+          "trench_left_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_refine"
+      },
+      "capture_id": "3.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "dfa0034cc348195535d7a516379b5eae4ea001c5c2ad398b1ed9d7434c430c75",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:24:45Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/3.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "4.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_ball_and_laser_confirm"
+      },
+      "capture_id": "4.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "3f220a861ffbf7f2631ba687aff8bde4200bab35efaf0016b9e800da9b20f814",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:25:33Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "4.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_half_zoom"
+      },
+      "capture_id": "4.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "8b87fe936baecbdadacbb6fe924ed59fe9ac9982b8054958a110cb16e84a4b1f",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:09Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "4.1.3": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.3",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_laser"
+      },
+      "capture_id": "4.1.3",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/checkpoint.json",
+      "checkpoint_sha256": "e251ea98e92b73029a9039d4081859606c7abc54a076e7e8138a6c98021e27ff",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:47Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.3/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "4.1.4": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "4.1.4",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "4.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_1_top_ball"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_1",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_ball"
+      },
+      "capture_id": "4.1.4",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/checkpoint.json",
+      "checkpoint_sha256": "895bda0f0d99bd84a9f64929b10a8b1d8c6397fb7c16c3e45a51f821f9f5daf0",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:26:57Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/4.1.4/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "6.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_gross_ball",
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left",
+          "chip_reference",
+          "trench_side_right"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_top"
+      },
+      "capture_id": "6.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "74e84ed7cd751690d4d60b719469703b5f91a06c9548ed70891ae8d5fc4f32af",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:28:15Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "6.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "coarse_side"
+      },
+      "capture_id": "6.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "71c832f0d7d258c6abc9a6975a2ae53a2d106d50fa5dc5d04fe88ca88bf883db",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:30:50Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "6.2.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "6.2.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "6.2",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_confirm"
+      },
+      "capture_id": "6.2.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "1c43d8485810764c7d6f719bbe2fba6fa0c54232f8504b7ad6e1608b291ab695",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:31:02Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/6.2.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "7.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "7.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "7.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_intermediate"
+      },
+      "capture_id": "7.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "31ee1428610d371f52bac668f90f871f1a96ac607a113299b716e3ec4639deaa",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:32:01Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "7.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "7.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "7.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_side_ball",
+          "laser_lasing_edge_sideview",
+          "laser_air_edge_sideview",
+          "laser_short_edge_sideview",
+          "trench_left_edge_sideview"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "side_zoom_refine"
+      },
+      "capture_id": "7.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "2dfb4301536874b9328c507edae89a0ff83398d41d44be4f2de875a36158831e",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:34:59Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/7.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "8.1.1": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.1",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_ball_and_laser_confirm"
+      },
+      "capture_id": "8.1.1",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/checkpoint.json",
+      "checkpoint_sha256": "8c8be2054157d8b8c735d4dccc9cbada0872ba0bc6d221c6d111d030be0c2743",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:36:53Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.1/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "8.1.2": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.2",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "top_half_zoom"
+      },
+      "capture_id": "8.1.2",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/checkpoint.json",
+      "checkpoint_sha256": "28be623852105076231f6ede7f7cd169d76db357b779d0188354986062950424",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:37:51Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.2/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "8.1.3": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.3",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": false,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "laser_top_long_edge_topview",
+          "laser_bottom_long_edge_topview",
+          "trench_side_left"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_laser"
+      },
+      "capture_id": "8.1.3",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/checkpoint.json",
+      "checkpoint_sha256": "590edcf4da1cd70eb8ce4b5be2f44d6c03e36d258e2b0413212ac18188ce6fb9",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:40:01Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.3/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    },
+    "8.1.4": {
+      "annotated_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/annotated_image.png",
+      "capture_contract": {
+        "capture_id": "8.1.4",
+        "capture_id_scheme": "cleanroom_root_split_top_side_v1",
+        "final_x_target_convention": "legacy_289_989_plus_50um_positive_machine_x_final_only_v1",
+        "focus_policy": {
+          "annulus_half_width_px": 45.0,
+          "enabled": true,
+          "operator_confirmation_required": true,
+          "roi_kind": "circle",
+          "stage": "Camera_Y"
+        },
+        "position_id": "8.1",
+        "record_type": "cleanroom_capture_contract",
+        "required_roles": [
+          "ball_2_top_ball"
+        ],
+        "schema_version": 3,
+        "side_z_stage_convention": "p_lasing_trench_to_p_lasing_short_positive__side_z_per_align_z_is_minus_one_v1",
+        "target": "ball_2",
+        "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+        "view": "fine_top_ball"
+      },
+      "capture_id": "8.1.4",
+      "checkpoint": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/checkpoint.json",
+      "checkpoint_sha256": "ca89f0fa8bed71f5239194df2664f8b41744ef28ae9cbe5ba8f9b9640a44af4c",
+      "folder": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001",
+      "raw_image": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/raw_image.bmp",
+      "recorded_at_utc": "2026-08-12T14:40:10Z",
+      "review": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260812T161333_local_p0200_c55c2d89/captures/8.1.4/revision_001/review.json",
+      "revision": 1,
+      "run_id": "20260812T161333_local_p0200_c55c2d89"
+    }
+  },
+  "record_type": "cleanroom_run_evidence_manifest",
+  "run_id": "20260812T161333_local_p0200_c55c2d89",
+  "schema_version": 3,
+  "updated_at_utc": "2026-08-12T14:40:10Z"
+}

@@ -1,0 +1,183 @@
+{
+  "migration": "v15",
+  "audit_date": "2026-08-10",
+  "package_kind": "self_contained_cleanroom_deployment_staging",
+  "source_tree": "cleanroom code",
+  "historical_policy": "Migration folders are independent immutable snapshots. V14 is configuration and partial-working-behavior evidence only; edited V13 workflow code is not a correctness baseline.",
+  "python_layout": "loose_modules_directly_under_python_env",
+  "tmpython": {
+    "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+    "parameter_names": [
+      "ParamIn",
+      "ParamOut"
+    ],
+    "entry_points": {
+      "cleanroom_workflow": [
+        "CleanroomWorkflowStep",
+        "CleanroomVisionReviewStep"
+      ],
+      "cleanroom_manual_save": [
+        "CleanroomManualSavePositionStep"
+      ],
+      "cleanroom_autofocus": [
+        "CleanroomAutofocusStep"
+      ]
+    }
+  },
+  "expected_counts": {
+    "xseq": 14,
+    "workflow_xseq": 6,
+    "manual_xseq": 8,
+    "runtime_python_modules_and_requirements": 14,
+    "standard_capture_images": 12,
+    "reference_images": 13,
+    "trusted_manual_metadata_files": 4,
+    "deployed_statement_prototype_snapshots": 1,
+    "reviewed_coarse_source_images": 2
+  },
+  "runtime_python_modules": [
+    "_cleanroom_autofocus_subprocess_runner.py",
+    "_cleanroom_manual_save_subprocess_runner.py",
+    "cleanroom_autofocus.py",
+    "cleanroom_detection_support.py",
+    "cleanroom_focus_metrics.py",
+    "cleanroom_manual_save.py",
+    "cleanroom_preflight_check.py",
+    "cleanroom_review_ui.py",
+    "cleanroom_workflow.py",
+    "hill_climb.py",
+    "patch_tmpython_stdout.py",
+    "peak_scan.py",
+    "requirements.txt",
+    "vision_recognition_lab.py"
+  ],
+  "runtime_data": [
+    "python_env/cleanroom_data.json",
+    "reference_data/vision_role_defaults.json",
+    "measurement_plan.json"
+  ],
+  "trusted_v13_manual_position_provenance": {
+    "policy": "Trust only these August 4 manual-save metadata values. The active Ball 2 names are renumbered; no V13 workflow logic is inherited.",
+    "active_1.1_from_legacy_1.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/1.1/metadata.json",
+      "sha256": "5549dc3ccd6ac51ab0c7181c226d6a769c58bff7e865b28389521c8d4d09b709"
+    },
+    "active_2.1_from_legacy_2.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/2.1.1/metadata.json",
+      "sha256": "122f049dc554a5ff8d635abbb4b011068813775f8c95f540b2e74c4cc1be29cb"
+    },
+    "active_5.1_from_legacy_3.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/3.1/metadata.json",
+      "sha256": "0bb80f037f044e3b386bed2b2175d5a20d70e0d0c40ded12fbabdb48c086792d"
+    },
+    "active_6.1_from_legacy_4.1": {
+      "source": "provenance/v13_manual_saved_entry_positions/4.1.1/metadata.json",
+      "sha256": "cc5db65f8f2b56f008993bf1c85fcfa5fa9b66391c799ff5cd8757e2d4579949"
+    }
+  },
+  "deployed_statement_provenance": {
+    "source": "provenance/deployed_statement_prototypes_2026-08-04.xml",
+    "sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+    "policy": "Every generated statement name, library, parameter name, type, and direction must match this deployed snapshot."
+  },
+  "reviewed_coarse_detection_provenance": {
+    "active_2.1.1": {
+      "source": "provenance/reviewed_coarse_source_images/2.1.1.bmp",
+      "sha256": "6125f4c4c0255b9d07e4b4ef74d1af0d81e40fa26e4735673a7a776e5aed04eb"
+    },
+    "active_6.1.1_from_legacy_4.1.1": {
+      "source": "provenance/reviewed_coarse_source_images/6.1.1.bmp",
+      "sha256": "2bf06060057524419b06a120ba100676793520fa4c1c3cc669a78b2710a4ef4f"
+    }
+  },
+  "manual_approach_contract_um": {
+    "1.0": {
+      "source_calibration": "1.1",
+      "tower": "tower_1",
+      "tower_y_addition": 5000.0,
+      "camera_addition": 0.0
+    },
+    "5.0": {
+      "source_calibration": "5.1",
+      "legacy_source_calibration": "3.1",
+      "tower": "tower_2",
+      "tower_y_addition": 5000.0,
+      "camera_addition": 0.0
+    }
+  },
+  "movement_contract_um": {
+    "ball_surface_gap_from_trench_wall": 150.0,
+    "ball_radius": 250.0,
+    "coarse_wall_to_center": 400.0,
+    "raised_ball_lower_surface_above_trench_top": 700.0,
+    "raised_side_y_down_center_target": -950.0,
+    "entry_clearance_above_offset_adjusted_2.1_or_6.1_target": 20000.0,
+    "entry_axis_order": [
+      "Align_Y_raise",
+      "Align_Z",
+      "Align_X",
+      "Align_Y_lower"
+    ],
+    "side_rectangle_height": 150.0,
+    "default_overhang": 50.0,
+    "ball_2_fine_side_surface_gap": 150.0,
+    "ball_2_fine_side_center_target": 400.0,
+    "final_ball_1_x_from_right_short_edge": 289.0,
+    "final_ball_2_x_from_right_short_edge": 989.0,
+    "final_center_spacing": 700.0,
+    "rise_axis_order": [
+      "Align_Y",
+      "Align_X",
+      "Align_Z"
+    ],
+    "final_axis_order": [
+      "Align_X",
+      "Align_Z",
+      "Align_Y"
+    ],
+    "final_ball_order": [
+      "ball_2",
+      "ball_1"
+    ]
+  },
+  "autofocus_contract": {
+    "window_size": 7,
+    "initial_step_um": 400.0,
+    "maximum_step_um": 500.0,
+    "interior_peak_rule": "move to the measured peak, center a new seven-position window there, and halve the step",
+    "outside_peak_rule": "enter directional recovery from the last defensible peak or anchor and double the step up to 500 um",
+    "operator_controls": [
+      "ball circle",
+      "full-resolution ring half-width in pixels",
+      "live scored-ring preview"
+    ]
+  },
+  "review_ui_contract": [
+    "Preview is non-motion review",
+    "Execute starts disabled and requires a fresh preview after all required roles are explicitly confirmed",
+    "changing a confirmed role or overhang invalidates Execute",
+    "Autofocus + Retake opens the circle/ring controls, moves only Camera_Y under guarded YASE control, and then retakes",
+    "retake alone changes no stage or camera setting",
+    "generated YASE contains no modal-dialog statement"
+  ],
+  "excluded_non_deployment_content": [
+    "cleanroom code/migration back historical archive",
+    "cleanroom code/python_env/log operational evidence",
+    "cleanroom code/autofocus_prototype development workspace",
+    "cleanroom code/tools/migrate_v14_role_defaults.py construction-only utility with historical dependencies",
+    "cleanroom code/tools/demo_review_result.json and demo_review_result.request.json",
+    "cleanroom code/tools/role_setter_result.json",
+    "__pycache__, pytest temporary data, and local virtual environments"
+  ],
+  "known_machine_commissioning_gates": [
+    "no complete physical-hardware V15 route has been recorded",
+    "the machine venv must confirm testmaster-pyexec and the TMPython stdout patch",
+    "the global Sequencer.ini JSON statement registration and site SEQ::SUB_SYS_AxisWaitFinishList subsequence must be checked",
+    "actual controller limits, interlocks, fiducials, velocities, current position, and signed axis behavior remain machine-side checks",
+    "placeholder-only captures 3.1.2, 4.1.2, 7.1.2, and 8.1.2 require fresh machine images and operator-confirmed ROIs",
+    "camera seeds, autofocus Camera_Y direction, overhang edge visibility, and all requested physical distances require a supervised guarded run"
+  ],
+  "deployment_root": "D:/TestMasterData/Process/Python_Automation",
+  "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
+  "validation_command": ".venv/Scripts/python.exe -B migrations/migration_v15/tools/validate_migration_v15.py"
+}
