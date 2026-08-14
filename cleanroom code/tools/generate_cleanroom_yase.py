@@ -28,6 +28,7 @@ from cleanroom_workflow import (  # noqa: E402
     CAPTURE_SPECS,
     DEFAULT_CLEANROOM_DATA,
     FINAL_PLACEMENT_TRANSITION_ORDER,
+    FINAL_INSPECTION_CAMERA_POSE_UM,
     ROLE_SPECS,
     SCHEMA_VERSION,
     TARGET_TOWER,
@@ -37,6 +38,7 @@ from cleanroom_workflow import (  # noqa: E402
     export_measurement_plan,
 )
 from cleanroom_autofocus import SCHEMA_VERSION as AUTOFOCUS_SCHEMA_VERSION  # noqa: E402
+from cleanroom_manual_save import SCHEMA_VERSION as MANUAL_SAVE_SCHEMA_VERSION  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
@@ -109,6 +111,7 @@ FIRST_CAPTURE_BY_TARGET = {
 FIRST_WORKFLOW_CAPTURE_IDS = frozenset(FIRST_CAPTURE_BY_TARGET.values())
 ZOOM_VELOCITY_UM_PER_S = 1000.0
 CALIBRATION_APPROACH_CLEARANCE_UM = 20000.0
+CALIBRATION_FINAL_ELEVATION_UM = 5000.0
 
 
 def calibration_approach_pose(position_id: str, calibration_id: str, tower: str) -> dict[str, Any]:
@@ -123,7 +126,7 @@ def calibration_approach_pose(position_id: str, calibration_id: str, tower: str)
         "calibration_id": calibration_id,
         "tower": tower,
         "tower_x_um": float(tower_pose["machine_x_um"]),
-        "tower_y_um": float(tower_pose["machine_y_um"]),
+        "tower_y_um": float(tower_pose["machine_y_um"]) + CALIBRATION_FINAL_ELEVATION_UM,
         "clearance_y_um": float(tower_pose["machine_y_um"]) + CALIBRATION_APPROACH_CLEARANCE_UM,
         "tower_z_um": float(tower_pose["machine_z_um"]),
         "camera_x_um": float(camera["machine_x_um"]),
@@ -317,7 +320,7 @@ def manual_save_position_sequence() -> str:
 
     sequence_name = "SUB_CleanroomManualSavePosition_ReadOnly"
     payload = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": MANUAL_SAVE_SCHEMA_VERSION,
         "command": "save_position_image_archive",
         "image_path": IMAGE_PATH,
         "archive_root": MANUAL_SAVE_ARCHIVE_ROOT,
@@ -359,7 +362,7 @@ def manual_save_position_sequence() -> str:
                 "s_PythonResultJson",
                 "b_ManualSaveResultWritten",
             ),
-            *parse_ok("L_Error_Python"),
+            *parse_ok("L_Error_Python", expected_schema_version=MANUAL_SAVE_SCHEMA_VERSION),
             *success(
                 sequence_name,
                 "Manual position and image archive completed or was cancelled by the operator.",
@@ -464,7 +467,7 @@ def camera_only_sequence(position_id: str) -> str:
 
 
 def move_to_standard_position_sequence(position_id: str) -> str:
-    """Canonical calibration approach with verified 20 mm elevation/descent."""
+    """Canonical calibration approach ending 5 mm above the saved calibration Y."""
 
     pose = HARDCODED_MOVE_TO_POSITIONS[position_id]
     stages = TOWER_AXIS_STAGES[str(pose["tower"])]
@@ -479,7 +482,7 @@ def move_to_standard_position_sequence(position_id: str) -> str:
         display_literal(
             f"Canonical move to {position_id}: raise active tower to saved calibration Y plus "
             f"{CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um, verify, move all lateral axes, then descend "
-            f"exactly {CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um to the saved calibration Y.",
+            f"to saved calibration Y plus {CALIBRATION_FINAL_ELEVATION_UM:.0f} um.",
             "s_StatusText",
         )
     )
@@ -513,8 +516,8 @@ def move_to_standard_position_sequence(position_id: str) -> str:
         sequence_name,
         statements,
         f"Canonical calibration approach {position_id}: elevate {CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um "
-        f"above saved {pose['calibration_id']}, move camera and tower X/Z, descend exactly "
-        f"{CALIBRATION_APPROACH_CLEARANCE_UM:.0f} um, then set and verify exposure and all illumination lines.",
+        f"above saved {pose['calibration_id']}, move camera and tower X/Z, then finish "
+        f"{CALIBRATION_FINAL_ELEVATION_UM:.0f} um above saved Y and set exposure/illumination.",
     )
 
 
@@ -551,7 +554,7 @@ def autofocus_sequence() -> str:
         *stage_check("L_Error_Fiducial"),
         *get_velocities("camera"),
         *display_literal(
-            "Cleanroom autofocus: configure the circle/ring, then scan seven Camera_Y "
+            "Cleanroom autofocus: draw the scoring box, then scan seven Camera_Y "
             "positions per window with no prompt between samples.",
             "s_AutofocusStatus",
         ),
@@ -960,7 +963,8 @@ def final_placement_sequence() -> str:
     sequence_name = "SUB_CleanroomFinalPlacement_BothBalls_Guarded"
     statements = start(sequence_name)
     statements.extend(stage_check("L_Error_Fiducial"))
-    statements.extend(get_velocities("align"))
+    statements.extend(get_velocities("align", "camera"))
+    statements.append(set_zoom_velocity())
     statements.extend(call_python_no_move(base_payload("require_active_run"), "CleanroomWorkflowStep", "L_Error_Python"))
     for transition_id in FINAL_PLACEMENT_TRANSITION_ORDER:
         statements.extend(transition_block(transition_id))
@@ -969,16 +973,41 @@ def final_placement_sequence() -> str:
         base_payload("final_ball_to_laser"), "CleanroomWorkflowStep", "L_Error_Python", position_prefix="Current"
     ))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_final_ball_to_laser.json", "s_PythonResultJson", "b_FinalResultWritten"))
+    statements.extend(
+        display_literal(
+            "Final inspection camera preview: Camera X -37467.750, Camera Y -44196.750, "
+            "Camera Z -97566.750, Zoom 1000.000 um.",
+            "s_FinalInspectionPose",
+        )
+    )
+    for stage, key, velocity in (
+        ("Camera_X", "machine_x_um", "d_Vel_Camera_Medium"),
+        ("Camera_Z", "machine_z_um", "d_Vel_Camera_Medium"),
+        ("Zoom", "zoom_um", "d_Vel_Zoom"),
+        ("Camera_Y", "machine_y_um", "d_Vel_Camera_Medium"),
+    ):
+        statements.extend(move_stage(stage, float(FINAL_INSPECTION_CAMERA_POSE_UM[key]), velocity))
+    statements.extend(query_stage("Current"))
+    statements.append(grab())
+    statements.append(imaq_write())
+    statements.extend(
+        call_python_no_move(
+            base_payload("review_final_inspection", image_path=IMAGE_PATH),
+            "CleanroomWorkflowStep",
+            "L_Error_Python",
+            position_prefix="Current",
+        )
+    )
     statements.extend(call_python_no_move(
         base_payload("complete_run", transition_id="9.3.0"),
         "CleanroomWorkflowStep",
         "L_Error_Python",
     ))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_complete_run.json", "s_PythonResultJson", "b_CompleteRunResultWritten"))
-    statements.extend(success(sequence_name, "Final placement complete: ball 2 first, then ball 1."))
+    statements.extend(success(sequence_name, "Final placement and camera inspection complete: ball 2 first, then ball 1."))
     statements.extend(common_errors())
     statements.extend(end())
-    return document(sequence_name, statements, "Final cleanroom placement onto the laser optical axis, ball 2 then ball 1.")
+    return document(sequence_name, statements, "Final cleanroom placement onto the laser optical axis, then the fixed final camera/Zoom inspection pose.")
 
 
 def capture_block(
@@ -1006,6 +1035,7 @@ def capture_block(
         ],
         required_setting_readback_keys=["exposure", "Illu_Coax", "Illu_1", "Illu_2"],
     )
+    payload["retake_role_seeds_path"] = f"{LOG_DIR}/cleanroom_{safe}_retake_role_seeds.json"
     statements: list[str] = []
     # Initial approach/setup and the fixed settings-settle delay happen once,
     # before the retake-loop label. A retake must not delay, move camera, zoom,
@@ -1092,20 +1122,20 @@ def capture_block(
             "capture_id": capture_id,
             "evidence_root_dir": f"{EVIDENCE_ROOT}/autofocus",
         }
-        statements.append(json_get("Numeric", "roi_center_x", "d_AutofocusRoiCenterX", label=autofocus_start_label))
-        statements.append(json_get("Numeric", "roi_center_y", "d_AutofocusRoiCenterY"))
-        statements.append(json_get("Numeric", "roi_radius", "d_AutofocusRoiRadius"))
-        statements.append(json_get("Numeric", "annulus_half_width_px", "d_AutofocusRingHalfWidth"))
+        statements.append(json_get("Numeric", "roi_x1", "d_AutofocusRoiX1", label=autofocus_start_label))
+        statements.append(json_get("Numeric", "roi_y1", "d_AutofocusRoiY1"))
+        statements.append(json_get("Numeric", "roi_x2", "d_AutofocusRoiX2"))
+        statements.append(json_get("Numeric", "roi_y2", "d_AutofocusRoiY2"))
         statements.append(query_camera_y("d_CurrentCameraYUm"))
         statements.extend(
             build_json(
                 start_payload,
                 [
                     ("current_camera_y_um", "d_CurrentCameraYUm"),
-                    ("roi_center_x", "d_AutofocusRoiCenterX"),
-                    ("roi_center_y", "d_AutofocusRoiCenterY"),
-                    ("roi_radius", "d_AutofocusRoiRadius"),
-                    ("annulus_half_width_px", "d_AutofocusRingHalfWidth"),
+                    ("roi_x1", "d_AutofocusRoiX1"),
+                    ("roi_y1", "d_AutofocusRoiY1"),
+                    ("roi_x2", "d_AutofocusRoiX2"),
+                    ("roi_y2", "d_AutofocusRoiY2"),
                 ],
                 "s_PythonInputJson",
             )

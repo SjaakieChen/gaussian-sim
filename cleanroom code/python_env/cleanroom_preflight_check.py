@@ -240,7 +240,7 @@ CANONICAL_CAPTURE_IDS = {
     "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4",
 }
 CANONICAL_STORED_POSITION_IDS = {"1.1", "2.1", "2.2", "3.1", "4.1", "5.1", "6.1", "6.2", "7.1", "8.1"}
-EXPECTED_MANUAL_SAVE_LABELS = CANONICAL_CAPTURE_IDS | {"1.0", "1.1", "5.0", "5.1"}
+EXPECTED_MANUAL_SAVE_LABELS = CANONICAL_CAPTURE_IDS | {"1.0", "1.1", "5.0", "5.1", "9.0"}
 BLACK_GEOMETRY_CAPTURE_IDS = {
     "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
     "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",

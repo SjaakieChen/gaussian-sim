@@ -28,6 +28,8 @@ from cleanroom_workflow import (
     DEFAULT_BALL_RADIUS_UM,
     DEFAULT_OVERHANG_UM,
     FINAL_TARGETS_UM,
+    LASER_RECTANGLE_SHORT_EDGE_UM,
+    LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
     ROLE_SPECS,
     TRENCH_RAISED_TOP_CLEARANCE_UM,
     capture_settings,
@@ -39,7 +41,7 @@ from cleanroom_workflow import (
     side_geometry,
     top_line_frame,
 )
-from cleanroom_autofocus import ANNULUS_HALF_WIDTH_PX, open_autofocus_dialog
+from cleanroom_autofocus import open_autofocus_dialog
 
 
 JsonDict = dict[str, Any]
@@ -76,6 +78,21 @@ SIDE_VIEW_CAPTURE_IDS = frozenset(
         "7.1.2",
     }
 )
+TOWER_MOVEMENT_PREVIEW_IDS = frozenset({"2.1.2", "3.1.2", "4.1.4", "6.1.2", "7.1.2", "8.1.4"})
+CAMERA_MOVEMENT_PREVIEW_IDS = frozenset({"2.2.1", "3.1.1", "4.1.1", "4.1.2", "4.1.3", "6.2.1", "7.1.1", "8.1.1", "8.1.2", "8.1.3"})
+MOVEMENT_PREVIEW_IDS = TOWER_MOVEMENT_PREVIEW_IDS | CAMERA_MOVEMENT_PREVIEW_IDS
+NEXT_ZOOM_CAPTURE_BY_SOURCE = {
+    "2.2.1": "3.1.1",
+    "3.1.1": "3.1.2",
+    "3.1.2": "4.1.1",
+    "4.1.1": "4.1.2",
+    "4.1.2": "4.1.3",
+    "6.2.1": "7.1.1",
+    "7.1.1": "7.1.2",
+    "7.1.2": "8.1.1",
+    "8.1.1": "8.1.2",
+    "8.1.2": "8.1.3",
+}
 LOCAL_COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
 DEMO_CAPTURE_ORDER = (
     "2.1.1",
@@ -155,7 +172,6 @@ except Exception as exc:  # pragma: no cover - depends on local CV stack.
 ROLE_SHAPE_KIND = {
     "laser_top_long_edge_topview": "line",
     "laser_bottom_long_edge_topview": "line",
-    "chip_reference": "line",
     "trench_side_left": "line",
     "trench_side_right": "line",
     "laser_lasing_edge_sideview": "line",
@@ -173,7 +189,6 @@ ROLE_DISPLAY_LABELS = {
     "ball_2_side_ball": "Ball 2 ball - SIDE view",
     "laser_top_long_edge_topview": "Laser top long edge - TOP view",
     "laser_bottom_long_edge_topview": "Laser bottom long edge - TOP view",
-    "chip_reference": "Chip edge - TOP view",
     "trench_side_left": "Trench left - TOP view (Machine X zero)",
     "trench_side_right": "Trench right side - TOP view",
     "laser_lasing_edge_sideview": "Laser lasing edge - SIDE view",
@@ -496,7 +511,9 @@ def _laser_frame_indicator(session: JsonDict, machine_x_um: float, machine_z_um:
 
 
 def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[JsonDict]:
-    prediction = camera_center_prediction(capture_id, session)
+    prediction = session.get("camera_center_prediction")
+    if not isinstance(prediction, dict):
+        prediction = camera_center_prediction(capture_id, session)
     indicators = []
     top = prediction.get("top_prediction_px")
     if isinstance(top, dict):
@@ -533,25 +550,74 @@ def _rise_side_image_indicator(session: JsonDict, target: str) -> JsonDict:
 def next_position_indicators(capture_id: str, session: JsonDict) -> list[JsonDict]:
     target = str(CAPTURE_SPECS[capture_id]["target"])
     if capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
+        indicators = _camera_prediction_indicators(capture_id, session)
         if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
-            # The paired coarse-top X component is stored in workflow memory,
-            # not in this side image. The accepted workflow record builds the
-            # camera plan only after both reviewed captures exist.
-            return []
-        return _camera_prediction_indicators(capture_id, session)
+            for item in indicators:
+                item["kind"] = "ball_target"
+                item["label"] = "next tower position"
+        return indicators
     if capture_id in {"3.1.2", "7.1.2"}:
         return [_rise_side_image_indicator(session, target)]
-    if capture_id in {"4.1.3", "8.1.3"}:
+    if capture_id in {"4.1.4", "8.1.4"}:
         desired = FINAL_TARGETS_UM[target]
+        reference_session = session.get("final_reference_session")
+        if not isinstance(reference_session, dict):
+            raise ValueError(f"capture {capture_id} requires its accepted fine-rectangle session")
         return [
             _laser_frame_indicator(
-                session,
+                reference_session,
                 float(desired["machine_x_um"]),
                 float(desired["machine_z_um"]),
                 "final target",
             )
         ]
+    if capture_id in CAMERA_MOVEMENT_PREVIEW_IDS:
+        width = float(session.get("image_width_px") or 0.0)
+        height = float(session.get("image_height_px") or 0.0)
+        item = _next_indicator("CAMERA", "next camera frame", width / 2.0, height / 2.0, 36.0)
+        item["kind"] = "camera_frame"
+        return [item]
     return []
+
+
+def measurement_scale_indicators(capture_id: str, session: JsonDict) -> list[JsonDict]:
+    """Show every physical distance that converts image pixels to micrometres."""
+
+    indicators: list[JsonDict] = []
+    roles = set(ROLE_SPECS[capture_id])
+    if {"laser_top_long_edge_topview", "laser_bottom_long_edge_topview", "trench_side_left"}.issubset(roles):
+        frame = top_line_frame(session)
+        bottom = frame["P_bottom_px"]
+        top = frame["P_top_px"]
+        indicators.append(
+            {
+                "kind": "geometry_line",
+                "x1": float(bottom["x"]), "y1": float(bottom["y"]),
+                "x2": float(top["x"]), "y2": float(top["y"]),
+                "color": FIXED_SCALE_COLOR,
+                "label": f"FIXED scale: laser short edge = {LASER_RECTANGLE_SHORT_EDGE_UM:g} um",
+                "scale_source": "fixed_workflow_constant",
+                "physical_distance_um": LASER_RECTANGLE_SHORT_EDGE_UM,
+            }
+        )
+    side_role = autofocus_ball_role(capture_id)
+    if set(("laser_lasing_edge_sideview", "laser_air_edge_sideview", "laser_short_edge_sideview")).issubset(roles):
+        geometry = side_geometry(session, side_role or "")
+        indicators.extend(CleanroomReviewApp.side_geometry_review_indicators(geometry))
+    if side_role and side_role in roles:
+        ball = circle_for_role(session, side_role)
+        indicators.append(
+            {
+                "kind": "geometry_line",
+                "x1": ball.x - ball.radius, "y1": ball.y,
+                "x2": ball.x + ball.radius, "y2": ball.y,
+                "color": FIXED_SCALE_COLOR,
+                "label": "FIXED scale: ball diameter = 500 um",
+                "scale_source": "fixed_workflow_constant",
+                "physical_distance_um": 500.0,
+            }
+        )
+    return indicators
 
 
 def _score_from_shape(shape: Any) -> float:
@@ -796,8 +862,19 @@ class CleanroomReviewApp(tk.Tk):
             if isinstance(request.get("paired_top_provenance"), dict)
             else {}
         )
+        self.final_reference_session = (
+            json.loads(json.dumps(request.get("final_reference_session")))
+            if isinstance(request.get("final_reference_session"), dict)
+            else {}
+        )
+        self.final_reference_provenance = (
+            json.loads(json.dumps(request.get("final_reference_provenance")))
+            if isinstance(request.get("final_reference_provenance"), dict)
+            else {}
+        )
         self.loaded_seeds: dict[str, JsonDict] = {}
-        raw_loaded_seeds = request.get("loaded_role_seeds")
+        retake_seeds_supplied = isinstance(request.get("retake_role_seeds"), dict)
+        raw_loaded_seeds = request.get("loaded_role_seeds") or request.get("retake_role_seeds")
         if isinstance(raw_loaded_seeds, dict):
             for role in self.required_roles:
                 values = raw_loaded_seeds.get(role)
@@ -807,12 +884,23 @@ class CleanroomReviewApp(tk.Tk):
                 shape = item.get("shape")
                 shape_kind = str(item.get("shape_kind") or "")
                 if shape_kind == role_shape_kind(role) and isinstance(shape, dict):
-                    self.loaded_seeds[role] = {
+                    preserved = {
                         "shape_kind": shape_kind,
                         "shape": json.loads(json.dumps(shape)),
                         "roi": json.loads(json.dumps(item.get("roi"))) if isinstance(item.get("roi"), dict) else None,
-                        "source": "loaded_parent_seed",
+                        "source": (
+                            "retake_preserved_seed"
+                            if request.get("retake_role_seeds")
+                            else "loaded_parent_seed"
+                        ),
                     }
+                    if retake_seeds_supplied:
+                        self.confirmed[role] = {
+                            **json.loads(json.dumps(preserved)),
+                            "source": "retake_preserved_role",
+                        }
+                    else:
+                        self.loaded_seeds[role] = preserved
         self.rois: list[Any] = []
         self.auto_items: list[JsonDict] = []
         self.selected_detection_index: int | None = None
@@ -1086,6 +1174,10 @@ class CleanroomReviewApp(tk.Tk):
 
         self.status_var = tk.StringVar()
         ttk.Label(side, textvariable=self.status_var, wraplength=330).pack(anchor="w", pady=(0, 8))
+        self.next_action_var = tk.StringVar(value=self.next_action_text())
+        ttk.Label(side, textvariable=self.next_action_var, wraplength=330, foreground="#0957c3").pack(
+            anchor="w", pady=(0, 8)
+        )
 
         actions = ttk.Frame(side)
         actions.pack(fill="x")
@@ -1095,7 +1187,8 @@ class CleanroomReviewApp(tk.Tk):
                 text="Preview",
                 command=self.preview_next_position,
             )
-            self.preview_button.pack(fill="x", pady=2)
+            if self.capture_id in MOVEMENT_PREVIEW_IDS:
+                self.preview_button.pack(fill="x", pady=2)
         submit_text = "Save this capture's ROIs" if self.role_setter_session_mode else (
             "Save role ROIs" if self.role_setter_mode else "Execute"
         )
@@ -1210,6 +1303,23 @@ class CleanroomReviewApp(tk.Tk):
             self.role_box.configure(values=self.role_display_values)
         if hasattr(self, "role_var"):
             self.role_var.set(role_selector_label(role, saved_roles))
+
+    def next_action_text(self) -> str:
+        next_capture_id = NEXT_ZOOM_CAPTURE_BY_SOURCE.get(self.capture_id)
+        parts: list[str] = []
+        if self.capture_id in TOWER_MOVEMENT_PREVIEW_IDS:
+            parts.append("tower move")
+        if self.capture_id in CAMERA_MOVEMENT_PREVIEW_IDS:
+            parts.append("camera move")
+        if next_capture_id:
+            try:
+                next_zoom = capture_settings(self.data, next_capture_id).get("zoom_um")
+            except Exception:
+                next_zoom = None
+            parts.append(f"zoom to {float(next_zoom):g} um" if next_zoom is not None else "zoom")
+        if not parts:
+            return "Next step: no camera or tower movement preview is required."
+        return "Next step: " + " and ".join(parts) + "."
 
     def image_path_for_demo_capture(self, capture_id: str) -> Path:
         source = self.demo_capture_sources.get(capture_id)
@@ -1506,6 +1616,8 @@ class CleanroomReviewApp(tk.Tk):
             )
             self.status_var.set(f"{self.capture_id}: visual confirmation only")
             self.refresh_confirmed_tree()
+            if not self.role_setter_mode and self.pending_submit_result is None:
+                self.after(1, lambda: self.preview_next_position(show_messages=False))
             return
         role = self.current_role()
         role_label = role_display_label(role)
@@ -1532,6 +1644,13 @@ class CleanroomReviewApp(tk.Tk):
             self.shape_label_var.set(f"Hand-draw {role_label}: click the four rectangle corners in order.")
         self.status_var.set(role_count_status(self.capture_id, set(self.confirmed)))
         self.refresh_confirmed_tree()
+        if (
+            not self.role_setter_mode
+            and self.capture_id not in MOVEMENT_PREVIEW_IDS
+            and all(required in self.confirmed for required in self.required_roles)
+            and self.pending_submit_result is None
+        ):
+            self.after(1, lambda: self.preview_next_position(show_messages=False))
 
     def refresh_confirmed_tree(self) -> None:
         self.confirmed_tree.delete(*self.confirmed_tree.get_children())
@@ -2472,9 +2591,29 @@ class CleanroomReviewApp(tk.Tk):
             "source": item.get("source", "roi_detection"),
         }
         self.clear_next_position_preview()
-        self.refresh_role_selector(preserve_role=role)
+        next_role = next(
+            (
+                candidate
+                for candidate in self.required_roles[self.required_roles.index(role) + 1 :]
+                if candidate not in self.confirmed
+            ),
+            role,
+        )
+        self.refresh_role_selector(preserve_role=next_role)
+        if next_role != role:
+            self.after_idle(self.open_role_dropdown)
         self.update_status()
         self.redraw_overlays()
+
+    def open_role_dropdown(self) -> None:
+        """Open the readonly role selector after advancing to the next role."""
+
+        self.role_box.focus_set()
+        self.role_box.event_generate(
+            "<Button-1>",
+            x=max(1, self.role_box.winfo_width() - 6),
+            y=max(1, self.role_box.winfo_height() // 2),
+        )
 
     def confirm_loaded_seed(self) -> None:
         role = self.current_role()
@@ -2560,6 +2699,8 @@ class CleanroomReviewApp(tk.Tk):
             },
             "accepted_roles": sorted(entries),
         }
+        if getattr(self, "final_reference_provenance", None):
+            session["final_reference_provenance"] = json.loads(json.dumps(self.final_reference_provenance))
         return session
 
     @staticmethod
@@ -2646,6 +2787,8 @@ class CleanroomReviewApp(tk.Tk):
             return
         try:
             session = self.selected_session(entries)
+            if getattr(self, "final_reference_session", None):
+                session["final_reference_session"] = json.loads(json.dumps(self.final_reference_session))
             if self.capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
                 paired_top_session = (
                     self.paired_top_session
@@ -2657,11 +2800,12 @@ class CleanroomReviewApp(tk.Tk):
                     session,
                     paired_top_session=paired_top_session,
                 )
-            indicators = next_position_indicators(self.capture_id, session)
+            indicators = measurement_scale_indicators(self.capture_id, session)
+            if self.capture_id in MOVEMENT_PREVIEW_IDS:
+                indicators.extend(next_position_indicators(self.capture_id, session))
             if self.capture_id in OVERHANG_CAPTURE_IDS:
                 geometry = side_geometry(session, autofocus_ball_role(self.capture_id) or "")
                 session["accepted_side_geometry"] = json.loads(json.dumps(geometry))
-                indicators.extend(self.side_geometry_review_indicators(geometry))
         except Exception as exc:
             self.next_position_indicators = []
             self.redraw_overlays()
@@ -2710,9 +2854,9 @@ class CleanroomReviewApp(tk.Tk):
                 "Calculated preview shown for orientation only. Click Preview to activate Execute."
             )
             return
-        if not self.next_position_indicators:
+        if self.capture_id not in MOVEMENT_PREVIEW_IDS:
             self.status_var.set(
-                "Preview activated. This capture has no same-image target marker; Execute is now enabled."
+                "All required roles are confirmed. No movement preview is needed; Execute is enabled."
             )
             return
         self.status_var.set(
@@ -2824,40 +2968,13 @@ class CleanroomReviewApp(tk.Tk):
         self.destroy()
 
     def autofocus_seed_roi(self) -> JsonDict | None:
-        role = autofocus_ball_role(self.capture_id)
-        if not role:
-            return None
-        entry = self.confirmed.get(role)
-        if not entry and self.current_role() == role and self.selected_detection_index is not None:
-            if 0 <= self.selected_detection_index < len(self.auto_items):
-                candidate = self.auto_items[self.selected_detection_index]
-                if candidate.get("shape_kind") == "circle":
-                    entry = candidate
-        if not entry:
-            candidates = [item for item in self.auto_items if item.get("shape_kind") == "circle"]
-            if candidates:
-                entry = max(candidates, key=lambda item: float(item.get("score") or 0.0))
-        if not entry or entry.get("shape_kind") != "circle":
-            return None
-        shape = entry.get("shape")
-        if not isinstance(shape, dict):
-            return None
-        try:
-            radius = float(shape["radius"])
-            center_x = float(shape["x"])
-            center_y = float(shape["y"])
-        except (KeyError, TypeError, ValueError):
-            return None
-        if not all(math.isfinite(value) for value in (center_x, center_y, radius)) or radius <= 1.0:
-            return None
-        return {
-            "kind": "circle",
-            "orientation": "right",
-            "x1": center_x - radius,
-            "y1": center_y - radius,
-            "x2": center_x + radius,
-            "y2": center_y + radius,
-        }
+        role = self.current_role() if self.required_roles else ""
+        for source in (self.confirmed.get(role), self.loaded_seeds.get(role), self.defaults.get(role)):
+            if isinstance(source, dict) and isinstance(source.get("roi"), dict):
+                roi = json.loads(json.dumps(source["roi"]))
+                roi["kind"] = "rectangle"
+                return roi
+        return None
 
     def autofocus_and_retake(self) -> None:
         seed = self.autofocus_seed_roi()
@@ -2868,7 +2985,6 @@ class CleanroomReviewApp(tk.Tk):
                 score=None,
                 verdict=None,
                 peak_found=None,
-                annulus_half_width_px=ANNULUS_HALF_WIDTH_PX,
             )
         except Exception as exc:
             messagebox.showerror("Autofocus setup failed", str(exc))
@@ -2878,13 +2994,12 @@ class CleanroomReviewApp(tk.Tk):
             return
         roi = setup.get("roi")
         if not isinstance(roi, dict):
-            messagebox.showerror("Autofocus setup failed", "The autofocus setup returned no valid circle.")
+            messagebox.showerror("Autofocus setup failed", "The autofocus setup returned no valid box.")
             return
         self.result = {
             "action": "autofocus_requested",
             "capture_id": self.capture_id,
             "roi": json.loads(json.dumps(roi)),
-            "annulus_half_width_px": float(setup["annulus_half_width_px"]),
             "source_image_sha256": sha256_path(self.image_path),
             "memory_updated": False,
         }
@@ -2898,6 +3013,7 @@ class CleanroomReviewApp(tk.Tk):
             "capture_id": self.capture_id,
             "memory_updated": False,
             "reason": "operator clicked Retake image",
+            "retake_role_seeds": json.loads(json.dumps(self.confirmed)),
         }
         self.destroy()
 
@@ -2955,10 +3071,57 @@ def bmp_to_pgm(path: Path) -> tuple[Path, int, int]:
 
 def run_from_files(request_path: Path, result_path: Path) -> None:
     request = json.loads(request_path.read_text(encoding="utf-8"))
+    if request.get("mode") == "final_inspection":
+        result_path.write_text(json.dumps(run_final_inspection_ui(request), indent=2), encoding="utf-8")
+        return
     app = CleanroomReviewApp(request)
     app.mainloop()
     result = app.result or {"action": "cancelled", "cancelled": True}
     result_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+
+
+def run_final_inspection_ui(request: JsonDict) -> JsonDict:
+    root = tk.Tk()
+    root.title("Cleanroom final placement inspection")
+    root.geometry("1050x760")
+    result: JsonDict = {"cancelled": True}
+    image_path = Path(str(request.get("image_path") or ""))
+    pgm_path, width, height = bmp_to_pgm(image_path)
+    photo = tk.PhotoImage(file=str(pgm_path))
+    scale = min(1.0, 760.0 / width, 650.0 / height)
+    if scale < 1.0:
+        divisor = max(1, int(math.ceil(1.0 / scale)))
+        photo = photo.subsample(divisor, divisor)
+    canvas = tk.Canvas(root, width=photo.width(), height=photo.height(), bg=CANVAS_BG)
+    canvas.pack(side="left", fill="both", expand=True, padx=8, pady=8)
+    canvas.create_image(0, 0, image=photo, anchor="nw")
+    panel = ttk.Frame(root, padding=12)
+    panel.pack(side="right", fill="y")
+    ttk.Label(panel, text="Final inspection", font=("", 13, "bold")).pack(anchor="w", pady=(0, 8))
+    raw_pose = request.get("camera_pose_um")
+    if not isinstance(raw_pose, dict):
+        raise ValueError("final inspection requires camera_pose_um")
+    pose = raw_pose
+    ttk.Label(
+        panel,
+        text=(
+            f"Camera X: {float(pose['machine_x_um']):.3f} um\n"
+            f"Camera Y: {float(pose['machine_y_um']):.3f} um\n"
+            f"Camera Z: {float(pose['machine_z_um']):.3f} um\n"
+            f"Zoom: {float(pose['zoom_um']):.3f} um"
+        ),
+        justify="left",
+    ).pack(anchor="w", pady=(0, 12))
+
+    def accept() -> None:
+        result.clear()
+        result.update({"cancelled": False, "action": "final_inspection_reviewed"})
+        root.destroy()
+
+    ttk.Button(panel, text="Close final inspection", command=accept).pack(fill="x")
+    root.protocol("WM_DELETE_WINDOW", accept)
+    root.mainloop()
+    return result
 
 
 if __name__ == "__main__":  # pragma: no cover - interactive UI boundary.

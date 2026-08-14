@@ -14,6 +14,7 @@ from dataclasses import dataclass
 WINDOW_SIZE = 7
 BATCH_SIZE = WINDOW_SIZE  # compatibility name used by the YASE/Python bridge
 MAX_STEP_UM = 500.0
+MIN_REFINEMENT_STEP_UM = 50.0
 
 
 @dataclass(frozen=True)
@@ -127,19 +128,14 @@ def analyze_batch(
     if len(interior_local_maxima) > 1 or (
         best_index in {0, WINDOW_SIZE - 1} and interior_local_maxima
     ):
-        # More than one local peak is noisy, but it is not an autofocus
-        # failure when the complete measured window still has one unique
-        # highest sample. Stop automatic continuation at that exact sample and
-        # require the operator to accept it explicitly.
-        return _focused(
-            center=center,
+        # Keep the unique tallest measured peak as the next center. The caller
+        # pauses here for the operator; Continue uses this already-halved next
+        # window, while Stop leaves focus at the tallest measured sample.
+        return _multiple_peaks(
             step=step,
             direction=sign,
-            mode=mode,
-            last_peak_um=last_peak_um,
             best_index=best_index,
             best=best,
-            diagnostic="multiple_local_peaks",
         )
 
     if 0 < best_index < WINDOW_SIZE - 1:
@@ -154,7 +150,7 @@ def analyze_batch(
                 best=best,
                 reason="unique best point is not a defensible local peak",
             )
-        next_step = step / 2.0
+        next_step = max(step / 2.0, MIN_REFINEMENT_STEP_UM)
         return BatchAnalysis(
             peak_state="interior",
             peak_found=True,
@@ -216,7 +212,7 @@ def analyze_batch(
         )
 
     reverse = -sign
-    next_step = step / 2.0
+    next_step = max(step / 2.0, MIN_REFINEMENT_STEP_UM)
     anchor = best.z_um
     return BatchAnalysis(
         peak_state="edge bracketed",
@@ -376,31 +372,27 @@ def _uncertain(
     )
 
 
-def _focused(
+def _multiple_peaks(
     *,
-    center: float,
     step: float,
     direction: int,
-    mode: str,
-    last_peak_um: float | None,
     best_index: int,
     best: BatchPoint,
-    diagnostic: str,
 ) -> BatchAnalysis:
     return BatchAnalysis(
-        peak_state="focused",
+        peak_state="multiple peaks",
         peak_found=True,
         peak_index=best_index,
         peak_z_um=best.z_um,
         peak_score=best.score,
         direction_hint=direction,
-        next_center_um=center,
-        next_step_um=step,
-        next_mode=mode,
+        next_center_um=best.z_um,
+        next_step_um=max(step / 2.0, MIN_REFINEMENT_STEP_UM),
+        next_mode="centered",
         next_direction=direction,
-        next_anchor_um=center,
-        last_peak_um=last_peak_um,
-        diagnostic=diagnostic,
+        next_anchor_um=best.z_um,
+        last_peak_um=best.z_um,
+        diagnostic="multiple_local_peaks",
     )
 
 

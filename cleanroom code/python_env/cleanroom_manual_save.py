@@ -21,7 +21,7 @@ import traceback
 from datetime import datetime, timezone
 from typing import Any
 
-from cleanroom_workflow import CAPTURE_SPECS, capture_contract_payload
+from cleanroom_workflow import CAPTURE_SPECS, SCHEMA_VERSION, capture_contract_payload
 
 try:
     from tmpython.statement import TMPythonStatementJ
@@ -32,7 +32,6 @@ except Exception:  # pragma: no cover - developer machines do not have TMPython
 
 
 JsonDict = dict[str, Any]
-SCHEMA_VERSION = 2
 ATOMIC_REPLACE_ATTEMPTS = 20
 ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 
@@ -61,7 +60,9 @@ MANUAL_SAVE_CHOICES: tuple[JsonDict, ...] = (
     {"save_label": "8.1.2", "position_id": "8.1", "position_label": "top_half_zoom", "target": "ball_2", "view": "top_half_zoom"},
     {"save_label": "8.1.3", "position_id": "8.1", "position_label": "fine_top_rectangle", "target": "ball_2", "view": "fine_top_laser"},
     {"save_label": "8.1.4", "position_id": "8.1", "position_label": "fine_top_ball", "target": "ball_2", "view": "fine_top_ball"},
+    {"save_label": "9.0", "position_id": "9.0", "position_label": "final_ball_placement", "source": "final_position"},
 )
+CUSTOM_SAVE_LABEL = "custom"
 
 
 class CleanroomManualSavePositionStep(TMPythonStatementJ):
@@ -109,6 +110,12 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         or ui_result.get("selected_save_label")
         or ""
     ).strip()
+    custom_name = str(
+        params_in.get("custom_save_name")
+        or params_in.get("custom_name")
+        or ui_result.get("custom_save_name")
+        or ""
+    ).strip()
     if not selected_label and truthy(ui_result.get("cancelled")):
         result = cancelled_response()
         write_json_atomic(result, params_in.get("output_path"))
@@ -129,14 +136,28 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
             write_json_atomic(result, params_in.get("output_path"))
             return result
         selected_label = str(ui_result.get("selected_save_label") or "").strip()
+        custom_name = str(ui_result.get("custom_save_name") or "").strip()
 
     choice_by_label = {choice["save_label"]: choice for choice in choices}
-    if selected_label not in choice_by_label:
+    if selected_label == CUSTOM_SAVE_LABEL:
+        if not custom_name:
+            raise ValueError("enter a custom save-position name")
+        choice = {
+            "save_label": CUSTOM_SAVE_LABEL,
+            "position_id": CUSTOM_SAVE_LABEL,
+            "position_label": custom_name,
+            "settings_source_position_id": CUSTOM_SAVE_LABEL,
+            "source": "operator_named_custom_position",
+        }
+        archive_label = custom_name
+    elif selected_label in choice_by_label:
+        choice = choice_by_label[selected_label]
+        archive_label = selected_label
+    else:
         raise ValueError(
             f"unsupported save label {selected_label!r}; expected one of "
-            + ", ".join(choice_by_label)
+            + ", ".join([*choice_by_label, CUSTOM_SAVE_LABEL])
         )
-    choice = choice_by_label[selected_label]
 
     raw_archive_root = params_in.get("archive_root")
     archive_root = (
@@ -150,7 +171,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
 
     saved_at_utc = utc_now_text()
     folder, copy_number = next_archive_folder(
-        archive_root / safe_path_component(selected_label), saved_at_utc
+        archive_root / safe_path_component(archive_label), saved_at_utc
     )
     saved_image = folder / f"image{source_image.suffix or '.bmp'}"
     metadata_path = folder / "metadata.json"
@@ -171,7 +192,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "run_scoped": False,
         "operational_memory_updated": False,
         "move_count": 0,
-        "save_label": selected_label,
+        "save_label": archive_label,
         "position_id": choice["position_id"],
         "position_label": choice["position_label"],
         "settings_source_position_id": choice["settings_source_position_id"],
@@ -204,6 +225,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "saved_image_sha256": saved_hash,
         "operator_selection": {
             "selected_save_label": selected_label,
+            "custom_save_name": custom_name or None,
             "ui_result": ui_result,
         },
     }
@@ -212,12 +234,12 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "schema_version": SCHEMA_VERSION,
         "ok": True,
         "action": "manual_save_position_archived",
-        "status": f"saved manual position/image {selected_label} copy {copy_number:03d}",
+        "status": f"saved manual position/image {archive_label} copy {copy_number:03d}",
         "read_only": True,
         "run_scoped": False,
         "operational_memory_updated": False,
         "move_count": 0,
-        "save_label": selected_label,
+        "save_label": archive_label,
         "copy_number": copy_number,
         "archive_folder": machine_path_text(folder),
         "archive_root_relative_to_python_env": portable_python_env_path(archive_root),
@@ -382,6 +404,7 @@ def run_manual_save_selection_ui(
     root.minsize(760, 520)
     result: JsonDict = {"cancelled": True}
     selected_label = tk.StringVar(value="")
+    custom_name = tk.StringVar(value="")
     root.columnconfigure(0, weight=3)
     root.columnconfigure(1, weight=2)
     root.rowconfigure(0, weight=1)
@@ -415,30 +438,33 @@ def run_manual_save_selection_ui(
     panel = ttk.Frame(root, padding=10)
     panel.grid(row=0, column=1, sticky="nsew")
     panel.columnconfigure(0, weight=1)
-    panel.rowconfigure(3, weight=1)
+    panel.rowconfigure(5, weight=1)
     ttk.Label(
         panel,
         text="This tool only records the current values and image. It does not move a stage or change settings.",
         wraplength=340,
     ).grid(row=0, column=0, sticky="ew", pady=(0, 10))
     ttk.Label(panel, text="Position label").grid(row=1, column=0, sticky="w")
-    labels = [str(choice["save_label"]) for choice in choices]
+    labels = [str(choice["save_label"]) for choice in choices] + [CUSTOM_SAVE_LABEL]
     display_by_label = {
         str(choice["save_label"]): str(choice["display_label"]) for choice in choices
     }
     combo = ttk.Combobox(panel, values=labels, textvariable=selected_label, state="readonly")
     combo.grid(row=2, column=0, sticky="ew", pady=(4, 10))
+    ttk.Label(panel, text="Custom name (used when Position label = custom)").grid(row=3, column=0, sticky="w")
+    custom_entry = ttk.Entry(panel, textvariable=custom_name, state="disabled")
+    custom_entry.grid(row=4, column=0, sticky="ew", pady=(4, 10))
     details = tk.Text(panel, height=24, wrap="none")
-    details.grid(row=3, column=0, sticky="nsew")
+    details.grid(row=5, column=0, sticky="nsew")
     details.insert("end", "Coordinates\n")
     details.insert("end", flattened_values_text(machine_positions))
     details.insert("end", "\nCamera and light\n")
     details.insert("end", flattened_values_text(camera_settings))
     details.configure(state="disabled")
     selected_display = ttk.Label(panel, text="", wraplength=340)
-    selected_display.grid(row=4, column=0, sticky="ew", pady=(8, 8))
+    selected_display.grid(row=6, column=0, sticky="ew", pady=(8, 8))
     button_row = ttk.Frame(panel)
-    button_row.grid(row=5, column=0, sticky="e")
+    button_row.grid(row=7, column=0, sticky="e")
     save_button = ttk.Button(button_row, text="Save image + pose", state="disabled")
     cancel_button = ttk.Button(button_row, text="Cancel")
     save_button.grid(row=0, column=0, padx=(0, 6))
@@ -446,14 +472,29 @@ def run_manual_save_selection_ui(
 
     def on_select(_event: Any = None) -> None:
         value = selected_label.get()
-        selected_display.configure(text=display_by_label.get(value, ""))
-        save_button.configure(state="normal" if value else "disabled")
+        is_custom = value == CUSTOM_SAVE_LABEL
+        custom_entry.configure(state="normal" if is_custom else "disabled")
+        selected_display.configure(
+            text="Enter the archive name below." if is_custom else display_by_label.get(value, "")
+        )
+        save_button.configure(
+            state="normal" if value and (not is_custom or custom_name.get().strip()) else "disabled"
+        )
+
+    custom_name.trace_add("write", lambda *_args: on_select())
 
     def on_save() -> None:
         value = selected_label.get().strip()
-        if value:
+        name = custom_name.get().strip()
+        if value and (value != CUSTOM_SAVE_LABEL or name):
             result.clear()
-            result.update({"cancelled": False, "selected_save_label": value})
+            result.update(
+                {
+                    "cancelled": False,
+                    "selected_save_label": value,
+                    "custom_save_name": name if value == CUSTOM_SAVE_LABEL else "",
+                }
+            )
             root.destroy()
 
     def on_cancel() -> None:

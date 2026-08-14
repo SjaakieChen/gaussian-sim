@@ -4,34 +4,34 @@
    <Comment>Create a new UUID-scoped cleanroom run while preserving calibration records; no stage motion is requested.</Comment>
    <Comment>Cleanroom implementation. Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="Enter comment text." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_CleanroomStartRun_ReadOnly" />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_SequenceName" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="SUB_CleanroomStartRun_ReadOnly" />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_SequenceName" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
-      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_SequenceName" />
+      <Parameter Name="Status text" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_SequenceName" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="set" Library="Standard">
-      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
-      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Python returned malformed output or an unsupported cleanroom action." />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonStatus" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Python returned malformed output or an unsupported cleanroom action." />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonStatus" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;begin_run&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;}" />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonInputJson" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;begin_run&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;}" />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonInputJson" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="TMPython_ExecuteScript" Library="">
       <Parameter Name="Interpreter" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Python_310_PYTHON_AUTOMATION_INTERPRETER" />
@@ -41,102 +41,101 @@
       <Parameter Name="ParamOut" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJson" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
-      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Status text" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
    </Statement>
-   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueString" Library="JSON">
-      <Parameter Name="JSONString in" Description="This is the input JSONString which contains the initial JSON object. " Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
-      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="status" />
-      <Parameter Name="Value" Description="Value of the field element that was read." Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonStatus" />
-      <Parameter Name="JSONString out" Description="This is the output JSONString which contains the modified JSON object. " Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
-   </Statement>
-   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueBoolean" Library="JSON">
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueString" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
-      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ok" />
-      <Parameter Name="Value" Description="Value of the field element that was read." Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_PythonOk" />
+      <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="status" />
+      <Parameter Name="Value" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonStatus" />
+      <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueBoolean" Library="JSON">
+      <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ok" />
+      <Parameter Name="Value" Description="" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_PythonOk" />
       <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
-      <Parameter Name="Num1" Description="Parameter: Enter first value." Type="DBL" Direction="Input" ValueType="Variable" VariableName="b_PythonOk" />
-      <Parameter Name="Comp" Description="Parameter: Select condition from drop down list. Available comparison operators (comp) are: &lt;, &gt; , &lt;= , &gt;= , = , &lt;&gt;" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
-      <Parameter Name="Num2" Description="Parameter: Enter second value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Num1" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="b_PythonOk" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
+      <Parameter Name="Num2" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
-      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
-   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueNumeric" Library="JSON">
-      <Parameter Name="JSONString in" Description="This is the input JSONString which contains the initial JSON object. " Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
-      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="schema_version" />
-      <Parameter Name="Value" Description="Value of the field element that was read." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SchemaVersion" />
-      <Parameter Name="JSONString out" Description="This is the output JSONString which contains the modified JSON object. " Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+      <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="schema_version" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SchemaVersion" />
+      <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="ifnum" Library="Standard">
-      <Parameter Name="Num1" Description="Parameter: Enter first value." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_SchemaVersion" />
-      <Parameter Name="Comp" Description="Parameter: Select condition from drop down list. Available comparison operators (comp) are: &lt;, &gt; , &lt;= , &gt;= , = , &lt;&gt;" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="&lt;&gt;" />
-      <Parameter Name="Num2" Description="Parameter: Enter second value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="3.0" StringValue="3.0" />
+      <Parameter Name="Num1" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_SchemaVersion" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="&lt;&gt;" />
+      <Parameter Name="Num2" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="3.0" StringValue="3.0" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
-      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="WriteToFile" Library="FileIO">
-      <Parameter Name="File Path" Description="&lt;B&gt;file path&lt;/B&gt; is the path name of the file. If file path is empty (default) or is &lt;Not A Path&gt;, the VI displays a dialog box from which you can select a file. Error 43 occurs if you cancel the dialog box." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="D:\TestMasterData\Process\Python_Automation\python_env\log\cleanroom_start_run_result.json" />
-      <Parameter Name="Mode" Description="Parameter: select if file should be created or replaced (New File), or the data should be appended to an existing file." Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New file" />
-      <Parameter Name="Data" Description="Data to be written to a file." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
-      <Parameter Name="success" Description="Result: indicates, if the operation was successful" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_StartRunResultWritten" />
+      <Parameter Name="File Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="D:\TestMasterData\Process\Python_Automation\python_env\log\cleanroom_start_run_result.json" />
+      <Parameter Name="Mode" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New file" />
+      <Parameter Name="Data" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="success" Description="" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_StartRunResultWritten" />
    </Statement>
-   <Statement Label="" Editable="TRUE" Name="JSON_GetFieldValueString" Library="JSON">
-      <Parameter Name="JSONString in" Description="This is the input JSONString which contains the initial JSON object. " Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
-      <Parameter Name="Path" Description="This is the JSONPath expression specifing the path to the element in the JSON structure. Paths use the dot notation. Arrays are adressed using brackets (&quot;[]&quot;). " Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="run_id" />
-      <Parameter Name="Value" Description="Value of the field element that was read." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ActiveRunId" />
-      <Parameter Name="JSONString out" Description="This is the output JSONString which contains the modified JSON object. " Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueString" Library="JSON">
+      <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="run_id" />
+      <Parameter Name="Value" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ActiveRunId" />
+      <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
-      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_ActiveRunId" />
+      <Parameter Name="Status text" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_ActiveRunId" />
    </Statement>
    <Statement Label="L_Success" Editable="FALSE" Name="set" Library="Standard">
-      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
-      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New cleanroom run started; the UUID was displayed and recorded." />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New cleanroom run started; the UUID was displayed and recorded." />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
-      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
    <Statement Label="L_Error_Python" Editable="FALSE" Name="set" Library="Standard">
-      <Parameter Name="Value" Description="Parameter: Input value." Type="DBL" Direction="Input" ValueType="Constant" NumericValue="41.0" StringValue="41.0" />
-      <Parameter Name="Number out" Description="Result: Output value." Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="41.0" StringValue="41.0" />
+      <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="Parameter: Enter first string." Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonStatus" />
-      <Parameter Name="String 2" Description="Parameter: Enter second string." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
-      <Parameter Name="String out" Description="Result: Returns concatenated string." Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonStatus" />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
-      <Parameter Name="Label" Description="Enter name of label to jump to." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
    </Statement>
    <Statement Label="L_End" Editable="FALSE" Name="DisplayStatus" Library="Standard">
-      <Parameter Name="Status text" Description="Parameter: Status text to be displayed in the status window." Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
+      <Parameter Name="Status text" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="ReturnNumParam" Library="XSEQDefinition">
-      <Parameter Name="Name" Description="Name (label) parameter." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorType" />
-      <Parameter Name="Value" Description="Enter default value for parameter in numeric format." Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_ErrorType" />
+      <Parameter Name="Name" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorType" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_ErrorType" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="ReturnStrParam" Library="XSEQDefinition">
-      <Parameter Name="Name" Description="Name (label) parameter." Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorMessage" />
-      <Parameter Name="Value" Description="Enter default value for parameter in string format." Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
+      <Parameter Name="Name" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="ErrorMessage" />
+      <Parameter Name="Value" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="EndSeq" Library="Standard">
    </Statement>
    <SequenceProperties>
    </SequenceProperties>
    <SequenceTags>
+      <Tag>cleanroom_entry_point</Tag>
    </SequenceTags>
    <History>
       <Sequence-Description>Create a new UUID-scoped cleanroom run while preserving calibration records; no stage motion is requested.</Sequence-Description>
-      <Editor-Version>V 3.1.0 Build:103281600</Editor-Version>
       <Entry>Generated root cleanroom YASE workflow</Entry>
-      <Entry>2026-08-12 11:57:38 Sequence modified [NST]</Entry>
    </History>
 </Sequence>

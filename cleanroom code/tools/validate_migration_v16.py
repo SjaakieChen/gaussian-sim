@@ -181,7 +181,7 @@ def check_data_contracts() -> None:
     require(all(not roles for roles in generated_capture_defaults.values()), "generated V16 role maps must start empty")
     require(data.get("role_default_source") == "reference_data/vision_role_defaults.json", "wrong role-default source")
     require(measurement.get("schema_version") == 3, "measurement plan schema must be 3")
-    require(defaults.get("schema_version") == 2, "role-default schema must be 2")
+    require(defaults.get("schema_version") == 3, "role-default schema must be 3")
     capture_defaults = defaults.get("capture_defaults")
     require(capture_defaults == {}, "V16 source role defaults must start empty")
     require("V16" in str(data.get("description")), "active data is not labelled V16")
@@ -608,13 +608,15 @@ multiple = peak_scan.analyze_batch(
     [peak_scan.BatchPoint(float(index), score) for index, score in enumerate((1, 5, 1, 4, 2, 8, 1))],
     step_um=1.0, center_um=3.0,
 )
-assert multiple.peak_state == "focused" and multiple.peak_found and multiple.peak_z_um == 5.0
+assert multiple.peak_state == "multiple peaks" and multiple.peak_found and multiple.peak_z_um == 5.0
+assert multiple.next_step_um == peak_scan.MIN_REFINEMENT_STEP_UM
 assert cleanroom_autofocus.INITIAL_STEP_UM == 400.0
 assert cleanroom_autofocus.MAX_STEP_UM == 500.0
-assert cleanroom_autofocus.SCHEMA_VERSION == 2
+assert cleanroom_autofocus.MIN_REFINEMENT_STEP_UM == 50.0
+assert cleanroom_autofocus.SCHEMA_VERSION == 3
 assert generate_cleanroom_yase.AUTOFOCUS_SCHEMA_VERSION == cleanroom_autofocus.SCHEMA_VERSION
-shape = cleanroom_focus_metrics.CircleShape(center_x=300.0, center_y=300.0, radius=198.0)
-assert cleanroom_autofocus.validated_annulus_half_width(45.0, shape) == 45.0
+shape = cleanroom_focus_metrics.BoxShape(x1=102.0, y1=102.0, x2=498.0, y2=498.0)
+assert cleanroom_focus_metrics.box_shape_to_dict(shape)["kind"] == "rectangle"
 
 with tempfile.TemporaryDirectory(prefix="v16_autofocus_start_") as temporary:
     temporary = Path(temporary)
@@ -626,10 +628,10 @@ with tempfile.TemporaryDirectory(prefix="v16_autofocus_start_") as temporary:
         "image_path": str(root / "data/standard_images/newhead/3.1.1.PNG"),
         "capture_id": "3.1.1",
         "current_camera_y_um": -47798.25,
-        "roi_center_x": 300.0,
-        "roi_center_y": 300.0,
-        "roi_radius": 198.0,
-        "annulus_half_width_px": 45.0,
+        "roi_x1": 102.0,
+        "roi_y1": 102.0,
+        "roi_x2": 498.0,
+        "roi_y2": 498.0,
     }})
     assert autofocus_result["ok"] and autofocus_result["action"] == "loop"
     assert autofocus_result["schema_version"] == cleanroom_autofocus.SCHEMA_VERSION
@@ -642,7 +644,6 @@ real_top_entries.update(role_entry("ball_1_gross_ball", "circle", {{"x": 1247.5,
 real_top_entries.update(role_entry("laser_top_long_edge_topview", "line", {{"x1": 1431.0, "y1": 591.0, "x2": 1032.0, "y2": 584.0}}))
 real_top_entries.update(role_entry("laser_bottom_long_edge_topview", "line", {{"x1": 1468.0, "y1": 710.0, "x2": 1213.0, "y2": 706.0}}))
 real_top_entries.update(role_entry("trench_side_left", "line", {{"x1": 1512.0, "y1": 589.0, "x2": 1514.0, "y2": 471.0}}))
-real_top_entries.update(role_entry("chip_reference", "line", {{"x1": 1829.0, "y1": 779.0, "x2": 1772.0, "y2": 779.0}}))
 real_top_session = cleanroom_review_ui.selected_session_payload("2.1.1", (2592, 1944), real_top_entries)
 real_top_measurement = cw.top_ball_relative_to_laser_same_capture(real_top_session, "ball_1_gross_ball")
 real_top_frame = real_top_measurement["top_line_frame"]
@@ -676,7 +677,6 @@ ball_2_target_entries.update(role_entry("laser_top_long_edge_topview", "line", {
 ball_2_target_entries.update(role_entry("laser_bottom_long_edge_topview", "line", {{"x1": 100.0, "y1": 200.0, "x2": 300.0, "y2": 200.0}}))
 ball_2_target_entries.update(role_entry("trench_side_left", "line", {{"x1": 100.0, "y1": 250.0, "x2": 100.0, "y2": 50.0}}))
 ball_2_target_entries.update(role_entry("trench_side_right", "line", {{"x1": 300.0, "y1": 50.0, "x2": 300.0, "y2": 250.0}}))
-ball_2_target_entries.update(role_entry("chip_reference", "line", {{"x1": 50.0, "y1": 150.0, "x2": 350.0, "y2": 150.0}}))
 ball_2_target_session = cleanroom_review_ui.selected_session_payload("6.1.1", (400, 400), ball_2_target_entries)
 ball_2_target_frame = cw.top_line_frame(ball_2_target_session)
 ball_2_target = cw.coarse_trench_target_x(ball_2_target_session, "ball_2", ball_2_target_frame)
@@ -689,7 +689,6 @@ coarse_top_entries.update(role_entry("ball_1_gross_ball", "circle", {{"x": 150.0
 coarse_top_entries.update(role_entry("laser_top_long_edge_topview", "line", {{"x1": 100.0, "y1": 100.0, "x2": 300.0, "y2": 100.0}}))
 coarse_top_entries.update(role_entry("laser_bottom_long_edge_topview", "line", {{"x1": 100.0, "y1": 200.0, "x2": 300.0, "y2": 200.0}}))
 coarse_top_entries.update(role_entry("trench_side_left", "line", {{"x1": 100.0, "y1": 50.0, "x2": 100.0, "y2": 250.0}}))
-coarse_top_entries.update(role_entry("chip_reference", "line", {{"x1": 50.0, "y1": 150.0, "x2": 350.0, "y2": 150.0}}))
 coarse_top_session = cleanroom_review_ui.selected_session_payload("2.1.1", (400, 400), coarse_top_entries)
 coarse_side_entries = {{}}
 coarse_side_entries.update(role_entry("ball_1_side_ball", "circle", {{"x": 160.0, "y": 300.0, "radius": 50.0}}))
@@ -888,7 +887,6 @@ for side_capture, top_capture, ball_role, gross_role in (
     top_entries.update(role_entry("trench_side_left", "line", {{"x1": 300.0, "y1": 50.0, "x2": 300.0, "y2": 300.0}}))
     if side_capture == "6.1.2":
         top_entries.update(role_entry("trench_side_right", "line", {{"x1": 340.0, "y1": 50.0, "x2": 340.0, "y2": 300.0}}))
-    top_entries.update(role_entry("chip_reference", "line", {{"x1": 50.0, "y1": 240.0, "x2": 350.0, "y2": 240.0}}))
     paired_top = cleanroom_review_ui.selected_session_payload(top_capture, (400, 400), top_entries)
     side_entries = {{}}
     side_entries.update(role_entry(ball_role, "circle", {{"x": 160.0, "y": 180.0, "radius": 50.0}}))

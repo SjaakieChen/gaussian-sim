@@ -118,6 +118,12 @@
     "mark_workflow_ready",
     "final_ball_to_laser"
   ],
+  "final_inspection_camera_pose_um": {
+    "machine_x_um": -37467.75,
+    "machine_y_um": -44196.75,
+    "machine_z_um": -97566.75,
+    "zoom_um": 1000.0
+  },
   "final_surface_gaps_um": {
     "ball_1_to_ball_2_surface_gap_um": 150.0,
     "ball_2_to_taper_surface_gap_um": 39.0,
@@ -146,7 +152,7 @@
     "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
     "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
   },
-  "generated_at_utc": "2026-08-12T15:29:42Z",
+  "generated_at_utc": "2026-08-12T21:00:25Z",
   "motion_ordering_policy": {
     "coarse_to_trench_axis_order": [
       "machine_x_um",

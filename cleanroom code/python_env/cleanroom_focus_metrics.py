@@ -1,4 +1,4 @@
-"""Focus-quality scoring for a hand-fit circle, over an annulus mask.
+"""Focus-quality scoring over the exact operator-drawn rectangular ROI.
 
 Trimmed, self-contained port of the scoring primitives from
 ``autofocus lab/focus_metrics.py`` (built and validated against real camera
@@ -8,19 +8,14 @@ machine. Copied rather than imported across the repo root because only
 see COMMON_MISTAKES.md item #6 ("do not invent a package prefix unless that
 importable package actually exists below the configured working directory").
 
-Given a grayscale image and a circle (center + radius), only pixels in a
-thin ring straddling the circle's boundary are scored, using two classic
-no-reference sharpness metrics:
+Given a grayscale image and an axis-aligned box, only pixels inside that box
+are scored, using two classic no-reference sharpness metrics:
 
 * variance of Laplacian -- cheap, standard, sensitive to high-frequency edge
   content. Flat/blurry crops have low variance; crisp edges push it up.
 * Tenengrad -- mean squared Sobel gradient magnitude. Tends to be more
   robust to sensor noise than the Laplacian because it works on first
   derivatives rather than second derivatives.
-
-Restricting the score to the ring (rather than a plain bounding box) keeps
-the flat ball interior, flat background, and any textured background well
-outside the ring from diluting or inflating the metric.
 
 Neither metric means anything in isolation -- they are only meaningful when
 comparing multiple images of the *same* scene through the *same* ROI, which
@@ -37,8 +32,22 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# Ring half-width (px) sampled either side of a hand-fit circle's radius.
+# Legacy circle helpers remain import-compatible for archived tests; the active
+# cleanroom autofocus contract uses BoxShape/score_image_box only.
 DEFAULT_ANNULUS_HALF_WIDTH_PX = 45.0
+
+@dataclass(frozen=True)
+class BoxShape:
+    """Axis-aligned box in full-resolution pixel coordinates."""
+
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+
+    @property
+    def bbox(self) -> tuple[float, float, float, float]:
+        return self.x1, self.y1, self.x2, self.y2
 
 
 @dataclass(frozen=True)
@@ -61,7 +70,7 @@ class CircleShape:
 
 @dataclass(frozen=True)
 class FocusScore:
-    """Focus-quality metrics computed over the annulus ring of one image."""
+    """Focus-quality metrics computed over one rectangular image region."""
 
     label: str
     roi: tuple[int, int, int, int]
@@ -111,6 +120,50 @@ def crop_roi(gray_image: np.ndarray, roi: tuple[int, int, int, int]) -> np.ndarr
     if crop.size == 0:
         raise ValueError(f"ROI {roi} does not overlap image of shape {gray_image.shape}")
     return crop
+
+
+def score_image_box(
+    gray_image: np.ndarray,
+    shape: BoxShape,
+    *,
+    label: str = "",
+) -> FocusScore:
+    """Compute both focus metrics over exactly the displayed rectangular ROI."""
+
+    box = _clamp_box(gray_image.shape, shape.bbox)
+    crop = crop_roi(gray_image, box)
+    return FocusScore(
+        label=label,
+        roi=box,
+        laplacian_variance=variance_of_laplacian(crop),
+        tenengrad=tenengrad(crop),
+    )
+
+
+def box_shape_to_dict(shape: BoxShape) -> dict:
+    return {
+        "kind": "rectangle",
+        "orientation": "right",
+        "x1": shape.x1,
+        "y1": shape.y1,
+        "x2": shape.x2,
+        "y2": shape.y2,
+    }
+
+
+def box_shape_from_dict(data: dict) -> BoxShape:
+    roi = data["roi"] if "roi" in data else data
+    if roi.get("kind") != "rectangle":
+        raise ValueError(f"not a rectangle ROI (kind={roi.get('kind')!r})")
+    shape = BoxShape(
+        x1=float(roi["x1"]),
+        y1=float(roi["y1"]),
+        x2=float(roi["x2"]),
+        y2=float(roi["y2"]),
+    )
+    if abs(shape.x2 - shape.x1) < 1.0 or abs(shape.y2 - shape.y1) < 1.0:
+        raise ValueError("autofocus rectangle must have non-zero width and height")
+    return shape
 
 
 def circle_bounding_box(shape: CircleShape, margin: float) -> tuple[int, int, int, int]:

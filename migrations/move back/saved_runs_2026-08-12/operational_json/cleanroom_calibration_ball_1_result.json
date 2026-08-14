@@ -1,1 +1,0 @@
-{"schema_version": 3, "ok": true, "action": "calibration_recorded", "status": "recorded ball_1 calibration offset from live 1.1", "move_count": 0, "target": "ball_1", "tower": "tower_1", "daily_offset_um": {"machine_x_um": 499.884571999999, "machine_y_um": 600.012541, "machine_z_um": 700.0230889999948}}

@@ -6,8 +6,8 @@ continuous guarded run (see that file's generator,
 motion (``MoveStage``) and image capture (``Grab``/``IMAQWriteFile``); this
 module only computes the next move target, scores retaken images, tracks
 where the sharpness peak is being bracketed to, and shows the operator two
-small dialogs (draw/adjust the ball circle and scored ring once; a peak-scan
-review after every complete seven-position window).
+   small dialogs (draw/adjust the rectangular scoring box once; a peak-scan
+   decision only when a window is uncertain or contains multiple peaks).
 
 Status: statically validated, not yet machine-run -- see the
 ``autofocus_prototype`` folder's README and this module's own docstring
@@ -81,17 +81,17 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 from cleanroom_focus_metrics import (  # noqa: E402
-    CircleShape,
-    circle_shape_from_dict,
-    circle_shape_to_dict,
+    BoxShape,
+    box_shape_from_dict,
+    box_shape_to_dict,
     read_grayscale_image,
-    score_image_circle,
+    score_image_box,
 )
 from peak_scan import BatchAnalysis, BatchPoint, PeakScanController  # noqa: E402
 
 JsonDict = dict[str, Any]
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 ATOMIC_REPLACE_ATTEMPTS = 20
 ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 
@@ -107,11 +107,9 @@ INITIAL_STEP_UM = 400.0
 MAX_STEP_UM = 500.0
 BATCH_SIZE = 7  # one complete centered/directional autofocus window
 READBACK_TOLERANCE_UM = 1.0
-ANNULUS_HALF_WIDTH_PX = 45.0
-MIN_ANNULUS_HALF_WIDTH_PX = 1.0
-MAX_ANNULUS_HALF_WIDTH_PX = 1000.0
+MIN_REFINEMENT_STEP_UM = 50.0
 
-# Which of score_image_circle()'s two metrics drives the peak/gradient
+# Which of score_image_box()'s two metrics drives the peak/gradient
 # decisions. Tenengrad (mean squared Sobel gradient magnitude) works on first
 # derivatives rather than the Laplacian's second derivatives, so it is less
 # sensitive to sensor noise -- which matters here because peak_scan's bracket
@@ -120,8 +118,7 @@ MAX_ANNULUS_HALF_WIDTH_PX = 1000.0
 FOCUS_METRIC_NAME = "tenengrad"
 DIALOG_MAX_PREVIEW_WIDTH = 620
 DRAG_PREVIEW_COLOR = "#39ff14"
-RING_INNER_COLOR = "#3ba1ff"
-RING_OUTER_COLOR = "#ff3b30"
+ROI_BOX_COLOR = "#39ff14"
 MIN_DRAG_PX = 8
 MIN_ZOOM = 1.0
 MAX_ZOOM = 8.0
@@ -180,37 +177,9 @@ def run_autofocus_step(params_in: JsonDict) -> JsonDict:
 # ---------------------------------------------------------------------------
 
 
-def validated_annulus_half_width(raw_value: Any, shape: CircleShape) -> float:
-    """Return a safe operator-selected annulus half-width for ``shape``.
-
-    The scored band extends this distance both inside and outside the drawn
-    circle.  Keeping it smaller than the radius preserves a genuine annulus
-    instead of silently turning the inner edge into a full disk.  The value is
-    selected once and persisted for the session so every score uses the same
-    pixels relative to the ball edge.
-    """
-
-    value = finite_float(
-        ANNULUS_HALF_WIDTH_PX if raw_value is None else raw_value,
-        "annulus_half_width_px",
-    )
-    if value < MIN_ANNULUS_HALF_WIDTH_PX or value > MAX_ANNULUS_HALF_WIDTH_PX:
-        raise ValueError(
-            "annulus_half_width_px must be between "
-            f"{MIN_ANNULUS_HALF_WIDTH_PX:g} and {MAX_ANNULUS_HALF_WIDTH_PX:g} px"
-        )
-    if value >= shape.radius:
-        raise ValueError(
-            f"annulus_half_width_px ({value:g}) must be smaller than the "
-            f"drawn circle radius ({shape.radius:g})"
-        )
-    return value
-
-
 def focus_score(
     gray: Any,
-    shape: CircleShape,
-    annulus_half_width_px: float = ANNULUS_HALF_WIDTH_PX,
+    shape: BoxShape,
 ) -> float:
     """The single focus metric every reading in a session is scored with.
 
@@ -219,8 +188,7 @@ def focus_score(
     hence one helper rather than two call sites that can drift apart.
     """
 
-    half_width = validated_annulus_half_width(annulus_half_width_px, shape)
-    return getattr(score_image_circle(gray, shape, half_width), FOCUS_METRIC_NAME)
+    return getattr(score_image_box(gray, shape), FOCUS_METRIC_NAME)
 
 
 def autofocus_start(params_in: JsonDict) -> JsonDict:
@@ -230,11 +198,13 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
     current_camera_y_um = finite_float(params_in.get("current_camera_y_um"), "current_camera_y_um")
 
     roi_in = as_dict(params_in.get("roi"))
-    if not roi_in and all(params_in.get(key) is not None for key in ("roi_center_x", "roi_center_y", "roi_radius")):
+    if not roi_in and all(params_in.get(key) is not None for key in ("roi_x1", "roi_y1", "roi_x2", "roi_y2")):
         roi_in = {
-            "center_x": params_in.get("roi_center_x"),
-            "center_y": params_in.get("roi_center_y"),
-            "radius": params_in.get("roi_radius"),
+            "kind": "rectangle",
+            "x1": params_in.get("roi_x1"),
+            "y1": params_in.get("roi_y1"),
+            "x2": params_in.get("roi_x2"),
+            "y2": params_in.get("roi_y2"),
         }
     dialog: JsonDict = {}
     if not roi_in:
@@ -244,7 +214,6 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
             score=None,
             verdict=None,
             peak_found=None,
-            annulus_half_width_px=ANNULUS_HALF_WIDTH_PX,
         )
         if dialog.get("cancelled"):
             result = {
@@ -258,14 +227,7 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
             write_json_atomic(result, params_in.get("output_path"))
             return result
         roi_in = as_dict(dialog.get("roi"))
-    shape = CircleShape(
-        center_x=finite_float(roi_in.get("center_x"), "roi.center_x"),
-        center_y=finite_float(roi_in.get("center_y"), "roi.center_y"),
-        radius=finite_float(roi_in.get("radius"), "roi.radius"),
-    )
-    annulus_half_width_px = validated_annulus_half_width(
-        params_in.get("annulus_half_width_px", dialog.get("annulus_half_width_px")), shape
-    )
+    shape = box_shape_from_dict(roi_in)
     controller = PeakScanController(initial_step_um=INITIAL_STEP_UM, initial_direction=1)
     controller.start(z_um=current_camera_y_um)
 
@@ -274,8 +236,7 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
         "session_id": str(params_in.get("session_id") or uuid.uuid4().hex),
         "capture_id": str(params_in.get("capture_id") or "manual_autofocus"),
         "run_id": str(params_in.get("run_id") or ""),
-        "roi": circle_shape_to_dict(shape),
-        "annulus_half_width_px": annulus_half_width_px,
+        "roi": box_shape_to_dict(shape),
         "controller": serialize_controller(controller),
         "camera_y_moved": False,
         "setup_image_path": image_path,
@@ -289,8 +250,7 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
         "ok": True,
         "action": "loop",
         "status": (
-            f"ROI set (radius {shape.radius:.0f}px, ring half-width "
-            f"{annulus_half_width_px:.0f}px) at {FOCUS_STAGE}={current_camera_y_um:,.1f} um. "
+            f"Rectangular ROI set at {FOCUS_STAGE}={current_camera_y_um:,.1f} um. "
             f"The first complete window is centered here with {BATCH_SIZE} commanded "
             f"move/captures at {INITIAL_STEP_UM:,.0f} um spacing; first target is "
             f"{current_camera_y_um - 3 * INITIAL_STEP_UM:,.1f} um."
@@ -343,10 +303,7 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
     )
 
     state = load_autofocus_state(params_in)
-    shape = circle_shape_from_dict(as_dict(state.get("roi")))
-    annulus_half_width_px = validated_annulus_half_width(
-        state.get("annulus_half_width_px"), shape
-    )
+    shape = box_shape_from_dict(as_dict(state.get("roi")))
     controller = deserialize_controller(as_dict(state.get("controller")))
 
     expected = controller.next_target_um()
@@ -363,7 +320,7 @@ def autofocus_record_step(params_in: JsonDict) -> JsonDict:
             f"tolerance is {READBACK_TOLERANCE_UM:.6f} um"
         )
     gray = read_grayscale_image(image_path)
-    score = focus_score(gray, shape, annulus_half_width_px)
+    score = focus_score(gray, shape)
     window_index = controller.window_index
     sample_index = controller.batch_index
     archived_image = archive_autofocus_frame(
@@ -498,17 +455,29 @@ def autofocus_window_review(params_in: JsonDict) -> JsonDict:
         if matches:
             best_image_path = str(matches[0].get("image_path") or best_image_path)
     verdict = describe_batch_analysis(analysis, controller)
-    dialog = open_autofocus_dialog(
-        best_image_path,
-        roi=as_dict(state.get("roi")),
-        score=analysis.peak_score,
-        verdict=verdict,
-        peak_found=analysis.peak_found,
-        annulus_half_width_px=finite_float(state.get("annulus_half_width_px"), "annulus_half_width_px"),
-        samples=samples,
-        peak_state=analysis.peak_state,
+    completed_window = controller.completed_windows[-1] if controller.completed_windows else {}
+    scan_step_um = finite_float(
+        (samples[0].get("step_um") if samples else None) or completed_window.get("step_um") or controller.step_um,
+        "autofocus scan step",
     )
-    decision = str(dialog.get("decision") or "cancelled")
+    needs_operator_decision = analysis.peak_state in {"multiple peaks", "uncertain"}
+    if needs_operator_decision:
+        dialog = open_autofocus_dialog(
+            best_image_path,
+            roi=as_dict(state.get("roi")),
+            score=analysis.peak_score,
+            verdict=verdict,
+            peak_found=analysis.peak_found,
+            samples=samples,
+            peak_state=analysis.peak_state,
+        )
+        decision = str(dialog.get("decision") or "cancelled")
+    elif analysis.peak_found and scan_step_um <= MIN_REFINEMENT_STEP_UM:
+        dialog = {}
+        decision = "focused"
+    else:
+        dialog = {}
+        decision = "continue"
     state["last_operator_decision"] = {
         "decision": decision,
         "window_index": int(window.get("window_index") or 0),
@@ -523,10 +492,10 @@ def autofocus_window_review(params_in: JsonDict) -> JsonDict:
     elif decision == "focused" and analysis.peak_z_um is not None:
         action = "session_complete"
         status = (
-            f"operator accepted measured focus peak {analysis.peak_z_um:,.1f} um "
-            f"with score {analysis.peak_score:,.1f}"
+            f"focus accepted at the tallest measured sample {analysis.peak_z_um:,.1f} um "
+            f"with score {analysis.peak_score:,.1f} and {scan_step_um:g} um scan spacing"
         )
-    elif decision == "continue" and analysis.peak_state not in {"uncertain", "focused"}:
+    elif decision == "continue" and analysis.peak_state != "uncertain":
         action = "continue"
         status = verdict
     else:
@@ -541,6 +510,7 @@ def autofocus_window_review(params_in: JsonDict) -> JsonDict:
         "camera_y_moved": bool(state.get("camera_y_moved")),
         "selected_best_camera_y_um": analysis.peak_z_um,
         "peak_state": analysis.peak_state,
+        "scan_step_um": scan_step_um,
     }
     write_json_atomic(result, params_in.get("output_path"))
     return result
@@ -559,11 +529,11 @@ def describe_batch_analysis(analysis: BatchAnalysis, controller: PeakScanControl
             f"{analysis.peak_z_um:,.1f} um (score {analysis.peak_score:,.1f}). "
             f"The next centered window uses {analysis.next_step_um:,.1f} um spacing."
         )
-    if analysis.peak_state == "focused":
+    if analysis.peak_state == "multiple peaks":
         return (
-            f"FOCUSED: unique measured best at {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
-            f"(score {analysis.peak_score:,.1f}); diagnostic={analysis.diagnostic or 'multiple_local_peaks'}. "
-            "No automatic continuation is authorized; operator acceptance is required."
+            f"MULTIPLE PEAKS: tallest measured sample is {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
+            f"(score {analysis.peak_score:,.1f}). Continue centers the next window here at "
+            f"{controller.step_um:g} um spacing; Stop accepts this tallest peak."
         )
     if analysis.peak_state == "uncertain":
         return f"UNCERTAIN: {analysis.uncertain_reason}. No automatic next scan is authorized."
@@ -731,7 +701,6 @@ def open_autofocus_dialog(
     score: float | None,
     verdict: str | None,
     peak_found: bool | None,
-    annulus_half_width_px: float = ANNULUS_HALF_WIDTH_PX,
     samples: list[JsonDict] | None = None,
     peak_state: str | None = None,
 ) -> JsonDict:
@@ -744,7 +713,6 @@ def open_autofocus_dialog(
         "score": score,
         "verdict": verdict,
         "peak_found": peak_found,
-        "annulus_half_width_px": annulus_half_width_px,
         "samples": samples or [],
         "peak_state": peak_state,
     }
@@ -779,17 +747,16 @@ def run_autofocus_dialog_ui(
     score: float | None,
     verdict: str | None,
     peak_found: bool | None = None,
-    annulus_half_width_px: float = ANNULUS_HALF_WIDTH_PX,
     samples: list[JsonDict] | None = None,
     peak_state: str | None = None,
 ) -> JsonDict:
     """The actual Tk dialog. Draw mode if ``roi`` is None, else batch-review mode.
 
     Both modes support mouse-wheel zoom (centered on the cursor) and
-    right-click-drag panning, so the operator can zoom in on the ball edge
-    before drawing/reviewing the ROI rather than being stuck at the
-    fit-to-window preview size. Left-click-drag is reserved for drawing the
-    ROI (click = center, drag = radius) in draw mode.
+    right-click-drag panning, so the operator can zoom in on the intended
+    feature before drawing/reviewing the ROI rather than being stuck at the
+    fit-to-window preview size. Left-click-drag draws the opposite corners of
+    the rectangular scoring box in draw mode.
 
     No Pillow dependency (not in python_env/requirements.txt) -- builds the
     Tk image directly from the grayscale array via a raw PGM header, the
@@ -811,7 +778,7 @@ def run_autofocus_dialog_ui(
     # runner.
     root = tk.Tk()
     # ``verdict is None`` is the setup UI.  It may be seeded with the accepted
-    # ball detection supplied by the parent capture-review window.
+    # saved rectangular ROI supplied by the parent capture-review window.
     draw_mode = verdict is None
     root.title("Cleanroom Autofocus" + (" - draw ROI" if draw_mode else " - batch review"))
     # This dialog is launched from a background TMPython subprocess (see
@@ -844,7 +811,7 @@ def run_autofocus_dialog_ui(
     # --- Zoom/pan view state -------------------------------------------------
     view = {"zoom": MIN_ZOOM, "center_x": img_w / 2.0, "center_y": img_h / 2.0}
     photo_holder: dict[str, Any] = {}
-    current_ring: dict[str, dict | None] = {"value": None}
+    current_box: dict[str, dict | None] = {"value": None}
 
     def effective_scale() -> float:
         return base_scale * view["zoom"]
@@ -870,18 +837,10 @@ def run_autofocus_dialog_ui(
         view["center_x"] = img_w / 2.0 if img_w <= 2 * half_w else min(max(view["center_x"], half_w), img_w - half_w)
         view["center_y"] = img_h / 2.0 if img_h <= 2 * half_h else min(max(view["center_y"], half_h), img_h - half_h)
 
-    def draw_rings(
-        center_x: float,
-        center_y: float,
-        radius: float,
-        half_width: float,
-    ) -> None:
-        cx, cy = image_to_canvas(center_x, center_y)
-        scale = effective_scale()
-        r, hw = radius * scale, half_width * scale
-        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, outline=DRAG_PREVIEW_COLOR, width=1, dash=(3, 2))
-        canvas.create_oval(cx - (r - hw), cy - (r - hw), cx + (r - hw), cy + (r - hw), outline=RING_INNER_COLOR, width=1)
-        canvas.create_oval(cx - (r + hw), cy - (r + hw), cx + (r + hw), cy + (r + hw), outline=RING_OUTER_COLOR, width=1)
+    def draw_box(x1: float, y1: float, x2: float, y2: float) -> None:
+        cx1, cy1 = image_to_canvas(x1, y1)
+        cx2, cy2 = image_to_canvas(x2, y2)
+        canvas.create_rectangle(cx1, cy1, cx2, cy2, outline=ROI_BOX_COLOR, width=2)
 
     def render() -> None:
         clamp_view_center()
@@ -904,8 +863,8 @@ def run_autofocus_dialog_ui(
         photo_holder["photo"] = tk.PhotoImage(data=header + resized.tobytes())
         canvas.delete("all")
         canvas.create_image(0, 0, image=photo_holder["photo"], anchor="nw")
-        if current_ring["value"] is not None:
-            draw_rings(**current_ring["value"])
+        if current_box["value"] is not None:
+            draw_box(**current_box["value"])
 
     def on_mousewheel(event: Any) -> None:
         old_zoom = view["zoom"]
@@ -947,50 +906,27 @@ def run_autofocus_dialog_ui(
         ttk.Label(
             panel,
             text=(
-                "Click the ball's center and drag to its edge to set the focus ROI.\n"
-                "Adjust the scored ring width, then start autofocus.\n"
+                "Drag a box around the feature that should be sharp.\n"
+                "The pixels inside the displayed box are exactly the pixels scored.\n"
                 "Scroll to zoom in/out, right-click-drag to pan."
             ),
             wraplength=320,
             justify="left",
         ).grid(row=0, column=0, sticky="w", pady=(0, 8))
 
-        ring_half_width_var = tk.StringVar(value=f"{annulus_half_width_px:g}")
-        ring_status_var = tk.StringVar(value="Draw the circle to preview the scored ring.")
-        ttk.Label(panel, text="Scored band: +/- full-resolution pixels around the circle edge:").grid(
-            row=1, column=0, sticky="w"
-        )
-        ring_spinbox = ttk.Spinbox(
-            panel,
-            from_=MIN_ANNULUS_HALF_WIDTH_PX,
-            to=MAX_ANNULUS_HALF_WIDTH_PX,
-            increment=1.0,
-            textvariable=ring_half_width_var,
-            width=10,
-        )
-        ring_spinbox.grid(row=2, column=0, sticky="w", pady=(0, 4))
-        ttk.Label(
-            panel,
-            textvariable=ring_status_var,
-            wraplength=320,
-            justify="left",
-        ).grid(row=3, column=0, sticky="w", pady=(0, 8))
-
         start_button = ttk.Button(panel, text="Start Autofocus", state="disabled")
         cancel_button = ttk.Button(panel, text="Cancel")
         reset_view_button = ttk.Button(panel, text="Reset View", command=on_reset_view)
-        start_button.grid(row=4, column=0, sticky="w", pady=(0, 4))
-        cancel_button.grid(row=5, column=0, sticky="w", pady=(0, 4))
-        reset_view_button.grid(row=6, column=0, sticky="w")
+        start_button.grid(row=1, column=0, sticky="w", pady=(0, 4))
+        cancel_button.grid(row=2, column=0, sticky="w", pady=(0, 4))
+        reset_view_button.grid(row=3, column=0, sticky="w")
 
         drawn_shape: dict[str, float] = {}
         if isinstance(roi, dict) and roi:
-            seeded = circle_shape_from_dict(roi)
-            drawn_shape.update(
-                center_x=seeded.center_x,
-                center_y=seeded.center_y,
-                radius=seeded.radius,
-            )
+            seeded = box_shape_from_dict(roi)
+            drawn_shape.update(x1=seeded.x1, y1=seeded.y1, x2=seeded.x2, y2=seeded.y2)
+            current_box["value"] = dict(drawn_shape)
+            start_button.configure(state="normal")
         drag_start: dict[str, float] = {}
         drag_preview_ids: list[int] = []
 
@@ -998,45 +934,6 @@ def run_autofocus_dialog_ui(
             for item_id in drag_preview_ids:
                 canvas.delete(item_id)
             drag_preview_ids.clear()
-
-        def selected_ring_half_width() -> float:
-            if not drawn_shape:
-                raise ValueError("draw the circle before setting the ring")
-            return validated_annulus_half_width(
-                ring_half_width_var.get(), CircleShape(**drawn_shape)
-            )
-
-        def refresh_ring_preview(*_args: Any) -> None:
-            if not drawn_shape:
-                current_ring["value"] = None
-                start_button.configure(state="disabled")
-                ring_status_var.set("Draw the circle to preview the scored ring.")
-                render()
-                return
-            try:
-                half_width = selected_ring_half_width()
-            except (TypeError, ValueError) as exc:
-                current_ring["value"] = {**drawn_shape, "half_width": 0.0}
-                start_button.configure(state="disabled")
-                ring_status_var.set(str(exc))
-                render()
-                return
-            current_ring["value"] = {**drawn_shape, "half_width": half_width}
-            start_button.configure(state="normal")
-            ring_status_var.set(
-                f"Scoring {half_width:g} px inside and {half_width:g} px outside the circle."
-            )
-            render()
-
-        ring_half_width_var.trace_add("write", refresh_ring_preview)
-        if drawn_shape:
-            ring_spinbox.configure(
-                to=min(
-                    MAX_ANNULUS_HALF_WIDTH_PX,
-                    max(MIN_ANNULUS_HALF_WIDTH_PX, drawn_shape["radius"] - 0.001),
-                )
-            )
-            refresh_ring_preview()
 
         def on_press(event: Any) -> None:
             drag_start["x"], drag_start["y"] = event.x, event.y
@@ -1046,11 +943,10 @@ def run_autofocus_dialog_ui(
             if "x" not in drag_start:
                 return
             cx, cy = drag_start["x"], drag_start["y"]
-            radius = math.hypot(event.x - cx, event.y - cy)
             clear_drag_preview()
             drag_preview_ids.append(
-                canvas.create_oval(
-                    cx - radius, cy - radius, cx + radius, cy + radius,
+                canvas.create_rectangle(
+                    cx, cy, event.x, event.y,
                     outline=DRAG_PREVIEW_COLOR, width=2, dash=(4, 2),
                 )
             )
@@ -1061,19 +957,15 @@ def run_autofocus_dialog_ui(
             cx, cy = drag_start["x"], drag_start["y"]
             drag_start.clear()
             clear_drag_preview()
-            radius_canvas_px = math.hypot(event.x - cx, event.y - cy)
-            if radius_canvas_px < MIN_DRAG_PX:
+            if abs(event.x - cx) < MIN_DRAG_PX or abs(event.y - cy) < MIN_DRAG_PX:
                 return
-            center_img_x, center_img_y = canvas_to_image(cx, cy)
-            edge_img_x, edge_img_y = canvas_to_image(event.x, event.y)
-            radius_img = math.hypot(edge_img_x - center_img_x, edge_img_y - center_img_y)
-            drawn_shape["center_x"] = center_img_x
-            drawn_shape["center_y"] = center_img_y
-            drawn_shape["radius"] = radius_img
-            ring_spinbox.configure(
-                to=min(MAX_ANNULUS_HALF_WIDTH_PX, max(MIN_ANNULUS_HALF_WIDTH_PX, radius_img - 0.001))
-            )
-            refresh_ring_preview()
+            x1, y1 = canvas_to_image(cx, cy)
+            x2, y2 = canvas_to_image(event.x, event.y)
+            drawn_shape.update(x1=min(x1, x2), y1=min(y1, y2), x2=max(x1, x2), y2=max(y1, y2))
+            box_shape_from_dict({"kind": "rectangle", **drawn_shape})
+            current_box["value"] = dict(drawn_shape)
+            start_button.configure(state="normal")
+            render()
 
         canvas.bind("<ButtonPress-1>", on_press)
         canvas.bind("<B1-Motion>", on_drag)
@@ -1082,13 +974,11 @@ def run_autofocus_dialog_ui(
         def on_start() -> None:
             if not drawn_shape:
                 return
-            half_width = selected_ring_half_width()
             result.clear()
             result.update(
                 {
                     "cancelled": False,
-                    "roi": dict(drawn_shape),
-                    "annulus_half_width_px": half_width,
+                    "roi": {"kind": "rectangle", "orientation": "right", **drawn_shape},
                 }
             )
             root.destroy()
@@ -1102,17 +992,11 @@ def run_autofocus_dialog_ui(
         cancel_button.configure(command=on_cancel)
         root.protocol("WM_DELETE_WINDOW", on_cancel)
     else:
-        shape = circle_shape_from_dict(roi)
-        saved_half_width = validated_annulus_half_width(annulus_half_width_px, shape)
-        current_ring["value"] = {
-            "center_x": shape.center_x,
-            "center_y": shape.center_y,
-            "radius": shape.radius,
-            "half_width": saved_half_width,
-        }
+        shape = box_shape_from_dict(roi)
+        current_box["value"] = {"x1": shape.x1, "y1": shape.y1, "x2": shape.x2, "y2": shape.y2}
 
-        if peak_state == "focused":
-            peak_text, peak_color = "FOCUSED - OPERATOR ACCEPTANCE REQUIRED", "#2ecc71"
+        if peak_state == "multiple peaks":
+            peak_text, peak_color = "MULTIPLE PEAKS - CHOOSE CONTINUE OR STOP", "#f39c12"
         elif peak_state == "uncertain":
             peak_text, peak_color = "UNCERTAIN - NO AUTOMATIC CONTINUATION", "#e74c3c"
         elif peak_found:
@@ -1137,15 +1021,9 @@ def run_autofocus_dialog_ui(
             panel, text="Scroll to zoom in/out, right-click-drag to pan.", wraplength=320, justify="left",
             foreground="#888888",
         ).grid(row=3, column=0, sticky="w", pady=(0, 12))
-        ttk.Label(
-            panel,
-            text=(
-                f"Scored ring half-width: {saved_half_width:g} px "
-                "(locked for this autofocus session)."
-            ),
-            wraplength=320,
-            justify="left",
-        ).grid(row=4, column=0, sticky="w", pady=(0, 12))
+        ttk.Label(panel, text="The green box is the exact scored pixel region.", wraplength=320).grid(
+            row=4, column=0, sticky="w", pady=(0, 12)
+        )
 
         sample_text = "\n".join(
             f"{int(entry.get('sample_index', index)) + 1}: "
@@ -1163,14 +1041,14 @@ def run_autofocus_dialog_ui(
             ).grid(row=5, column=0, sticky="w", pady=(0, 12))
 
         continue_button = ttk.Button(panel, text="Continue scanning")
-        focused_button = ttk.Button(panel, text="Focused -- stop here")
+        focused_button = ttk.Button(panel, text="Stop on tallest peak")
         cancel_button = ttk.Button(panel, text="Cancel / abort")
         reset_view_button = ttk.Button(panel, text="Reset View", command=on_reset_view)
         continue_button.grid(row=6, column=0, sticky="w", pady=(0, 4))
         focused_button.grid(row=7, column=0, sticky="w", pady=(0, 4))
         cancel_button.grid(row=8, column=0, sticky="w", pady=(8, 4))
         reset_view_button.grid(row=9, column=0, sticky="w")
-        if peak_state in {"uncertain", "focused"}:
+        if peak_state == "uncertain":
             continue_button.configure(state="disabled")
         if peak_state == "uncertain" and peak_found is not True:
             focused_button.configure(state="disabled")

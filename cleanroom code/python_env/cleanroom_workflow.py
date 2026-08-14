@@ -100,6 +100,12 @@ FINAL_SURFACE_GAPS_UM = {
     "ball_2_to_taper_surface_gap_um": 39.0,
     "ball_surface_to_trench_floor_gap_um": 50.0,
 }
+FINAL_INSPECTION_CAMERA_POSE_UM = {
+    "machine_x_um": -37467.750,
+    "machine_y_um": -44196.750,
+    "machine_z_um": -97566.750,
+    "zoom_um": 1000.000,
+}
 
 MACHINE_AXES = ("machine_x_um", "machine_y_um", "machine_z_um")
 STAGE_FOR_AXIS = {
@@ -153,7 +159,6 @@ ROLE_SPECS: dict[str, list[str]] = {
     "2.1.1": [
         "ball_1_gross_ball",
         *TOP_VIEW_LINE_ROLES,
-        "chip_reference",
     ],
     "2.1.2": [
         "ball_1_side_ball",
@@ -173,7 +178,6 @@ ROLE_SPECS: dict[str, list[str]] = {
     "6.1.1": [
         "ball_2_gross_ball",
         *TOP_VIEW_LINE_ROLES,
-        "chip_reference",
         "trench_side_right",
     ],
     "6.1.2": [
@@ -229,9 +233,8 @@ CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
             or capture_id in {"2.2.1", "6.2.1"}
         ),
         "stage": "Camera_Y",
-        "roi_kind": "circle",
-        "operator_confirmation_required": True,
-        "annulus_half_width_px": 45.0,
+        "roi_kind": "rectangle",
+        "operator_confirmation_required": False,
     }
     for capture_id in CAPTURE_SPECS
 }
@@ -967,6 +970,8 @@ def dispatch(params_in: JsonDict) -> JsonDict:
         return mark_workflow_ready(params_in)
     if command == "final_ball_to_laser":
         return final_ball_to_laser(params_in)
+    if command == "review_final_inspection":
+        return review_final_inspection(params_in)
     raise ValueError(
         "command must be init, begin_run, require_active_run, complete_run, "
         "inspect_loaded_run, select_loaded_position_move, plan_loaded_position_move, record_loaded_position_move, "
@@ -974,7 +979,7 @@ def dispatch(params_in: JsonDict) -> JsonDict:
         "record_calibration, require_calibration, next_entry_move, "
         "record_capture, next_camera_center_move, next_transition_move, record_applied_move, "
         "validate_stage_readback, validate_setting_readbacks, "
-        "mark_workflow_ready, or final_ball_to_laser"
+        "mark_workflow_ready, final_ball_to_laser, or review_final_inspection"
     )
 
 
@@ -1417,6 +1422,11 @@ def record_capture(params: JsonDict) -> JsonDict:
     review_session = as_dict(params.get("review_session"))
     if not review_session:
         ui_params = deepcopy_json(params)
+        retake_seed_path = Path(str(params.get("retake_role_seeds_path") or ""))
+        if retake_seed_path.is_file():
+            seed_payload = json.loads(retake_seed_path.read_text(encoding="utf-8"))
+            if isinstance(seed_payload, dict):
+                ui_params["retake_role_seeds"] = seed_payload
         if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
             paired_top_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
             paired_top_record = recorded_capture(memory, paired_top_capture_id)
@@ -1426,6 +1436,16 @@ def record_capture(params: JsonDict) -> JsonDict:
                 "capture_id": paired_top_capture_id,
                 "revision": paired_top_record.get("revision"),
                 "source_image_sha256": paired_top_record.get("source_image_sha256"),
+            }
+        if capture_id in {"4.1.4", "8.1.4"}:
+            reference_capture_id = "4.1.3" if capture_id == "4.1.4" else "8.1.3"
+            reference_record = recorded_capture(memory, reference_capture_id)
+            ui_params["final_reference_session"] = deepcopy_json(reference_record.get("session"))
+            ui_params["final_reference_provenance"] = {
+                "run_id": reference_record.get("run_id"),
+                "capture_id": reference_capture_id,
+                "revision": reference_record.get("revision"),
+                "source_image_sha256": reference_record.get("source_image_sha256"),
             }
         if capture_id == resume_required and run.get("resume_checkpoint_accepted") is not True:
             ui_params["loaded_role_seeds"] = deepcopy_json(run.get("loaded_role_seeds"))
@@ -1438,6 +1458,10 @@ def record_capture(params: JsonDict) -> JsonDict:
         review_session = open_review_ui(ui_params)
 
     if str(review_session.get("action") or "") == "retake_requested":
+        retake_role_seeds = as_dict(review_session.get("retake_role_seeds"))
+        raw_retake_seed_path = str(params.get("retake_role_seeds_path") or "").strip()
+        if raw_retake_seed_path:
+            write_json_atomic(Path(raw_retake_seed_path), retake_role_seeds)
         return {
             "schema_version": SCHEMA_VERSION,
             "ok": True,
@@ -1446,6 +1470,8 @@ def record_capture(params: JsonDict) -> JsonDict:
             "move_count": 0,
             "memory_updated": False,
             "run_id": run["run_id"],
+            "capture_id": capture_id,
+            "retake_role_seeds": deepcopy_json(retake_role_seeds),
         }
     if str(review_session.get("action") or "") == "autofocus_requested":
         roi = as_dict(review_session.get("roi"))
@@ -1461,13 +1487,10 @@ def record_capture(params: JsonDict) -> JsonDict:
             "memory_updated": False,
             "run_id": run["run_id"],
             "capture_id": capture_id,
-            "roi_center_x": finite_float(roi.get("center_x"), "autofocus roi.center_x"),
-            "roi_center_y": finite_float(roi.get("center_y"), "autofocus roi.center_y"),
-            "roi_radius": positive_float(roi.get("radius"), "autofocus roi.radius"),
-            "annulus_half_width_px": positive_float(
-                review_session.get("annulus_half_width_px"),
-                "autofocus annulus_half_width_px",
-            ),
+            "roi_x1": finite_float(roi.get("x1"), "autofocus roi.x1"),
+            "roi_y1": finite_float(roi.get("y1"), "autofocus roi.y1"),
+            "roi_x2": finite_float(roi.get("x2"), "autofocus roi.x2"),
+            "roi_y2": finite_float(roi.get("y2"), "autofocus roi.y2"),
         }
     if review_session.get("cancelled") is True or str(review_session.get("action") or "") == "cancelled":
         return {
@@ -1479,6 +1502,10 @@ def record_capture(params: JsonDict) -> JsonDict:
             "memory_updated": False,
             "run_id": run["run_id"],
         }
+
+    raw_retake_seed_path = str(params.get("retake_role_seeds_path") or "").strip()
+    if raw_retake_seed_path:
+        Path(raw_retake_seed_path).unlink(missing_ok=True)
 
     before, after = capture_pose_pair(params)
     validate_reviewed_capture(capture_id, review_session)
@@ -3579,7 +3606,8 @@ def camera_center_prediction(
         wall = line_for_role(paired_top_session, wall_role)
         side_offset_px = (DEFAULT_BALL_RADIUS_UM + TRENCH_SIDE_SURFACE_GAP_UM) / top_scale
         top_x_px = wall.x_mid + side_offset_px if target == "ball_1" else wall.x_mid - side_offset_px
-        top_y_px = line_for_role(paired_top_session, "chip_reference").y_mid
+        bottom_line = line_for_role(paired_top_session, "laser_bottom_long_edge_topview")
+        top_y_px = bottom_line.y_mid
         target_side_y_down_um = TRENCH_TOP_TO_FLOOR_UM - (
             TRENCH_COARSE_FLOOR_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM
         )
@@ -3611,7 +3639,10 @@ def camera_center_prediction(
                 # describes physical trench depth, not raw Camera_Z image shift.
                 "machine_z_um": positive_float(side["um_per_pixel"], "side.um_per_pixel"),
             },
-            "pixel_source_rule": "top prediction X combined with side prediction Y",
+            "pixel_source_rule": (
+                "top prediction X combined with the laser bottom-line image Y; "
+                "the ball center is aligned to that laser line, not a chip edge"
+            ),
             "paired_top_capture_id": COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id],
             "separate_image_frames": True,
         }
@@ -3789,8 +3820,16 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
     ball = circle_for_role(top_session, ball_role)
     um_per_pixel_top = ball_um_per_pixel(ball)
 
-    chip = line_for_role(top_session, "chip_reference")
-    delta_z_um = -(chip.y_mid - ball.y) * um_per_pixel_top
+    frame_for_z = top_line_frame(top_session)
+    bottom_point = as_dict(frame_for_z["P_bottom_px"])
+    bottom_delta = {
+        "image_x_px": finite_float(bottom_point["x"], "P_bottom.x") - ball.x,
+        "image_y_px": finite_float(bottom_point["y"], "P_bottom.y") - ball.y,
+    }
+    delta_z_um = finite_float(
+        project_delta_to_rectangle_frame(bottom_delta, frame_for_z)["machine_z_um"],
+        "ball_to_laser_bottom_line.machine_z_um",
+    )
 
     side = side_geometry(side_session, side_ball_role)
     captured_side_y_um = finite_float(
@@ -3824,6 +3863,7 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
             "anchor_precision": "coarse",
             "top_um_per_pixel": um_per_pixel_top,
             "top_ball_um_per_pixel": um_per_pixel_top,
+            "machine_z_target_rule": "ball center aligned to laser rectangle bottom line",
             "top_frame_um_per_pixel": top_frame["um_per_pixel"],
             "side_um_per_pixel": side["um_per_pixel"],
             "wall_role": target_x["wall_role"],
@@ -4083,6 +4123,52 @@ def final_place_deltas(memory: JsonDict, spec: JsonDict, current_positions: Json
         "final_machine_x_offset_um": FINAL_MACHINE_X_OFFSET_UM,
         "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
     }
+
+
+def review_final_inspection(params: JsonDict) -> JsonDict:
+    """Present the fresh post-move final inspection frame and actual pose."""
+
+    positions = required_machine_positions_payload(params)
+    image_path = required_text(params, "image_path")
+    ui_result = open_final_inspection_ui(
+        image_path=image_path,
+        camera_pose_um={
+            **deepcopy_json(positions["camera"]),
+            "zoom_um": finite_float(as_dict(positions["zoom"])["zoom_um"], "zoom.zoom_um"),
+        },
+    )
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": not bool(ui_result.get("cancelled")),
+        "action": "final_inspection_reviewed" if not ui_result.get("cancelled") else "cancelled",
+        "status": "final inspection image and fresh camera/Zoom readbacks displayed",
+        "move_count": 0,
+        "camera_pose_um": {
+            **deepcopy_json(positions["camera"]),
+            "zoom_um": finite_float(as_dict(positions["zoom"])["zoom_um"], "zoom.zoom_um"),
+        },
+    }
+
+
+def open_final_inspection_ui(*, image_path: str, camera_pose_um: JsonDict) -> JsonDict:
+    runner = Path(__file__).with_name("cleanroom_review_ui.py")
+    with tempfile.TemporaryDirectory(prefix="cleanroom_final_inspection_") as temp_dir:
+        request_path = Path(temp_dir) / "request.json"
+        result_path = Path(temp_dir) / "result.json"
+        request_path.write_text(
+            json.dumps(
+                {
+                    "mode": "final_inspection",
+                    "image_path": image_path,
+                    "camera_pose_um": camera_pose_um,
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run([sys.executable, str(runner), str(request_path), str(result_path)], check=True)
+        if not result_path.is_file():
+            raise ValueError("final-inspection UI exited without writing a result")
+        return as_dict(json.loads(result_path.read_text(encoding="utf-8")))
 
 
 def next_camera_center_move(params: JsonDict) -> JsonDict:
@@ -4446,6 +4532,7 @@ def final_ball_to_laser(params: JsonDict) -> JsonDict:
         "target_center_spacing_um": FINAL_CENTER_SPACING_UM,
         "spacing_residual_um": spacing - FINAL_CENTER_SPACING_UM,
         "surface_gap_model_um": deepcopy_json(FINAL_SURFACE_GAPS_UM),
+        "final_inspection_camera_pose_um": deepcopy_json(FINAL_INSPECTION_CAMERA_POSE_UM),
     }
 
 
@@ -4491,6 +4578,7 @@ def measurement_plan_snapshot() -> JsonDict:
             **deepcopy_json(FINAL_TARGETS_UM),
             "center_spacing_um": FINAL_CENTER_SPACING_UM,
         },
+        "final_inspection_camera_pose_um": deepcopy_json(FINAL_INSPECTION_CAMERA_POSE_UM),
         "final_surface_gaps_um": deepcopy_json(FINAL_SURFACE_GAPS_UM),
         "position_anchor_policy": {
             "current_position_rule": "active anchor plus every fresh QueryStage change; manual and commanded moves are included once",

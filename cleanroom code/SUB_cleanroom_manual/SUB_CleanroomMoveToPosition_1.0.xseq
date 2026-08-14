@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
    <Comment>SUB_CleanroomMoveToPosition_1.0</Comment>
-   <Comment>Canonical calibration approach 1.0: elevate 20000 um above saved 1.1, move camera and tower X/Z, descend exactly 20000 um, then set and verify exposure and all illumination lines.</Comment>
+   <Comment>Canonical calibration approach 1.0: elevate 20000 um above saved 1.1, move camera and tower X/Z, then finish 5000 um above saved Y and set exposure/illumination.</Comment>
    <Comment>Cleanroom implementation. Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
@@ -74,7 +74,7 @@
       <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_Vel_Zoom" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Canonical move to 1.0: raise active tower to saved calibration Y plus 20000 um, verify, move all lateral axes, then descend exactly 20000 um to the saved calibration Y." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Canonical move to 1.0: raise active tower to saved calibration Y plus 20000 um, verify, move all lateral axes, then descend to saved calibration Y plus 5000 um." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_StatusText" />
    </Statement>
@@ -707,7 +707,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Y1" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="11199.999301" StringValue="11199.999301" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="16199.999301" StringValue="16199.999301" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -729,7 +729,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y1&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:11199.999301" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y1&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:16199.999301" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -1013,7 +1013,7 @@
       <Tag>cleanroom_entry_point</Tag>
    </SequenceTags>
    <History>
-      <Sequence-Description>Canonical calibration approach 1.0: elevate 20000 um above saved 1.1, move camera and tower X/Z, descend exactly 20000 um, then set and verify exposure and all illumination lines.</Sequence-Description>
+      <Sequence-Description>Canonical calibration approach 1.0: elevate 20000 um above saved 1.1, move camera and tower X/Z, then finish 5000 um above saved Y and set exposure/illumination.</Sequence-Description>
       <Entry>Generated root cleanroom YASE workflow</Entry>
    </History>
 </Sequence>

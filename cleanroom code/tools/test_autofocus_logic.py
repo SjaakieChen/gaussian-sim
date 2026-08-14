@@ -13,7 +13,7 @@ PYTHON_ENV = ROOT / "python_env"
 sys.path.insert(0, str(PYTHON_ENV))
 
 import cleanroom_autofocus  # noqa: E402
-from cleanroom_focus_metrics import circle_shape_from_dict  # noqa: E402
+from cleanroom_focus_metrics import box_shape_from_dict  # noqa: E402
 from cleanroom_review_ui import CleanroomReviewApp  # noqa: E402
 from peak_scan import BatchPoint, PeakScanController  # noqa: E402
 
@@ -40,8 +40,8 @@ class PeakScanReversalTests(unittest.TestCase):
         self.assertTrue(bracketed.peak_found)
         self.assertEqual(bracketed.next_mode, "centered")
         self.assertEqual(bracketed.next_center_um, 130.0)
-        self.assertEqual(bracketed.next_step_um, 10.0)
-        self.assertEqual(controller.targets_um(), (100.0, 110.0, 120.0, 130.0, 140.0, 150.0, 160.0))
+        self.assertEqual(bracketed.next_step_um, 50.0)
+        self.assertEqual(controller.targets_um(), (-20.0, 30.0, 80.0, 130.0, 180.0, 230.0, 280.0))
 
     def test_negative_outside_then_positive_reversal_refines_shared_edge(self) -> None:
         controller = PeakScanController(initial_step_um=10.0)
@@ -57,8 +57,8 @@ class PeakScanReversalTests(unittest.TestCase):
         self.assertTrue(bracketed.peak_found)
         self.assertEqual(bracketed.next_mode, "centered")
         self.assertEqual(bracketed.next_center_um, 70.0)
-        self.assertEqual(bracketed.next_step_um, 10.0)
-        self.assertEqual(controller.targets_um(), (40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0))
+        self.assertEqual(bracketed.next_step_um, 50.0)
+        self.assertEqual(controller.targets_um(), (-80.0, -30.0, 20.0, 70.0, 120.0, 170.0, 220.0))
 
     def test_directional_far_edge_still_continues_outward(self) -> None:
         controller = PeakScanController(initial_step_um=10.0)
@@ -73,31 +73,43 @@ class PeakScanReversalTests(unittest.TestCase):
 
 
 class AutofocusSeedTests(unittest.TestCase):
-    def test_accepted_review_circle_uses_autofocus_roi_schema(self) -> None:
+    def test_confirmed_role_box_is_reused_as_autofocus_roi(self) -> None:
         app = object.__new__(CleanroomReviewApp)
         app.capture_id = "2.1.1"
+        app.required_roles = ["ball_1_gross_ball"]
+        app.current_role = lambda: "ball_1_gross_ball"
         app.confirmed = {
             "ball_1_gross_ball": {
                 "shape_kind": "circle",
                 "shape": {"x": 120.0, "y": 80.0, "radius": 25.0},
+                "roi": {
+                    "kind": "rectangle",
+                    "orientation": "right",
+                    "x1": 92.0,
+                    "y1": 50.0,
+                    "x2": 148.0,
+                    "y2": 110.0,
+                },
             }
         }
         app.auto_items = []
+        app.loaded_seeds = {}
+        app.defaults = {}
 
         roi = app.autofocus_seed_roi()
         self.assertEqual(
             roi,
             {
-                "kind": "circle",
+                "kind": "rectangle",
                 "orientation": "right",
-                "x1": 95.0,
-                "y1": 55.0,
-                "x2": 145.0,
-                "y2": 105.0,
+                "x1": 92.0,
+                "y1": 50.0,
+                "x2": 148.0,
+                "y2": 110.0,
             },
         )
-        shape = circle_shape_from_dict(roi)
-        self.assertEqual((shape.center_x, shape.center_y, shape.radius), (120.0, 80.0, 25.0))
+        shape = box_shape_from_dict(roi)
+        self.assertEqual((shape.x1, shape.y1, shape.x2, shape.y2), (92.0, 50.0, 148.0, 110.0))
 
 
 class AutofocusReviewPolicyTests(unittest.TestCase):

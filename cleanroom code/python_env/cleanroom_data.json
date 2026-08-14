@@ -259,8 +259,7 @@
       "ball_1_gross_ball",
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
-      "trench_side_left",
-      "chip_reference"
+      "trench_side_left"
     ],
     "2.1.2": [
       "ball_1_side_ball",
@@ -305,7 +304,6 @@
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
       "trench_side_left",
-      "chip_reference",
       "trench_side_right"
     ],
     "6.1.2": [

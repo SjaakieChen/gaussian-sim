@@ -24,7 +24,6 @@ def main() -> int:
             score=args.get("score"),
             verdict=args.get("verdict"),
             peak_found=args.get("peak_found"),
-            annulus_half_width_px=args.get("annulus_half_width_px", 45.0),
             samples=args.get("samples") or [],
             peak_state=args.get("peak_state"),
         )

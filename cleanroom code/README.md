@@ -1,10 +1,11 @@
-# Cleanroom V15 Ball Placement Workflow
+# Cleanroom V16 Ball Placement Workflow
 
-This is the active, copy-ready cleanroom implementation. It is generated and
-validated from the root `cleanroom code/` sources. Historical migration
-folders are snapshots: they do not need to be kept in sync and must not be
-edited when this tree changes. There is no V16 package and no compatibility
-converter: older run schemas and combined-view roles are rejected.
+This is the active V16 move-back implementation in the working
+`cleanroom code/` tree. It is generated and validated from the sources in this
+folder. Historical migration folders are snapshots: this complaint-fix pass
+does not synchronize them. Active workflow, autofocus, role-default, manual
+save, run-memory, and evidence contracts use schema 3; existing schema-2
+archives remain historical evidence and are not reinterpreted as schema 3.
 
 The current tree is repository-tested, not physically commissioned. Before a
 machine run, verify the installed TMPython package, `Sequencer.ini` JSON
@@ -35,8 +36,8 @@ logic, or generated filenames.
 
 For each ball the coarse top step is accepted first, then the coarse side step,
 then transition `2.2.0`/`6.2.0`. The split adds no tower, Camera X/Z, or Zoom
-move. Each capture has its own review and optional popup-confirmed autofocus;
-that autofocus may move Camera Y only.
+move. Each capture has its own review and optional autofocus; that autofocus
+may move Camera Y only.
 
 ## Operator entry points
 
@@ -83,9 +84,9 @@ coordinates are stored in `python_env/cleanroom_data.json` and generated from
 `python_env/cleanroom_workflow.py`.
 
 The `1.0` and `5.0` utilities use the corresponding calibration save. They
-first move the active tower Y to saved final Y plus 20000 um and verify that
-clearance. While elevated they restore Camera X/Z, Zoom, Camera Y, then active
-tower Z/X, and finally descend exactly 20000 um to the saved calibration Y.
+first move the active tower Y to saved calibration Y plus 20000 um and verify
+that clearance. While elevated they restore Camera X/Z, Zoom, Camera Y, then
+active tower Z/X, and finally descend to saved calibration Y plus 5000 um.
 They apply exposure `1E4` and `Illu_Coax = Illu_1 = Illu_2 = 0.9`, wait 500 ms,
 and verify exposure within 1 and each illumination readback within 0.001.
 
@@ -106,20 +107,25 @@ position; it does not change the 20000 um clearance or descent distance.
 
 ## Review UI
 
-- Automatic detection runs when a capture opens and when its role changes;
-  there are no separate Detect buttons.
+- Detection runs only inside an operator-drawn feature ROI; there is no
+  full-image detection fallback.
 - A role is not current-session confirmed until reviewed. Saved defaults are
   grey, explicitly reviewed roles are yellow dotted, saved-position references
   are blue, camera-only frame previews are blue, and geometry is red.
 - Selecting the already active hand-draw mode does not erase its points.
-- Retake changes no stage, Zoom, exposure, or illumination setting.
-- Steps whose focus policy is enabled show `Autofocus+Retake` beside `Retake`,
-  independently of their required recognition roles. It first opens the
-  autofocus setup view with an optional suggested ball, editable circle, visible focus
-  ring, and editable full-resolution ring half-width. Cancel causes no motion.
+- Retake changes no stage, Zoom, exposure, or illumination setting and carries
+  current confirmed roles into the replacement-image review, where they
+  remain editable and the new image still needs the normal review gate.
+- Steps whose focus policy is enabled show `Autofocus+Retake` beside `Retake`.
+  The autofocus setup view uses a simple operator-drawn rectangular box; the
+  displayed box is exactly the scored pixel region. Cancel causes no motion.
   Success moves only Camera_Y and then takes a fresh image with the same capture
-  ID. The pre-autofocus image cannot be submitted afterward. The circle-annulus
-  mask defaults to a 45 px half-width and must be explicitly confirmed.
+  ID. The pre-autofocus image cannot be submitted afterward.
+- The UI displays physical scale references on coarse and measurement reviews.
+  A movement Preview button appears only when the next operation moves a tower
+  or camera. Zoom is reported in the next-step text but does not create a
+  movement marker by itself. The final-placement preview appears at `4.1.4` or
+  `8.1.4`, after the fine ball is accepted.
 - The first top capture for each ball commands exposure `200000`, coax `0.05`,
   and Illu 1/2 `0`. The matching coarse-side step inherits and verifies those
   settings without re-commanding them.
@@ -131,22 +137,25 @@ The live algorithm scans seven positions per complete window:
 `center - 3s`, `center - 2s`, `center - s`, `center`,
 `center + s`, `center + 2s`, `center + 3s`.
 
-The initial step is 400 um and the maximum is 500 um. A unique interior peak
-moves the camera to that measured sample, halves the step, and centers the next
-seven-position scan there. An endpoint peak means the peak is outside the
-window: scanning continues from that measured outer edge in that direction and doubles
-the step, capped at 500 um. If a smaller rescan loses the peak at an endpoint,
-the same directional expansion rule recovers it. Ties, invalid scores, invalid
-readbacks, incomplete windows, and inconsistent state fail closed. The camera
-is placed only at an exactly measured position; it does not interpolate.
+The initial step is 400 um, the maximum is 500 um, and the refinement floor is
+50 um. A unique interior peak moves the camera to that measured sample, halves
+the step, and centers the next seven-position scan there. An endpoint peak
+means the peak is outside the window: scanning continues from that measured
+outer edge in that direction and doubles the step, capped at 500 um. If a
+smaller rescan loses the peak at an endpoint, the same directional expansion
+rule recovers it. Ties, invalid scores, invalid readbacks, incomplete windows,
+and inconsistent state stop for review. The camera is placed only at an
+exactly measured position; it does not interpolate.
 
 After every complete window the camera is moved to the unique measured best
-position before one Python review. Multiple local peaks with one unique
-highest measured sample are reported as `FOCUSED` with the diagnostic retained;
-automatic continuation is disabled and the operator may accept the measured
-best. Equal-best ties remain uncertain and have no invented target. The UI can
-continue when permitted or accept focus. Every target and actual Camera_Y readback, source-image hash,
-score, window, and decision is written to autofocus evidence.
+position. Ordinary unique-peak windows continue automatically until the
+50 um refinement floor is reached. A window with multiple local peaks stops
+on its unique tallest measured peak and asks whether to stop there or continue;
+Continue centers the next window on that tallest sample and uses the already
+halved spacing. A later multiple-peak window asks again. Equal-best ties remain
+uncertain and have no invented target. Every target and actual Camera_Y
+readback, source-image hash, score, window, and decision is written to
+autofocus evidence.
 
 ## Side-view geometry and physical signs
 
@@ -158,12 +167,12 @@ trench line:
 - short edge;
 - trench left edge in the side view.
 
-The short-edge intersection with the lasing edge is `P_lasing`; its
-intersection with the air edge is `P_air`; and the trench-edge intersection
-with the air line is `P_trench`. `P_lasing` must be above `P_air` in raw image
-pixels. Physical down is the labeled `P_air -> P_lasing` 150 um direction.
-Positive side Machine Z is `P_trench -> P_air`; the operator-entered overhang
-defaults to 50 um. The detected ball is not used as the fine side scale.
+The short-edge intersection with the lasing edge is `P_lasing_short`; its
+intersection with the air edge is `P_air_short`; and the trench-edge
+intersection with the lasing line is `P_lasing_trench`. The accepted
+`P_lasing_short -> P_air_short` segment supplies the 150 um scale and the
+`P_lasing_trench -> P_lasing_short` segment supplies overhang. The detected
+ball is not used as the fine-side scale.
 
 ### ROI defaults
 
@@ -197,8 +206,23 @@ correction. The resulting lateral camera pose and Zoom are preserved through
 
 Final placement requires current-run, latest-revision workflow-ready anchors
 for both balls. It places Ball 2 first, then Ball 1, using X/Z/Y order and fresh
-post-move readbacks. The final X targets are 989 um and 289 um from the laser
-source-zero line respectively, giving 700 um center spacing.
+post-move readbacks. The final X targets are 989 um and 339 um from the laser
+source-zero line respectively, giving 650 um center spacing. After both ball
+moves, the final sequence moves to Camera X -37467.750, Camera Y -44196.750,
+Camera Z -97566.750, Zoom 1000.000 um, takes a fresh image, and presents that
+image with the fresh readbacks in the final inspection UI.
+
+The coarse top-to-trench calculation aligns each ball center in Machine Z to
+the accepted laser-rectangle bottom line. It no longer asks for or uses a
+chip-edge role in either ball's coarse-top capture.
+
+## Manual Save Position
+
+The read-only Manual Save Position tool uses schema 3 throughout. Its choices
+cover the canonical capture names, `1.0`, `1.1`, `5.0`, `5.1`, and final
+position `9.0`. Choosing `custom` enables an operator-entered archive name.
+It stores the fresh pose, settings readbacks, image, hashes, and metadata but
+never returns a movement target or changes workflow memory.
 
 ## Load Run and resume
 
@@ -268,20 +292,22 @@ arm pose. Open the Load Run emulator directly at a chosen capture with:
 Neither the integrated button nor the direct command writes operational run
 memory, connects to TestMaster, or executes a stage/settings command.
 
-The review controls use an explicit two-step acceptance gate in both the demo
-and machine-launched UI:
+The review controls use an explicit movement-aware acceptance gate in both the
+demo and machine-launched UI:
 
-1. Confirm every required role, then click `Preview`. This binds the
-   displayed prediction/geometry to the current image, accepted roles,
-   camera/zoom readbacks, and overhang value. A preview that still uses a grey
-   saved default is for orientation only and cannot unlock submission.
-2. Review the displayed result, then click the now-enabled `Execute`.
-   This accepts the already-previewed result, closes the Python UI, and returns
-   it to YASE. YASE remains responsible for validation and any guarded move.
+1. Confirm every required role. `Accept selected detection` advances to and
+   opens the next unconfirmed required role.
+2. If the next operation moves a camera or tower, click `Preview`; this binds
+   the displayed destination and scaling geometry to the current image,
+   accepted roles, and fresh readbacks. If no camera/tower move follows, no
+   Preview button is shown and Execute is enabled from the confirmed review.
+3. Review the result, then click `Execute`. This closes the Python UI and
+   returns the accepted result to YASE, which remains responsible for any
+   guarded move.
 
-Changing a confirmed role or the overhang value invalidates the preview and
-disables `Execute` until `Preview` is clicked again. Automatic
-demo previews are also orientation-only and never unlock submission.
+Changing a confirmed role or the overhang value invalidates a required
+movement preview and disables `Execute` until `Preview` is clicked again.
+Automatic demo previews are orientation-only and never unlock submission.
 
 List the exact resolved source for every capture with:
 

@@ -80,7 +80,6 @@ FEATURE_ROLE_CHOICES = (
     "trench_left_edge_sideview",
     "trench_side_left",
     "trench_side_right",
-    "chip_reference",
     "fiducial_candidate",
     "object_candidate",
     "ignore",
@@ -123,7 +122,6 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
     "2.1.1": (
         ("ball_1_gross_ball", "Ball 1 circle (COARSE TOP view)"),
         *TOP_LINE_OPTIONS,
-        ("chip_reference", "Chip edge (COARSE TOP view)"),
         ("ignore", "Ignore this detection"),
     ),
     "2.1.2": (
@@ -162,7 +160,6 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
     "6.1.1": (
         ("ball_2_gross_ball", "Ball 2 circle (COARSE TOP view)"),
         *TOP_LINE_OPTIONS,
-        ("chip_reference", "Chip edge (COARSE TOP view)"),
         ("trench_side_right", "Trench right side (COARSE TOP view)"),
         ("ignore", "Ignore this detection"),
     ),

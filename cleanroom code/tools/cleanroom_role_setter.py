@@ -383,7 +383,7 @@ def save_capture_defaults(
     if int(data.get("schema_version") or 0) != SCHEMA_VERSION:
         raise ValueError(f"cleanroom data schema_version must be {SCHEMA_VERSION}")
 
-    defaults = read_json_object(defaults_path) if defaults_path.is_file() else {"schema_version": 2}
+    defaults = read_json_object(defaults_path) if defaults_path.is_file() else {"schema_version": 3}
     capture_defaults = defaults.setdefault("capture_defaults", {})
     if not isinstance(capture_defaults, dict):
         raise ValueError("vision role defaults capture_defaults must be an object")
@@ -397,7 +397,7 @@ def save_capture_defaults(
         existing = {}
     existing.update(promoted)
     capture_defaults[capture_id] = existing
-    defaults["schema_version"] = 2
+    defaults["schema_version"] = 3
     defaults["capture_id_scheme"] = "cleanroom_root_split_top_side_v1"
     data["role_defaults"] = defaults
     data["role_default_source"] = "reference_data/vision_role_defaults.json"

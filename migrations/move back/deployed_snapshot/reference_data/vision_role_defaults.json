@@ -1,6 +1,0 @@
-{
-  "schema_version": 2,
-  "capture_id_scheme": "cleanroom_root_split_top_side_v1",
-  "description": "V16 clean schema-break defaults. Promote reviewed roles from a compatible schema-3 run; older defaults are intentionally not converted.",
-  "capture_defaults": {}
-}

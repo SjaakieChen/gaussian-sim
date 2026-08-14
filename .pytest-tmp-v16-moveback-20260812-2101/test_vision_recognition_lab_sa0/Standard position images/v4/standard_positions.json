@@ -1,1 +1,0 @@
-{"schema_version": 1, "positions": [{"id": "2.4", "label": "top_close_zoom_focus_plank", "captured_images": ["newhead/2.4.1.PNG"], "machine_positions_um": {"tower_1": {"x": 5331, "y": 12291, "z": 15198}, "tower_2": {"x": null, "y": null, "z": null}, "camera": {"x": -38997, "y": -45395, "z": -93995}}, "camera_settings": {"zoom": {"value": 4500}}}]}

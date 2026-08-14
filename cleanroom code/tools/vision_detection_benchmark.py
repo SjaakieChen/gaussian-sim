@@ -98,7 +98,6 @@ CIRCLE_ROLES = frozenset(
 RECTANGLE_ROLES = frozenset({"laser_reference"})
 EDGE_ROLES = frozenset(
     {
-        "chip_reference",
         "trench_top_surface",
         "trench_bottom_floor",
         "trench_side_left",
