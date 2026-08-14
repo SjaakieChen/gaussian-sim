@@ -1,0 +1,263 @@
+{
+  "accepted_capture_evidence_policy": {
+    "failure_rule": "warn the operator after operational memory is committed; do not stop the workflow",
+    "files": [
+      "raw_image.bmp",
+      "annotated_image.png",
+      "review.json",
+      "checkpoint.json"
+    ],
+    "manifest": "run-level manifest indexes historical and latest capture revisions",
+    "operational_use": true,
+    "relative_folder": "cleanroom_run_evidence/<run_id>/captures/<capture_id>/revision_###",
+    "save_trigger": "final accepted Submit only; Retake creates no evidence"
+  },
+  "camera_centering_policy": {
+    "camera_y_by_capture_um": {
+      "2.1.1": -45495.75,
+      "2.1.2": -45495.75,
+      "2.2.1": -45996.0,
+      "3.1.1": -47798.0,
+      "3.1.2": -47798.0,
+      "4.1.1": -45095.0,
+      "4.1.2": -44997.0,
+      "4.1.3": -44997.0,
+      "4.1.4": -44196.75,
+      "6.1.1": -45996.75,
+      "6.1.2": -45996.75,
+      "6.2.1": -45996.0,
+      "7.1.1": -47798.0,
+      "7.1.2": -47798.0,
+      "8.1.1": -45095.0,
+      "8.1.2": -44997.0,
+      "8.1.3": -44997.0,
+      "8.1.4": -44196.75
+    },
+    "camera_y_rule": "capture-specific: 3.1.1/3.1.2 and 7.1.1/7.1.2 use -47798; 4.1.1/8.1.1 use -45095; 4.1.2/4.1.3 and 8.1.2/8.1.3 use -44997; 4.1.4/8.1.4 use -44196.75 um",
+    "current_pose_rule": "fresh current pose is used only to report the pending absolute move delta; it never rebases the remembered target",
+    "effective_zoom_by_capture_um": {
+      "2.1.1": 0.0,
+      "2.1.2": 0.0,
+      "2.2.1": 0.0,
+      "3.1.1": 2000.0,
+      "3.1.2": 4500.0,
+      "4.1.1": 0.0,
+      "4.1.2": 2000.0,
+      "4.1.3": 4000.0,
+      "4.1.4": 4000.0,
+      "6.1.1": 0.0,
+      "6.1.2": 0.0,
+      "6.2.1": 0.0,
+      "7.1.1": 2000.0,
+      "7.1.2": 4500.0,
+      "8.1.1": 0.0,
+      "8.1.2": 2000.0,
+      "8.1.3": 4000.0,
+      "8.1.4": 4000.0
+    },
+    "fine_top_lateral_pose_and_zoom_preserved_through": {
+      "4.1.3": "4.1.4",
+      "8.1.3": "8.1.4"
+    },
+    "prediction_rule": "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; 3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; 4.1.1/8.1.1 and 4.1.2/8.1.2 use only the accepted top rectangle to reach the half/fine top captures. Camera-only previews are frame markers, not tower targets.",
+    "retake_rule": "no camera, zoom, tower, exposure, or illumination changes inside the retake loop",
+    "source_to_zoom_capture": {
+      "2.1.2": "3.1.1",
+      "3.1.1": "3.1.2",
+      "4.1.1": "4.1.2",
+      "4.1.2": "4.1.3",
+      "6.1.2": "7.1.1",
+      "7.1.1": "7.1.2",
+      "8.1.1": "8.1.2",
+      "8.1.2": "8.1.3"
+    },
+    "target_rule": "absolute Camera_X/Camera_Z target is calculated and remembered when the source capture is accepted",
+    "zoom_rule": "3.1.1/7.1.1 and 4.1.2/8.1.2 use 2000 um; 3.1.2/7.1.2 use 4500 um; 4.1.3/4.1.4 and 8.1.3/8.1.4 use 4000 um; each fine-ball capture inherits the fine-rectangle lateral camera pose and Zoom"
+  },
+  "canonical_axes": {
+    "fine_top_xz_view": {
+      "construction_rule": "positive Z is the named P_bottom-to-P_top direction; positive X is its clockwise image-plane normal and matches increasing Align_X",
+      "coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+      "image_x_px": "machine_x_um (positive toward the laser rectangle's long-axis, image right)",
+      "image_y_px": "negative machine_z_um",
+      "line_endpoint_rule": "detected line endpoints are undirected and cannot select an axis sign"
+    },
+    "side_y_view": {
+      "machine_y_um": "increases upward (confirmed against the real machine); opposite physical direction from side_y_down_um",
+      "overhang_inspection": "P_lasing_trench to P_lasing_short uses the operator overhang (default 50 um) for review only and never commands Align_Z",
+      "side_y_down_um": "the calibration distance is P_lasing_short to P_air_short; the verified signed axis remains P_air_short to P_lasing_short so the 2.2.1/6.2.1 tower move maps downward correctly"
+    },
+    "units": "um"
+  },
+  "capture_timing_policy": {
+    "delay_placement": "after initial movement/settings setup and immediately before the retake-loop label",
+    "initial_capture_settings_settle_delay_ms": 100,
+    "retake_delay_ms": 0,
+    "scope": "ball-workflow review captures only; manual save, camera-only, and final placement are excluded"
+  },
+  "description": "Cleanroom ball-to-laser measurement contract, generated from cleanroom_workflow.py. This file is a snapshot for reference only; the Python module is the single source of truth.",
+  "dispatch_commands": [
+    "init",
+    "begin_run",
+    "require_active_run",
+    "complete_run",
+    "record_calibration",
+    "require_calibration",
+    "next_entry_move",
+    "record_capture",
+    "next_camera_center_move",
+    "next_transition_move",
+    "record_applied_move",
+    "validate_stage_readback",
+    "validate_setting_readbacks",
+    "inspect_loaded_run",
+    "select_loaded_position_move",
+    "record_loaded_position_move",
+    "complete_loaded_position_move",
+    "fork_loaded_run",
+    "mark_workflow_ready",
+    "final_ball_to_laser"
+  ],
+  "final_inspection_camera_pose_um": {
+    "machine_x_um": -37467.75,
+    "machine_y_um": -44196.75,
+    "machine_z_um": -97566.75,
+    "zoom_um": 1000.0
+  },
+  "final_surface_gaps_um": {
+    "ball_1_to_ball_2_surface_gap_um": 150.0,
+    "ball_2_to_taper_surface_gap_um": 39.0,
+    "ball_surface_to_trench_floor_gap_um": 50.0,
+    "effective_source_to_ball_1_surface_gap_um": 89.0,
+    "nominal_source_to_ball_1_surface_gap_um": 39.0,
+    "overhang_avoidance_shift_um": 50.0
+  },
+  "final_targets_um": {
+    "ball_1": {
+      "machine_x_um": 339.0,
+      "machine_y_um": 0.0,
+      "machine_z_um": 0.0
+    },
+    "ball_2": {
+      "machine_x_um": 989.0,
+      "machine_y_um": 0.0,
+      "machine_z_um": 0.0
+    },
+    "base_machine_x_um": {
+      "ball_1": 289.0,
+      "ball_2": 939.0
+    },
+    "center_spacing_um": 650.0,
+    "final_machine_x_offset_um": 50.0,
+    "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+    "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
+  },
+  "generated_at_utc": "2026-08-12T21:38:46Z",
+  "motion_ordering_policy": {
+    "coarse_to_trench_axis_order": [
+      "machine_x_um",
+      "machine_z_um",
+      "machine_y_um"
+    ],
+    "entry_axis_order": [
+      "machine_y_um",
+      "machine_z_um",
+      "machine_x_um",
+      "machine_y_um"
+    ],
+    "entry_move_rule": "raise Align_Y to stored entry Y plus its daily offset plus 20000 um; move offset-adjusted entry Z before entry X; then lower Align_Y to the offset-adjusted entry Y by exactly 20000 um",
+    "final_ball_order": [
+      "ball_2",
+      "ball_1"
+    ],
+    "final_place_axis_order": [
+      "machine_x_um",
+      "machine_z_um",
+      "machine_y_um"
+    ],
+    "loaded_position_axis_order": [
+      "active_arm_y_clearance",
+      "Camera_X",
+      "Camera_Z",
+      "Zoom",
+      "Camera_Y",
+      "active_arm_z",
+      "active_arm_x",
+      "active_arm_y_final"
+    ],
+    "loaded_position_rule": "clearance is max(current active-arm Y, loaded final Y plus 20000 um); only camera/Zoom and the loaded record's active arm move",
+    "manual_calibration_approach_rule": "1.0 and 5.0 first elevate the active tower to calibration Y plus 20000 um, then restore camera/Zoom and active-arm Z/X while elevated, and finally descend exactly 20000 um to the canonical 1.1/5.1 Y",
+    "principle": "raise to clearance Y before lateral X/Z motion; lower Y only after lateral motion is committed",
+    "rise_and_clear_laser_axis_order": [
+      "machine_y_um",
+      "machine_x_um",
+      "machine_z_um"
+    ]
+  },
+  "physical_constants_um": {
+    "ball_diameter_um": 500.0,
+    "ball_radius_um": 250.0,
+    "default_overhang_um": 50.0,
+    "entry_clearance_above_entry_target_um": 20000.0,
+    "laser_clearance_um": 50.0,
+    "laser_rectangle_short_edge_um": 500.0,
+    "laser_rectangle_side_height_um": 150.0,
+    "rise_and_clear_x_clearance_um": 50.0,
+    "trench_coarse_floor_clearance_um": 100.0,
+    "trench_raised_top_clearance_um": 700.0,
+    "trench_side_surface_gap_um": 150.0,
+    "trench_top_to_floor_um": 300.0
+  },
+  "position_anchor_policy": {
+    "coarse_xz_sources": {
+      "ball_1": "2.1.1",
+      "ball_2": "6.1.1"
+    },
+    "coarse_y_sources": {
+      "ball_1": "2.1.2",
+      "ball_2": "6.1.2"
+    },
+    "current_position_rule": "active anchor plus every fresh QueryStage change; manual and commanded moves are included once",
+    "final_required_precision": {
+      "machine_x_um": "fine",
+      "machine_y_um": "refined",
+      "machine_z_um": "fine"
+    },
+    "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+    "fine_xz_ball_sources": {
+      "ball_1": "4.1.4",
+      "ball_2": "8.1.4"
+    },
+    "fine_xz_reference_sources": {
+      "ball_1": "4.1.3",
+      "ball_2": "8.1.3"
+    },
+    "refined_y_sources": {
+      "ball_1": "3.1.2",
+      "ball_2": "7.1.2"
+    },
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "xz_precision_order": [
+      "coarse",
+      "fine"
+    ],
+    "y_precision_order": [
+      "coarse",
+      "refined"
+    ]
+  },
+  "run_memory_policy": {
+    "calibration_rule": "calibrations carry no run_id and remain reusable across runs",
+    "entry_rule": "each ball accepts its fresh arbitrary active-tower pose once per active run; a second entry request is rejected instead of reusing the daily offset",
+    "final_rule": "both workflow-ready snapshots must match the latest accepted active-run revisions before final placement",
+    "final_x_target_convention_rule": "runs and capture contracts must carry the current final-X target convention; the +50 um offset is applied only to final Machine-X targets",
+    "fine_xz_anchor_convention_rule": "runs, capture contracts, and fine X/Z anchors must carry the current top-view-only Machine X/Z convention; old, missing, or side-derived Z conventions require a fresh run",
+    "legacy_rule": "older schemas are rejected; this root contract has no compatibility converter",
+    "motion_rule": "every movement-producing command rejects missing, completed, or mismatched active runs",
+    "revision_rule": "run identity supplements rather than replaces source-capture revision checks",
+    "run_id": "machine-local wall-clock timestamp with an encoded UTC offset and random suffix; required on every operational record, plan, transition, anchor, and workflow-ready state",
+    "start_rule": "begin_run preserves calibrations only and clears all previous run-scoped state",
+    "top_x_convention_rule": "runs and X/Z anchors must carry the current top-X coordinate convention; old or missing conventions are rejected and require a fresh run"
+  },
+  "schema_version": 3
+}

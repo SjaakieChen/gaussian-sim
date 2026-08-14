@@ -377,7 +377,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="50" StringValue="50" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -727,7 +727,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="50" StringValue="50" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />

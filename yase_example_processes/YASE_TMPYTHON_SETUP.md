@@ -6,9 +6,9 @@ the authority for actual paths, interpreter names, and TMPython parameter names
 before copying or editing any `.xseq`.
 
 Legacy note: root-level `testmaster_alignment` and `testmaster_vision` packages
-have been removed from the active checkout. Current machine-facing Python lives
-under `migrations\migration_v*\...`; this folder is retained as example YASE
-process data.
+have been removed from the active checkout. Current development lives under
+`cleanroom code\`; retained copy-ready snapshots are V15 through V17 under
+`migrations\`. This folder remains example YASE process data.
 
 Use this checklist to prepare the machine Python environment used by
 `TMPython_ExecuteScript`.
@@ -19,12 +19,12 @@ For the ready-to-copy migration bundle, start here:
 ..\migrations\README.md
 ```
 
-The bundles are versioned:
+The retained bundles are:
 
 ```text
-..\migrations\migration_v1\
-..\migrations\migration_v2\
-..\migrations\migration_v3\
+..\migrations\migration_v15\
+..\migrations\migration_v16\
+..\migrations\migration_v17\
 ```
 
 ## 1. Machine Paths

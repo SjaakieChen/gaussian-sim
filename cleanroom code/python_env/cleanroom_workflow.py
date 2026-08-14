@@ -40,6 +40,9 @@ RUN_SCOPED_MEMORY_KEYS = (
     "y_position_tracking",
     "xz_position_tracking",
     "workflow_status",
+    "final_placement_diagnostics",
+    "final_inspection",
+    "final_placement_evidence",
 )
 
 DEFAULT_BALL_DIAMETER_UM = 500.0
@@ -55,8 +58,9 @@ MIN_SIDE_CALIBRATION_LENGTH_PX = 3.0
 LASER_CLEARANCE_UM = 50.0
 RISE_AND_CLEAR_X_CLEARANCE_UM = 50.0
 ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM = 20000.0
+BALL_2_ENTRY_MACHINE_Y_BIAS_UM = 400.0
 APPLIED_MOVE_POSITION_TOLERANCE_UM = 1.0
-CAPTURE_SETTINGS_SETTLE_DELAY_MS = 100
+CAPTURE_SETTINGS_SETTLE_DELAY_MS = 500
 LOADED_POSITION_CLEARANCE_UM = 20000.0
 
 TOP_VIEW_LINE_ROLES = (
@@ -225,13 +229,9 @@ CAPTURE_ORDER_BY_TARGET = {
 
 CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
     capture_id: {
-        "enabled": (
-            any(
-                role.endswith(("_gross_ball", "_side_ball", "_top_ball"))
-                for role in ROLE_SPECS[capture_id]
-            )
-            or capture_id in {"2.2.1", "6.2.1"}
-        ),
+        # Every capture that asks the operator to select roles must offer the
+        # same autofocus-and-retake path before those roles are accepted.
+        "enabled": bool(ROLE_SPECS[capture_id]) or capture_id in {"2.2.1", "6.2.1"},
         "stage": "Camera_Y",
         "roi_kind": "rectangle",
         "operator_confirmation_required": False,
@@ -363,6 +363,38 @@ def _camera_settings(
     }
 
 
+ACCEPTED_LIGHTING_REFERENCE_RUN_ID = "20260813T104310_local_p0200_86329307"
+
+
+def _accepted_run_camera_settings(
+    *,
+    exposure: float,
+    zoom_um: float,
+    illu_coax: float,
+    illu_1: float,
+    illu_2: float,
+) -> JsonDict:
+    """Return command setpoints reconstructed from accepted saved-run readbacks.
+
+    The camera reports quantized values around the commanded setpoint (for
+    example 99995 for 100000 and -0.000214 for an illumination channel that is
+    off).  Store the intended command value while retaining the accepted run ID
+    as provenance.
+    """
+
+    return _camera_settings(
+        exposure=exposure,
+        zoom_um=zoom_um,
+        illu_coax=illu_coax,
+        illu_1=illu_1,
+        illu_2=illu_2,
+        source=(
+            "normalized accepted actual readbacks from second-newest saved run "
+            f"{ACCEPTED_LIGHTING_REFERENCE_RUN_ID}"
+        ),
+    )
+
+
 def _camera_only_position(position_id: str, label: str, *, exposure: float = 10990.0) -> JsonDict:
     return {
         "canonical_position_id": position_id,
@@ -384,7 +416,7 @@ def _camera_only_position(position_id: str, label: str, *, exposure: float = 109
 DEFAULT_CLEANROOM_DATA: JsonDict = {
     "schema_version": SCHEMA_VERSION,
     "description": (
-        "Active canonical V16 cleanroom source data. Position 1.1 and 5.1 are the "
+        "Migration V17 canonical cleanroom source data. Position 1.1 and 5.1 are the "
         "operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 "
         "are the operator-trusted chip-entry coordinates. Historical workflow "
         "logic is not inherited."
@@ -479,11 +511,21 @@ DEFAULT_CLEANROOM_DATA: JsonDict = {
             source="inherited and verified from 2.1.1; not re-commanded",
         ),
         "2.2.1": _camera_settings(exposure=10990.0, zoom_um=0.0),
-        "3.1.1": _camera_settings(exposure=200000.0, zoom_um=2000.0, illu_coax=0.2),
-        "3.1.2": _camera_settings(exposure=200000.0, zoom_um=4500.0, illu_coax=0.2),
-        "4.1.1": _camera_settings(exposure=200000.0, zoom_um=0.0, illu_coax=0.2),
-        "4.1.2": _camera_settings(exposure=200000.0, zoom_um=2000.0, illu_coax=0.2),
-        "4.1.3": _camera_settings(exposure=200000.0, zoom_um=4000.0, illu_coax=0.2),
+        "3.1.1": _accepted_run_camera_settings(
+            exposure=200000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "3.1.2": _accepted_run_camera_settings(
+            exposure=200000.0, zoom_um=4500.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "4.1.1": _accepted_run_camera_settings(
+            exposure=100000.0, zoom_um=0.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "4.1.2": _accepted_run_camera_settings(
+            exposure=100000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "4.1.3": _accepted_run_camera_settings(
+            exposure=100000.0, zoom_um=4000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
         "4.1.4": _camera_settings(exposure=75005.0, zoom_um=4000.0),
         "6.1.1": _camera_settings(
             exposure=200000.0,
@@ -502,11 +544,21 @@ DEFAULT_CLEANROOM_DATA: JsonDict = {
             source="inherited and verified from 6.1.1; not re-commanded",
         ),
         "6.2.1": _camera_settings(exposure=10990.0, zoom_um=0.0),
-        "7.1.1": _camera_settings(exposure=200000.0, zoom_um=2000.0, illu_coax=0.2),
-        "7.1.2": _camera_settings(exposure=200000.0, zoom_um=4500.0, illu_coax=0.2),
-        "8.1.1": _camera_settings(exposure=200000.0, zoom_um=0.0, illu_coax=0.2),
-        "8.1.2": _camera_settings(exposure=200000.0, zoom_um=2000.0, illu_coax=0.2),
-        "8.1.3": _camera_settings(exposure=200000.0, zoom_um=4000.0, illu_coax=0.2),
+        "7.1.1": _accepted_run_camera_settings(
+            exposure=200000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.9, illu_2=0.9
+        ),
+        "7.1.2": _accepted_run_camera_settings(
+            exposure=500000.0, zoom_um=4500.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "8.1.1": _accepted_run_camera_settings(
+            exposure=100000.0, zoom_um=0.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "8.1.2": _accepted_run_camera_settings(
+            exposure=100000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
+        ),
+        "8.1.3": _accepted_run_camera_settings(
+            exposure=200000.0, zoom_um=4000.0, illu_coax=0.2, illu_1=0.9, illu_2=0.9
+        ),
         "8.1.4": _camera_settings(exposure=75005.0, zoom_um=4000.0),
     },
     "role_specs": copy.deepcopy(ROLE_SPECS),
@@ -1149,9 +1201,45 @@ def complete_run(params: JsonDict) -> JsonDict:
         require_workflow_ready(memory, target)
     if not run.get("final_placement_recorded_at_utc"):
         raise ValueError("final placement diagnostics must be recorded before the cleanroom run can be completed")
+    diagnostics = as_dict(memory.get("final_placement_diagnostics"))
+    require_entity_run_id(diagnostics, run, "final placement diagnostics")
+    inspection = as_dict(memory.get("final_inspection"))
+    require_entity_run_id(inspection, run, "final inspection")
+    if inspection.get("accepted") is not True:
+        raise ValueError("the fresh final inspection must be accepted before run completion")
+    final_transitions = require_completed_final_transitions(memory, run)
+    completion_positions = required_machine_positions_payload(params)
+    validate_final_inspection_completion_binding(params, inspection, completion_positions)
     completed_at = utc_now_text()
     run["status"] = "completed"
     run["completed_at_utc"] = completed_at
+    final_folder = (
+        default_evidence_root(params)
+        / safe_path_component(required_text(run, "run_id"))
+        / "final_placement"
+    )
+    run["final_placement_evidence_folder"] = machine_path_text(final_folder)
+    memory["active_run"] = run
+    evidence = save_final_placement_evidence(
+        params,
+        memory,
+        completion_positions=completion_positions,
+        final_transitions=final_transitions,
+    )
+    # An evidence folder may already exist when this command is retried after a
+    # persistence interruption.  In that case its completion timestamp is the
+    # authoritative one and must also be used by operational memory.
+    completed_at = required_text(evidence, "completed_at_utc")
+    run["completed_at_utc"] = completed_at
+    memory["final_placement_evidence"] = deepcopy_json(evidence)
+    run["final_placement_evidence"] = {
+        "record_folder": evidence["record_folder"],
+        "final_image": evidence["saved_final_image_path"],
+        "final_record": evidence["saved_final_record_path"],
+        "checkpoint": evidence["saved_checkpoint_path"],
+        "final_image_sha256": evidence["saved_final_image_sha256"],
+        "checkpoint_sha256": evidence["checkpoint_sha256"],
+    }
     memory["active_run"] = run
     persist_memory(memory, params)
     return {
@@ -1163,6 +1251,8 @@ def complete_run(params: JsonDict) -> JsonDict:
         "transition_id": "9.3.0",
         "run_id": run["run_id"],
         "completed_at_utc": completed_at,
+        "final_placement_evidence_saved": True,
+        "final_placement_evidence": evidence,
     }
 
 
@@ -1263,6 +1353,10 @@ def next_entry_move(params: JsonDict) -> JsonDict:
         axis: axis_value(entry_pose, tower, axis) + finite_float(offset.get(axis), f"{target}.daily_offset_um.{axis}")
         for axis in MACHINE_AXES
     }
+    offset_adjusted_entry_y_um = target_axes["machine_y_um"]
+    entry_machine_y_bias_um = BALL_2_ENTRY_MACHINE_Y_BIAS_UM if target == "ball_2" else 0.0
+    entry_target_y_um = offset_adjusted_entry_y_um + entry_machine_y_bias_um
+    target_axes["machine_y_um"] = entry_target_y_um
     stored_pickup = normalize_machine_positions(
         as_dict(calibration.get("stored_pickup_machine_positions_um"))
     )
@@ -1270,8 +1364,7 @@ def next_entry_move(params: JsonDict) -> JsonDict:
         axis_value(stored_pickup, tower, "machine_y_um")
         + finite_float(offset.get("machine_y_um"), f"{target}.daily_offset_um.machine_y_um")
     )
-    offset_adjusted_entry_y_um = target_axes["machine_y_um"]
-    clearance_y_um = offset_adjusted_entry_y_um + ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM
+    clearance_y_um = entry_target_y_um + ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM
     current_y_um = axis_value(current, tower, "machine_y_um")
 
     # The entry path is deliberately staged rather than passed through the
@@ -1288,11 +1381,14 @@ def next_entry_move(params: JsonDict) -> JsonDict:
             phase=f"{target}_entry_raise_from_calibration",
             note=(
                 f"stored {entry_position_id} entry Y plus daily offset plus "
+                f"{entry_machine_y_bias_um:.0f} um configured {target} Y bias plus "
                 f"{ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM:.0f} um"
             ),
             metadata={
                 "calibrated_pickup_y_um": calibrated_pickup_y_um,
                 "offset_adjusted_entry_y_um": offset_adjusted_entry_y_um,
+                "entry_machine_y_bias_um": entry_machine_y_bias_um,
+                "entry_target_y_um": entry_target_y_um,
                 "clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,
             },
         ),
@@ -1312,10 +1408,10 @@ def next_entry_move(params: JsonDict) -> JsonDict:
         ),
         move_payload(
             stage=stage_for(tower, "machine_y_um"),
-            target_um=target_axes["machine_y_um"],
+            target_um=entry_target_y_um,
             current_um=clearance_y_um,
             phase=f"{target}_entry_lower_to_{entry_position_id}",
-            note="stored entry Y plus daily calibration offset after Z and X are complete",
+            note="stored entry Y plus daily calibration offset and configured target-specific Y bias after Z and X are complete",
         ),
     ]
     transitions[transition_id] = {
@@ -1331,6 +1427,8 @@ def next_entry_move(params: JsonDict) -> JsonDict:
         "target_axes_um": deepcopy_json(target_axes),
         "calibrated_pickup_y_um": calibrated_pickup_y_um,
         "offset_adjusted_entry_y_um": offset_adjusted_entry_y_um,
+        "entry_machine_y_bias_um": entry_machine_y_bias_um,
+        "entry_target_y_um": entry_target_y_um,
         "clearance_machine_y_um": clearance_y_um,
         "clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,
         "entry_axis_order": ["machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"],
@@ -1344,7 +1442,7 @@ def next_entry_move(params: JsonDict) -> JsonDict:
     return flatten_moves(
         moves,
         action="entry_move_requested",
-        status=f"{target} entry move targets stored {entry_position_id} plus the daily calibration offset",
+        status=f"{target} entry move targets stored {entry_position_id} plus the daily calibration offset and configured Y bias",
         extra={
             "run_id": run["run_id"],
             "target": target,
@@ -1354,6 +1452,8 @@ def next_entry_move(params: JsonDict) -> JsonDict:
             "target_axes_um": target_axes,
             "calibrated_pickup_y_um": calibrated_pickup_y_um,
             "offset_adjusted_entry_y_um": offset_adjusted_entry_y_um,
+            "entry_machine_y_bias_um": entry_machine_y_bias_um,
+            "entry_target_y_um": entry_target_y_um,
             "clearance_machine_y_um": clearance_y_um,
             "clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,
             "entry_axis_order": ["machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"],
@@ -2195,6 +2295,311 @@ def save_capture_evidence(params: JsonDict, record: JsonDict, *, memory: JsonDic
         "source_image_sha256": source_hash,
         "saved_raw_image_sha256": raw_hash,
         "warnings": warnings,
+    }
+
+
+def require_completed_final_transitions(memory: JsonDict, run: JsonDict) -> JsonDict:
+    """Return a replayable, fully read-back-verified copy of final moves."""
+
+    transitions = as_dict(memory.get("transitions"))
+    completed: JsonDict = {}
+    for transition_id in FINAL_PLACEMENT_TRANSITION_ORDER:
+        transition = as_dict(transitions.get(transition_id))
+        if not transition:
+            raise ValueError(f"final transition {transition_id} has not been planned")
+        require_entity_run_id(transition, run, f"final transition {transition_id}")
+        if str(transition.get("status") or "") != "complete":
+            raise ValueError(f"final transition {transition_id} is not complete")
+        planned = transition.get("planned_moves")
+        applied = transition.get("applied_moves")
+        if not isinstance(planned, list) or not planned:
+            raise ValueError(f"final transition {transition_id} has no planned moves")
+        if not isinstance(applied, list) or len(applied) != len(planned):
+            raise ValueError(
+                f"final transition {transition_id} has {len(applied) if isinstance(applied, list) else 0} "
+                f"read-back records for {len(planned)} planned moves"
+            )
+        for move_index, (planned_item, applied_item) in enumerate(zip(planned, applied), start=1):
+            planned_move = as_dict(planned_item)
+            applied_move = as_dict(applied_item)
+            stage = required_text(planned_move, "stage")
+            if required_text(applied_move, "stage") != stage:
+                raise ValueError(
+                    f"final transition {transition_id} move {move_index} read-back stage does not match {stage}"
+                )
+            expected_target = finite_float(
+                planned_move.get("target_um"), f"{transition_id}.planned_moves[{move_index}].target_um"
+            )
+            recorded_expected = finite_float(
+                applied_move.get("expected_target_um"),
+                f"{transition_id}.applied_moves[{move_index}].expected_target_um",
+            )
+            observed_target = finite_float(
+                applied_move.get("observed_target_um"),
+                f"{transition_id}.applied_moves[{move_index}].observed_target_um",
+            )
+            if abs(recorded_expected - expected_target) > 1e-6:
+                raise ValueError(
+                    f"final transition {transition_id} move {move_index} recorded target does not match its plan"
+                )
+            if abs(observed_target - expected_target) > APPLIED_MOVE_POSITION_TOLERANCE_UM:
+                raise ValueError(
+                    f"final transition {transition_id} move {move_index} read-back is outside "
+                    f"{APPLIED_MOVE_POSITION_TOLERANCE_UM:.6f} um tolerance"
+                )
+            post_positions = normalize_machine_positions(as_dict(applied_move.get("post_move_positions_um")))
+            require_complete_machine_pose(
+                post_positions, f"{transition_id}.applied_moves[{move_index}].post_move_positions_um"
+            )
+        completed[transition_id] = deepcopy_json(transition)
+    return completed
+
+
+def validate_final_inspection_completion_binding(
+    params: JsonDict,
+    inspection: JsonDict,
+    completion_positions: JsonDict,
+) -> None:
+    """Fail if the accepted final frame or its machine pose changed afterward."""
+
+    image_path = Path(required_text(params, "image_path"))
+    if not image_path.is_absolute():
+        image_path = Path.cwd() / image_path
+    if not image_path.is_file():
+        raise FileNotFoundError(f"final inspection image was not found at {image_path}")
+    accepted_path = Path(required_text(inspection, "source_image_path"))
+    if not accepted_path.is_absolute():
+        accepted_path = Path.cwd() / accepted_path
+    if os.path.normcase(str(image_path.resolve())) != os.path.normcase(str(accepted_path.resolve())):
+        raise ValueError("run completion image path does not match the accepted final inspection image")
+    accepted_hash = required_text(inspection, "source_image_sha256")
+    current_hash = sha256_file(image_path)
+    if current_hash != accepted_hash:
+        raise ValueError("final inspection image changed after operator acceptance")
+
+    accepted_positions = normalize_machine_positions(as_dict(inspection.get("machine_positions_um")))
+    require_complete_machine_pose(accepted_positions, "final_inspection.machine_positions_um")
+    require_complete_machine_pose(completion_positions, "completion.machine_positions_um")
+    for stage in ("camera", "tower_1", "tower_2"):
+        for axis in MACHINE_AXES:
+            accepted = axis_value(accepted_positions, stage, axis)
+            current = axis_value(completion_positions, stage, axis)
+            if abs(current - accepted) > APPLIED_MOVE_POSITION_TOLERANCE_UM:
+                raise ValueError(
+                    f"{stage}.{axis} moved {current - accepted:.6f} um after the accepted final image; "
+                    "take and accept a fresh final inspection"
+                )
+    accepted_zoom = axis_value(accepted_positions, "zoom", "zoom_um")
+    current_zoom = axis_value(completion_positions, "zoom", "zoom_um")
+    if abs(current_zoom - accepted_zoom) > APPLIED_MOVE_POSITION_TOLERANCE_UM:
+        raise ValueError(
+            f"zoom.zoom_um moved {current_zoom - accepted_zoom:.6f} um after the accepted final image; "
+            "take and accept a fresh final inspection"
+        )
+
+
+def final_evidence_manifest_entry(metadata: JsonDict, final_folder: Path) -> JsonDict:
+    return {
+        "run_id": required_text(metadata, "run_id"),
+        "recorded_at_utc": metadata.get("recorded_at_utc"),
+        "completed_at_utc": metadata.get("completed_at_utc"),
+        "folder": machine_path_text(final_folder),
+        "final_image": machine_path_text(final_folder / "final_image.bmp"),
+        "final_record": machine_path_text(final_folder / "final_placement.json"),
+        "checkpoint": machine_path_text(final_folder / "checkpoint.json"),
+        "final_image_sha256": required_text(metadata, "saved_final_image_sha256"),
+        "checkpoint_sha256": required_text(metadata, "checkpoint_sha256"),
+        "final_transition_ids": deepcopy_json(metadata.get("final_transition_ids")),
+    }
+
+
+def update_final_evidence_manifest(run_root: Path, entry: JsonDict) -> None:
+    manifest_path = run_root / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if not isinstance(manifest, dict):
+            raise ValueError("run evidence manifest root must be a JSON object")
+    else:
+        manifest = {
+            "schema_version": SCHEMA_VERSION,
+            "record_type": "cleanroom_run_evidence_manifest",
+            "run_id": entry["run_id"],
+            "captures": [],
+            "latest_by_capture": {},
+        }
+    if int(manifest.get("schema_version") or 0) != SCHEMA_VERSION:
+        raise ValueError("run evidence manifest has an unsupported schema version")
+    if str(manifest.get("record_type") or "") != "cleanroom_run_evidence_manifest":
+        raise ValueError("run evidence manifest has the wrong record type")
+    if str(manifest.get("run_id") or "") != str(entry.get("run_id") or ""):
+        raise ValueError("run evidence manifest has the wrong run_id")
+    manifest.setdefault("captures", [])
+    manifest.setdefault("latest_by_capture", {})
+    manifest["final_placement"] = deepcopy_json(entry)
+    manifest["completed_at_utc"] = entry.get("completed_at_utc")
+    manifest["updated_at_utc"] = utc_now_text()
+    write_json_atomic(manifest_path, manifest)
+
+
+def load_existing_final_placement_evidence(
+    final_folder: Path,
+    *,
+    run_id: str,
+    source_image_sha256: str,
+) -> tuple[JsonDict, JsonDict]:
+    final_image = final_folder / "final_image.bmp"
+    final_record = final_folder / "final_placement.json"
+    checkpoint_path = final_folder / "checkpoint.json"
+    for path in (final_image, final_record, checkpoint_path):
+        if not path.is_file():
+            raise ValueError(f"existing final evidence folder is incomplete: missing {path.name}")
+    metadata = json.loads(final_record.read_text(encoding="utf-8"))
+    checkpoint = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict) or not isinstance(checkpoint, dict):
+        raise ValueError("existing final evidence JSON root must be an object")
+    if str(metadata.get("record_type") or "") != "cleanroom_run_final_placement":
+        raise ValueError("existing final placement record has the wrong record type")
+    if str(checkpoint.get("record_type") or "") != "cleanroom_completed_run_checkpoint":
+        raise ValueError("existing final checkpoint has the wrong record type")
+    if str(metadata.get("run_id") or "") != run_id or str(checkpoint.get("run_id") or "") != run_id:
+        raise ValueError("existing final evidence belongs to a different run")
+    if checkpoint.get("completed") is not True:
+        raise ValueError("existing final checkpoint is not marked complete")
+    saved_image_sha256 = sha256_file(final_image)
+    checkpoint_sha256 = sha256_file(checkpoint_path)
+    if saved_image_sha256 != source_image_sha256:
+        raise ValueError("existing final image does not match the accepted final inspection")
+    if required_text(metadata, "source_image_sha256") != source_image_sha256:
+        raise ValueError("existing final record source-image hash does not match")
+    if required_text(metadata, "saved_final_image_sha256") != saved_image_sha256:
+        raise ValueError("existing final record image hash does not match its saved image")
+    if required_text(metadata, "checkpoint_sha256") != checkpoint_sha256:
+        raise ValueError("existing final record checkpoint hash does not match its checkpoint")
+    if required_text(checkpoint, "source_image_sha256") != source_image_sha256:
+        raise ValueError("existing final checkpoint source-image hash does not match")
+    response = {
+        "record_folder": machine_path_text(final_folder),
+        "saved_final_image_path": machine_path_text(final_image),
+        "saved_final_record_path": machine_path_text(final_record),
+        "saved_checkpoint_path": machine_path_text(checkpoint_path),
+        "source_image_sha256": source_image_sha256,
+        "saved_final_image_sha256": saved_image_sha256,
+        "checkpoint_sha256": checkpoint_sha256,
+        "completed_at_utc": required_text(metadata, "completed_at_utc"),
+        "final_transition_ids": deepcopy_json(metadata.get("final_transition_ids")),
+        "warnings": [],
+        "reused_existing_evidence": True,
+    }
+    return metadata, response
+
+
+def save_final_placement_evidence(
+    params: JsonDict,
+    memory: JsonDict,
+    *,
+    completion_positions: JsonDict,
+    final_transitions: JsonDict,
+) -> JsonDict:
+    """Atomically bind final moves, final image, pose, and completed memory."""
+
+    run = as_dict(memory.get("active_run"))
+    run_id = required_text(run, "run_id")
+    if str(run.get("status") or "") != "completed":
+        raise ValueError("final evidence requires a completed active-run snapshot")
+    completed_at = required_text(run, "completed_at_utc")
+    inspection = as_dict(memory.get("final_inspection"))
+    diagnostics = as_dict(memory.get("final_placement_diagnostics"))
+    require_entity_run_id(inspection, run, "final inspection")
+    require_entity_run_id(diagnostics, run, "final placement diagnostics")
+    source_image = Path(required_text(inspection, "source_image_path"))
+    if not source_image.is_absolute():
+        source_image = Path.cwd() / source_image
+    if not source_image.is_file():
+        raise FileNotFoundError(f"accepted final inspection image was not found at {source_image}")
+    source_image_sha256 = sha256_file(source_image)
+    if source_image_sha256 != required_text(inspection, "source_image_sha256"):
+        raise ValueError("accepted final inspection image hash changed before evidence save")
+
+    evidence_root = default_evidence_root(params)
+    run_root = evidence_root / safe_path_component(run_id)
+    final_folder = run_root / "final_placement"
+    final_folder.parent.mkdir(parents=True, exist_ok=True)
+    if final_folder.exists():
+        metadata, response = load_existing_final_placement_evidence(
+            final_folder,
+            run_id=run_id,
+            source_image_sha256=source_image_sha256,
+        )
+        update_final_evidence_manifest(run_root, final_evidence_manifest_entry(metadata, final_folder))
+        return response
+
+    staging = Path(tempfile.mkdtemp(prefix=".final_placement.", dir=str(final_folder.parent)))
+    try:
+        image_path = staging / "final_image.bmp"
+        record_path = staging / "final_placement.json"
+        checkpoint_path = staging / "checkpoint.json"
+        copy_file_atomic(source_image, image_path)
+        saved_image_sha256 = sha256_file(image_path)
+        if saved_image_sha256 != source_image_sha256:
+            raise ValueError("saved final image hash does not match its accepted source")
+        checkpoint = {
+            "schema_version": SCHEMA_VERSION,
+            "record_type": "cleanroom_completed_run_checkpoint",
+            "run_id": run_id,
+            "completed": True,
+            "completed_at_utc": completed_at,
+            "source_image_sha256": source_image_sha256,
+            "final_transition_ids": list(FINAL_PLACEMENT_TRANSITION_ORDER),
+            "final_transitions": deepcopy_json(final_transitions),
+            "memory_snapshot": deepcopy_json(memory),
+        }
+        write_json_atomic(checkpoint_path, checkpoint)
+        checkpoint_sha256 = sha256_file(checkpoint_path)
+        final_image_path = final_folder / image_path.name
+        final_record_path = final_folder / record_path.name
+        final_checkpoint_path = final_folder / checkpoint_path.name
+        metadata = {
+            "schema_version": SCHEMA_VERSION,
+            "record_type": "cleanroom_run_final_placement",
+            "operational_use": True,
+            "run_id": run_id,
+            "recorded_at_utc": inspection.get("reviewed_at_utc"),
+            "completed_at_utc": completed_at,
+            "source_image_path": machine_path_text(source_image),
+            "source_image_sha256": source_image_sha256,
+            "saved_final_image_path": machine_path_text(final_image_path),
+            "saved_final_image_sha256": saved_image_sha256,
+            "saved_final_record_path": machine_path_text(final_record_path),
+            "checkpoint_path": machine_path_text(final_checkpoint_path),
+            "checkpoint_sha256": checkpoint_sha256,
+            "machine_positions_at_final_image_um": deepcopy_json(inspection.get("machine_positions_um")),
+            "machine_positions_um": deepcopy_json(completion_positions),
+            "camera_pose_um": deepcopy_json(inspection.get("camera_pose_um")),
+            "final_transition_order": list(FINAL_PLACEMENT_TRANSITION_ORDER),
+            "final_transition_ids": list(FINAL_PLACEMENT_TRANSITION_ORDER),
+            "final_transitions": deepcopy_json(final_transitions),
+            "final_diagnostics": deepcopy_json(diagnostics),
+            "active_run": deepcopy_json(run),
+        }
+        write_json_atomic(record_path, metadata)
+        publish_directory_atomic(staging, final_folder)
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+    update_final_evidence_manifest(run_root, final_evidence_manifest_entry(metadata, final_folder))
+    return {
+        "record_folder": machine_path_text(final_folder),
+        "saved_final_image_path": machine_path_text(final_folder / "final_image.bmp"),
+        "saved_final_record_path": machine_path_text(final_folder / "final_placement.json"),
+        "saved_checkpoint_path": machine_path_text(final_folder / "checkpoint.json"),
+        "source_image_sha256": source_image_sha256,
+        "saved_final_image_sha256": saved_image_sha256,
+        "checkpoint_sha256": checkpoint_sha256,
+        "completed_at_utc": completed_at,
+        "final_transition_ids": list(FINAL_PLACEMENT_TRANSITION_ORDER),
+        "warnings": [],
+        "reused_existing_evidence": False,
     }
 
 
@@ -3238,10 +3643,6 @@ def rectangle_for_role(session: JsonDict, role: str) -> Rectangle:
     return Rectangle(corners=corners)
 
 
-def ball_um_per_pixel(circle: Circle) -> float:
-    return DEFAULT_BALL_DIAMETER_UM / (2.0 * positive_float(circle.radius, "ball radius px"))
-
-
 def line_intersection(first: Line, second: Line, *, label: str) -> JsonDict:
     ax, ay = first.x2 - first.x1, first.y2 - first.y1
     bx, by = second.x2 - second.x1, second.y2 - second.y1
@@ -3560,32 +3961,53 @@ def camera_center_prediction(
         side_ball_role = f"{target}_side_ball"
         side_ball = circle_for_role(session, side_ball_role)
         side = side_geometry(session, side_ball_role)
-        horizontal_scale = ball_um_per_pixel(side_ball)
-        vertical_scale = positive_float(side["height_um_per_pixel"], "side.height_um_per_pixel")
+        short_scale = positive_float(side["height_um_per_pixel"], "side.height_um_per_pixel")
+        p_lasing_short = as_dict(side["P_lasing_short_px"])
+        p_air_short = as_dict(side["P_air_short_px"])
+        short_edge_center = {
+            "x": 0.5 * (
+                finite_float(p_lasing_short.get("x"), "P_lasing_short.x")
+                + finite_float(p_air_short.get("x"), "P_air_short.x")
+            ),
+            "y": 0.5 * (
+                finite_float(p_lasing_short.get("y"), "P_lasing_short.y")
+                + finite_float(p_air_short.get("y"), "P_air_short.y")
+            ),
+        }
+        camera_center_target = {
+            "x": 0.5 * (float(side_ball.x) + short_edge_center["x"]),
+            "y": 0.5 * (float(side_ball.y) + short_edge_center["y"]),
+        }
         return {
             "source_capture_id": capture_id,
             "destination_capture_id": CAMERA_CENTERING_DESTINATION_BY_SOURCE[capture_id],
             "target": target,
             "prediction_kind": "side_recenter",
             "side_prediction_px": {
-                "x": float(side_ball.x),
-                "y": float(side_ball.y),
+                "x": camera_center_target["x"],
+                "y": camera_center_target["y"],
                 "radius": 18.0,
                 "kind": "camera_frame",
-                "label": "predicted feature in next camera frame (camera only)",
+                "label": "ball/short-edge midpoint in next camera frame (camera only)",
             },
-            "predicted_ball_center_px": {"x": float(side_ball.x), "y": float(side_ball.y)},
+            # Keep the established key for camera-plan compatibility. Its
+            # value is the operator-requested framing target, not a claim that
+            # the ball itself should be centered.
+            "predicted_ball_center_px": deepcopy_json(camera_center_target),
+            "camera_center_target_px": deepcopy_json(camera_center_target),
+            "ball_center_px": {"x": float(side_ball.x), "y": float(side_ball.y)},
+            "short_edge_center_px": deepcopy_json(short_edge_center),
             "camera_axis_scale_um_per_pixel": {
-                "machine_x_um": float(horizontal_scale),
-                "machine_z_um": float(vertical_scale),
+                "machine_x_um": float(short_scale),
+                "machine_z_um": float(short_scale),
             },
             "pixel_source_rule": (
-                "side ball is a position; pre-refined horizontal scale may use its known 500um "
-                "diameter, while vertical scale uses the labeled 150um rectangle height; the "
-                "two axes are not assumed isotropic"
+                "center the midpoint joining the accepted ball-center marker and the center of "
+                "the accepted laser short edge; convert both image axes with the labeled 150um "
+                "short-edge scale and never infer scale from the ball-center marker radius"
             ),
             "scale_provenance": {
-                "machine_x_um": "coarse 500um ball diameter before refined overhang exists",
+                "machine_x_um": deepcopy_json(side["scale_provenance"]),
                 "machine_z_um": deepcopy_json(side["scale_provenance"]),
             },
         }
@@ -3601,7 +4023,8 @@ def camera_center_prediction(
         side_ball = circle_for_role(session, side_ball_role)
         side = side_geometry(session, side_ball_role)
         prediction_kind = "coarse_to_trench"
-        top_scale = ball_um_per_pixel(top_ball)
+        top_frame = top_line_frame(paired_top_session)
+        top_scale = positive_float(top_frame["um_per_pixel"], "paired_top_line_frame.um_per_pixel")
         wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
         wall = line_for_role(paired_top_session, wall_role)
         side_offset_px = (DEFAULT_BALL_RADIUS_UM + TRENCH_SIDE_SURFACE_GAP_UM) / top_scale
@@ -3641,8 +4064,20 @@ def camera_center_prediction(
             },
             "pixel_source_rule": (
                 "top prediction X combined with the laser bottom-line image Y; "
-                "the ball center is aligned to that laser line, not a chip edge"
+                "the ball center is aligned to that laser line, not a chip edge; "
+                "the paired top image uses its fixed 500um laser short-edge scale and "
+                "the side image uses its fixed 150um laser short-edge scale"
             ),
+            "scale_provenance": {
+                "machine_x_um": {
+                    "source_capture_id": COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id],
+                    "source_roles": list(TOP_VIEW_LINE_ROLES),
+                    "physical_reference_um": LASER_RECTANGLE_SHORT_EDGE_UM,
+                    "pixel_length": top_frame["reference_span_px"],
+                    "um_per_pixel": top_scale,
+                },
+                "machine_z_um": deepcopy_json(side["scale_provenance"]),
+            },
             "paired_top_capture_id": COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id],
             "separate_image_frames": True,
         }
@@ -3818,7 +4253,6 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
     ball_role = f"{target}_gross_ball"
     side_ball_role = f"{target}_side_ball"
     ball = circle_for_role(top_session, ball_role)
-    um_per_pixel_top = ball_um_per_pixel(ball)
 
     frame_for_z = top_line_frame(top_session)
     bottom_point = as_dict(frame_for_z["P_bottom_px"])
@@ -3861,8 +4295,7 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
             "source_top_capture_id": top_capture_id,
             "source_side_capture_id": side_capture_id,
             "anchor_precision": "coarse",
-            "top_um_per_pixel": um_per_pixel_top,
-            "top_ball_um_per_pixel": um_per_pixel_top,
+            "top_um_per_pixel": top_frame["um_per_pixel"],
             "machine_z_target_rule": "ball center aligned to laser rectangle bottom line",
             "top_frame_um_per_pixel": top_frame["um_per_pixel"],
             "side_um_per_pixel": side["um_per_pixel"],
@@ -4128,25 +4561,66 @@ def final_place_deltas(memory: JsonDict, spec: JsonDict, current_positions: Json
 def review_final_inspection(params: JsonDict) -> JsonDict:
     """Present the fresh post-move final inspection frame and actual pose."""
 
+    memory = load_memory(params)
+    run = require_active_run(memory)
+    diagnostics = as_dict(memory.get("final_placement_diagnostics"))
+    require_entity_run_id(diagnostics, run, "final placement diagnostics")
+    require_completed_final_transitions(memory, run)
     positions = required_machine_positions_payload(params)
     image_path = required_text(params, "image_path")
+    source_image = Path(image_path)
+    if not source_image.is_absolute():
+        source_image = Path.cwd() / source_image
+    if not source_image.is_file():
+        raise FileNotFoundError(f"final inspection image was not found at {source_image}")
+    source_image_sha256 = sha256_file(source_image)
+    camera_pose = {
+        **deepcopy_json(positions["camera"]),
+        "zoom_um": finite_float(as_dict(positions["zoom"])["zoom_um"], "zoom.zoom_um"),
+    }
     ui_result = open_final_inspection_ui(
         image_path=image_path,
-        camera_pose_um={
-            **deepcopy_json(positions["camera"]),
-            "zoom_um": finite_float(as_dict(positions["zoom"])["zoom_um"], "zoom.zoom_um"),
-        },
+        camera_pose_um=camera_pose,
     )
+    if bool(ui_result.get("cancelled")):
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": False,
+            "action": "cancelled",
+            "status": "operator cancelled the final inspection; no final evidence was committed",
+            "move_count": 0,
+            "run_id": run["run_id"],
+            "memory_updated": False,
+        }
+    reviewed_at = utc_now_text()
+    inspection = {
+        "schema_version": SCHEMA_VERSION,
+        "record_type": "cleanroom_final_inspection_review",
+        "run_id": run["run_id"],
+        "accepted": True,
+        "reviewed_at_utc": reviewed_at,
+        "source_image_path": machine_path_text(source_image),
+        "source_image_sha256": source_image_sha256,
+        "machine_positions_um": deepcopy_json(positions),
+        "camera_pose_um": camera_pose,
+        "final_transition_ids": list(FINAL_PLACEMENT_TRANSITION_ORDER),
+    }
+    memory["final_inspection"] = inspection
+    run["final_inspection_reviewed_at_utc"] = reviewed_at
+    memory["active_run"] = run
+    persist_memory(memory, params)
     return {
         "schema_version": SCHEMA_VERSION,
-        "ok": not bool(ui_result.get("cancelled")),
-        "action": "final_inspection_reviewed" if not ui_result.get("cancelled") else "cancelled",
-        "status": "final inspection image and fresh camera/Zoom readbacks displayed",
+        "ok": True,
+        "action": "final_inspection_reviewed",
+        "status": "final inspection image, hash, and fresh full-machine pose bound to the active run",
         "move_count": 0,
-        "camera_pose_um": {
-            **deepcopy_json(positions["camera"]),
-            "zoom_um": finite_float(as_dict(positions["zoom"])["zoom_um"], "zoom.zoom_um"),
-        },
+        "run_id": run["run_id"],
+        "camera_pose_um": camera_pose,
+        "source_image_sha256": source_image_sha256,
+        "machine_positions_um": deepcopy_json(positions),
+        "memory_updated": True,
+        "final_evidence_pending_completion": True,
     }
 
 
@@ -4488,6 +4962,7 @@ def require_workflow_ready(memory: JsonDict, target: str) -> JsonDict:
 def final_ball_to_laser(params: JsonDict) -> JsonDict:
     memory = load_memory(params)
     run = require_active_run(memory)
+    require_completed_final_transitions(memory, run)
     current_positions = required_machine_positions_payload(params)
     compact = {}
     for target in ("ball_1", "ball_2"):
@@ -4508,21 +4983,21 @@ def final_ball_to_laser(params: JsonDict) -> JsonDict:
         for target in ("ball_1", "ball_2")
     }
     spacing = compact["ball_2"]["machine_x_um"] - compact["ball_1"]["machine_x_um"]
-    run["final_placement_recorded_at_utc"] = utc_now_text()
+    recorded_at = utc_now_text()
+    run["final_placement_recorded_at_utc"] = recorded_at
     run["final_capture_revisions"] = {
         capture_id: int(recorded_capture(memory, capture_id).get("revision") or 0)
         for target in ("ball_1", "ball_2")
         for capture_id in CAPTURE_ORDER_BY_TARGET[target]
     }
-    memory["active_run"] = run
-    persist_memory(memory, params)
-    return {
+    result = {
         "schema_version": SCHEMA_VERSION,
         "ok": True,
         "action": "final_ball_to_laser_recorded",
         "status": "final ball positions relative to laser rectangle computed",
         "move_count": 0,
         "run_id": run["run_id"],
+        "recorded_at_utc": recorded_at,
         "target_coordinates_um": deepcopy_json(FINAL_TARGETS_UM),
         "final_machine_x_offset_um": FINAL_MACHINE_X_OFFSET_UM,
         "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
@@ -4534,6 +5009,13 @@ def final_ball_to_laser(params: JsonDict) -> JsonDict:
         "surface_gap_model_um": deepcopy_json(FINAL_SURFACE_GAPS_UM),
         "final_inspection_camera_pose_um": deepcopy_json(FINAL_INSPECTION_CAMERA_POSE_UM),
     }
+    memory["active_run"] = run
+    memory["final_placement_diagnostics"] = deepcopy_json(result)
+    # Any earlier inspection/evidence belongs to an older final calculation.
+    memory["final_inspection"] = {}
+    memory["final_placement_evidence"] = {}
+    persist_memory(memory, params)
+    return result
 
 
 def export_default_data(path: Path) -> None:
@@ -4671,6 +5153,7 @@ def measurement_plan_snapshot() -> JsonDict:
             "laser_clearance_um": LASER_CLEARANCE_UM,
             "rise_and_clear_x_clearance_um": RISE_AND_CLEAR_X_CLEARANCE_UM,
             "entry_clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,
+            "ball_2_entry_machine_y_bias_um": BALL_2_ENTRY_MACHINE_Y_BIAS_UM,
         },
         "motion_ordering_policy": {
             "principle": "raise to clearance Y before lateral X/Z motion; lower Y only after lateral motion is committed",
@@ -4680,14 +5163,14 @@ def measurement_plan_snapshot() -> JsonDict:
             "final_ball_order": [TRANSITION_SPECS[transition_id]["target"] for transition_id in FINAL_PLACEMENT_TRANSITION_ORDER],
             "entry_axis_order": ["machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"],
             "entry_move_rule": (
-                "raise Align_Y to stored entry Y plus its daily offset plus 20000 um; "
-                "move offset-adjusted entry Z before entry X; then lower Align_Y to the "
-                "offset-adjusted entry Y by exactly 20000 um"
+                "apply a Ball-2-only +400 um Machine-Y bias after the daily offset; raise Align_Y "
+                "to the resulting entry target plus 20000 um; move offset-adjusted entry Z before "
+                "entry X; then lower Align_Y to the biased entry Y by exactly 20000 um"
             ),
             "manual_calibration_approach_rule": (
                 "1.0 and 5.0 first elevate the active tower to calibration Y plus 20000 um, "
                 "then restore camera/Zoom and active-arm Z/X while elevated, and finally "
-                "descend exactly 20000 um to the canonical 1.1/5.1 Y"
+                "lower 15000 um to finish 5000 um above the canonical 1.1/5.1 Y"
             ),
             "loaded_position_axis_order": [
                 "active_arm_y_clearance", "Camera_X", "Camera_Z", "Zoom", "Camera_Y",

@@ -1,4 +1,4 @@
-"""Focused regressions for the operator-selected V16 complaint fixes."""
+"""Focused regressions for the active cleanroom complaint fixes."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def role_item(role: str, kind: str, shape: dict) -> dict:
                 "feature_role": role,
                 "shape_kind": kind,
                 "shape": shape,
-                "source": "v16-complaint-regression",
+                "source": "cleanroom-complaint-regression",
             }
         ]
     }
@@ -94,7 +94,7 @@ def pose() -> dict:
 def active_memory() -> dict:
     memory = workflow.empty_memory()
     memory["active_run"] = {
-        "run_id": "v16-complaint-regression",
+        "run_id": "cleanroom-complaint-regression",
         "status": "active",
         "side_y_convention": workflow.SIDE_Y_CONVENTION,
         "fine_xz_anchor_convention": workflow.FINE_XZ_ANCHOR_CONVENTION,
@@ -106,7 +106,7 @@ def active_memory() -> dict:
 
 def record(capture_id: str, target: str, selected_session: dict) -> dict:
     return {
-        "run_id": "v16-complaint-regression",
+        "run_id": "cleanroom-complaint-regression",
         "capture_id": capture_id,
         "target": target,
         "revision": 1,
@@ -148,7 +148,7 @@ def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> 
                 continue
             if path.is_relative_to(PYTHON_ENV) and "log" in path.relative_to(PYTHON_ENV).parts:
                 continue
-            if path.name.startswith("validate_migration_v1") and path.name != "validate_migration_v16.py":
+            if path.name.startswith("validate_migration_v"):
                 continue
             text = path.read_text(encoding="utf-8", errors="ignore")
             if any(pattern.search(text) for pattern in patterns):
@@ -334,7 +334,7 @@ def test_manual_save_is_schema_3_and_supports_final_and_custom_names(tmp_path: P
     labels = {choice["save_label"] for choice in manual_save.MANUAL_SAVE_CHOICES}
     assert "9.0" in labels
     image = tmp_path / "capture.bmp"
-    image.write_bytes(b"v16-manual-save-image")
+    image.write_bytes(b"cleanroom-manual-save-image")
     result = manual_save.save_position_image_archive(
         {
             "schema_version": 3,

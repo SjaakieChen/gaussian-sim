@@ -1,9 +1,10 @@
 # autofocus_prototype
 
-Manual-confirm hill-climb autofocus prototype UI.
+Historical manual-confirm hill-climb autofocus prototype UI.
 
-**Status: standalone and simulated** -- kept as a sandbox for iterating on
-the ROI-drawing UI and hill-climb logic without touching the real machine.
+**Status: standalone, simulated, and not representative of the current
+autofocus UI or scan controller** -- kept only as a sandbox for the older
+hill-climb experiment without touching the real machine.
 Not a `SUB_` folder because it holds Python, not `.xseq` sequences -- see
 `cleanroom code/python_env/cleanroom_autofocus.py` for that.
 
@@ -13,9 +14,9 @@ python "cleanroom code\autofocus_prototype\autofocus_ui.py"
 
 ## What it does
 
-1. Shows the current camera frame. Click the ball's center and drag to its
-   edge to draw the focus ROI (same click-center / drag-radius interaction
-   as the top-level `autofocus lab`).
+1. Shows the current camera frame. Its old circle/ring ROI interaction is
+   intentionally retained for this historical experiment. The current
+   cleanroom implementation uses a drawn box ROI.
 2. **Start Autofocus** records the focus score at the current position as
    the baseline and locks the ROI.
 3. **Step** moves the camera by the current step size (100 µm to start),
@@ -41,7 +42,7 @@ This prototype's `camera_interface.RealCameraInterface` was deliberately
 left as a `NotImplementedError` stub: at the time it was written, there was
 no known-correct way to issue a real camera move from Python on this rig.
 That's since been resolved by reading the real, working `.xseq` files in
-`migrations/migration_v12/` — the real move is `MoveStage` on `Camera_Y`,
+`migrations/migration_v17/` — the real move is `MoveStage` on `Camera_Y`,
 issued by YASE itself, with Python only computing the target and scoring
 the retaken frame.
 
@@ -49,8 +50,7 @@ the retaken frame.
 `cleanroom code/python_env/cleanroom_autofocus.py`**, called from the
 generated `SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq`
 (built by `tools/generate_cleanroom_yase.py`'s `autofocus_sequence()`). It
-reuses the same click-center/drag-radius ROI dialog (now with zoom/pan) as
-this prototype, but drives real `QueryStage`/`MoveStage`/`Grab` statements
+uses a box-draw ROI dialog and drives real `QueryStage`/`MoveStage`/`Grab` statements
 instead of `camera_interface.SimulatedCameraInterface`.
 
 Its algorithm has since diverged from this prototype's single-step

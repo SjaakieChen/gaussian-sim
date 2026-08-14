@@ -96,14 +96,16 @@ Each ball's chip entry starts from the active tower's fresh, arbitrary current
 pose and may be created only once in a run. The daily calibration offset is
 applied to the trusted chip-entry target. Movement is absolute and ordered:
 
-1. active-tower Y to offset-adjusted entry Y plus 20000 um;
+1. active-tower Y to the final entry Y plus 20000 um; final entry Y is the
+   offset-adjusted stored target, with an additional +400 um Machine-Y bias
+   for Ball 2 only;
 2. active-tower Z to the offset-adjusted entry Z;
 3. active-tower X to the offset-adjusted entry X;
-4. active-tower Y down by exactly 20000 um to the offset-adjusted entry Y.
+4. active-tower Y down by exactly 20000 um to that final entry Y.
 
 Thus the first workflow move gains 20000 um of Y clearance relative to the
-final offset-adjusted entry height. The calibration offset changes the target
-position; it does not change the 20000 um clearance or descent distance.
+final entry height. The calibration offset and Ball-2-only bias change the
+target position; neither changes the 20000 um clearance or descent distance.
 
 ## Review UI
 
@@ -244,8 +246,41 @@ child-run review is accepted.
 
 ## Offline production-UI demo
 
-Launch the same review UI used by the generated workflow without querying or
-moving the machine:
+Double-click `OPEN_CLEANROOM_DEMOS.cmd` in this folder. It opens the same
+image-first review window and right-hand control rail used by the cleanroom
+workflow; there is no separate launcher dashboard. All paths are derived from
+the command file and Python launcher's location, so the terminal's current
+directory does not matter.
+
+It automatically searches only:
+
+1. the working folder's `python_env/log/cleanroom_run_evidence`;
+2. `migrations/move back/saved_runs_*/cleanroom_run_evidence` archives.
+
+It does not search or synchronize migration V17 and does not create V18. The
+compact **Offline testing** group in the normal right-hand rail adds only:
+
+- saved-run and capture selectors;
+- a detection-algorithm selector;
+- **Run detection** for the current operator-drawn ROI;
+- **Advanced lab** for the full experimental vision window; and
+- **Load Run / saved positions** for current-compatible runs.
+
+Current-compatible and older accepted runs are both listed. Older runs are
+clearly marked `vision-only`; their Load Run button is disabled. Every selected
+`raw_image.bmp` is hash-verified before it enters the UI. Advanced-lab ROI and
+result JSON are written to the ignored, writable folder
+`python_env/log/offline_vision_sessions`.
+
+For a terminal-only path check from any directory:
+
+```powershell
+& "C:\path\to\Gaussian sim\cleanroom code\OPEN_CLEANROOM_DEMOS.cmd" --list
+& "C:\path\to\Gaussian sim\cleanroom code\OPEN_CLEANROOM_DEMOS.cmd" --check --run-id 20260813T104310_local_p0200_86329307 --capture-id 8.1.1
+```
+
+The lower-level single-source demo remains available for testing bundled
+standard images and placeholders without querying or moving the machine:
 
 ```powershell
 .\.venv\Scripts\python.exe "cleanroom code\tools\demo_cleanroom_review_ui.py" --capture-id 2.1.1
@@ -268,7 +303,7 @@ evidence. Once a matching real run/manual save exists it is selected
 automatically. Historical evidence lacking the current capture contract is
 rejected even if it reuses the same numeric capture ID.
 
-The right-hand **Demo moves** panel also contains **Emulate Load Run / saved
+The right-hand **Offline testing** group contains **Load Run / saved
 positions**. It opens the loaded-run chooser in a separate process with an
 unmistakable `OFFLINE DEMO - NO MOTION` title. The emulator shows the selected
 image, canonical camera/Zoom location, active-arm location, target settings,
@@ -283,14 +318,8 @@ blue practice seeds so this behavior can still be inspected safely.
 For camera-only positions whose active-arm coordinates are determined from
 live vision rather than hardcoded data, the emulator labels its entry-pose arm
 coordinates as illustrative. A real compatible run supplies the exact recorded
-arm pose. Open the Load Run emulator directly at a chosen capture with:
-
-```powershell
-.\.venv\Scripts\python.exe "cleanroom code\tools\demo_cleanroom_review_ui.py" --load-run-demo --capture-id 2.1.1
-```
-
-Neither the integrated button nor the direct command writes operational run
-memory, connects to TestMaster, or executes a stage/settings command.
+arm pose. The integrated button does not write operational run memory, connect
+to TestMaster, or execute a stage/settings command.
 
 The review controls use an explicit movement-aware acceptance gate in both the
 demo and machine-launched UI:
@@ -309,10 +338,10 @@ Changing a confirmed role or the overhang value invalidates a required
 movement preview and disables `Execute` until `Preview` is clicked again.
 Automatic demo previews are orientation-only and never unlock submission.
 
-List the exact resolved source for every capture with:
+List all discovered runs and their captures with:
 
 ```powershell
-.\.venv\Scripts\python.exe "cleanroom code\tools\demo_cleanroom_review_ui.py" --list
+& ".\cleanroom code\OPEN_CLEANROOM_DEMOS.cmd" --list
 ```
 
 The tracked `python_env/log` skeleton preserves these copy-back-relative

@@ -1,4 +1,4 @@
-"""V14 autofocus logic and TMPython orchestration tests.
+"""Current box-ROI autofocus logic and TMPython orchestration tests.
 
 The live path is seven measured Camera_Y positions per complete window. Python
 selects/proposes targets; YASE owns movement and returns the exact readback.
@@ -33,8 +33,15 @@ def _write_disk_image(path: Path, *, blur_sigma: float = 0.0, size: int = 600) -
     assert cv2.imwrite(str(path), np.clip(image, 0, 255).astype(np.uint8))
 
 
-def _default_roi(size: int = 600) -> dict[str, float]:
-    return {"center_x": size / 2, "center_y": size / 2, "radius": size * 0.33}
+def _default_roi(size: int = 600) -> dict[str, float | str]:
+    margin = size * 0.17
+    return {
+        "kind": "rectangle",
+        "x1": margin,
+        "y1": margin,
+        "x2": size - margin,
+        "y2": size - margin,
+    }
 
 
 def _record_window(controller: ps.PeakScanController, scores: list[float]) -> list[float]:
@@ -60,8 +67,7 @@ def _state_for_controller(
         "session_id": "test-session",
         "capture_id": "8.1.4",
         "run_id": "test-run",
-        "roi": fm.circle_shape_to_dict(fm.CircleShape(**_default_roi())),
-        "annulus_half_width_px": 23.0,
+        "roi": fm.box_shape_to_dict(fm.BoxShape(**{k: v for k, v in _default_roi().items() if k != "kind"})),
         "controller": af.serialize_controller(controller),
         "camera_y_moved": camera_y_moved,
         "windows": [],
@@ -85,27 +91,30 @@ def test_focus_metrics_module_present_and_tenengrad_is_live_metric(tmp_path, mon
     image_path = tmp_path / "sharp.png"
     _write_disk_image(image_path)
     gray = fm.read_grayscale_image(image_path)
-    shape = fm.CircleShape(**_default_roi())
-    score = fm.score_image_circle(gray, shape)
+    shape = fm.BoxShape(**{k: v for k, v in _default_roi().items() if k != "kind"})
+    score = fm.score_image_box(gray, shape)
     assert score.laplacian_variance > 0.0
     assert score.tenengrad > 0.0
     assert af.FOCUS_METRIC_NAME == "tenengrad"
 
-    captured: dict[str, float] = {}
-
-    def fake_score(_gray, _shape, half_width):
-        captured["half_width"] = half_width
+    def fake_score(_gray, _shape):
         return fm.FocusScore("", (0, 0, 1, 1), 1.0, 99.0)
 
-    monkeypatch.setattr(af, "score_image_circle", fake_score)
-    assert af.focus_score(gray, shape, 12.0) == pytest.approx(99.0)
-    assert captured["half_width"] == pytest.approx(12.0)
+    monkeypatch.setattr(af, "score_image_box", fake_score)
+    assert af.focus_score(gray, shape) == pytest.approx(99.0)
 
 
-@pytest.mark.parametrize("half_width", [0.0, -1.0, float("nan"), 198.0, 1001.0])
-def test_annulus_half_width_rejects_invalid_values(half_width):
+@pytest.mark.parametrize(
+    "roi",
+    [
+        {"kind": "circle", "x1": 0, "y1": 0, "x2": 10, "y2": 10},
+        {"kind": "rectangle", "x1": 10, "y1": 0, "x2": 10, "y2": 10},
+        {"kind": "rectangle", "x1": 0, "y1": 10, "x2": 10, "y2": 10},
+    ],
+)
+def test_box_roi_rejects_invalid_values(roi):
     with pytest.raises(ValueError):
-        af.validated_annulus_half_width(half_width, fm.CircleShape(**_default_roi()))
+        fm.box_shape_from_dict(roi)
 
 
 def test_centered_and_directional_targets_are_exactly_seven_positions():
@@ -223,10 +232,10 @@ def test_tied_maximum_is_uncertain_and_has_no_automatic_target():
     assert "tie" in str(analysis.uncertain_reason)
 
 
-def test_unique_best_with_multiple_local_peaks_is_focused_and_keeps_diagnostic():
+def test_unique_best_with_multiple_local_peaks_pauses_at_tallest_peak():
     points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 5, 1, 4, 2, 8, 1])]
     analysis = ps.analyze_batch(points, step_um=1.0, center_um=3.0)
-    assert analysis.peak_state == "focused"
+    assert analysis.peak_state == "multiple peaks"
     assert analysis.peak_found is True
     assert analysis.peak_index == 5
     assert analysis.peak_z_um == pytest.approx(5.0)
@@ -265,20 +274,19 @@ def test_autofocus_start_cancel_is_zero_motion_and_writes_no_state(tmp_path, mon
     assert not state_path.exists()
 
 
-def test_autofocus_start_uses_preconfigured_circle_ring_and_first_negative_edge(tmp_path, monkeypatch):
+def test_autofocus_start_uses_preconfigured_box_and_first_negative_edge(tmp_path, monkeypatch):
     image_path = tmp_path / "frame.png"
     state_path = tmp_path / "state.json"
     _write_disk_image(image_path)
     monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: pytest.fail("unexpected setup UI"))
     result = af.autofocus_start(
         {
-            "schema_version": 2,
+            "schema_version": af.SCHEMA_VERSION,
             "image_path": str(image_path),
             "state_path": str(state_path),
             "current_camera_y_um": -1000.0,
             "capture_id": "8.1.4",
             "roi": _default_roi(),
-            "annulus_half_width_px": 23.0,
         }
     )
     assert result["action"] == "loop"
@@ -287,7 +295,7 @@ def test_autofocus_start_uses_preconfigured_circle_ring_and_first_negative_edge(
     assert result["first_target_camera_y_um"] == pytest.approx(-2200.0)
     state = json.loads(state_path.read_text(encoding="utf-8"))
     assert state["capture_id"] == "8.1.4"
-    assert state["annulus_half_width_px"] == pytest.approx(23.0)
+    assert state["roi"]["kind"] == "rectangle"
     assert state["setup_image_sha256"] == af.sha256_file(image_path)
 
 
@@ -299,7 +307,7 @@ def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_p
     controller.start(z_um=-1000.0)
     _state_for_controller(state_path, controller, image_path=image_path, camera_y_moved=False)
 
-    target = af.autofocus_next_target({"schema_version": 2, "state_path": str(state_path)})
+    target = af.autofocus_next_target({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     assert target["action"] == "move"
     assert target["move_count"] == 1
     assert target["target_camera_y_um"] == pytest.approx(-2200.0)
@@ -326,7 +334,7 @@ def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_p
     with pytest.raises(ValueError, match="differs from target"):
         af.autofocus_record_step(
             {
-                "schema_version": 2,
+                "schema_version": af.SCHEMA_VERSION,
                 "state_path": str(state_path),
                 "image_path": str(image_path),
                 "commanded_camera_y_um": -1800.0,
@@ -335,7 +343,7 @@ def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_p
         )
 
 
-def test_batch_review_requests_exact_measured_best_then_window_review_accepts(tmp_path, monkeypatch):
+def test_batch_review_moves_to_unique_best_then_continues_without_dialog(tmp_path, monkeypatch):
     image_path = tmp_path / "frame.png"
     state_path = tmp_path / "state.json"
     _write_disk_image(image_path)
@@ -351,11 +359,11 @@ def test_batch_review_requests_exact_measured_best_then_window_review_accepts(tm
 
     captured: dict[str, object] = {}
 
-    def accept_dialog(*args, **kwargs):
+    def unexpected_dialog(*args, **kwargs):
         captured.update(kwargs)
-        return {"cancelled": False, "decision": "focused"}
+        pytest.fail("a routine peak above 50 um spacing must continue automatically")
 
-    monkeypatch.setattr(af, "open_autofocus_dialog", accept_dialog)
+    monkeypatch.setattr(af, "open_autofocus_dialog", unexpected_dialog)
     result = af.autofocus_window_review(
         {
             "schema_version": 2,
@@ -364,10 +372,10 @@ def test_batch_review_requests_exact_measured_best_then_window_review_accepts(tm
             "current_camera_y_um": targets[3],
         }
     )
-    assert result["action"] == "session_complete"
+    assert result["action"] == "continue"
     assert result["move_count"] == 0
     assert result["selected_best_camera_y_um"] == pytest.approx(targets[3])
-    assert len(captured["samples"]) == 7
+    assert captured == {}
 
 
 def test_tied_window_reviews_without_move_and_fails_closed(tmp_path, monkeypatch):
@@ -378,7 +386,7 @@ def test_tied_window_reviews_without_move_and_fails_closed(tmp_path, monkeypatch
     controller.start(z_um=0.0)
     targets = _record_window(controller, [1, 2, 8, 4, 8, 2, 1])
     _state_for_controller(state_path, controller, image_path=image_path)
-    analysis = af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    analysis = af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     assert analysis["action"] == "review_without_move"
     assert analysis["move_count"] == 0
     assert analysis["target_camera_y_um"] is None
@@ -390,7 +398,7 @@ def test_tied_window_reviews_without_move_and_fails_closed(tmp_path, monkeypatch
     )
     result = af.autofocus_window_review(
         {
-            "schema_version": 2,
+            "schema_version": af.SCHEMA_VERSION,
             "state_path": str(state_path),
             "image_path": str(image_path),
             "current_camera_y_um": targets[-1],
@@ -409,11 +417,11 @@ def test_window_review_rejects_wrong_best_position_readback(tmp_path):
     controller.start(z_um=0.0)
     targets = _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
     _state_for_controller(state_path, controller, image_path=image_path)
-    af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     with pytest.raises(ValueError, match="best-point Camera_Y readback mismatch"):
         af.autofocus_window_review(
             {
-                "schema_version": 2,
+                "schema_version": af.SCHEMA_VERSION,
                 "state_path": str(state_path),
                 "image_path": str(image_path),
                 "current_camera_y_um": targets[3] + 2.0,
@@ -427,16 +435,16 @@ def test_cancel_after_any_camera_y_move_requires_capture_retake(tmp_path, monkey
     _write_disk_image(image_path)
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    targets = _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    targets = _record_window(controller, [1, 5, 1, 4, 2, 8, 1])
     _state_for_controller(state_path, controller, image_path=image_path, camera_y_moved=True)
-    af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
+    af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
     result = af.autofocus_window_review(
         {
-            "schema_version": 2,
+            "schema_version": af.SCHEMA_VERSION,
             "state_path": str(state_path),
             "image_path": str(image_path),
-            "current_camera_y_um": targets[3],
+            "current_camera_y_um": targets[5],
         }
     )
     assert result["action"] == "cancelled_after_move"
@@ -446,9 +454,9 @@ def test_cancel_after_any_camera_y_move_requires_capture_retake(tmp_path, monkey
 @pytest.mark.parametrize(
     "payload",
     [
-        {"schema_version": 2, "command": "invented"},
+        {"schema_version": af.SCHEMA_VERSION, "command": "invented"},
         {"schema_version": 99, "command": "autofocus_next_target"},
-        {"schema_version": 2, "command": "autofocus_next_target", "state_path": "missing.json"},
+        {"schema_version": af.SCHEMA_VERSION, "command": "autofocus_next_target", "state_path": "missing.json"},
     ],
 )
 def test_tmpython_wrapper_fails_closed(payload):
@@ -458,12 +466,13 @@ def test_tmpython_wrapper_fails_closed(payload):
     assert result["move_count"] == 0
 
 
-def test_setup_ui_source_contains_editable_ring_and_review_has_seven_samples():
+def test_setup_ui_source_contains_box_draw_and_review_has_seven_samples():
     source = Path(af.__file__).read_text(encoding="utf-8")
-    assert "annulus_half_width_px" in source
-    assert "RING_INNER_COLOR" in source
-    assert "RING_OUTER_COLOR" in source
+    assert "box_shape_from_dict" in source
+    assert "ROI_BOX_COLOR" in source
+    assert "MIN_DRAG_PX" in source
     assert "samples=samples" in source
     assert af.INITIAL_STEP_UM == 400.0
     assert af.MAX_STEP_UM == 500.0
+    assert af.MIN_REFINEMENT_STEP_UM == 50.0
     assert af.BATCH_SIZE == 7

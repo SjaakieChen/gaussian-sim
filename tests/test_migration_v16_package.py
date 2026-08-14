@@ -14,36 +14,12 @@ ACTIVE_ROOT = ROOT / "cleanroom code"
 VALIDATOR = V16_ROOT / "tools" / "validate_migration_v16.py"
 
 
-def test_migration_v16_matches_current_root_behavior_sources():
-    runtime_names = {
-        path.name
-        for path in (V16_ROOT / "python_env").iterdir()
-        if path.is_file()
-    } - {"cleanroom_data.json", "cleanroom_workflow.py"}
-    for name in runtime_names:
-        assert (V16_ROOT / "python_env" / name).read_bytes() == (
-            ACTIVE_ROOT / "python_env" / name
-        ).read_bytes(), name
+def test_migration_v16_is_a_frozen_independent_package():
+    """V16 is historical and must no longer be forced to follow active V17 work."""
 
-    v16_workflow = (V16_ROOT / "python_env/cleanroom_workflow.py").read_text(encoding="utf-8")
-    active_workflow = (ACTIVE_ROOT / "python_env/cleanroom_workflow.py").read_text(encoding="utf-8")
-    assert v16_workflow.replace("V16", "V15") == active_workflow
-
-    for directory in ("SUB_cleanroom_vision_workflow", "SUB_cleanroom_manual"):
-        active = {
-            path.name: path.read_bytes()
-            for path in (ACTIVE_ROOT / directory).glob("*.xseq")
-        }
-        packaged = {
-            path.name: path.read_bytes()
-            for path in (V16_ROOT / directory).glob("*.xseq")
-        }
-        assert packaged == active
-
-    active_data = json.loads((ACTIVE_ROOT / "python_env/cleanroom_data.json").read_text(encoding="utf-8"))
-    v16_data = json.loads((V16_ROOT / "python_env/cleanroom_data.json").read_text(encoding="utf-8"))
-    v16_data["description"] = v16_data["description"].replace("V16", "V15")
-    assert v16_data == active_data
+    manifest = json.loads((V16_ROOT / "package_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["migration"] == "v16"
+    assert V16_ROOT != ACTIVE_ROOT
 
 
 def test_migration_v16_self_contained_validator_passes():

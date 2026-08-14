@@ -14,7 +14,10 @@ venv/
 tmp/
 .pytest-tmp/
 .pytest_tmp/
+.pytest_tmp_*/
 *.xseq.lock
+/cleanroom code/migration back/
+/migrations/move back/
 /cleanroom code/python_env/log/*
 !/cleanroom code/python_env/log/README.md
 !/cleanroom code/python_env/log/cleanroom_run_evidence/

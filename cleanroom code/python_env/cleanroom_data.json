@@ -109,43 +109,43 @@
       "zoom_um": 0.0
     },
     "3.1.1": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
       "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 2000.0
     },
     "3.1.2": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
       "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 4500.0
     },
     "4.1.1": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 100000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 0.0
     },
     "4.1.2": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 100000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 2000.0
     },
     "4.1.3": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 100000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 4000.0
     },
     "4.1.4": {
@@ -185,31 +185,31 @@
       "Illu_2": 0.9,
       "Illu_Coax": 0.2,
       "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 2000.0
     },
     "7.1.2": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 500000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 4500.0
     },
     "8.1.1": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 100000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 0.0
     },
     "8.1.2": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "exposure": 100000.0,
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 2000.0
     },
     "8.1.3": {
@@ -217,7 +217,7 @@
       "Illu_2": 0.9,
       "Illu_Coax": 0.2,
       "exposure": 200000.0,
-      "source": "canonical root capture contract",
+      "source": "normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307",
       "zoom_um": 4000.0
     },
     "8.1.4": {
@@ -229,7 +229,7 @@
       "zoom_um": 4000.0
     }
   },
-  "description": "Active canonical V16 cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
+  "description": "Migration V17 canonical cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
   "role_default_source": "reference_data/vision_role_defaults.json",
   "role_defaults": {
     "capture_defaults": {

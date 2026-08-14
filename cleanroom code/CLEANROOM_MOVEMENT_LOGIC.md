@@ -35,7 +35,7 @@ is not used as a logic baseline.
 | Move | Axis order | Rule |
 | --- | --- | --- |
 | `1.0` / `5.0` guarded calibration route | Y, Camera X, Camera Z, Zoom, Camera Y, Z, X, Y | elevate to saved calibration Y + 20000 um; restore the saved lateral pose while elevated; finish at saved calibration Y + 5000 um |
-| chip entry `1.2.0` / `5.2.0` | Y, Z, X, Y | clearance Y = offset entry Y + 20000 um; descend exactly 20000 um to offset entry Y |
+| chip entry `1.2.0` / `5.2.0` | Y, Z, X, Y | apply the daily offset and, for Ball 2 only, a +400 um Machine-Y bias; clearance Y is 20000 um above that final entry target; descend exactly 20000 um |
 | coarse trench `2.2.0` / `6.2.0` | X, Z, Y | use accepted coarse top/side measurement |
 | rise and laser clear `4.1.0` / `8.1.0` | Y, X, Z | raise before lateral clearance |
 | final `9.1.0` / `9.2.0` | X, Z, Y | Ball 2 first, then Ball 1 |

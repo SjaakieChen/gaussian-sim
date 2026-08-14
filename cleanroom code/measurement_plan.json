@@ -91,7 +91,7 @@
   },
   "capture_timing_policy": {
     "delay_placement": "after initial movement/settings setup and immediately before the retake-loop label",
-    "initial_capture_settings_settle_delay_ms": 100,
+    "initial_capture_settings_settle_delay_ms": 500,
     "retake_delay_ms": 0,
     "scope": "ball-workflow review captures only; manual save, camera-only, and final placement are excluded"
   },
@@ -152,7 +152,7 @@
     "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
     "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
   },
-  "generated_at_utc": "2026-08-12T21:00:25Z",
+  "generated_at_utc": "2026-08-14T11:09:44Z",
   "motion_ordering_policy": {
     "coarse_to_trench_axis_order": [
       "machine_x_um",
@@ -165,7 +165,7 @@
       "machine_x_um",
       "machine_y_um"
     ],
-    "entry_move_rule": "raise Align_Y to stored entry Y plus its daily offset plus 20000 um; move offset-adjusted entry Z before entry X; then lower Align_Y to the offset-adjusted entry Y by exactly 20000 um",
+    "entry_move_rule": "apply a Ball-2-only +400 um Machine-Y bias after the daily offset; raise Align_Y to the resulting entry target plus 20000 um; move offset-adjusted entry Z before entry X; then lower Align_Y to the biased entry Y by exactly 20000 um",
     "final_ball_order": [
       "ball_2",
       "ball_1"
@@ -186,7 +186,7 @@
       "active_arm_y_final"
     ],
     "loaded_position_rule": "clearance is max(current active-arm Y, loaded final Y plus 20000 um); only camera/Zoom and the loaded record's active arm move",
-    "manual_calibration_approach_rule": "1.0 and 5.0 first elevate the active tower to calibration Y plus 20000 um, then restore camera/Zoom and active-arm Z/X while elevated, and finally descend exactly 20000 um to the canonical 1.1/5.1 Y",
+    "manual_calibration_approach_rule": "1.0 and 5.0 first elevate the active tower to calibration Y plus 20000 um, then restore camera/Zoom and active-arm Z/X while elevated, and finally lower 15000 um to finish 5000 um above the canonical 1.1/5.1 Y",
     "principle": "raise to clearance Y before lateral X/Z motion; lower Y only after lateral motion is committed",
     "rise_and_clear_laser_axis_order": [
       "machine_y_um",
@@ -195,6 +195,7 @@
     ]
   },
   "physical_constants_um": {
+    "ball_2_entry_machine_y_bias_um": 400.0,
     "ball_diameter_um": 500.0,
     "ball_radius_um": 250.0,
     "default_overhang_um": 50.0,

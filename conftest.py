@@ -28,6 +28,8 @@ CURRENT_SUITE_MARKERS = {
     "test_alignment_lab.py": ("alignment",),
     "test_interactive_setup.py": ("alignment",),
     "test_cleanroom_workflow.py": ("cleanroom",),
+    "test_cleanroom_autofocus.py": ("cleanroom",),
+    "test_cleanroom_complaint_fixes.py": ("cleanroom",),
     "test_vision_recognition_lab.py": ("vision",),
     "test_vision_scoring.py": ("vision",),
     "test_yase_integration.py": ("alignment", "integration"),
@@ -51,8 +53,8 @@ MIGRATION_CATEGORY_SUFFIXES = {
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Classify tests without coupling test modules to repository policy.
 
-    Versioned migration tests are retained as regression evidence for their
-    own frozen bundle, but pytest.ini excludes them from the everyday suite.
+    Retained package tests cover the frozen V15/V16/V17 bundles, while
+    pytest.ini excludes them from the everyday suite.
     A registered ``test_migration_vN_*.py`` file is classified automatically.
     """
 

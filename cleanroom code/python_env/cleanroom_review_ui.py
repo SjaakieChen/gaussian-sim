@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 import tkinter as tk
+from datetime import datetime, timezone
 from pathlib import Path
 from tkinter import messagebox, ttk
 from typing import Any, Callable
@@ -146,6 +147,8 @@ try:
         DEFAULT_CIRCLE_RECOGNIZER_NAME,
         DEFAULT_GEOMETRY_RECOGNIZER_NAME,
         DEFAULT_GEOMETRY_SENSITIVITY,
+        GEOMETRY_RECOGNIZER_NAMES,
+        RECOGNIZERS,
         VisionRecognitionResult,
         VisionROI,
         clamp_bright_rectangle_sensitivity,
@@ -166,7 +169,12 @@ except Exception as exc:  # pragma: no cover - depends on local CV stack.
     DEFAULT_GEOMETRY_RECOGNIZER_NAME = "skimage_hough_sized"
     DEFAULT_CIRCLE_RECOGNIZER_NAME = "skimage_hough_sized"
     DEFAULT_GEOMETRY_SENSITIVITY = 0.65
+    GEOMETRY_RECOGNIZER_NAMES = (DEFAULT_GEOMETRY_RECOGNIZER_NAME,)
+    RECOGNIZERS = ()
     VisionROI = None  # type: ignore[assignment]
+
+
+DEMO_AUTOMATIC_ALGORITHM_LABEL = "Automatic (cleanroom defaults)"
 
 
 ROLE_SHAPE_KIND = {
@@ -824,6 +832,37 @@ class CleanroomReviewApp(tk.Tk):
             if isinstance(raw_demo_sources, dict)
             else {}
         )
+        raw_demo_runs = request.get("demo_runs")
+        self.demo_runs = (
+            {
+                str(run_id): dict(run)
+                for run_id, run in raw_demo_runs.items()
+                if str(run_id) and isinstance(run, dict)
+            }
+            if isinstance(raw_demo_runs, dict)
+            else {}
+        )
+        self.demo_run_id = str(request.get("selected_demo_run_id") or "")
+        if self.demo_run_id not in self.demo_runs and self.demo_runs:
+            self.demo_run_id = next(iter(self.demo_runs))
+        self.demo_run_display_by_key = {
+            run_id: str(run.get("label") or run_id)
+            for run_id, run in self.demo_runs.items()
+        }
+        self.demo_run_key_by_display = {
+            label: run_id for run_id, label in self.demo_run_display_by_key.items()
+        }
+        self.demo_algorithm_display_to_name = {DEMO_AUTOMATIC_ALGORITHM_LABEL: ""}
+        self.demo_algorithm_display_to_name.update(
+            {
+                recognizer.display_name: recognizer.name
+                for recognizer in RECOGNIZERS
+                if recognizer.name in GEOMETRY_RECOGNIZER_NAMES
+            }
+        )
+        self.demo_algorithm_name_to_display = {
+            name: label for label, name in self.demo_algorithm_display_to_name.items()
+        }
         self.role_setter_capture_ids = [
             capture_id for capture_id in DEMO_CAPTURE_ORDER if capture_id in self.role_setter_capture_sources
         ]
@@ -1039,8 +1078,32 @@ class CleanroomReviewApp(tk.Tk):
             self.role_setter_capture_box.pack(fill="x")
             self.role_setter_capture_box.bind("<<ComboboxSelected>>", self.on_role_setter_capture_selected)
         elif self.demo_mode:
-            demo_frame = ttk.LabelFrame(side, text="Demo moves", padding=6)
+            demo_frame = ttk.LabelFrame(side, text="Offline testing", padding=6)
             demo_frame.pack(fill="x", pady=(0, 8))
+            tk.Label(
+                demo_frame,
+                text="NO MOTION - SAVED IMAGES ONLY",
+                foreground="#b00020",
+                anchor="w",
+                font=("", 9, "bold"),
+            ).pack(fill="x", pady=(0, 4))
+            if self.demo_runs:
+                ttk.Label(demo_frame, text="Run").pack(anchor="w")
+                self.demo_run_var = tk.StringVar(
+                    value=self.demo_run_display_by_key.get(self.demo_run_id, self.demo_run_id)
+                )
+                self.demo_run_box = ttk.Combobox(
+                    demo_frame,
+                    textvariable=self.demo_run_var,
+                    values=[
+                        self.demo_run_display_by_key[run_id]
+                        for run_id in self.demo_runs
+                    ],
+                    state="readonly",
+                )
+                self.demo_run_box.pack(fill="x", pady=(0, 4))
+                self.demo_run_box.bind("<<ComboboxSelected>>", self.on_demo_run_selected)
+            ttk.Label(demo_frame, text="Capture").pack(anchor="w")
             self.demo_capture_var = tk.StringVar(value=self.demo_capture_display_by_key[self.capture_id])
             self.demo_capture_box = ttk.Combobox(
                 demo_frame,
@@ -1056,12 +1119,37 @@ class CleanroomReviewApp(tk.Tk):
             ttk.Button(demo_buttons, text="Next >", command=self.next_demo_capture).pack(
                 side="left", fill="x", expand=True, padx=(4, 0)
             )
-            ttk.Button(
+            ttk.Label(demo_frame, text="Detection algorithm").pack(anchor="w", pady=(5, 0))
+            self.demo_algorithm_var = tk.StringVar(value=DEMO_AUTOMATIC_ALGORITHM_LABEL)
+            self.demo_algorithm_box = ttk.Combobox(
                 demo_frame,
-                text="Emulate Load Run / saved positions",
+                textvariable=self.demo_algorithm_var,
+                values=list(self.demo_algorithm_display_to_name),
+                state="readonly",
+            )
+            self.demo_algorithm_box.pack(fill="x", pady=(0, 4))
+            self.demo_algorithm_box.bind("<<ComboboxSelected>>", self.on_demo_algorithm_selected)
+            test_buttons = ttk.Frame(demo_frame)
+            test_buttons.pack(fill="x")
+            ttk.Button(
+                test_buttons,
+                text="Run detection",
+                command=self.rerun_demo_detection,
+            ).pack(side="left", fill="x", expand=True)
+            ttk.Button(
+                test_buttons,
+                text="Advanced lab",
+                command=self.open_advanced_vision_lab,
+            ).pack(side="left", fill="x", expand=True, padx=(4, 0))
+            self.demo_load_run_button = ttk.Button(
+                demo_frame,
+                text="Load Run / saved positions",
                 command=self.open_loaded_run_demo,
-            ).pack(fill="x", pady=(5, 0))
-            ttk.Label(demo_frame, textvariable=self.demo_move_var, wraplength=330).pack(anchor="w", pady=(5, 0))
+            )
+            self.demo_load_run_button.pack(fill="x", pady=(5, 0))
+            ttk.Label(demo_frame, textvariable=self.demo_move_var, wraplength=330).pack(
+                anchor="w", pady=(5, 0)
+            )
             self.demo_source_label = tk.Label(
                 demo_frame,
                 textvariable=self.demo_source_var,
@@ -1071,6 +1159,7 @@ class CleanroomReviewApp(tk.Tk):
             )
             self.demo_source_label.pack(fill="x", pady=(5, 0))
             self.refresh_demo_source_label()
+            self.refresh_demo_testing_controls()
 
         ttk.Label(side, textvariable=self.capture_title_var, font=("", 12, "bold")).pack(anchor="w")
         ttk.Label(side, textvariable=self.settings_var, wraplength=330).pack(anchor="w", pady=(2, 10))
@@ -1332,6 +1421,7 @@ class CleanroomReviewApp(tk.Tk):
         kind = str(source.get("source_kind") or "")
         suffix = {
             "run_evidence": "real run",
+            "run_evidence_archive": "VISION-ONLY ARCHIVE",
             "manual_save": "manual save",
             "bundled_standard": "standard",
             "placeholder": "PLACEHOLDER",
@@ -1350,14 +1440,29 @@ class CleanroomReviewApp(tk.Tk):
     def demo_window_title(self, capture_id: str) -> str:
         source = self.demo_capture_sources.get(capture_id, {})
         suffix = " [PLACEHOLDER - UI PRACTICE ONLY]" if source.get("placeholder") else ""
-        return f"Cleanroom review {capture_id}{suffix}"
+        return f"Cleanroom review {capture_id} [OFFLINE TEST]{suffix}"
 
     def refresh_demo_source_label(self) -> None:
         self.demo_source_var.set(self.demo_source_text(self.capture_id))
         label = getattr(self, "demo_source_label", None)
         if label is not None:
             source = self.demo_capture_sources.get(self.capture_id, {})
-            label.configure(fg="#b00020" if source.get("placeholder") else "#245f2a")
+            warning_source = source.get("placeholder") or source.get("source_kind") == "run_evidence_archive"
+            label.configure(fg="#b00020" if warning_source else "#245f2a")
+
+    def demo_cache_key(self, capture_id: str | None = None) -> str:
+        return f"{self.demo_run_id}|{capture_id or self.capture_id}"
+
+    def refresh_demo_testing_controls(self) -> None:
+        if not self.demo_mode:
+            return
+        run = self.demo_runs.get(self.demo_run_id, {})
+        can_load = bool(run.get("current_compatible")) and isinstance(
+            self.request.get("demo_loaded_run_request"), dict
+        )
+        button = getattr(self, "demo_load_run_button", None)
+        if button is not None:
+            button.configure(state="normal" if can_load else "disabled")
 
     def role_setter_capture_label(self, capture_id: str) -> str:
         source = self.role_setter_capture_sources[capture_id]
@@ -1450,6 +1555,114 @@ class CleanroomReviewApp(tk.Tk):
         }
         self.destroy()
 
+    def on_demo_run_selected(self, _event: tk.Event | None = None) -> None:
+        run_id = self.demo_run_key_by_display.get(self.demo_run_var.get().strip())
+        if run_id and run_id != self.demo_run_id:
+            self.switch_demo_run(run_id)
+
+    def switch_demo_run(self, run_id: str) -> None:
+        run = self.demo_runs.get(run_id)
+        if not isinstance(run, dict):
+            messagebox.showerror("Saved run unavailable", f"Unknown saved run: {run_id}")
+            return
+        raw_sources = run.get("capture_sources")
+        if not isinstance(raw_sources, dict):
+            messagebox.showerror("Saved run unavailable", f"Run {run_id} has no validated images.")
+            return
+        sources = {
+            str(capture_id): dict(source)
+            for capture_id, source in raw_sources.items()
+            if str(capture_id) in CAPTURE_SPECS and isinstance(source, dict)
+        }
+        capture_ids = [capture_id for capture_id in DEMO_CAPTURE_ORDER if capture_id in sources]
+        if not capture_ids:
+            messagebox.showerror("Saved run unavailable", f"Run {run_id} has no supported captures.")
+            return
+        if self.confirmed:
+            self.demo_review_cache[self.demo_cache_key()] = json.loads(json.dumps(self.confirmed))
+        self.demo_run_id = run_id
+        self.demo_capture_sources = sources
+        self.demo_capture_ids = capture_ids
+        self.demo_capture_display_by_key = {
+            capture_id: self.demo_capture_label(capture_id)
+            for capture_id in self.demo_capture_ids
+        }
+        self.demo_capture_key_by_display = {
+            label: capture_id for capture_id, label in self.demo_capture_display_by_key.items()
+        }
+        self.request["demo_loaded_run_request"] = run.get("loaded_run_request")
+        self.demo_run_var.set(self.demo_run_display_by_key.get(run_id, run_id))
+        self.demo_capture_box.configure(
+            values=[
+                self.demo_capture_display_by_key[capture_id]
+                for capture_id in self.demo_capture_ids
+            ]
+        )
+        capture_id = self.capture_id if self.capture_id in self.demo_capture_ids else self.demo_capture_ids[0]
+        self.refresh_demo_testing_controls()
+        self.switch_demo_capture(capture_id, auto_preview=False)
+
+    def selected_demo_algorithm_name(self) -> str:
+        if not getattr(self, "demo_mode", False) or not hasattr(self, "demo_algorithm_var"):
+            return ""
+        return self.demo_algorithm_display_to_name.get(self.demo_algorithm_var.get().strip(), "")
+
+    def on_demo_algorithm_selected(self, _event: tk.Event | None = None) -> None:
+        self.auto_items = []
+        self.selected_detection_index = None
+        self.populate_detection_tree()
+        self.redraw_overlays()
+        if self.rois:
+            self.run_roi_detection()
+        else:
+            self.status_var.set("Algorithm selected. Draw a feature ROI, then run detection.")
+
+    def rerun_demo_detection(self) -> None:
+        if not self.required_roles:
+            self.status_var.set("This visual-confirmation capture has no recognition role to test.")
+            return
+        self.run_roi_detection()
+
+    def open_advanced_vision_lab(self) -> None:
+        vision_lab_path = Path(str(self.request.get("vision_lab_path") or ""))
+        session_root = Path(
+            str(self.request.get("offline_session_dir") or self.image_path.parent)
+        )
+        if not vision_lab_path.is_file():
+            messagebox.showerror("Advanced lab unavailable", "The vision-lab script was not supplied.")
+            return
+        session_root.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        stem = f"{stamp}_{self.demo_run_id or 'offline'}_{self.capture_id}"
+        roi_path = session_root / f"{stem}_rois.json"
+        result_path = session_root / f"{stem}_result.json"
+        log_path = session_root / f"{stem}_advanced_lab.log"
+        command = [
+            sys.executable,
+            str(vision_lab_path),
+            "--image",
+            str(self.image_path),
+            "--capture-id",
+            self.capture_id,
+            "--roi-output",
+            str(roi_path),
+            "--result-output",
+            str(result_path),
+        ]
+        try:
+            with log_path.open("ab") as log_stream:
+                process = subprocess.Popen(
+                    command,
+                    cwd=str(vision_lab_path.parent),
+                    stdin=subprocess.DEVNULL,
+                    stdout=log_stream,
+                    stderr=subprocess.STDOUT,
+                )
+        except OSError as exc:
+            messagebox.showerror("Advanced lab unavailable", str(exc))
+            return
+        self.status_var.set(f"Advanced vision lab opened for {self.capture_id} (process {process.pid}).")
+
     def switch_demo_capture(self, capture_id: str, *, auto_preview: bool = True) -> None:
         if capture_id not in CAPTURE_SPECS:
             messagebox.showerror("Demo capture unavailable", f"Unknown capture id: {capture_id}")
@@ -1460,13 +1673,13 @@ class CleanroomReviewApp(tk.Tk):
             return
 
         if self.confirmed:
-            self.demo_review_cache[self.capture_id] = json.loads(json.dumps(self.confirmed))
+            self.demo_review_cache[self.demo_cache_key()] = json.loads(json.dumps(self.confirmed))
         self.cancel_in_progress()
         self.capture_id = capture_id
         self.image_path = image_path
         self.defaults = {}
         self.required_roles = ROLE_SPECS[self.capture_id]
-        self.confirmed = json.loads(json.dumps(self.demo_review_cache.get(capture_id, {})))
+        self.confirmed = json.loads(json.dumps(self.demo_review_cache.get(self.demo_cache_key(capture_id), {})))
         self.role_rois = {}
         self.rois = []
         self.auto_items = []
@@ -1488,6 +1701,7 @@ class CleanroomReviewApp(tk.Tk):
         self.settings_var.set(settings_text(self.data, self.capture_id))
         self.demo_move_var.set(DEMO_MOVE_LABELS.get(self.capture_id, "review capture"))
         self.refresh_demo_source_label()
+        self.refresh_demo_testing_controls()
         if hasattr(self, "demo_capture_var"):
             self.demo_capture_var.set(self.demo_capture_display_by_key.get(self.capture_id, demo_capture_label(self.capture_id)))
         self.refresh_role_selector(preserve_role=self.required_roles[0] if self.required_roles else None)
@@ -1534,12 +1748,16 @@ class CleanroomReviewApp(tk.Tk):
             )
             return
         if self.confirmed:
-            self.demo_review_cache[self.capture_id] = json.loads(json.dumps(self.confirmed))
+            self.demo_review_cache[self.demo_cache_key()] = json.loads(json.dumps(self.confirmed))
         payload = json.loads(json.dumps(raw_request))
         payload["start_capture_id"] = self.capture_id
         records = payload.get("demo_records")
         if isinstance(records, dict):
-            for capture_id, confirmed in self.demo_review_cache.items():
+            prefix = f"{self.demo_run_id}|"
+            for cache_key, confirmed in self.demo_review_cache.items():
+                if not cache_key.startswith(prefix):
+                    continue
+                capture_id = cache_key[len(prefix) :]
                 record = records.get(capture_id)
                 if isinstance(record, dict):
                     record["loaded_role_seeds"] = json.loads(json.dumps(confirmed))
@@ -2437,6 +2655,9 @@ class CleanroomReviewApp(tk.Tk):
 
     def recognize_current_rois(self, gray: Any) -> Any:
         rois = tuple(self.rois)
+        testing_algorithm = self.selected_demo_algorithm_name()
+        geometry_algorithm = testing_algorithm or DEFAULT_GEOMETRY_RECOGNIZER_NAME
+        circle_algorithm = testing_algorithm or DEFAULT_CIRCLE_RECOGNIZER_NAME
         if self.capture_id in COARSE_TOP_CAPTURE_IDS:
             circle_rois = tuple(roi for roi in rois if roi.kind == "circle")
             other_rois = tuple(roi for roi in rois if roi.kind != "circle")
@@ -2444,7 +2665,7 @@ class CleanroomReviewApp(tk.Tk):
             generic_result = (
                 recognize_shapes(
                     gray,
-                    DEFAULT_GEOMETRY_RECOGNIZER_NAME,
+                    geometry_algorithm,
                     other_rois,
                     geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
                     bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),
@@ -2461,7 +2682,7 @@ class CleanroomReviewApp(tk.Tk):
             circle_result = (
                 recognize_shapes(
                     gray,
-                    DEFAULT_CIRCLE_RECOGNIZER_NAME,
+                    circle_algorithm,
                     circle_rois,
                     geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
                     bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),
@@ -2474,7 +2695,7 @@ class CleanroomReviewApp(tk.Tk):
             other_result = (
                 recognize_shapes(
                     gray,
-                    DEFAULT_GEOMETRY_RECOGNIZER_NAME,
+                    geometry_algorithm,
                     other_rois,
                     geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
                     bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),

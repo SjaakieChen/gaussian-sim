@@ -39,6 +39,7 @@ EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomAutofocus_Guarded.xseq",
     "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
     "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
+    "SUB_CleanroomReplaySavedRun_Guarded.xseq",
 }
 
 INTERPRETER = "Python_310_PYTHON_AUTOMATION_INTERPRETER"
@@ -69,7 +70,26 @@ UNSAFE_TMPYTHON_STDOUT_PATTERN = re.compile(
 # existing repository use and still requires machine-side availability.
 STATEMENT_CONTRACTS: dict[str, tuple[str, tuple[tuple[str, str, str], ...]]] = {
     "****": ("XSEQFlowControl", (("Comment", "String", "Input"),)),
+    "DeclareNumParam": (
+        "XSEQDefinition",
+        (("Name", "String", "Input"), ("Default value", "DBL", "Input"), ("Value", "DBL", "Output")),
+    ),
+    "DeclareStrParam": (
+        "XSEQDefinition",
+        (("Name", "String", "Input"), ("Default value", "String", "Input"), ("Value", "String", "Output")),
+    ),
     "Delay": ("XSEQFlowControl", (("Wait time [ms]", "U32", "Input"),)),
+    "DisplayExtdSelectionDialog": (
+        "Standard",
+        (
+            ("Dialog text", "String", "Input"),
+            ("LeftPos", "DBL", "Input"),
+            ("TopPos", "DBL", "Input"),
+            ("Window Title", "String", "Input"),
+            ("Button 1 (OK) text", "String", "Input"),
+            ("Button 2 (Skip) text", "String", "Input"),
+        ),
+    ),
     "DisplayStatus": ("Standard", (("Status text", "String", "Input"),)),
     "EndSeq": ("Standard", ()),
     "GetAnalogOut": (
@@ -245,6 +265,19 @@ BLACK_GEOMETRY_CAPTURE_IDS = {
     "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
     "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
 }
+ACCEPTED_LIGHTING_REFERENCE_RUN_ID = "20260813T104310_local_p0200_86329307"
+EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS = {
+    "3.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.2": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.1": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.2": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.3": (100000.0, 0.2, 0.0, 0.0),
+    "7.1.1": (200000.0, 0.2, 0.9, 0.9),
+    "7.1.2": (500000.0, 0.2, 0.0, 0.0),
+    "8.1.1": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.2": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.3": (200000.0, 0.2, 0.9, 0.9),
+}
 REMOVED_ROLE_NAMES = {
     "laser_rectangle_sideview",
     "trench_bottom_floor",
@@ -397,15 +430,28 @@ def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
     for capture_id in BLACK_GEOMETRY_CAPTURE_IDS:
         entry = settings.get(capture_id, {})
         try:
-            coax = float(entry.get("Illu_Coax", -1.0))
-            exposure = float(entry.get("exposure", -1.0))
+            actual = (
+                float(entry.get("exposure", -1.0)),
+                float(entry.get("Illu_Coax", -1.0)),
+                float(entry.get("Illu_1", -1.0)),
+                float(entry.get("Illu_2", -1.0)),
+            )
         except (TypeError, ValueError):
-            coax = exposure = -1.0
-        if coax != 0.2 or exposure != 200000.0:
+            actual = (-1.0, -1.0, -1.0, -1.0)
+        expected = EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS[capture_id]
+        if actual != expected:
             results.append(
                 fail(
                     f"canonical_data:black_settings:{capture_id}",
-                    "black-geometry capture does not use Illu_Coax=0.2 and exposure=200000",
+                    "black-geometry capture does not match the accepted second-newest saved-run setpoints",
+                    {"actual": actual, "expected": expected},
+                )
+            )
+        if ACCEPTED_LIGHTING_REFERENCE_RUN_ID not in str(entry.get("source") or ""):
+            results.append(
+                fail(
+                    f"canonical_data:black_settings_source:{capture_id}",
+                    "black-geometry settings do not retain the accepted saved-run provenance",
                 )
             )
     for folder in (cleanroom_root / "reference_data" / "newhead", cleanroom_root / "data" / "standard_images" / "newhead"):
@@ -549,9 +595,22 @@ def check_one_xseq(path: Path) -> list[CheckResult]:
         )
     )
     semantic_text = unescape(text)
+    replay_file = path.name == "SUB_CleanroomReplaySavedRun_Guarded.xseq"
     for term in FORBIDDEN_TERMS:
-        if term in text:
+        if term in text and not (replay_file and term == "DisplayExtdSelectionDialog"):
             results.append(fail(f"{path.name}:forbidden:{term}", f"forbidden term appears in {path.name}"))
+
+    if replay_file:
+        replay_dialogs = [
+            statement
+            for statement in root.findall("Statement")
+            if statement.attrib.get("Name") == "DisplayExtdSelectionDialog"
+        ]
+        if len(replay_dialogs) != 1 or {
+            parameter_value(replay_dialogs[0], "Button 1 (OK) text") if replay_dialogs else "",
+            parameter_value(replay_dialogs[0], "Button 2 (Skip) text") if replay_dialogs else "",
+        } != {"Abort", "Replay"}:
+            results.append(fail(f"{path.name}:replay_gate", "replay must contain exactly one Abort/Replay operator gate"))
 
     if path.name == "SUB_CleanroomStartRun_ReadOnly.xseq":
         if '"command":"begin_run"' not in semantic_text or 'Name="MoveStage"' in text:
@@ -752,7 +811,10 @@ def check_stage_statement(
         )
     )
     if value_type == "Constant":
-        if '"command":"validate_stage_readback"' not in semantic_following:
+        accepted_readback_command = '"command":"validate_stage_readback"'
+        if file_name == "SUB_CleanroomReplaySavedRun_Guarded.xseq":
+            accepted_readback_command = '"command":"record_move"'
+        if accepted_readback_command not in semantic_following:
             results.append(fail(f"{file_name}:direct_move_readback", "direct MoveStage lacks validate_stage_readback"))
     elif (
         '"command":"record_applied_move"' not in semantic_following
@@ -768,6 +830,23 @@ def check_move_count_contract(file_name: str, statements: list[ET.Element]) -> l
         if statement.attrib.get("Name") != "JSON_GetFieldValueNumeric" or parameter_value(statement, "Path") != "move_count":
             continue
         value_variable = parameter_value(statement, "Value")
+        if value_variable == "d_ReplayMoveCount" and file_name == "SUB_CleanroomReplaySavedRun_Guarded.xseq":
+            replay_gates = {
+                parameter_value(candidate, "Num2")
+                for candidate in statements[index + 1:index + 45]
+                if candidate.attrib.get("Name") == "ifnum"
+                and parameter_value(candidate, "Num1") == value_variable
+                and parameter_value(candidate, "Comp") == "="
+            }
+            if replay_gates != {"0.0", "1.0"}:
+                results.append(
+                    fail(
+                        f"{file_name}:replay_move_count_contract",
+                        "replay must gate completion and a pending operation to exactly zero or one move",
+                        {"found": sorted(replay_gates)},
+                    )
+                )
+            continue
         if value_variable == "d_CameraCenterMoveCount":
             camera_gates = {
                 parameter_value(candidate, "Num2")

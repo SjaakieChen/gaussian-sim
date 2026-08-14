@@ -1,10 +1,14 @@
 # Common YASE, TMPython, JSON, and Image-Bridge Mistakes
 
-Last updated: 2026-07-31
+Last updated: 2026-08-12
 
 Record every confirmed integration mistake here when it is discovered. Include
 the visible error, actual cause, correction, and a prevention check. Machine
 paths and full bridge details remain in `MACHINE_CONFIGURATION.md`.
+
+Historical note: migration V1 through V14 and `migrations/move back` are no
+longer present in the working tree. Any old-version paths quoted below identify
+the evidence available in Git history; they are not current copy or run paths.
 
 ## 1. Goto and destination labels must match exactly
 

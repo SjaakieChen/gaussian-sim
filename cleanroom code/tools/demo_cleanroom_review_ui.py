@@ -18,7 +18,6 @@ from copy import deepcopy
 import json
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -94,8 +93,14 @@ def load_placeholder_map(path: Path = PLACEHOLDER_MANIFEST) -> dict[str, JsonDic
     return result
 
 
-def _run_source(capture_id: str, evidence_root: Path) -> JsonDict | None:
+def _run_source(
+    capture_id: str,
+    evidence_root: Path,
+    run_id: str | None = None,
+) -> JsonDict | None:
     for run in discover_evidence_runs(evidence_root):
+        if run_id is not None and str(run["run_id"]) != run_id:
+            continue
         if capture_id not in run["capture_ids"]:
             continue
         try:
@@ -172,6 +177,7 @@ def resolve_demo_source(
     capture_id: str,
     *,
     evidence_root: Path = EVIDENCE_ROOT,
+    run_id: str | None = None,
     manual_archive_root: Path = MANUAL_ARCHIVE_ROOT,
     image_root: Path = IMAGE_DIR,
     placeholders: dict[str, JsonDict] | None = None,
@@ -180,7 +186,7 @@ def resolve_demo_source(
 
     if capture_id not in CAPTURE_SPECS:
         raise ValueError(f"unknown capture_id {capture_id}")
-    source = _run_source(capture_id, evidence_root)
+    source = _run_source(capture_id, evidence_root, run_id)
     if source is not None:
         return source
     source = _manual_source(capture_id, manual_archive_root)
@@ -218,13 +224,14 @@ def resolve_demo_source(
     }
 
 
-def resolve_demo_sources(**paths: Path) -> dict[str, JsonDict]:
+def resolve_demo_sources(**paths: Any) -> dict[str, JsonDict]:
     placeholders = load_placeholder_map(paths.get("placeholder_manifest", PLACEHOLDER_MANIFEST))
     sources: dict[str, JsonDict] = {}
     for capture_id in CAPTURE_ORDER:
         source = resolve_demo_source(
             capture_id,
             evidence_root=paths.get("evidence_root", EVIDENCE_ROOT),
+            run_id=paths.get("run_id"),
             manual_archive_root=paths.get("manual_archive_root", MANUAL_ARCHIVE_ROOT),
             image_root=paths.get("image_root", IMAGE_DIR),
             placeholders=placeholders,
@@ -365,17 +372,54 @@ def demo_loaded_run_request(
     }
 
 
-def run_loaded_run_demo(request: JsonDict) -> None:
-    if not LOADED_RUN_UI.is_file():
-        raise FileNotFoundError(f"Missing loaded-run UI: {LOADED_RUN_UI}")
-    with tempfile.TemporaryDirectory(prefix="cleanroom_loaded_run_demo_") as temp_dir:
-        request_path = Path(temp_dir) / "request.json"
-        result_path = Path(temp_dir) / "result.json"
-        request_path.write_text(json.dumps(request, indent=2), encoding="utf-8")
-        subprocess.run(
-            [sys.executable, str(LOADED_RUN_UI), str(request_path), str(result_path)],
-            check=True,
-        )
+def demo_review_request(
+    sources: dict[str, JsonDict],
+    *,
+    start_capture_id: str,
+    image_root: Path = IMAGE_DIR,
+    extra: JsonDict | None = None,
+) -> JsonDict:
+    source = sources.get(start_capture_id)
+    if source is None:
+        raise ValueError(f"No local demo source for {start_capture_id}")
+    loaded_request = demo_loaded_run_request(
+        sources,
+        data_path=DATA_PATH,
+        start_capture_id=start_capture_id,
+    )
+    request: JsonDict = {
+        "schema_version": SCHEMA_VERSION,
+        "command": "record_capture",
+        "capture_id": start_capture_id,
+        "image_path": str(source["image_path"]),
+        "data_path": str(DATA_PATH),
+        "memory_path": str(TOOLS_DIR / "demo_memory_not_used.json"),
+        "demo_mode": True,
+        "demo_image_dir": str(image_root),
+        "demo_capture_ids": ordered_demo_capture_ids(sources),
+        "demo_capture_sources": {
+            capture_id: json_source(item) for capture_id, item in sources.items()
+        },
+        "demo_loaded_run_request": loaded_request,
+        "loaded_run_ui_path": str(LOADED_RUN_UI),
+        "camera_settings": {
+            "source": str(source.get("source_label") or "offline saved image"),
+            "demo_only": True,
+        },
+    }
+    if extra:
+        request.update(deepcopy(extra))
+    return request
+
+
+def run_review_request(request: JsonDict, result_path: Path) -> None:
+    if not REVIEW_UI.is_file():
+        raise FileNotFoundError(f"Missing review UI: {REVIEW_UI}")
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    result_path.unlink(missing_ok=True)
+    request_path = result_path.with_suffix(".request.json")
+    request_path.write_text(json.dumps(request, indent=2), encoding="utf-8")
+    subprocess.run([sys.executable, str(REVIEW_UI), str(request_path), str(result_path)], check=True)
 
 
 def parse_args() -> argparse.Namespace:
@@ -384,12 +428,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--capture-id", default="2.1.1", choices=sorted(CAPTURE_SPECS))
     parser.add_argument("--list", action="store_true", help="List each capture and its resolved source.")
-    parser.add_argument(
-        "--load-run-demo",
-        action="store_true",
-        help="Open the offline Load Run, saved-location, move-route, and resume emulator.",
-    )
     parser.add_argument("--evidence-root", type=Path, default=EVIDENCE_ROOT)
+    parser.add_argument(
+        "--run-id",
+        help="Use this exact saved run beneath --evidence-root instead of the newest compatible run.",
+    )
     parser.add_argument("--manual-archive-root", type=Path, default=MANUAL_ARCHIVE_ROOT)
     parser.add_argument("--image-root", type=Path, default=IMAGE_DIR)
     parser.add_argument("--placeholder-manifest", type=Path, default=PLACEHOLDER_MANIFEST)
@@ -399,8 +442,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    if args.run_id:
+        available_run_ids = {
+            str(run["run_id"]) for run in discover_evidence_runs(args.evidence_root)
+        }
+        if args.run_id not in available_run_ids:
+            raise SystemExit(
+                f"Run {args.run_id!r} is not a compatible saved run beneath {args.evidence_root}"
+            )
     sources = resolve_demo_sources(
         evidence_root=args.evidence_root,
+        run_id=args.run_id,
         manual_archive_root=args.manual_archive_root,
         image_root=args.image_root,
         placeholder_manifest=args.placeholder_manifest,
@@ -415,48 +467,10 @@ def main() -> int:
             print(f"{capture_id}: {source['source_kind']} ({detail}), required roles {len(ROLE_SPECS[capture_id])}")
         return 0
 
-    loaded_request = demo_loaded_run_request(
-        sources,
-        data_path=DATA_PATH,
-        start_capture_id=args.capture_id,
-    )
-    if args.load_run_demo:
-        run_loaded_run_demo(loaded_request)
-        return 0
-
-    source = sources.get(args.capture_id)
-    if source is None:
-        raise SystemExit(f"No real, manual, standard, or placeholder source for {args.capture_id}")
     if not DATA_PATH.is_file():
         raise SystemExit(f"Missing cleanroom data file: {DATA_PATH}")
-    if not REVIEW_UI.is_file():
-        raise SystemExit(f"Missing review UI: {REVIEW_UI}")
-
-    args.result_path.parent.mkdir(parents=True, exist_ok=True)
-    args.result_path.unlink(missing_ok=True)
-    request_path = args.result_path.with_suffix(".request.json")
-    request = {
-        "schema_version": SCHEMA_VERSION,
-        "command": "record_capture",
-        "capture_id": args.capture_id,
-        "image_path": str(source["image_path"]),
-        "data_path": str(DATA_PATH),
-        "memory_path": str(TOOLS_DIR / "demo_memory_not_used.json"),
-        "demo_mode": True,
-        "demo_image_dir": str(args.image_root),
-        "demo_capture_ids": ordered_demo_capture_ids(sources),
-        "demo_capture_sources": {
-            capture_id: json_source(item) for capture_id, item in sources.items()
-        },
-        "demo_loaded_run_request": loaded_request,
-        "loaded_run_ui_path": str(LOADED_RUN_UI),
-        "camera_settings": {
-            "source": str(source["source_label"]),
-            "demo_only": True,
-        },
-    }
-    request_path.write_text(json.dumps(request, indent=2), encoding="utf-8")
-    subprocess.run([sys.executable, str(REVIEW_UI), str(request_path), str(args.result_path)], check=True)
+    request = demo_review_request(sources, start_capture_id=args.capture_id, image_root=args.image_root)
+    run_review_request(request, args.result_path)
     print(f"Review result written to {args.result_path}")
     return 0
 

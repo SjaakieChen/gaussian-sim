@@ -1,4 +1,4 @@
-"""Read-only v5 vision geometry helpers."""
+"""Compatibility helpers for the standalone vision-recognition lab."""
 
 from __future__ import annotations
 

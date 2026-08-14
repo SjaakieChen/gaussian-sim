@@ -35,8 +35,9 @@ from .sequence_geometry_memory import solve_sequence_geometry
 
 SCHEMA_VERSION = 1
 MEMORY_ACTION = "v5_sequence_capture_memory"
-DEFAULT_STANDARD_POSITIONS_PATH = Path(__file__).resolve().parents[3] / "Standard position images" / "v4" / "standard_positions.json"
-DEFAULT_MEASUREMENT_PLAN_PATH = Path(__file__).resolve().parents[1] / "measurement_plan.json"
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_STANDARD_POSITIONS_PATH = REPOSITORY_ROOT / "Standard position images" / "v4" / "standard_positions.json"
+DEFAULT_MEASUREMENT_PLAN_PATH = REPOSITORY_ROOT / "vision_sequence_measurement_plan.json"
 DEFAULT_PHYSICAL_CONSTANTS_UM = {
     "laser_rectangle_short_edge_um": 500.0,
     "ball_diameter_um": 500.0,

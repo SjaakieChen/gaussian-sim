@@ -483,6 +483,12 @@ RECOGNIZERS = (
         quantile=0.985,
     ),
     VisionRecognizer(
+        name="large_transition_hough",
+        display_name="Large dark/bright transition lines",
+        mode="large_transition_hough",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
         name="background_corrected_dark",
         display_name="Background-corrected dark",
         mode="background_dark",
@@ -530,6 +536,7 @@ GEOMETRY_RECOGNIZER_NAMES = (
     "opencv_hough_sized",
     "opencv_hough",
     "blur_tolerant_hough",
+    "large_transition_hough",
 )
 HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(
     {
@@ -538,6 +545,7 @@ HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(
         "skimage_hough",
         "skimage_hough_sized",
         "blur_tolerant_hough",
+        "large_transition_hough",
     }
 )
 GEOMETRY_ROI_KINDS = frozenset({"box", "edges", "rectangle", "circle"})
@@ -1055,39 +1063,79 @@ def recognize_shapes(
         else clamp_bright_rectangle_sensitivity(bright_rectangle_sensitivity)
     )
     analysis, scale = downsample_for_recognition(gray_image)
-    mask = recognition_mask(
-        analysis,
-        recognizer,
-        sensitivity=(
-            silhouette_sensitivity
-            if recognizer.mode == "dark_silhouette"
-            else geometry_sensitivity_value
-        ),
-    )
-    silhouette_recognizer = None
-    if silhouette_algorithm_name:
-        silhouette_recognizer = RECOGNIZER_BY_NAME[silhouette_algorithm_name]
-    elif recognizer.mode == "dark_silhouette":
-        silhouette_recognizer = recognizer
     selected_rois = tuple(rois)
     edge_rois = tuple(roi for roi in selected_rois if roi.kind in {"box", "edges"})
     rectangle_rois = tuple(roi for roi in selected_rois if roi.kind == "rectangle")
     circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
     semicircle_rois = tuple(roi for roi in selected_rois if roi.kind == "semicircle")
     silhouette_rois = tuple(roi for roi in selected_rois if roi.kind == "silhouette")
+    mask_sensitivity = (
+        silhouette_sensitivity
+        if recognizer.mode == "dark_silhouette"
+        else geometry_sensitivity_value
+    )
+    if recognizer.mode == "large_transition_hough" and selected_rois:
+        # Three large blur scales are intentionally more expensive than the
+        # standard recognizers. Evaluate only the operator-drawn geometry ROIs
+        # so full 2592x1944 cleanroom frames remain interactive.
+        mask = recognition_mask_for_rois(
+            analysis,
+            recognizer,
+            (*edge_rois, *rectangle_rois, *semicircle_rois),
+            scale,
+            sensitivity=mask_sensitivity,
+        )
+    else:
+        mask = recognition_mask(
+            analysis,
+            recognizer,
+            sensitivity=mask_sensitivity,
+        )
+    silhouette_recognizer = None
+    if silhouette_algorithm_name:
+        silhouette_recognizer = RECOGNIZER_BY_NAME[silhouette_algorithm_name]
+    elif recognizer.mode == "dark_silhouette":
+        silhouette_recognizer = recognizer
+    circle_recognizer = recognizer
+    circle_source_mask = mask
+    if recognizer.mode == "large_transition_hough" and (circle_rois or not selected_rois):
+        # The new recognizer is deliberately line-specific. Side-view reviews
+        # mix line and circle ROIs, so retain the established blur-tolerant
+        # circle detector instead of making the line choice regress ball
+        # recognition.
+        circle_recognizer = RECOGNIZER_BY_NAME[DEFAULT_CIRCLE_RECOGNIZER_NAME]
+        circle_source_mask = (
+            recognition_mask_for_rois(
+                analysis,
+                circle_recognizer,
+                circle_rois,
+                scale,
+                sensitivity=geometry_sensitivity_value,
+            )
+            if selected_rois
+            else recognition_mask(
+                analysis,
+                circle_recognizer,
+                sensitivity=geometry_sensitivity_value,
+            )
+        )
     if selected_rois:
         line_mask = mask_for_rois(mask, edge_rois, scale) if edge_rois else np.zeros_like(mask, dtype=bool)
         rectangle_mask = (
             mask_for_rois(mask, rectangle_rois, scale) if rectangle_rois else np.zeros_like(mask, dtype=bool)
         )
-        circle_mask = mask_for_rois(mask, circle_rois, scale) if circle_rois else np.zeros_like(mask, dtype=bool)
+        circle_mask = (
+            mask_for_rois(circle_source_mask, circle_rois, scale)
+            if circle_rois
+            else np.zeros_like(mask, dtype=bool)
+        )
         semicircle_mask = (
             mask_for_rois(mask, semicircle_rois, scale) if semicircle_rois else np.zeros_like(mask, dtype=bool)
         )
     else:
         line_mask = mask
         rectangle_mask = np.zeros_like(mask, dtype=bool)
-        circle_mask = mask
+        circle_mask = circle_source_mask
         semicircle_mask = np.zeros_like(mask, dtype=bool)
     height, width = analysis.shape
 
@@ -1132,7 +1180,7 @@ def recognize_shapes(
                     circle_mask,
                     circle_rois,
                     scale,
-                    recognizer,
+                    circle_recognizer,
                     geometry_sensitivity_value,
                 ),
             ]
@@ -1637,6 +1685,10 @@ def recognition_mask(
         mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
         if not mask.any():
             mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
+    elif recognizer.mode == "large_transition_hough":
+        mask = large_transition_line_mask(gray_image, sensitivity=sensitivity)
+        if not mask.any():
+            mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
     elif recognizer.mode == "background_dark":
         feature = np.maximum(local_mean(gray_image, radius=23) - gray_image, 0.0)
         mask = high_feature_mask(feature, recognizer.quantile)
@@ -1668,6 +1720,28 @@ def recognition_mask(
 
     cleaned = clean_binary_mask(mask)
     return cleaned if cleaned.any() else mask
+
+
+def recognition_mask_for_rois(
+    gray_image: np.ndarray,
+    recognizer: VisionRecognizer,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    *,
+    sensitivity: float | None = None,
+) -> np.ndarray:
+    """Evaluate a recognizer only inside ROIs and place crops in a full-size mask."""
+
+    result = np.zeros_like(gray_image, dtype=bool)
+    for bounds, _roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop_mask = recognition_mask(
+            gray_image[y1:y2, x1:x2],
+            recognizer,
+            sensitivity=sensitivity,
+        )
+        result[y1:y2, x1:x2] |= crop_mask
+    return result
 
 
 def clamp_silhouette_sensitivity(value: float) -> float:
@@ -1807,6 +1881,68 @@ def blur_tolerant_canny_mask(gray_image: np.ndarray, *, sensitivity: float | Non
         ),
         dtype=bool,
     )
+
+
+def large_transition_line_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
+    """Find either polarity of a broad, blurred intensity transition.
+
+    The cleanroom line roles sit on boundaries between large dark and bright
+    regions, rather than on isolated one-pixel strokes.  Multi-scale Canny
+    masks retain the transition centre after substantial optical blur, while
+    quantile-derived thresholds avoid assuming a fixed dark-to-bright polarity
+    or absolute contrast.  A small close bridges specks; the Hough stage owns
+    longer gaps.
+    """
+
+    sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if sensitivity is None
+        else clamp_geometry_sensitivity(sensitivity)
+    )
+    gray = np.nan_to_num(
+        gray_image.astype(np.float64, copy=False),
+        nan=0.0,
+        posinf=1.0,
+        neginf=0.0,
+    )
+    if not gray.size or float(gray.max() - gray.min()) <= 1e-6:
+        return np.zeros_like(gray, dtype=bool)
+
+    low_value, high_value = np.quantile(gray, (0.01, 0.99))
+    if float(high_value - low_value) > 1e-6:
+        gray = np.clip((gray - low_value) / (high_value - low_value), 0.0, 1.0)
+    gray_u8 = grayscale_to_uint8(gray)
+
+    # The largest scale is intentionally well beyond the existing
+    # blur_tolerant_hough path.  Higher sensitivity lowers the adaptive edge
+    # threshold, not the blur scale, so the selector remains easy to reason
+    # about in the lab UI.
+    sigmas = (2.5, 5.0, 9.0)
+    high_quantile = 0.96 - 0.10 * sensitivity_value
+    combined = np.zeros_like(gray_u8, dtype=np.uint8)
+    for sigma in sigmas:
+        blurred = cv2.GaussianBlur(gray_u8, (0, 0), sigmaX=sigma, sigmaY=sigma)
+        gradient_x = cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3)
+        gradient_y = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+        magnitude = cv2.magnitude(gradient_x, gradient_y)
+        positive = magnitude[magnitude > 1e-6]
+        if not positive.size:
+            continue
+        high_threshold = max(4.0, float(np.quantile(positive, high_quantile)))
+        low_threshold = max(1.0, 0.35 * high_threshold)
+        combined |= cv2.Canny(
+            blurred,
+            low_threshold,
+            high_threshold,
+            apertureSize=3,
+            L2gradient=True,
+        )
+
+    if not combined.any():
+        return combined.astype(bool)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    closed = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel, iterations=1)
+    return closed > 0
 
 
 def gradient_magnitude(gray_image: np.ndarray) -> np.ndarray:
@@ -2181,6 +2317,8 @@ def _library_hough_lines(
         return _opencv_hough_lines(mask, rois, scale, sensitivity)
     if recognizer.mode in {"skimage_hough", "skimage_hough_sized", "blur_tolerant_hough"}:
         return _skimage_hough_lines(mask, rois, scale, sensitivity)
+    if recognizer.mode == "large_transition_hough":
+        return _large_transition_hough_lines(mask, rois, scale, sensitivity)
     return []
 
 
@@ -2289,6 +2427,86 @@ def _skimage_hough_lines(
                 )
             )
     return lines
+
+
+def _large_transition_hough_lines(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+) -> list[VisionLine]:
+    """Join long, possibly interrupted transition edges inside line ROIs."""
+
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    lines: list[VisionLine] = []
+    for bounds, roi in _rectangular_search_bounds(mask.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = mask[y1:y2, x1:x2]
+        if crop.size == 0 or not crop.any():
+            continue
+        crop_height, crop_width = crop.shape
+        max_dimension = max(crop_width, crop_height)
+        min_dimension = min(crop_width, crop_height)
+        line_gap = max(5, int((0.08 + 0.14 * sensitivity) * max_dimension))
+        raw_lines = probabilistic_hough_line(
+            crop,
+            threshold=max(5, int((0.045 - 0.025 * sensitivity) * min_dimension)),
+            line_length=max(6, int((0.16 - 0.10 * sensitivity) * max_dimension)),
+            line_gap=line_gap,
+            rng=0,
+        )
+        crop_lines: list[VisionLine] = []
+        for (local_x1, local_y1), (local_x2, local_y2) in raw_lines[:60]:
+            length = math.hypot(local_x2 - local_x1, local_y2 - local_y1)
+            support = _line_mask_support(
+                crop,
+                float(local_x1),
+                float(local_y1),
+                float(local_x2),
+                float(local_y2),
+            )
+            length_ratio = min(1.0, length / max(max_dimension, 1))
+            score = min(1.0, length_ratio * (0.35 + 0.65 * support))
+            crop_lines.append(
+                VisionLine(
+                    x1=(x1 + float(local_x1)) * scale,
+                    y1=(y1 + float(local_y1)) * scale,
+                    x2=(x1 + float(local_x2)) * scale,
+                    y2=(y1 + float(local_y2)) * scale,
+                    score=score,
+                    label="large-transition hough",
+                )
+            )
+        lines.extend(
+            _merge_axis_aligned_hough_lines(
+                crop_lines,
+                roi,
+                line_gap * scale,
+                label="large-transition hough",
+            )
+        )
+    return lines
+
+
+def _line_mask_support(
+    mask: np.ndarray,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    *,
+    radius: int = 2,
+) -> float:
+    sample_count = max(2, int(math.ceil(math.hypot(x2 - x1, y2 - y1))) + 1)
+    xs = np.rint(np.linspace(x1, x2, sample_count)).astype(int)
+    ys = np.rint(np.linspace(y1, y2, sample_count)).astype(int)
+    supported = np.zeros(sample_count, dtype=bool)
+    for offset_y in range(-radius, radius + 1):
+        sample_y = np.clip(ys + offset_y, 0, mask.shape[0] - 1)
+        for offset_x in range(-radius, radius + 1):
+            sample_x = np.clip(xs + offset_x, 0, mask.shape[1] - 1)
+            supported |= mask[sample_y, sample_x]
+    return float(supported.mean())
 
 
 def _opencv_hough_circles(
@@ -2460,6 +2678,8 @@ def _merge_axis_aligned_hough_lines(
     lines: list[VisionLine],
     roi: VisionROI,
     max_gap: float,
+    *,
+    label: str = "opencv hough",
 ) -> list[VisionLine]:
     if len(lines) <= 1:
         return lines
@@ -2504,8 +2724,22 @@ def _merge_axis_aligned_hough_lines(
             other.append(line)
 
     merged = [
-        *_merge_axis_line_entries(horizontal, roi, max_gap, coord_tolerance, horizontal=True),
-        *_merge_axis_line_entries(vertical, roi, max_gap, coord_tolerance, horizontal=False),
+        *_merge_axis_line_entries(
+            horizontal,
+            roi,
+            max_gap,
+            coord_tolerance,
+            horizontal=True,
+            label=label,
+        ),
+        *_merge_axis_line_entries(
+            vertical,
+            roi,
+            max_gap,
+            coord_tolerance,
+            horizontal=False,
+            label=label,
+        ),
         *other,
     ]
     return merged or lines
@@ -2518,6 +2752,7 @@ def _merge_axis_line_entries(
     coord_tolerance: float,
     *,
     horizontal: bool,
+    label: str,
 ) -> list[VisionLine]:
     if not entries:
         return []
@@ -2561,7 +2796,7 @@ def _merge_axis_line_entries(
                         x2=float(current_end),
                         y2=float(coord),
                         score=score,
-                        label="opencv hough",
+                        label=label,
                     )
                 )
             else:
@@ -2572,7 +2807,7 @@ def _merge_axis_line_entries(
                         x2=float(coord),
                         y2=float(current_end),
                         score=score,
-                        label="opencv hough",
+                        label=label,
                     )
                 )
 
@@ -6615,6 +6850,10 @@ class VisionRecognitionLabStep(TMPythonStatementJ):
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Open the vision recognition lab.")
     parser.add_argument("--image", help="Open the lab on this captured image instead of the standard-position library.")
+    parser.add_argument(
+        "--capture-id",
+        help="Apply the matching capture role labels while reviewing --image.",
+    )
     parser.add_argument("--roi-output", help="Write drawn ROIs to this JSON file when the lab closes.")
     parser.add_argument("--result-output", help="Write the full lab session result to this JSON file when the lab closes.")
     return parser.parse_args(argv)
@@ -6627,6 +6866,7 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any] | None:
             args.image,
             roi_output_path=args.roi_output,
             result_output_path=args.result_output,
+            capture_id=args.capture_id,
         )
         print(json.dumps(payload, sort_keys=True))
         return payload

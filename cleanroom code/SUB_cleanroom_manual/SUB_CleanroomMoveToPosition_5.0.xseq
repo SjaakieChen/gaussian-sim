@@ -814,7 +814,7 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="100" StringValue="100" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="GetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />

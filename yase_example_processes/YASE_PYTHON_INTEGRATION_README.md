@@ -6,9 +6,9 @@ names, module names, and TMPython parameter names. This file is a general
 integration guide and may describe older package-layout examples.
 
 Legacy note: root-level `testmaster_alignment` and `testmaster_vision` packages
-have been removed from the active checkout. Current machine-facing Python lives
-under `migrations\migration_v*\...`; this folder is retained as example YASE
-process data.
+have been removed from the active checkout. Current development lives under
+`cleanroom code\`; retained copy-ready snapshots are V15 through V17 under
+`migrations\`. This folder remains example YASE process data.
 
 This document defines the expected format for calling Python from a
 YASE/TestMaster sequence during closed-loop ball-lens alignment.
@@ -25,9 +25,9 @@ For general YASE programming and hardware-facing statement details, see:
 For current ready-to-copy Python statement files and per-algorithm JSON
 examples, see:
 
-- `..\migrations\migration_v1\`
-- `..\migrations\migration_v2\`
-- `..\migrations\migration_v3\`
+- `..\migrations\migration_v15\`
+- `..\migrations\migration_v16\`
+- `..\migrations\migration_v17\`
 
 For machine-side venv, package, and `TMPython.ini` setup, see:
 
@@ -36,9 +36,9 @@ For machine-side venv, package, and `TMPython.ini` setup, see:
 For the versioned migration bundles, see:
 
 - `../migrations/README.md`
-- `../migrations/migration_v1/`
-- `../migrations/migration_v2/`
-- `../migrations/migration_v3/`
+- `../migrations/migration_v15/`
+- `../migrations/migration_v16/`
+- `../migrations/migration_v17/`
 
 ## 1. Purpose
 

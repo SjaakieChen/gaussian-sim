@@ -1,4 +1,4 @@
-"""Requirement-level tests for the active root cleanroom V15 tree."""
+"""Requirement-level tests for the active root cleanroom tree."""
 
 from __future__ import annotations
 
@@ -36,9 +36,9 @@ def _load_module(name: str, path: Path):
     return module
 
 
-generator = _load_module("cleanroom_generator_v14_test", CLEANROOM_ROOT / "tools" / "generate_cleanroom_yase.py")
-preflight = _load_module("cleanroom_preflight_v14_test", CLEANROOM_PYTHON / "cleanroom_preflight_check.py")
-TEST_RUN_ID = "root-v15-complaints-test-run"
+generator = _load_module("cleanroom_generator_current_test", CLEANROOM_ROOT / "tools" / "generate_cleanroom_yase.py")
+preflight = _load_module("cleanroom_preflight_current_test", CLEANROOM_PYTHON / "cleanroom_preflight_check.py")
+TEST_RUN_ID = "root-current-complaints-test-run"
 
 
 def pose(**updates):
@@ -73,6 +73,10 @@ def active_memory(records: dict | None = None):
             "status": "active",
             "started_at_utc": "2026-08-10T00:00:00Z",
             "latest_capture_revisions": {},
+            "side_y_convention": cw.SIDE_Y_CONVENTION,
+            "fine_xz_anchor_convention": cw.FINE_XZ_ANCHOR_CONVENTION,
+            "final_x_target_convention": cw.FINAL_X_TARGET_CONVENTION,
+            "top_x_coordinate_convention": cw.TOP_X_COORDINATE_CONVENTION,
         },
         "calibrations": {},
     }
@@ -168,14 +172,17 @@ def side_session(
 def top_session(target: str, capture_id: str | None = None):
     ball_number = "1" if target == "ball_1" else "2"
     wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
-    wall_x = 950.0 if target == "ball_1" else 1450.0
+    wall_x = 500.0 if target == "ball_1" else 1500.0
     return reviewed_session(
         role_item(f"ball_{ball_number}_gross_ball", "circle", {"x": 900.0, "y": 400.0, "radius": 50.0}),
         role_item("laser_top_long_edge_topview", "line", {"x1": 500.0, "y1": 100.0, "x2": 1500.0, "y2": 100.0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
-        role_item("laser_left_reference_topview", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
-        role_item("chip_reference", "line", {"x1": 0.0, "y1": 300.0, "x2": 1800.0, "y2": 300.0}),
-        role_item(wall_role, "line", {"x1": wall_x, "y1": 0.0, "x2": wall_x, "y2": 800.0}),
+        role_item("trench_side_left", "line", {"x1": 500.0, "y1": 0.0, "x2": 500.0, "y2": 800.0}),
+        *(
+            [role_item(wall_role, "line", {"x1": wall_x, "y1": 0.0, "x2": wall_x, "y2": 800.0})]
+            if wall_role != "trench_side_left"
+            else []
+        ),
         capture_id=capture_id or ("2.1.1" if target == "ball_1" else "6.1.1"),
     )
 
@@ -184,7 +191,7 @@ def rectangle_session(target: str, capture_id: str):
     return reviewed_session(
         role_item("laser_top_long_edge_topview", "line", {"x1": 500.0, "y1": 100.0, "x2": 1500.0, "y2": 100.0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
-        role_item("laser_left_reference_topview", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
+        role_item("trench_side_left", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
         capture_id=capture_id,
     )
 
@@ -232,10 +239,11 @@ def test_trusted_coordinates_and_black_geometry_settings_are_exact():
     assert positions["6.1"]["machine_positions_um"]["tower_2"] == pytest.approx(
         {"machine_x_um": 499.948286, "machine_y_um": 12599.939334, "machine_z_um": -14899.891906}
     )
-    for capture_id in preflight.BLACK_GEOMETRY_CAPTURE_IDS:
+    for capture_id, expected in preflight.EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS.items():
         settings = cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][capture_id]
-        assert settings["Illu_Coax"] == pytest.approx(0.2)
-        assert settings["exposure"] == pytest.approx(200000.0)
+        actual = tuple(settings[key] for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2"))
+        assert actual == pytest.approx(expected)
+        assert preflight.ACCEPTED_LIGHTING_REFERENCE_RUN_ID in settings["source"]
     for top_id, side_id in (("2.1.1", "2.1.2"), ("6.1.1", "6.1.2")):
         expected = {"exposure": 200000.0, "Illu_Coax": 0.05, "Illu_1": 0.0, "Illu_2": 0.0}
         for key, value in expected.items():
@@ -244,13 +252,13 @@ def test_trusted_coordinates_and_black_geometry_settings_are_exact():
         assert "inherited" in cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][side_id]["source"]
 
 
-def test_top_three_line_frame_uses_500um_span_and_left_reference_as_x_zero():
+def test_top_three_line_frame_uses_500um_span_and_trench_left_as_x_zero():
     frame = cw.top_line_frame(rectangle_session("ball_1", "4.1.3"))
     assert frame["P_top_px"] == pytest.approx({"x": 500.0, "y": 100.0})
     assert frame["P_bottom_px"] == pytest.approx({"x": 500.0, "y": 600.0})
     assert frame["reference_span_px"] == pytest.approx(500.0)
     assert frame["um_per_pixel"] == pytest.approx(1.0)
-    assert frame["left_reference_x_um"] == pytest.approx(0.0)
+    assert frame["trench_left_x_um"] == pytest.approx(0.0)
     assert frame["machine_x_axis_image_unit"] == pytest.approx({"x": 1.0, "y": 0.0})
 
     reference = record("4.1.3", "ball_1", rectangle_session("ball_1", "4.1.3"))
@@ -267,7 +275,7 @@ def test_top_three_line_frame_uses_500um_span_and_left_reference_as_x_zero():
     )
     assert measured["measured_machine_x_um"] == pytest.approx(289.0)
     assert measured["measured_machine_z_um"] == pytest.approx(0.0)
-    assert cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(289.0)
+    assert cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(339.0)
     assert cw.FINAL_TARGETS_UM["ball_2"]["machine_x_um"] == pytest.approx(989.0)
 
 
@@ -281,7 +289,7 @@ def test_manual_approach_uses_calibration_final_y_and_20000_clearance(position_i
     tower_pose = saved["machine_positions_um"][tower]
     camera = saved["machine_positions_um"]["camera"]
     assert approach["tower_x_um"] == pytest.approx(tower_pose["machine_x_um"])
-    assert approach["tower_y_um"] == pytest.approx(tower_pose["machine_y_um"])
+    assert approach["tower_y_um"] == pytest.approx(tower_pose["machine_y_um"] + 5000.0)
     assert approach["clearance_y_um"] == pytest.approx(tower_pose["machine_y_um"] + 20000.0)
     assert approach["tower_z_um"] == pytest.approx(tower_pose["machine_z_um"])
     assert approach["camera_x_um"] == pytest.approx(camera["machine_x_um"])
@@ -337,6 +345,8 @@ def test_entry_accepts_arbitrary_current_pose_and_uses_exact_20000_clearance(
     expected = {
         axis: entry[axis] + offset for axis, offset in zip(cw.MACHINE_AXES, (11.0, 22.0, 33.0))
     }
+    if target == "ball_2":
+        expected["machine_y_um"] += cw.BALL_2_ENTRY_MACHINE_Y_BIAS_UM
     assert move["entry_position_id"] == entry_id
     assert move["target_axes_um"] == pytest.approx(expected)
     assert move["clearance_machine_y_um"] == pytest.approx(expected["machine_y_um"] + 20000.0)
@@ -382,12 +392,11 @@ def test_side_geometry_uses_three_rectangle_lines_and_overhang_line():
     geometry = cw.side_geometry(session, "ball_1_side_ball")
     assert geometry["P_lasing_px"] == pytest.approx({"x": 500.0, "y": 100.0})
     assert geometry["P_air_px"] == pytest.approx({"x": 500.0, "y": 250.0})
-    assert geometry["P_trench_px"] == pytest.approx({"x": 600.0, "y": 250.0})
+    assert geometry["P_trench_px"] == pytest.approx({"x": 600.0, "y": 100.0})
     assert geometry["height_um_per_pixel"] == pytest.approx(1.0)
     assert geometry["side_y_down_image_unit"] == pytest.approx({"x": 0.0, "y": -1.0})
-    assert geometry["side_z_um_per_pixel"] == pytest.approx(0.5)
+    assert geometry["overhang_um_per_pixel"] == pytest.approx(0.5)
     assert cw.side_center_y_down_um(session, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(100.0)
-    assert cw.side_center_z_um(session, "ball_1_side_ball")["side_machine_z_um"] == pytest.approx(25.0)
     assert geometry["scale_provenance"]["source_roles"] == [
         "laser_lasing_edge_sideview", "laser_air_edge_sideview", "laser_short_edge_sideview"
     ]
@@ -406,9 +415,7 @@ def test_side_geometry_uses_three_rectangle_lines_and_overhang_line():
 def test_side_geometry_is_rotation_mirror_and_skew_safe(transform):
     session = side_session(transform=transform)
     y = cw.side_center_y_down_um(session, "ball_1_side_ball")
-    z = cw.side_center_z_um(session, "ball_1_side_ball")
     assert y["side_y_down_um"] == pytest.approx(100.0, abs=1e-6)
-    assert z["side_machine_z_um"] == pytest.approx(25.0, abs=1e-6)
 
 
 def test_side_geometry_rejects_a_transform_that_reverses_required_raw_pixel_order():
@@ -416,22 +423,17 @@ def test_side_geometry_rejects_a_transform_that_reverses_required_raw_pixel_orde
         cw.side_geometry(side_session(transform=lambda x, y: (500.0 - y, x)), "ball_1_side_ball")
 
 
-def test_overhang_input_changes_only_side_z_scale_and_ball_radius_is_not_fine_scale():
+def test_overhang_input_changes_only_its_ruler_scale_and_ball_radius_is_not_fine_scale():
     base = side_session(overhang_um=50.0, ball_radius=20.0)
     changed = side_session(overhang_um=80.0, ball_radius=200.0)
     base_geometry = cw.side_geometry(base, "ball_1_side_ball")
     changed_geometry = cw.side_geometry(changed, "ball_1_side_ball")
     assert changed_geometry["height_um_per_pixel"] == pytest.approx(base_geometry["height_um_per_pixel"])
-    assert changed_geometry["side_z_um_per_pixel"] == pytest.approx(base_geometry["side_z_um_per_pixel"] * 1.6)
+    assert changed_geometry["overhang_um_per_pixel"] == pytest.approx(base_geometry["overhang_um_per_pixel"] * 1.6)
     assert cw.side_center_y_down_um(changed, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(100.0)
 
 
-def test_side_geometry_fails_closed_on_missing_parallel_duplicate_and_wrong_side_lines():
-    with pytest.raises(ValueError, match="accepted overhang"):
-        cw.side_center_z_um(side_session(include_trench=False), "ball_1_side_ball")
-    with pytest.raises(ValueError, match="laser side"):
-        cw.side_geometry(side_session(trench_x=400.0), "ball_1_side_ball")
-
+def test_side_geometry_fails_closed_on_parallel_and_duplicate_rectangle_lines():
     parallel = side_session()
     parallel["selected_recognition"]["laser_short_edge_sideview"] = [
         {
@@ -453,7 +455,7 @@ def test_side_geometry_fails_closed_on_missing_parallel_duplicate_and_wrong_side
 
 def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
     assert -(cw.TRENCH_RAISED_TOP_CLEARANCE_UM + cw.DEFAULT_BALL_RADIUS_UM) == pytest.approx(-950.0)
-    assert cw.BALL_2_FINE_SIDE_SURFACE_GAP_UM + cw.DEFAULT_BALL_RADIUS_UM == pytest.approx(400.0)
+    assert cw.TRENCH_SIDE_SURFACE_GAP_UM + cw.DEFAULT_BALL_RADIUS_UM == pytest.approx(400.0)
 
     for target, transition_id, refined_id in (
         ("ball_1", "4.1.0", "3.1.2"),
@@ -472,9 +474,8 @@ def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
         deltas = cw.rise_and_clear_deltas(memory, cw.TRANSITION_SPECS[transition_id], pose())
         assert deltas["target_side_y_down_um"] == pytest.approx(-950.0)
         if target == "ball_2":
-            assert deltas["measurement"]["target_laser_clear_z_um"] == pytest.approx(400.0)
-            assert deltas["measurement"]["machine_z_source"].startswith("refined side")
-            assert deltas["measurement"]["ball_2_surface_gap_um"] == pytest.approx(150.0)
+            assert deltas["measurement"]["target_laser_clear_z_um"] == pytest.approx(-550.0)
+            assert deltas["measurement"]["machine_z_source"].startswith("coarse top")
 
 
 @pytest.mark.parametrize(
@@ -545,10 +546,9 @@ def test_fine_anchor_combines_top_center_with_side_overhang_and_never_ball_scale
     memory = active_memory({"3.1.2": refined, "4.1.3": reference, "4.1.4": ball})
     anchor = cw.make_fine_xz_anchor(memory, ball)
     assert anchor["source_reference_capture_id"] == "4.1.3"
-    assert anchor["source_side_capture_id"] == "3.1.2"
     assert anchor["source_ball_capture_id"] == "4.1.4"
-    assert anchor["overhang_scale_provenance"]["physical_reference_um"] == pytest.approx(50.0)
-    assert anchor["ball_center_policy"] == "position only; never used as fine scale"
+    assert anchor["top_scale_provenance"]["physical_reference_um"] == pytest.approx(500.0)
+    assert anchor["ball_center_policy"] == "top-view position only; the reviewed 500 um rectangle span supplies the fine X/Z scale"
 
 
 def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
@@ -556,7 +556,7 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
     session = reviewed_session(
         role_item("laser_top_long_edge_topview", "line", {"x1": 0, "y1": 0, "x2": 100, "y2": 0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 0, "y1": 20, "x2": 100, "y2": 20}),
-        role_item("laser_left_reference_topview", "line", {"x1": 0, "y1": -10, "x2": 0, "y2": 30}),
+        role_item("trench_side_left", "line", {"x1": 0, "y1": -10, "x2": 0, "y2": 30}),
         capture_id="4.1.3",
     )
     session["next_position_indicators"] = [{"kind": "camera_frame"}]
@@ -583,11 +583,11 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
 def test_review_ui_has_required_roles_colors_autofocus_and_overhang_contract():
     assert review_ui.role_count_status("3.1.2", set()) == "roles set: 0/5"
     assert cw.ROLE_SPECS["2.1.1"] == [
-        "ball_1_gross_ball", *cw.TOP_VIEW_LINE_ROLES, "chip_reference", "trench_side_left"
+        "ball_1_gross_ball", *cw.TOP_VIEW_LINE_ROLES
     ]
     assert cw.ROLE_SPECS["2.1.2"] == ["ball_1_side_ball", *cw.SIDE_VIEW_LINE_ROLES]
     assert cw.CAPTURE_SPECS["2.1.2"]["live_pose_only"] is True
-    assert cw.CAPTURE_FOCUS_POLICY["2.1.1"]["annulus_half_width_px"] == pytest.approx(45.0)
+    assert cw.CAPTURE_FOCUS_POLICY["2.1.1"]["roi_kind"] == "rectangle"
     assert cw.CAPTURE_FOCUS_POLICY["2.1.2"]["enabled"] is True
     assert cw.CAPTURE_FOCUS_POLICY["2.2.1"]["enabled"] is True
     assert review_ui.autofocus_ball_role("4.1.4") == "ball_1_top_ball"
@@ -649,6 +649,10 @@ def _preview_gate_app(tmp_path):
     app.defaults = {}
     app.loaded_seeds = {}
     app.loaded_seed_provenance = {}
+    app.paired_top_session = None
+    app.paired_top_provenance = {}
+    app.final_reference_session = None
+    app.final_reference_provenance = {}
     app.image_path = image_path
     app.image_size = (100, 80)
     app.request = {
@@ -716,6 +720,7 @@ def test_grey_default_preview_cannot_unlock_review_submission(tmp_path):
     role = "ball_1_top_ball"
     app.capture_id = "4.1.4"
     app.required_roles = [role]
+    app.final_reference_session = rectangle_session("ball_1", "4.1.3")
     app.defaults = {
         role: {
             "shape_kind": "circle",
@@ -740,7 +745,7 @@ def test_manual_save_choices_are_canonical_and_approach_metadata_is_unambiguous(
     assert choices["5.1"]["position_id"] == "5.1"
     assert set(choices) == {
         "1.0", "1.1", "2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4",
-        "5.0", "5.1", "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4",
+        "5.0", "5.1", "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4", "9.0",
     }
 
 
@@ -1333,7 +1338,7 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
         "source": "existing",
     }
     defaults = {
-        "schema_version": 2,
+        "schema_version": 3,
         "capture_id_scheme": cw.CAPTURE_ID_SCHEME,
         "capture_defaults": {
             "4.1.3": {
@@ -1351,8 +1356,8 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
         "4.1.3",
         {
             "action": "submitted",
-            "selected_roles": ["laser_left_reference_topview"],
-            "role_rois": {"laser_left_reference_topview": promoted_roi},
+            "selected_roles": ["trench_side_left"],
+            "role_rois": {"trench_side_left": promoted_roi},
         },
         defaults_path=defaults_path,
         data_path=data_path,
@@ -1360,17 +1365,17 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
     entries = saved["capture_defaults"]["4.1.3"]
     assert entries["laser_top_long_edge_topview"] == preserved
     assert entries["laser_bottom_long_edge_topview"] == preserved
-    assert entries["laser_left_reference_topview"]["roi"] == promoted_roi
+    assert entries["trench_side_left"]["roi"] == promoted_roi
     assert list((tmp_path / "role_default_backups").glob("*.json"))
 
     cleared = role_setter.clear_capture_default_roles(
         "4.1.3",
-        ["laser_left_reference_topview"],
+        ["trench_side_left"],
         defaults_path=defaults_path,
         data_path=data_path,
     )
     remaining = cleared["capture_defaults"]["4.1.3"]
-    assert "laser_left_reference_topview" not in remaining
+    assert "trench_side_left" not in remaining
     assert set(remaining) == {"laser_top_long_edge_topview", "laser_bottom_long_edge_topview"}
 
 
@@ -1380,10 +1385,12 @@ def test_generated_entry_points_are_exact_nonmodal_and_preflight_clean():
     manual_names = {path.name for path in generator.MANUAL_DIR.glob("*.xseq")}
     assert workflow_names == preflight.EXPECTED_WORKFLOW_FILES
     assert manual_names == preflight.EXPECTED_MANUAL_FILES
-    all_text = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in (*generator.WORKFLOW_DIR.glob("*.xseq"), *generator.MANUAL_DIR.glob("*.xseq"))
-    )
+    generated_paths = [
+        (generator.MANUAL_DIR if filename in generator.MANUAL_ENTRY_POINT_FILES else generator.WORKFLOW_DIR)
+        / filename
+        for filename in generator.ENTRY_POINT_FILES
+    ]
+    all_text = "\n".join(path.read_text(encoding="utf-8") for path in generated_paths)
     assert "DisplayExtdSelectionDialog" not in all_text
     assert "Python_310_PYTHON_AUTOMATION_INTERPRETER" in all_text
     assert "Python_310_ALIGNMENT_TEST" not in all_text
@@ -1484,9 +1491,9 @@ def test_capture_settings_store_actual_readbacks_not_only_requested_values():
 
 
 def test_final_targets_and_run_completion_id_are_explicit(tmp_path):
-    assert cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(289.0)
+    assert cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(339.0)
     assert cw.FINAL_TARGETS_UM["ball_2"]["machine_x_um"] == pytest.approx(989.0)
-    assert cw.FINAL_TARGETS_UM["ball_2"]["machine_x_um"] - cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(700.0)
+    assert cw.FINAL_TARGETS_UM["ball_2"]["machine_x_um"] - cw.FINAL_TARGETS_UM["ball_1"]["machine_x_um"] == pytest.approx(650.0)
 
     memory_path = tmp_path / "memory.json"
     all_records = {
@@ -1499,6 +1506,35 @@ def test_final_targets_and_run_completion_id_are_explicit(tmp_path):
     }
     memory = active_memory(all_records)
     memory["active_run"]["final_placement_recorded_at_utc"] = "2026-08-10T00:01:00Z"
+    completion_pose = pose()
+    final_image = tmp_path / "final_inspection.bmp"
+    final_image.write_bytes(b"accepted-final-inspection")
+    memory["final_placement_diagnostics"] = {"run_id": TEST_RUN_ID}
+    memory["final_inspection"] = {
+        "run_id": TEST_RUN_ID,
+        "accepted": True,
+        "reviewed_at_utc": "2026-08-10T00:02:00Z",
+        "source_image_path": str(final_image),
+        "source_image_sha256": cw.sha256_file(final_image),
+        "machine_positions_um": completion_pose,
+    }
+    memory["transitions"] = {}
+    for transition_id, tower in (("9.2.0", "tower_1"), ("9.1.0", "tower_2")):
+        stage = "Align_X1" if tower == "tower_1" else "Align_X2"
+        target_um = completion_pose[tower]["machine_x_um"]
+        planned = {"stage": stage, "target_um": target_um}
+        applied = {
+            "stage": stage,
+            "expected_target_um": target_um,
+            "observed_target_um": target_um,
+            "post_move_positions_um": completion_pose,
+        }
+        memory["transitions"][transition_id] = {
+            "run_id": TEST_RUN_ID,
+            "status": "complete",
+            "planned_moves": [planned],
+            "applied_moves": [applied],
+        }
     for target in ("ball_1", "ball_2"):
         memory["workflow_status"][target] = {
             "run_id": TEST_RUN_ID,
@@ -1508,7 +1544,14 @@ def test_final_targets_and_run_completion_id_are_explicit(tmp_path):
             },
         }
     memory_path.write_text(json.dumps(memory), encoding="utf-8")
-    result = cw.complete_run({"memory_path": str(memory_path)})
+    result = cw.complete_run(
+        {
+            "memory_path": str(memory_path),
+            "image_path": str(final_image),
+            "machine_positions_um": completion_pose,
+            "evidence_root_dir": str(tmp_path / "evidence"),
+        }
+    )
     assert result["transition_id"] == "9.3.0"
     assert result["action"] == "run_completed"
 
@@ -1538,7 +1581,7 @@ def test_active_root_has_no_retired_capture_or_ball_2_entry_names():
     legacy_roi_provenance_files = {
         Path("python_env/cleanroom_data.json"),
         Path("reference_data/vision_role_defaults.json"),
-        Path("tools/migrate_v14_role_defaults.py"),
+        Path("tools/vision_detection_benchmark.py"),
     }
     offenders = []
     for path in CLEANROOM_ROOT.rglob("*"):
@@ -1563,7 +1606,7 @@ def test_measurement_plan_documents_clearance_overhang_camera_and_completion_rul
     assert plan["physical_constants_um"]["entry_clearance_above_entry_target_um"] == pytest.approx(20000.0)
     assert plan["physical_constants_um"]["trench_raised_top_clearance_um"] == pytest.approx(700.0)
     assert plan["physical_constants_um"]["default_overhang_um"] == pytest.approx(50.0)
-    assert plan["physical_constants_um"]["ball_2_fine_side_surface_gap_um"] == pytest.approx(150.0)
+    assert plan["physical_constants_um"]["trench_side_surface_gap_um"] == pytest.approx(150.0)
     assert plan["motion_ordering_policy"]["entry_axis_order"] == [
         "machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"
     ]
