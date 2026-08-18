@@ -1,14 +1,16 @@
 # Common YASE, TMPython, JSON, and Image-Bridge Mistakes
 
-Last updated: 2026-08-12
+Last updated: 2026-08-17
 
 Record every confirmed integration mistake here when it is discovered. Include
 the visible error, actual cause, correction, and a prevention check. Machine
 paths and full bridge details remain in `MACHINE_CONFIGURATION.md`.
 
-Historical note: migration V1 through V14 and `migrations/move back` are no
-longer present in the working tree. Any old-version paths quoted below identify
-the evidence available in Git history; they are not current copy or run paths.
+Historical note: migration V1 through V14 are no longer active working-tree
+packages. The ignored `migrations/move back` directory is recovery evidence,
+and `migrations/migration_v16_good_deployment_snapshot` preserves the known-good
+V16 deployed source payload. Old-version paths quoted below are not current
+copy or run paths.
 
 ## 1. Goto and destination labels must match exactly
 
@@ -851,3 +853,15 @@ Prevention:
   unless the workflow has an explicit, separately guarded recovery command.
 - Test the same motion-producing command twice in one run and verify that the
   original persisted plan is unchanged.
+
+## 28. Do not turn lighting evidence into an unrequested workflow blocker.
+
+Readbacks may be recorded for provenance, but new tolerances, retries,
+acknowledgments, or fail-closed branches must not be introduced unless
+explicitly requested and separately commissioned.
+
+## 29. Do not assume implementation belongs in the next migration folder.
+
+Implement in the user-specified active tree. Never create, synchronize, or
+increment a `migration_v...` directory unless the user explicitly requests
+that migration package.

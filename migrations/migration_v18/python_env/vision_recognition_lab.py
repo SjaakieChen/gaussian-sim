@@ -1,0 +1,4566 @@
+"""Cleanroom image lab for current captures, saved ROIs, and recognition tests."""
+
+from __future__ import annotations
+
+import argparse
+from copy import deepcopy
+import json
+import math
+import re
+import tkinter as tk
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+from tkinter import filedialog, messagebox, ttk
+from typing import Any, Callable, Sequence
+
+import cv2
+import numpy as np
+from skimage.feature import canny
+from skimage.transform import hough_circle, hough_circle_peaks, probabilistic_hough_line
+
+
+try:
+    from tmpython.statement import TMPythonStatementJ
+except Exception:  # pragma: no cover - developer machines do not have TMPython
+
+    class TMPythonStatementJ:  # type: ignore[no-redef]
+        """Local fallback so the vision launcher can be tested outside TestMaster."""
+
+
+CLEANROOM_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_STANDARD_POSITION_IMAGE_ROOT = CLEANROOM_ROOT / "reference_data" / "newhead"
+DEFAULT_RUN_EVIDENCE_ROOT = Path(__file__).resolve().parent / "log" / "cleanroom_run_evidence"
+DEFAULT_ROLE_DEFAULTS_PATH = CLEANROOM_ROOT / "reference_data" / "vision_role_defaults.json"
+RUN_EVIDENCE_BATCH_PREFIX = "run:"
+CLEANROOM_REFERENCE_BATCH = "reference"
+DEFAULT_STANDARD_BATCH_NAMES = None
+IMAGE_EXTENSIONS = frozenset({".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff"})
+LEGACY_POSITION_ID_RE = re.compile(r"^\d{3}$")
+SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+\.\d+$")
+IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+\.\d+)(?:[_-].*)?$")
+MAX_OVERLAY_ITEMS = 80
+DEFAULT_START_POSITION_ID = "2.1.1"
+DEFAULT_GEOMETRY_SENSITIVITY = 0.65
+MIN_GEOMETRY_SENSITIVITY = 0.05
+MAX_GEOMETRY_SENSITIVITY = 1.00
+MIN_VACUUM_GAP_ARC_FRACTION = 0.0
+MAX_VACUUM_GAP_ARC_FRACTION = 0.40
+DEFAULT_VACUUM_GAP_ARC_FRACTION = 0.20
+MAX_VIEW_SCALE = 2.0
+RECOGNITION_RERUN_DELAY_MS = 250
+ROI_REQUIRED_MESSAGE = "Draw at least one ROI before running recognition"
+VISION_RECOGNITION_LAB_VERSION = "v3"
+VISION_RECOGNITION_LAB_TITLE = f"Cleanroom Vision Recognition Lab {VISION_RECOGNITION_LAB_VERSION}"
+FIRST_EDGE_MEDIAN_KERNEL = 5
+FIRST_EDGE_RAKE_STEP_PX = 3
+FIRST_EDGE_MIN_POINT_FRACTION = 0.60
+FIRST_EDGE_MAX_AXIS_DEVIATION_DEG = 5.0
+FIRST_EDGE_SPOKE_STEP_DEG = 2
+FIRST_EDGE_RADIUS_MIN_FACTOR = 0.90
+FIRST_EDGE_RADIUS_MAX_FACTOR = 1.10
+FIRST_EDGE_MAX_ROUNDNESS_FRACTION = 0.05
+COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
+SIDE_VIEW_CAPTURE_IDS = frozenset(
+    {"2.1.2", "2.2.1", "3.1.1", "3.1.2", "6.1.2", "6.2.1", "7.1.1", "7.1.2"}
+)
+DIRECT_TOP_VIEW_MAX_Y_FRACTION = 0.65
+COARSE_SKIP_ACTION = "vision_lab_skip_coarse_assume_aligned"
+CAPTURE_REVIEW_CONTEXT_LABELS = {
+    "2.1.1": "BALL 1 - COARSE TOP VIEW",
+    "2.1.2": "BALL 1 - COARSE SIDE VIEW AT SAME POSE",
+    "2.2.1": "BALL 1 - WIDE SIDE VISUAL CONFIRMATION",
+    "3.1.1": "BALL 1 - SIDE VIEW (INTERMEDIATE ZOOM)",
+    "3.1.2": "BALL 1 - SIDE VIEW (REFINED GEOMETRY)",
+    "4.1.1": "BALL 1 - WIDE TOP FRAMING",
+    "4.1.2": "BALL 1 - TOP VIEW (HALF ZOOM)",
+    "4.1.3": "BALL 1 - FINE TOP LASER EDGES",
+    "4.1.4": "BALL 1 - FINE TOP BALL",
+    "6.1.1": "BALL 2 - COARSE TOP VIEW",
+    "6.1.2": "BALL 2 - COARSE SIDE VIEW AT SAME POSE",
+    "6.2.1": "BALL 2 - WIDE SIDE VISUAL CONFIRMATION",
+    "7.1.1": "BALL 2 - SIDE VIEW (INTERMEDIATE ZOOM)",
+    "7.1.2": "BALL 2 - SIDE VIEW (REFINED GEOMETRY)",
+    "8.1.1": "BALL 2 - WIDE TOP FRAMING",
+    "8.1.2": "BALL 2 - TOP VIEW (HALF ZOOM)",
+    "8.1.3": "BALL 2 - FINE TOP LASER EDGES",
+    "8.1.4": "BALL 2 - FINE TOP BALL",
+}
+CURRENT_CLEANROOM_CAPTURE_IDS = frozenset(CAPTURE_REVIEW_CONTEXT_LABELS)
+
+SIDE_LINE_OPTIONS = (
+    ("laser_lasing_edge_sideview", "Laser lasing edge (SIDE view)"),
+    ("laser_air_edge_sideview", "Laser air edge (SIDE view)"),
+    ("laser_short_edge_sideview", "Laser short edge (SIDE view)"),
+)
+
+TOP_LINE_OPTIONS = (
+    ("laser_top_long_edge_topview", "Laser top long edge (TOP view)"),
+    ("laser_bottom_long_edge_topview", "Laser bottom long edge (TOP view)"),
+    ("trench_side_left", "Trench left (TOP view, Machine X zero)"),
+)
+
+CAPTURE_FEATURE_ROLE_OPTIONS = {
+    "2.1.1": (
+        ("ball_1_gross_ball", "Ball 1 circle (COARSE TOP view)"),
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "2.1.2": (
+        ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "2.2.1": (("ignore", "Ignore this detection"),),
+    "3.1.1": (
+        ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "3.1.2": (
+        ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.1": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.2": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.3": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "4.1.4": (
+        ("ball_1_top_ball", "Ball 1 circle (FINE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+    "6.1.1": (
+        ("ball_2_gross_ball", "Ball 2 circle (COARSE TOP view)"),
+        *TOP_LINE_OPTIONS,
+        ("trench_side_right", "Trench right side (COARSE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+    "6.1.2": (
+        ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "6.2.1": (("ignore", "Ignore this detection"),),
+    "7.1.1": (
+        ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "7.1.2": (
+        ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
+        *SIDE_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "8.1.1": (
+        ("ball_2_top_ball", "Ball 2 circle (TOP view)"),
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "8.1.2": (
+        ("ball_2_top_ball", "Ball 2 circle (TOP view)"),
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "8.1.3": (
+        *TOP_LINE_OPTIONS,
+        ("ignore", "Ignore this detection"),
+    ),
+    "8.1.4": (
+        ("ball_2_top_ball", "Ball 2 circle (FINE TOP view)"),
+        ("ignore", "Ignore this detection"),
+    ),
+}
+# Compatibility inventory used by cleanroom validation. It is derived only
+# from the current capture contract and is not used as a generic UI fallback.
+FEATURE_ROLE_CHOICES = tuple(
+    dict.fromkeys(
+        role
+        for options in CAPTURE_FEATURE_ROLE_OPTIONS.values()
+        for role, _label in options
+    )
+)
+
+
+def feature_role_options_for_capture(capture_id: str | None) -> tuple[tuple[str, str], ...]:
+    """Return canonical role keys and operator-facing labels for one review capture."""
+
+    capture_key = str(capture_id or "").strip()
+    return CAPTURE_FEATURE_ROLE_OPTIONS.get(capture_key, ())
+
+
+def feature_role_display_label(role: str, capture_id: str | None = None) -> str:
+    role_key = str(role or "").strip()
+    for option_role, display_label in feature_role_options_for_capture(capture_id):
+        if option_role == role_key:
+            return display_label
+    return role_key
+
+
+def feature_role_from_display_label(label: str, capture_id: str | None = None) -> str | None:
+    value = str(label or "").strip()
+    for role, display_label in feature_role_options_for_capture(capture_id):
+        if value in {role, display_label}:
+            return role
+    return None
+
+
+@dataclass(frozen=True)
+class VisionLine:
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    score: float
+    label: str
+
+
+@dataclass(frozen=True)
+class VisionCircle:
+    x: float
+    y: float
+    radius: float
+    score: float
+    label: str
+
+
+@dataclass(frozen=True)
+class VisionRecognitionResult:
+    algorithm_name: str
+    display_name: str
+    lines: tuple[VisionLine, ...]
+    circles: tuple[VisionCircle, ...]
+    message: str
+
+
+@dataclass(frozen=True)
+class VisionRecognitionTreeItem:
+    item_id: str
+    roi_index: int
+    shape_kind: str
+    shape: Any
+    source: str
+
+
+@dataclass(frozen=True)
+class VisionRecognizer:
+    name: str
+    display_name: str
+    mode: str
+    quantile: float
+
+
+@dataclass(frozen=True)
+class VisionROI:
+    kind: str
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    orientation: str = "right"
+    expected_radius_px: float | None = None
+
+    @property
+    def normalized(self) -> "VisionROI":
+        return VisionROI(
+            kind=self.kind,
+            x1=min(self.x1, self.x2),
+            y1=min(self.y1, self.y2),
+            x2=max(self.x1, self.x2),
+            y2=max(self.y1, self.y2),
+            orientation=self.orientation,
+            expected_radius_px=self.expected_radius_px,
+        )
+
+    @property
+    def width(self) -> float:
+        roi = self.normalized
+        return roi.x2 - roi.x1
+
+    @property
+    def height(self) -> float:
+        roi = self.normalized
+        return roi.y2 - roi.y1
+
+    @property
+    def label(self) -> str:
+        roi = self.normalized
+        return f"{self.kind} ({roi.x1:.0f},{roi.y1:.0f})-({roi.x2:.0f},{roi.y2:.0f})"
+
+
+RECOGNIZERS = (
+    VisionRecognizer(
+        name="skimage_hough_sized",
+        display_name="scikit-image Hough size-prior",
+        mode="skimage_hough_sized",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="blur_tolerant_hough",
+        display_name="Blur-tolerant Hough",
+        mode="blur_tolerant_hough",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="large_transition_hough",
+        display_name="Large dark/bright transition lines",
+        mode="large_transition_hough",
+        quantile=0.985,
+    ),
+    VisionRecognizer(
+        name="first_edge_rake_spoke",
+        display_name="First edge rake + radial spoke",
+        mode="first_edge_rake_spoke",
+        quantile=0.985,
+    ),
+)
+RECOGNIZER_BY_NAME = {recognizer.name: recognizer for recognizer in RECOGNIZERS}
+DEFAULT_GEOMETRY_RECOGNIZER_NAME = "skimage_hough_sized"
+DEFAULT_CIRCLE_RECOGNIZER_NAME = "blur_tolerant_hough"
+DEFAULT_RECOGNIZER_NAME = DEFAULT_GEOMETRY_RECOGNIZER_NAME
+CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL = "Automatic (cleanroom defaults)"
+GEOMETRY_RECOGNIZER_NAMES = (
+    "skimage_hough_sized",
+    "blur_tolerant_hough",
+    "large_transition_hough",
+    "first_edge_rake_spoke",
+)
+HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(GEOMETRY_RECOGNIZER_NAMES)
+CLEANROOM_UI_ROI_CHOICES = (
+    ("Edge ROI", "edges"),
+    ("Ball circle ROI", "circle"),
+)
+CLEANROOM_UI_ROI_KINDS = frozenset(value for _label, value in CLEANROOM_UI_ROI_CHOICES)
+CLEANROOM_UI_SHAPE_KINDS = frozenset({"line", "circle"})
+@dataclass(frozen=True)
+class VisionPosition:
+    id: str
+    label: str
+    batches: tuple[str, ...]
+    machine_positions_um: dict[str, Any] | None = None
+    camera_settings: dict[str, Any] | None = None
+
+    @property
+    def display_name(self) -> str:
+        if self.label:
+            return f"{self.id} - {self.label}"
+        return self.id
+
+
+@dataclass(frozen=True)
+class VisionPositionImage:
+    position_id: str
+    position_label: str
+    batch: str
+    path: Path
+    machine_positions_um: dict[str, Any] | None = None
+    camera_settings: dict[str, Any] | None = None
+    standard_positions_path: Path | None = None
+    default_rois: tuple[VisionROI, ...] = ()
+    default_roi_roles: tuple[str, ...] = ()
+
+    @property
+    def display_name(self) -> str:
+        return f"{self.batch} - {self.path.name}"
+
+
+@dataclass(frozen=True)
+class VisionPositionLibrary:
+    positions: tuple[VisionPosition, ...]
+    images: tuple[VisionPositionImage, ...]
+
+    def position(self, position_id: str) -> VisionPosition | None:
+        normalized_id = normalize_standard_position_id(position_id)
+        for position in self.positions:
+            if position.id == normalized_id:
+                return position
+        return None
+
+    def images_for_position(self, position_id: str) -> tuple[VisionPositionImage, ...]:
+        normalized_id = normalize_standard_position_id(position_id)
+        return tuple(image for image in self.images if image.position_id == normalized_id)
+
+
+def normalize_standard_position_id(value: Any) -> str:
+    text = str(value).strip()
+    if LEGACY_POSITION_ID_RE.fullmatch(text):
+        return f"{int(text)}.0.0"
+    return text
+
+
+def standard_position_sort_key(position_id: str) -> tuple[int, tuple[int, int, int], str]:
+    normalized_id = normalize_standard_position_id(position_id)
+    if SEMANTIC_POSITION_ID_RE.fullmatch(normalized_id):
+        parts = tuple(int(part) for part in normalized_id.split("."))
+        return (0, parts, normalized_id)
+    return (1, (0, 0, 0), normalized_id)
+
+
+def load_standard_position_library(
+    image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+    *,
+    batch_names: Sequence[str] | None = DEFAULT_STANDARD_BATCH_NAMES,
+    role_defaults_path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH,
+) -> VisionPositionLibrary:
+    """Load only current cleanroom reference pictures from ``image_root``."""
+
+    root = Path(image_root)
+    position_labels: dict[str, str] = {}
+    position_batches: dict[str, set[str]] = {}
+    position_machine_positions: dict[str, dict[str, Any]] = {}
+    position_camera_settings: dict[str, dict[str, Any]] = {}
+    images: list[VisionPositionImage] = []
+    seen_images: set[tuple[str, Path]] = set()
+    defaults = load_role_default_rois(role_defaults_path)
+
+    for batch_dir in _iter_batch_dirs(root, batch_names=batch_names):
+        metadata_path = batch_dir / "standard_positions.json"
+        is_flat_reference = (
+            batch_dir.resolve() == root.resolve()
+            and not metadata_path.is_file()
+            and not batch_dir.name.lower().startswith("v")
+        )
+        batch = CLEANROOM_REFERENCE_BATCH if is_flat_reference else batch_dir.name
+        for raw_position in _read_batch_positions(batch_dir):
+            position_id = normalize_standard_position_id(raw_position.get("id", ""))
+            if position_id not in CURRENT_CLEANROOM_CAPTURE_IDS:
+                continue
+            label = str(raw_position.get("label") or "").strip()
+            _record_position(position_id, label, batch, position_labels, position_batches)
+            machine_positions = _position_machine_positions(raw_position)
+            camera_settings = _position_camera_settings(raw_position)
+            pairs = defaults.get(position_id, ())
+            if machine_positions is not None:
+                position_machine_positions[position_id] = machine_positions
+            if camera_settings is not None:
+                position_camera_settings[position_id] = camera_settings
+
+            for captured_image in _position_captured_images(raw_position):
+                image_path = batch_dir / str(captured_image)
+                _record_image(
+                    position_id,
+                    label,
+                    batch,
+                    image_path,
+                    images,
+                    seen_images,
+                    machine_positions_um=machine_positions,
+                    camera_settings=camera_settings,
+                    standard_positions_path=metadata_path,
+                    default_rois=tuple(roi for _role, roi in pairs),
+                    default_roi_roles=tuple(role for role, _roi in pairs),
+                )
+
+        for image_path in _iter_image_files(batch_dir):
+            position_id = _infer_position_id_from_image_path(image_path)
+            if position_id not in CURRENT_CLEANROOM_CAPTURE_IDS:
+                continue
+            if position_id not in position_labels:
+                _record_position(position_id, "", batch, position_labels, position_batches)
+            pairs = defaults.get(position_id, ())
+            _record_image(
+                position_id,
+                position_labels.get(position_id, ""),
+                batch,
+                image_path,
+                images,
+                seen_images,
+                machine_positions_um=position_machine_positions.get(position_id),
+                camera_settings=position_camera_settings.get(position_id),
+                standard_positions_path=metadata_path,
+                default_rois=tuple(roi for _role, roi in pairs),
+                default_roi_roles=tuple(role for role, _roi in pairs),
+            )
+
+    positions = tuple(
+        VisionPosition(
+            id=position_id,
+            label=position_labels[position_id],
+            batches=tuple(sorted(position_batches[position_id], key=_batch_sort_key)),
+            machine_positions_um=deepcopy(position_machine_positions.get(position_id)),
+            camera_settings=deepcopy(position_camera_settings.get(position_id)),
+        )
+        for position_id in sorted(position_labels, key=standard_position_sort_key)
+    )
+    images.sort(
+        key=lambda image: (
+            standard_position_sort_key(image.position_id),
+            _batch_sort_key(image.batch),
+            image.path.name.lower(),
+        )
+    )
+    return VisionPositionLibrary(positions=positions, images=tuple(images))
+
+
+def load_compatible_run_picture_library(
+    run_directory: str | Path,
+    *,
+    role_defaults_path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH,
+) -> VisionPositionLibrary:
+    """Load the latest accepted pictures from one fully validated cleanroom run."""
+
+    from cleanroom_workflow import load_compatible_run_evidence
+
+    loaded = load_compatible_run_evidence(str(run_directory))
+    run_id = str(loaded["run_id"])
+    batch = f"{RUN_EVIDENCE_BATCH_PREFIX}{run_id}"
+    defaults = load_role_default_rois(role_defaults_path)
+    position_labels: dict[str, str] = {}
+    position_batches: dict[str, set[str]] = {}
+    images: list[VisionPositionImage] = []
+    seen_images: set[tuple[str, Path]] = set()
+
+    for capture_id, raw_capture in loaded["captures"].items():
+        capture_key = normalize_standard_position_id(capture_id)
+        if capture_key not in CURRENT_CLEANROOM_CAPTURE_IDS or not isinstance(raw_capture, dict):
+            continue
+        image_path = Path(str(raw_capture["raw_image_path"]))
+        review = raw_capture.get("review") if isinstance(raw_capture.get("review"), dict) else {}
+        pairs = defaults.get(capture_key, ())
+        label = CAPTURE_REVIEW_CONTEXT_LABELS[capture_key]
+        _record_position(capture_key, label, batch, position_labels, position_batches)
+        _record_image(
+            capture_key,
+            label,
+            batch,
+            image_path,
+            images,
+            seen_images,
+            machine_positions_um=(
+                review.get("machine_positions_after_grab_um")
+                if isinstance(review.get("machine_positions_after_grab_um"), dict)
+                else None
+            ),
+            camera_settings=(
+                review.get("camera_settings")
+                if isinstance(review.get("camera_settings"), dict)
+                else None
+            ),
+            default_rois=tuple(roi for _role, roi in pairs),
+            default_roi_roles=tuple(role for role, _roi in pairs),
+        )
+
+    positions = tuple(
+        VisionPosition(
+            id=position_id,
+            label=position_labels[position_id],
+            batches=tuple(sorted(position_batches[position_id], key=_batch_sort_key)),
+        )
+        for position_id in sorted(position_labels, key=standard_position_sort_key)
+    )
+    images.sort(key=lambda image: standard_position_sort_key(image.position_id))
+    if not images:
+        raise ValueError(f"compatible run {run_id} contains no current cleanroom pictures")
+    return VisionPositionLibrary(positions=positions, images=tuple(images))
+
+
+def _record_position(
+    position_id: str,
+    label: str,
+    batch: str,
+    labels: dict[str, str],
+    batches: dict[str, set[str]],
+) -> None:
+    labels.setdefault(position_id, label)
+    if label and not labels[position_id]:
+        labels[position_id] = label
+    batches.setdefault(position_id, set()).add(batch)
+
+
+def _record_image(
+    position_id: str,
+    label: str,
+    batch: str,
+    image_path: Path,
+    images: list[VisionPositionImage],
+    seen_images: set[tuple[str, Path]],
+    *,
+    machine_positions_um: dict[str, Any] | None = None,
+    camera_settings: dict[str, Any] | None = None,
+    standard_positions_path: Path | None = None,
+    default_rois: tuple[VisionROI, ...] = (),
+    default_roi_roles: tuple[str, ...] = (),
+) -> None:
+    if image_path.suffix.lower() not in IMAGE_EXTENSIONS or not image_path.is_file():
+        return
+    key = (position_id, image_path.resolve())
+    if key in seen_images:
+        return
+    seen_images.add(key)
+    images.append(
+        VisionPositionImage(
+            position_id=position_id,
+            position_label=label,
+            batch=batch,
+            path=image_path,
+            machine_positions_um=deepcopy(machine_positions_um),
+            camera_settings=deepcopy(camera_settings),
+            standard_positions_path=(
+                standard_positions_path if standard_positions_path and standard_positions_path.is_file() else None
+            ),
+            default_rois=tuple(default_rois),
+            default_roi_roles=tuple(default_roi_roles),
+        )
+    )
+
+
+def load_role_default_rois(path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH) -> dict[str, tuple[tuple[str, VisionROI], ...]]:
+    """Load only finite, feature-specific canonical ROI defaults."""
+
+    defaults_path = Path(path)
+    if not defaults_path.is_file():
+        return {}
+    try:
+        raw = json.loads(defaults_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    captures = raw.get("capture_defaults") if isinstance(raw, dict) else None
+    if not isinstance(captures, dict):
+        return {}
+    result: dict[str, tuple[tuple[str, VisionROI], ...]] = {}
+    for capture_id, role_entries in captures.items():
+        capture_key = str(capture_id)
+        if capture_key not in CURRENT_CLEANROOM_CAPTURE_IDS or not isinstance(role_entries, dict):
+            continue
+        allowed_roles = {
+            role
+            for role, _label in CAPTURE_FEATURE_ROLE_OPTIONS[capture_key]
+            if role != "ignore"
+        }
+        parsed: list[tuple[str, VisionROI]] = []
+        for role, entry in role_entries.items():
+            if str(role) not in allowed_roles:
+                continue
+            roi_data = entry.get("roi") if isinstance(entry, dict) else None
+            if not isinstance(roi_data, dict):
+                continue
+            roi_kind = str(roi_data.get("kind") or "").strip()
+            if roi_kind not in CLEANROOM_UI_ROI_KINDS:
+                continue
+            try:
+                roi = VisionROI(
+                    kind=roi_kind,
+                    x1=float(roi_data["x1"]),
+                    y1=float(roi_data["y1"]),
+                    x2=float(roi_data["x2"]),
+                    y2=float(roi_data["y2"]),
+                    orientation=str(roi_data.get("orientation") or "right"),
+                    expected_radius_px=(
+                        float(roi_data["expected_radius_px"])
+                        if roi_data.get("expected_radius_px") is not None
+                        else None
+                    ),
+                ).normalized
+            except (KeyError, TypeError, ValueError):
+                continue
+            expected_roi_kind = "circle" if "ball" in str(role) else "edges"
+            if (
+                roi.kind == expected_roi_kind
+                and all(math.isfinite(value) for value in (roi.x1, roi.y1, roi.x2, roi.y2))
+                and roi.width >= 3.0
+                and roi.height >= 3.0
+            ):
+                parsed.append((str(role), roi))
+        if parsed:
+            result[capture_key] = tuple(parsed)
+    return result
+
+
+def _position_machine_positions(raw_position: dict[str, Any]) -> dict[str, Any] | None:
+    value = raw_position.get("machine_positions_um")
+    return deepcopy(value) if isinstance(value, dict) else None
+
+
+def _position_camera_settings(raw_position: dict[str, Any]) -> dict[str, Any] | None:
+    value = raw_position.get("camera_settings")
+    return deepcopy(value) if isinstance(value, dict) else None
+
+
+def _position_captured_images(raw_position: dict[str, Any]) -> tuple[str, ...]:
+    captured_images = raw_position.get("captured_images")
+    if isinstance(captured_images, list):
+        return tuple(str(image) for image in captured_images if image)
+    captured_image = raw_position.get("captured_image")
+    if captured_image:
+        return (str(captured_image),)
+    return ()
+
+
+def _iter_batch_dirs(
+    root: Path,
+    *,
+    batch_names: Sequence[str] | None = DEFAULT_STANDARD_BATCH_NAMES,
+) -> tuple[Path, ...]:
+    if not root.is_dir():
+        return ()
+    allowed_batches = None if batch_names is None else {str(batch).lower() for batch in batch_names}
+    is_direct_batch = (root / "standard_positions.json").is_file()
+    if is_direct_batch:
+        candidates = (root,)
+    elif root.name.lower().startswith("v"):
+        candidates = (root,)
+    elif any(path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS for path in root.iterdir()):
+        candidates = (root,)
+    else:
+        candidates = tuple(path for path in root.iterdir() if path.is_dir() and path.name.lower().startswith("v"))
+    if allowed_batches is not None and not is_direct_batch:
+        candidates = tuple(path for path in candidates if path.name.lower() in allowed_batches)
+    return tuple(
+        sorted(
+            candidates,
+            key=lambda path: _batch_sort_key(path.name),
+        )
+    )
+
+
+def _iter_image_files(batch_dir: Path) -> tuple[Path, ...]:
+    return tuple(
+        sorted(
+            (
+                path
+                for path in batch_dir.iterdir()
+                if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+            ),
+            key=lambda path: path.name.lower(),
+        )
+    )
+
+
+def _read_batch_positions(batch_dir: Path) -> tuple[dict[str, Any], ...]:
+    metadata_path = batch_dir / "standard_positions.json"
+    if not metadata_path.is_file():
+        return ()
+    try:
+        data = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ()
+    positions = data.get("positions")
+    if not isinstance(positions, list):
+        return ()
+    return tuple(position for position in positions if isinstance(position, dict))
+
+
+def _infer_position_id_from_image_path(path: Path) -> str:
+    match = IMAGE_POSITION_STEM_RE.fullmatch(path.stem)
+    if not match:
+        return ""
+    return normalize_standard_position_id(match.group("id"))
+
+
+def _batch_sort_key(batch: str) -> tuple[int, int, str]:
+    match = re.fullmatch(r"v(\d+)", batch, flags=re.IGNORECASE)
+    if match:
+        return (0, int(match.group(1)), batch.lower())
+    if batch.startswith(RUN_EVIDENCE_BATCH_PREFIX):
+        run_id = batch[len(RUN_EVIDENCE_BATCH_PREFIX) :]
+        timestamp_match = re.match(r"^(\d{8})T(\d{6})", run_id)
+        timestamp = int("".join(timestamp_match.groups())) if timestamp_match else 0
+        # Negative timestamps keep the newest run first while retaining a
+        # deterministic fallback for non-timestamped development runs.
+        return (1, -timestamp, batch.lower())
+    return (1, 0, batch.lower())
+
+
+def fit_subsample_factor(
+    image_width: int,
+    image_height: int,
+    viewport_width: int,
+    viewport_height: int,
+) -> int:
+    if image_width <= 0 or image_height <= 0:
+        return 1
+    width_ratio = image_width / max(viewport_width, 1)
+    height_ratio = image_height / max(viewport_height, 1)
+    return max(1, math.ceil(max(width_ratio, height_ratio)))
+
+
+def read_grayscale_image(path: str | Path) -> np.ndarray:
+    from matplotlib import image as mpl_image
+
+    raw = np.asarray(mpl_image.imread(str(path)))
+    if raw.ndim == 2:
+        gray = raw.astype(float, copy=False)
+    elif raw.ndim == 3 and raw.shape[2] >= 3:
+        channels = raw[..., :3].astype(float, copy=False)
+        gray = 0.2126 * channels[..., 0] + 0.7152 * channels[..., 1] + 0.0722 * channels[..., 2]
+    else:
+        raise ValueError(f"unsupported image array shape: {raw.shape}")
+    if np.issubdtype(raw.dtype, np.integer):
+        max_value = float(np.iinfo(raw.dtype).max)
+        if max_value > 0.0:
+            gray = gray / max_value
+    gray = np.nan_to_num(gray, nan=0.0, posinf=1.0, neginf=0.0)
+    if gray.size and gray.max() > 1.0:
+        gray = gray / max(float(gray.max()), 1.0)
+    return np.clip(gray, 0.0, 1.0)
+
+
+def detect_coarse_top_ball_circle(
+    gray_image: np.ndarray,
+    rois: Sequence[VisionROI],
+    capture_id: str,
+) -> VisionCircle:
+    """Detect only the direct top-view ball and exclude the lower mirror."""
+
+    if capture_id not in COARSE_TOP_CAPTURE_IDS:
+        raise ValueError(f"{capture_id} is not a cleanroom coarse top capture")
+    if gray_image.ndim != 2 or not rois:
+        raise ValueError("coarse top recognition requires a grayscale image and ROI")
+
+    from cleanroom_detection_support import auto_detect_gross_ball_circle
+
+    height, width = gray_image.shape
+    direct_view_max_y = int(math.floor(height * DIRECT_TOP_VIEW_MAX_Y_FRACTION))
+    roi = rois[0].normalized
+    x1 = max(0, int(math.floor(roi.x1)))
+    y1 = max(0, int(math.floor(roi.y1)))
+    x2 = min(width, int(math.ceil(roi.x2)))
+    y2 = min(direct_view_max_y, int(math.ceil(roi.y2)))
+    if x2 <= x1 or y2 <= y1:
+        raise ValueError(
+            "coarse top ROI does not overlap the upper direct camera view; "
+            "the lower mirror is not valid for this capture"
+        )
+
+    roi_short_edge = float(min(x2 - x1, y2 - y1))
+    spec = {
+        "roi": [x1, y1, x2, y2],
+        "min_radius_px": max(3, int(round(0.08 * roi_short_edge))),
+        "max_radius_px": max(4, int(round(0.49 * roi_short_edge))),
+    }
+    gray_float = np.asarray(gray_image, dtype=float)
+    if gray_float.size and float(np.nanmax(gray_float)) <= 1.0:
+        gray_float = gray_float * 255.0
+    gray_u8 = np.clip(gray_float, 0.0, 255.0).astype(np.uint8)
+    shape = auto_detect_gross_ball_circle(gray_u8, spec, capture_id)
+    if float(shape["y"]) >= direct_view_max_y:
+        raise ValueError("coarse top detection entered the lower mirror region")
+    return VisionCircle(
+        x=float(shape["x"]),
+        y=float(shape["y"]),
+        radius=float(shape["radius"]),
+        score=float(shape["score"]),
+        label=f"{capture_id} upper direct-view ball",
+    )
+
+
+def recognize_coarse_top_ball(
+    gray_image: np.ndarray,
+    rois: Sequence[VisionROI],
+    capture_id: str,
+) -> VisionRecognitionResult:
+    try:
+        circle = detect_coarse_top_ball_circle(gray_image, rois, capture_id)
+    except (ImportError, RuntimeError, TypeError, ValueError) as exc:
+        return VisionRecognitionResult(
+            algorithm_name="cleanroom_coarse_top_ball",
+            display_name="Cleanroom coarse top ball",
+            lines=(),
+            circles=(),
+            message=f"Coarse top ball not detected; lower mirror excluded: {exc}",
+        )
+    return VisionRecognitionResult(
+        algorithm_name="cleanroom_coarse_top_ball",
+        display_name="Cleanroom coarse top ball",
+        lines=(),
+        circles=(circle,),
+        message=(
+            f"Detected {capture_id} ball in the upper direct camera view; "
+            "lower mirror excluded"
+        ),
+    )
+
+
+def detect_side_trench_ruler_lines(
+    gray_image: np.ndarray,
+    rois: Sequence[VisionROI],
+) -> tuple[VisionLine, VisionLine] | tuple[()]:
+    """Propose the two horizontal mirror lines whose physical spacing is 300 um."""
+
+    if gray_image.ndim != 2 or not rois:
+        return ()
+    height, width = gray_image.shape
+    x1 = max(0, int(min(roi.normalized.x1 for roi in rois)))
+    y1 = max(0, int(min(roi.normalized.y1 for roi in rois)))
+    x2 = min(width, int(math.ceil(max(roi.normalized.x2 for roi in rois))))
+    y2 = min(height, int(math.ceil(max(roi.normalized.y2 for roi in rois))))
+    if x2 - x1 < 40 or y2 - y1 < 30:
+        return ()
+
+    crop = np.clip(gray_image[y1:y2, x1:x2], 0.0, 1.0).astype(np.float64)
+    if crop.shape[0] < 9:
+        return ()
+    vertical_gradient = np.abs(np.diff(crop, axis=0))
+    coverage = max(1, int(vertical_gradient.shape[1] * 0.2))
+    # Average the strongest 20% of each row's vertical edges. This keeps a
+    # trench line that is visible on only one side of a tower while rejecting
+    # small local ball highlights.
+    gradient = np.mean(np.sort(vertical_gradient, axis=1)[:, -coverage:], axis=1)
+    candidates = [
+        index
+        for index in range(5, gradient.size - 5)
+        if gradient[index] == np.max(gradient[index - 4 : index + 5])
+    ]
+    candidates.sort(key=lambda index: float(gradient[index]), reverse=True)
+    pair: tuple[int, int] | None = None
+    pair_score = -math.inf
+    for first in candidates[:30]:
+        for second in candidates[:30]:
+            separation = abs(second - first)
+            if not 50 <= separation <= 1000:
+                continue
+            ordered = tuple(sorted((first, second)))
+            score = float(gradient[ordered[0]] + gradient[ordered[1]])
+            if score > pair_score:
+                pair = ordered
+                pair_score = score
+    if pair is None:
+        return ()
+
+    floor_raw_y = float(y1 + pair[0])
+    top_raw_y = float(y1 + pair[1])
+    floor = VisionLine(
+        x1=float(x1),
+        y1=floor_raw_y,
+        x2=float(x2 - 1),
+        y2=floor_raw_y,
+        score=float(gradient[pair[0]]),
+        label="trench floor proposal (mirror raw top)",
+    )
+    top = VisionLine(
+        x1=float(x1),
+        y1=top_raw_y,
+        x2=float(x2 - 1),
+        y2=top_raw_y,
+        score=float(gradient[pair[1]]),
+        label="trench top proposal (mirror raw bottom)",
+    )
+    return floor, top
+
+
+def photo_image_from_grayscale(gray_image: np.ndarray, *, master: tk.Misc | None = None) -> tk.PhotoImage:
+    """Build a Tk image from a normalized grayscale array without Pillow."""
+
+    if gray_image.ndim != 2:
+        raise ValueError(f"expected a 2D grayscale image, got shape {gray_image.shape}")
+    height, width = gray_image.shape
+    if width <= 0 or height <= 0:
+        raise ValueError("cannot display an empty image")
+    gray_u8 = np.clip(np.rint(gray_image * 255.0), 0, 255).astype(np.uint8, copy=False)
+    header = f"P5\n{width} {height}\n255\n".encode("ascii")
+    return tk.PhotoImage(master=master, data=header + gray_u8.tobytes())
+
+
+def load_display_photo_image(
+    path: str | Path,
+    gray_image: np.ndarray | None = None,
+    *,
+    master: tk.Misc | None = None,
+) -> tk.PhotoImage:
+    """Load an image for Tk display, falling back to grayscale PGM for BMP captures."""
+
+    try:
+        return tk.PhotoImage(master=master, file=str(path))
+    except tk.TclError:
+        if gray_image is None:
+            gray_image = read_grayscale_image(path)
+        return photo_image_from_grayscale(gray_image, master=master)
+
+
+def recognize_shapes(
+    gray_image: np.ndarray,
+    algorithm_name: str = DEFAULT_RECOGNIZER_NAME,
+    rois: tuple[VisionROI, ...] | list[VisionROI] = (),
+    *,
+    geometry_sensitivity: float | None = None,
+    feature_role: str | None = None,
+) -> VisionRecognitionResult:
+    try:
+        recognizer = RECOGNIZER_BY_NAME[algorithm_name]
+    except KeyError as exc:
+        raise ValueError(f"unknown cleanroom recognizer: {algorithm_name}") from exc
+    geometry_sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if geometry_sensitivity is None
+        else clamp_geometry_sensitivity(geometry_sensitivity)
+    )
+    analysis, scale = downsample_for_recognition(gray_image)
+    selected_rois = tuple(rois)
+    if not selected_rois:
+        raise ValueError(ROI_REQUIRED_MESSAGE)
+    unsupported_kinds = sorted({roi.kind for roi in selected_rois} - CLEANROOM_UI_ROI_KINDS)
+    if unsupported_kinds:
+        raise ValueError(
+            "unsupported cleanroom ROI kind(s): " + ", ".join(unsupported_kinds)
+        )
+    if recognizer.mode == "first_edge_rake_spoke":
+        return _recognize_first_edge_rake_spoke(
+            analysis,
+            selected_rois,
+            scale,
+            geometry_sensitivity_value,
+            feature_role=feature_role,
+        )
+    edge_rois = tuple(roi for roi in selected_rois if roi.kind == "edges")
+    circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
+    edge_source_mask = (
+        recognition_mask_for_rois(
+            analysis,
+            recognizer,
+            edge_rois,
+            scale,
+            sensitivity=geometry_sensitivity_value,
+        )
+        if edge_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
+    circle_recognizer = recognizer
+    if recognizer.mode == "large_transition_hough":
+        # The new recognizer is deliberately line-specific. Side-view reviews
+        # mix line and circle ROIs, so retain the established blur-tolerant
+        # circle detector instead of making the line choice regress ball
+        # recognition.
+        circle_recognizer = RECOGNIZER_BY_NAME[DEFAULT_CIRCLE_RECOGNIZER_NAME]
+    circle_source_mask = (
+        recognition_mask_for_rois(
+            analysis,
+            circle_recognizer,
+            circle_rois,
+            scale,
+            sensitivity=geometry_sensitivity_value,
+        )
+        if circle_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
+    line_mask = mask_for_rois(edge_source_mask, edge_rois, scale)
+    circle_mask = (
+        mask_for_rois(circle_source_mask, circle_rois, scale)
+        if circle_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
+
+    lines = [
+        *_projection_lines(line_mask, scale),
+        *_component_lines(line_mask, scale),
+        *_library_hough_lines(line_mask, edge_rois, scale, recognizer, geometry_sensitivity_value),
+    ]
+    lines = tuple(_dedupe_lines(lines))
+    circles = tuple(
+        _dedupe_circles(
+            [
+                *_component_circles(circle_mask, scale),
+                *_library_hough_circles(
+                    analysis,
+                    circle_mask,
+                    circle_rois,
+                    scale,
+                    circle_recognizer,
+                    geometry_sensitivity_value,
+                ),
+            ]
+        )
+    )
+    message = (
+        f"{recognizer.display_name}: {len(lines)} edge line(s), "
+        f"{len(circles)} circle(s) inside {len(selected_rois)} ROI(s)"
+    )
+    return VisionRecognitionResult(
+        algorithm_name=recognizer.name,
+        display_name=recognizer.display_name,
+        lines=lines,
+        circles=circles,
+        message=message,
+    )
+
+
+def _merge_recognition_results(*results: VisionRecognitionResult | None) -> VisionRecognitionResult:
+    present = [result for result in results if result is not None]
+    if not present:
+        return VisionRecognitionResult(
+            algorithm_name="none",
+            display_name="No detection",
+            lines=(),
+            circles=(),
+            message="No cleanroom recognizer result was available.",
+        )
+    return VisionRecognitionResult(
+        algorithm_name="+".join(result.algorithm_name for result in present),
+        display_name=" + ".join(result.display_name for result in present),
+        lines=sum((result.lines for result in present), ()),
+        circles=sum((result.circles for result in present), ()),
+        message="; ".join(result.message for result in present),
+    )
+
+
+def recognize_cleanroom_defaults(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...] | list[VisionROI],
+    capture_id: str,
+    *,
+    geometry_sensitivity: float = DEFAULT_GEOMETRY_SENSITIVITY,
+    feature_role: str | None = None,
+) -> VisionRecognitionResult:
+    """Run the same circle/edge split used by the active cleanroom review UI."""
+
+    selected_rois = tuple(rois)
+    if not selected_rois:
+        raise ValueError(ROI_REQUIRED_MESSAGE)
+    circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
+    other_rois = tuple(roi for roi in selected_rois if roi.kind != "circle")
+
+    if capture_id in COARSE_TOP_CAPTURE_IDS and circle_rois:
+        circle_result = recognize_coarse_top_ball(gray_image, circle_rois, capture_id)
+    elif circle_rois:
+        circle_result = recognize_shapes(
+            gray_image,
+            DEFAULT_CIRCLE_RECOGNIZER_NAME,
+            circle_rois,
+            geometry_sensitivity=geometry_sensitivity,
+            feature_role=feature_role,
+        )
+    else:
+        circle_result = None
+
+    geometry_result = (
+        recognize_shapes(
+            gray_image,
+            DEFAULT_GEOMETRY_RECOGNIZER_NAME,
+            other_rois,
+            geometry_sensitivity=geometry_sensitivity,
+            feature_role=feature_role,
+        )
+        if other_rois
+        else None
+    )
+    result = _merge_recognition_results(circle_result, geometry_result)
+
+    if capture_id in SIDE_VIEW_CAPTURE_IDS:
+        edge_rois = tuple(roi for roi in selected_rois if roi.kind == "edges")
+        trench_lines = detect_side_trench_ruler_lines(gray_image, edge_rois)
+        if trench_lines:
+            result = VisionRecognitionResult(
+                algorithm_name=f"{result.algorithm_name}+two_line_trench_ruler",
+                display_name=f"{result.display_name} + two-line trench ruler",
+                lines=tuple(trench_lines) + result.lines,
+                circles=result.circles,
+                message=f"{result.message}; proposed side-view trench top/floor lines",
+            )
+    return result
+
+
+def _recognize_first_edge_rake_spoke(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    feature_role: str | None,
+) -> VisionRecognitionResult:
+    """Outside-to-inside first-edge searches following the supplied NI plan.
+
+    Line ROIs use a median-filtered rake with one profile every three pixels
+    and reject fits more than five degrees from the axis implied by the saved
+    outside-to-inside search direction.
+    Circle ROIs use two-degree radial spokes in a +/-10 percent annulus with
+    bilinear sampling.  The annulus comes only from an explicit
+    ``expected_radius_px`` calibration; the rough ROI supplies the search
+    center, not a made-up radius.  No gripper sector is masked until reviewed
+    per-view sector metadata exists.
+    """
+
+    edge_rois = tuple(roi for roi in rois if roi.kind == "edges")
+    circle_rois = tuple(roi for roi in rois if roi.kind == "circle")
+    lines = tuple(
+        _first_edge_rake_lines(
+            gray_image,
+            edge_rois,
+            scale,
+            sensitivity,
+            feature_role=feature_role,
+        )
+    )
+    circles = tuple(
+        _first_edge_spoke_circles(
+            gray_image,
+            circle_rois,
+            scale,
+            sensitivity,
+            # The plan identifies a masked sector only for one specific close
+            # side view. No per-capture sector calibration is stored yet.
+            exclude_upper_left=False,
+        )
+    )
+    uncalibrated_circle_rois = sum(
+        1 for roi in circle_rois if roi.expected_radius_px is None
+    )
+    message = (
+        "First edge rake + radial spoke: "
+        f"{len(lines)} first-edge line(s), {len(circles)} outside-in circle(s) "
+        f"inside {len(rois)} ROI. {uncalibrated_circle_rois} circle ROI(s) lack the required "
+        "operator-reviewed expected_radius_px calibration and were skipped."
+    )
+    return VisionRecognitionResult(
+        algorithm_name="first_edge_rake_spoke",
+        display_name="First edge rake + radial spoke",
+        lines=lines,
+        circles=circles,
+        message=message,
+    )
+
+
+def _first_edge_rake_lines(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    feature_role: str | None,
+) -> list[VisionLine]:
+    if not rois:
+        return []
+    smooth = cv2.medianBlur(grayscale_to_uint8(gray_image), FIRST_EDGE_MEDIAN_KERNEL)
+    result: list[VisionLine] = []
+    for raw_roi in rois:
+        roi = raw_roi.normalized
+        x1, y1, x2, y2 = roi_bounds(roi, scale, smooth.shape[1], smooth.shape[0])
+        if x2 - x1 < 3 or y2 - y1 < 3:
+            continue
+        crop = smooth[y1:y2, x1:x2].astype(np.float32)
+        direction = _first_edge_role_direction(feature_role) or _first_edge_rake_direction(
+            crop,
+            roi.orientation,
+        )
+        vertical_search = direction in {"up", "down"}
+        profiles = crop[:, ::FIRST_EDGE_RAKE_STEP_PX].T if vertical_search else crop[::FIRST_EDGE_RAKE_STEP_PX, :]
+        reversed_search = direction in {"up", "left"}
+        if reversed_search:
+            profiles = profiles[:, ::-1]
+        gradients = np.abs(np.diff(profiles, axis=1))
+        if gradients.size == 0:
+            continue
+        threshold = _first_edge_strength_threshold(gradients, sensitivity)
+        points: list[tuple[float, float]] = []
+        strengths: list[float] = []
+        for profile_index, gradient in enumerate(gradients):
+            hits = np.flatnonzero(gradient >= threshold)
+            if hits.size == 0:
+                continue
+            edge_index = float(hits[0]) + 0.5
+            if reversed_search:
+                edge_index = float(profiles.shape[1] - 1) - edge_index
+            strength = float(gradient[int(hits[0])])
+            if vertical_search:
+                px = float(x1 + profile_index * FIRST_EDGE_RAKE_STEP_PX)
+                py = float(y1) + edge_index
+            else:
+                px = float(x1) + edge_index
+                py = float(y1 + profile_index * FIRST_EDGE_RAKE_STEP_PX)
+            points.append((px * scale, py * scale))
+            strengths.append(strength)
+        minimum_points = max(3, math.ceil(profiles.shape[0] * FIRST_EDGE_MIN_POINT_FRACTION))
+        if len(points) < minimum_points:
+            continue
+        fitted = _robust_first_edge_line(points, vertical_search=vertical_search)
+        if fitted is None:
+            continue
+        x_start, y_start, x_end, y_end, inlier_fraction = fitted
+        fitted_angle_deg = math.degrees(math.atan2(y_end - y_start, x_end - x_start)) % 180.0
+        expected_angle_deg = 0.0 if vertical_search else 90.0
+        angle_deviation_deg = abs(fitted_angle_deg - expected_angle_deg)
+        angle_deviation_deg = min(angle_deviation_deg, 180.0 - angle_deviation_deg)
+        if angle_deviation_deg > FIRST_EDGE_MAX_AXIS_DEVIATION_DEG:
+            continue
+        contrast_score = min(1.0, float(np.median(strengths)) / max(threshold * 2.0, 1.0))
+        result.append(
+            VisionLine(
+                x1=x_start,
+                y1=y_start,
+                x2=x_end,
+                y2=y_end,
+                score=max(0.0, min(1.0, inlier_fraction * contrast_score)),
+                label=f"first-edge rake {direction}",
+            )
+        )
+    return result
+
+
+def roi_bounds(
+    roi: VisionROI,
+    scale: int,
+    image_width: int,
+    image_height: int,
+) -> tuple[int, int, int, int]:
+    normalized = roi.normalized
+    x1 = max(0, min(image_width, int(math.floor(normalized.x1 / scale))))
+    y1 = max(0, min(image_height, int(math.floor(normalized.y1 / scale))))
+    x2 = max(0, min(image_width, int(math.ceil(normalized.x2 / scale))))
+    y2 = max(0, min(image_height, int(math.ceil(normalized.y2 / scale))))
+    return x1, y1, x2, y2
+
+
+def _first_edge_role_direction(feature_role: str | None) -> str:
+    """Map role names that explicitly identify a rectangle side to NI directions."""
+
+    return {
+        "laser_top_long_edge_topview": "down",
+        "laser_bottom_long_edge_topview": "up",
+        "laser_lasing_edge_sideview": "down",
+        "laser_air_edge_sideview": "up",
+        "trench_side_left": "right",
+        "trench_side_right": "left",
+        "laser_short_edge_sideview": "left",
+    }.get(str(feature_role or ""), "")
+
+
+def _first_edge_rake_direction(crop: np.ndarray, orientation: str) -> str:
+    """Resolve legacy ROI direction from shape and bright-background evidence."""
+
+    height, width = crop.shape
+    normalized = orientation if orientation in {"left", "right", "up", "down"} else ""
+    if width >= 1.5 * height:
+        if normalized in {"up", "down"}:
+            return normalized
+        band = max(1, height // 5)
+        return "down" if float(np.median(crop[:band])) >= float(np.median(crop[-band:])) else "up"
+    if height >= 1.5 * width:
+        if normalized in {"left", "right"}:
+            return normalized
+        band = max(1, width // 5)
+        return "right" if float(np.median(crop[:, :band])) >= float(np.median(crop[:, -band:])) else "left"
+    return normalized or "right"
+
+
+def _first_edge_strength_threshold(gradients: np.ndarray, sensitivity: float) -> float:
+    values = np.asarray(gradients, dtype=np.float32).ravel()
+    noise = float(np.median(values))
+    strong = float(np.quantile(values, 0.90))
+    # Higher UI sensitivity accepts a weaker first physical transition.  The
+    # floor remains above the median profile noise instead of being repeatedly
+    # lowered for defocus, as required by the supplied plan.
+    fraction = 0.55 - 0.35 * clamp_geometry_sensitivity(sensitivity)
+    return max(2.0, noise + max(0.0, strong - noise) * fraction)
+
+
+def _robust_first_edge_line(
+    points: list[tuple[float, float]],
+    *,
+    vertical_search: bool,
+) -> tuple[float, float, float, float, float] | None:
+    values = np.asarray(points, dtype=np.float32)
+    keep = np.ones(len(values), dtype=bool)
+    for _iteration in range(2):
+        selected = values[keep]
+        if len(selected) < 3:
+            return None
+        vx, vy, x0, y0 = (float(value) for value in cv2.fitLine(selected, cv2.DIST_L2, 0, 0.01, 0.01).ravel())
+        residual = np.abs((values[:, 0] - x0) * vy - (values[:, 1] - y0) * vx)
+        median = float(np.median(residual[keep]))
+        mad = float(np.median(np.abs(residual[keep] - median)))
+        limit = max(2.0, median + 2.5 * max(mad, 0.5))
+        keep = residual <= limit
+    selected = values[keep]
+    if len(selected) < 3:
+        return None
+    vx, vy, x0, y0 = (float(value) for value in cv2.fitLine(selected, cv2.DIST_L2, 0, 0.01, 0.01).ravel())
+    if vertical_search:
+        x_start = float(np.min(selected[:, 0]))
+        x_end = float(np.max(selected[:, 0]))
+        if abs(vx) < 1e-9:
+            return None
+        y_start = y0 + (x_start - x0) * vy / vx
+        y_end = y0 + (x_end - x0) * vy / vx
+    else:
+        y_start = float(np.min(selected[:, 1]))
+        y_end = float(np.max(selected[:, 1]))
+        if abs(vy) < 1e-9:
+            return None
+        x_start = x0 + (y_start - y0) * vx / vy
+        x_end = x0 + (y_end - y0) * vx / vy
+    return x_start, y_start, x_end, y_end, float(len(selected)) / float(len(values))
+
+
+def _first_edge_spoke_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    exclude_upper_left: bool,
+) -> list[VisionCircle]:
+    if not rois:
+        return []
+    smooth = cv2.medianBlur(grayscale_to_uint8(gray_image), FIRST_EDGE_MEDIAN_KERNEL).astype(np.float32)
+    result: list[VisionCircle] = []
+    for raw_roi in rois:
+        roi = raw_roi.normalized
+        center_x = (roi.x1 + roi.x2) / (2.0 * scale)
+        center_y = (roi.y1 + roi.y2) / (2.0 * scale)
+        if roi.expected_radius_px is None or not math.isfinite(roi.expected_radius_px):
+            continue
+        nominal_radius = float(roi.expected_radius_px) / scale
+        if nominal_radius < 3.0:
+            continue
+        radii = np.arange(
+            nominal_radius * FIRST_EDGE_RADIUS_MAX_FACTOR,
+            nominal_radius * FIRST_EDGE_RADIUS_MIN_FACTOR - 0.5,
+            -1.0,
+            dtype=np.float32,
+        )
+        angles = np.deg2rad(np.arange(0.0, 360.0, FIRST_EDGE_SPOKE_STEP_DEG, dtype=np.float32))
+        if exclude_upper_left:
+            angles = angles[~((np.sin(angles) < 0.0) & (np.cos(angles) < 0.0))]
+        map_x = center_x + np.cos(angles)[:, None] * radii[None, :]
+        map_y = center_y + np.sin(angles)[:, None] * radii[None, :]
+        profiles = cv2.remap(
+            smooth,
+            map_x.astype(np.float32),
+            map_y.astype(np.float32),
+            interpolation=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_REPLICATE,
+        )
+        gradients = np.abs(np.diff(profiles, axis=1))
+        if gradients.size == 0:
+            continue
+        threshold = _first_edge_strength_threshold(gradients, sensitivity)
+        points: list[tuple[float, float]] = []
+        strengths: list[float] = []
+        for angle_index, gradient in enumerate(gradients):
+            hits = np.flatnonzero(gradient >= threshold)
+            if hits.size == 0:
+                continue
+            hit = int(hits[0])
+            radius = 0.5 * float(radii[hit] + radii[hit + 1])
+            angle = float(angles[angle_index])
+            points.append(
+                (
+                    (center_x + math.cos(angle) * radius) * scale,
+                    (center_y + math.sin(angle) * radius) * scale,
+                )
+            )
+            strengths.append(float(gradient[hit]))
+        minimum_points = max(12, math.ceil(len(angles) * FIRST_EDGE_MIN_POINT_FRACTION))
+        if len(points) < minimum_points:
+            continue
+        fitted = _robust_first_edge_circle(points)
+        if fitted is None:
+            continue
+        fitted_x, fitted_y, fitted_radius, inlier_fraction, roundness = fitted
+        nominal_scaled = nominal_radius * scale
+        if not (
+            nominal_scaled * FIRST_EDGE_RADIUS_MIN_FACTOR
+            <= fitted_radius
+            <= nominal_scaled * FIRST_EDGE_RADIUS_MAX_FACTOR
+        ):
+            continue
+        roundness_limit = max(2.0, fitted_radius * FIRST_EDGE_MAX_ROUNDNESS_FRACTION)
+        if roundness > roundness_limit:
+            continue
+        contrast_score = min(1.0, float(np.median(strengths)) / max(threshold * 2.0, 1.0))
+        score = inlier_fraction * contrast_score * max(0.0, 1.0 - roundness / roundness_limit)
+        result.append(
+            VisionCircle(
+                x=fitted_x,
+                y=fitted_y,
+                radius=fitted_radius,
+                score=max(0.0, min(1.0, score)),
+                label="outside-in first-edge spoke",
+            )
+        )
+    return result
+
+
+def _robust_first_edge_circle(
+    points: list[tuple[float, float]],
+) -> tuple[float, float, float, float, float] | None:
+    values = np.asarray(points, dtype=np.float64)
+    keep = np.ones(len(values), dtype=bool)
+    fitted: tuple[float, float, float] | None = None
+    for _iteration in range(3):
+        selected = values[keep]
+        if len(selected) < 3:
+            return None
+        matrix = np.column_stack((2.0 * selected[:, 0], 2.0 * selected[:, 1], np.ones(len(selected))))
+        target = selected[:, 0] ** 2 + selected[:, 1] ** 2
+        center_x, center_y, offset = np.linalg.lstsq(matrix, target, rcond=None)[0]
+        radius_squared = float(offset + center_x**2 + center_y**2)
+        if radius_squared <= 0.0:
+            return None
+        radius = math.sqrt(radius_squared)
+        fitted = (float(center_x), float(center_y), radius)
+        residual = np.abs(np.hypot(values[:, 0] - center_x, values[:, 1] - center_y) - radius)
+        median = float(np.median(residual[keep]))
+        mad = float(np.median(np.abs(residual[keep] - median)))
+        keep = residual <= max(2.0, median + 2.5 * max(mad, 0.5))
+    if fitted is None or int(np.count_nonzero(keep)) < 3:
+        return None
+    selected = values[keep]
+    matrix = np.column_stack((2.0 * selected[:, 0], 2.0 * selected[:, 1], np.ones(len(selected))))
+    target = selected[:, 0] ** 2 + selected[:, 1] ** 2
+    center_x, center_y, offset = np.linalg.lstsq(matrix, target, rcond=None)[0]
+    radius_squared = float(offset + center_x**2 + center_y**2)
+    if radius_squared <= 0.0:
+        return None
+    radius = math.sqrt(radius_squared)
+    residual = np.abs(np.hypot(values[keep, 0] - center_x, values[keep, 1] - center_y) - radius)
+    return (
+        float(center_x),
+        float(center_y),
+        radius,
+        float(np.count_nonzero(keep)) / float(len(values)),
+        float(np.std(residual)),
+    )
+
+
+def downsample_for_recognition(gray_image: np.ndarray) -> tuple[np.ndarray, int]:
+    if gray_image.ndim != 2:
+        raise ValueError("shape recognition expects a 2D grayscale image")
+    return gray_image, 1
+
+
+def mask_for_rois(mask: np.ndarray, rois: tuple[VisionROI, ...], scale: int) -> np.ndarray:
+    if not rois:
+        return mask
+    roi_mask = roi_mask_for_shape(mask.shape, rois, scale)
+    if roi_mask is None:
+        return np.zeros_like(mask, dtype=bool)
+    return mask & roi_mask
+
+
+def roi_mask_for_shape(
+    image_shape: tuple[int, int],
+    rois: tuple[VisionROI, ...],
+    scale: int,
+) -> np.ndarray | None:
+    if not rois:
+        return None
+    height, width = image_shape
+    mask = np.zeros(image_shape, dtype=bool)
+    yy, xx = np.ogrid[:height, :width]
+    full_x = xx * scale
+    full_y = yy * scale
+    for roi in rois:
+        normalized = roi.normalized
+        if normalized.width < 2.0 or normalized.height < 2.0:
+            continue
+        if normalized.kind == "circle":
+            mask |= circle_roi_mask(full_x, full_y, normalized)
+        elif normalized.kind == "edges":
+            mask |= (
+                (full_x >= normalized.x1)
+                & (full_x <= normalized.x2)
+                & (full_y >= normalized.y1)
+                & (full_y <= normalized.y2)
+            )
+    return mask
+
+
+def point_in_roi(x: float, y: float, roi: VisionROI) -> bool:
+    normalized = roi.normalized
+    if normalized.kind == "circle":
+        return bool(circle_roi_mask(np.asarray([[x]]), np.asarray([[y]]), normalized)[0, 0])
+    if normalized.kind == "edges":
+        return normalized.x1 <= x <= normalized.x2 and normalized.y1 <= y <= normalized.y2
+    return False
+
+
+def default_feature_role_for_selection(shape_kind: str, source: str) -> str:
+    """Avoid inventing a cleanroom role when no capture contract is known."""
+
+    del shape_kind, source
+    return "ignore"
+
+
+def initial_selected_recognition_items(session: dict[str, Any]) -> list[dict[str, Any]]:
+    selected = session.get("selected_recognition")
+    if not isinstance(selected, dict):
+        return []
+    items: list[dict[str, Any]] = []
+    for roi_key in sorted(selected):
+        values = selected.get(roi_key)
+        if isinstance(values, list):
+            items.extend(value for value in values if isinstance(value, dict))
+    return items
+
+
+def recognition_payload_center(item: dict[str, Any]) -> tuple[float, float] | None:
+    shape = item.get("shape")
+    if not isinstance(shape, dict):
+        return None
+    kind = str(item.get("shape_kind") or "")
+    try:
+        if kind == "circle":
+            return float(shape["x"]), float(shape["y"])
+        if kind == "line":
+            return (
+                0.5 * (float(shape["x1"]) + float(shape["x2"])),
+                0.5 * (float(shape["y1"]) + float(shape["y2"])),
+            )
+    except (KeyError, TypeError, ValueError):
+        return None
+    return None
+
+
+def expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
+    capture_key = str(capture_id)
+    roles = {
+        "2.1.1": "ball_1_gross_ball",
+        "2.1.2": "ball_1_side_ball",
+        "3.1.1": "ball_1_side_ball",
+        "3.1.2": "ball_1_side_ball",
+        "4.1.1": "trench_side_left",
+        "4.1.2": "trench_side_left",
+        "4.1.3": "trench_side_left",
+        "4.1.4": "ball_1_top_ball",
+        "6.1.1": "ball_2_gross_ball",
+        "6.1.2": "ball_2_side_ball",
+        "7.1.1": "ball_2_side_ball",
+        "7.1.2": "ball_2_side_ball",
+        "8.1.1": "trench_side_left",
+        "8.1.2": "trench_side_left",
+        "8.1.3": "trench_side_left",
+        "8.1.4": "ball_2_top_ball",
+    }
+    if capture_key in {"8.1.1", "8.1.2"} and shape_kind == "circle":
+        return "ball_2_top_ball"
+    if capture_key in {"3.1.1", "3.1.2", "7.1.1", "7.1.2"} and shape_kind == "line":
+        return "laser_air_edge_sideview"
+    return roles.get(capture_key, default_feature_role_for_selection(shape_kind, shape_kind))
+
+
+def circle_roi_mask(full_x: np.ndarray, full_y: np.ndarray, roi: VisionROI) -> np.ndarray:
+    center_x = 0.5 * (roi.x1 + roi.x2)
+    center_y = 0.5 * (roi.y1 + roi.y2)
+    radius = 0.5 * max(roi.width, roi.height)
+    return (full_x - center_x) ** 2 + (full_y - center_y) ** 2 <= radius**2
+
+
+def recognition_mask(
+    gray_image: np.ndarray,
+    recognizer: VisionRecognizer,
+    *,
+    sensitivity: float | None = None,
+) -> np.ndarray:
+    if not gray_image.size:
+        return np.zeros_like(gray_image, dtype=bool)
+
+    if recognizer.mode == "skimage_hough_sized":
+        mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
+        if not mask.any():
+            mask = high_feature_mask(gradient_magnitude(gray_image), recognizer.quantile)
+    elif recognizer.mode == "blur_tolerant_hough":
+        mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
+        if not mask.any():
+            mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
+    elif recognizer.mode == "large_transition_hough":
+        mask = large_transition_line_mask(gray_image, sensitivity=sensitivity)
+        if not mask.any():
+            mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
+    else:
+        raise ValueError(f"unknown recognizer mode: {recognizer.mode}")
+
+    cleaned = clean_binary_mask(mask)
+    return cleaned if cleaned.any() else mask
+
+
+def recognition_mask_for_rois(
+    gray_image: np.ndarray,
+    recognizer: VisionRecognizer,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    *,
+    sensitivity: float | None = None,
+) -> np.ndarray:
+    """Evaluate a recognizer only inside ROIs and place crops in a full-size mask."""
+
+    result = np.zeros_like(gray_image, dtype=bool)
+    height, width = gray_image.shape
+    context = max(1, int(math.ceil(32 / max(scale, 1))))
+    for bounds, _roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop_x1 = max(0, x1 - context)
+        crop_y1 = max(0, y1 - context)
+        crop_x2 = min(width, x2 + context)
+        crop_y2 = min(height, y2 + context)
+        crop_mask = recognition_mask(
+            gray_image[crop_y1:crop_y2, crop_x1:crop_x2],
+            recognizer,
+            sensitivity=sensitivity,
+        )
+        result[crop_y1:crop_y2, crop_x1:crop_x2] |= crop_mask
+    return result
+
+
+def clamp_geometry_sensitivity(value: float) -> float:
+    return min(MAX_GEOMETRY_SENSITIVITY, max(MIN_GEOMETRY_SENSITIVITY, float(value)))
+
+
+def sensitivity_from_scale_x(x: float, width: float, minimum: float, maximum: float) -> float:
+    slider_padding = 8.0
+    usable_width = max(float(width) - 2.0 * slider_padding, 1.0)
+    position = min(1.0, max(0.0, (float(x) - slider_padding) / usable_width))
+    return float(minimum) + position * (float(maximum) - float(minimum))
+
+
+def geometry_sensitivity_from_scale_x(x: float, width: float) -> float:
+    return clamp_geometry_sensitivity(
+        sensitivity_from_scale_x(
+            x,
+            width,
+            MIN_GEOMETRY_SENSITIVITY,
+            MAX_GEOMETRY_SENSITIVITY,
+        )
+    )
+
+
+def high_feature_mask(feature: np.ndarray, quantile: float) -> np.ndarray:
+    feature = np.nan_to_num(feature.astype(float, copy=False), nan=0.0, posinf=0.0, neginf=0.0)
+    if not feature.size or float(feature.max()) <= 1e-12:
+        return np.zeros_like(feature, dtype=bool)
+    threshold = float(np.quantile(feature, quantile))
+    mask = feature > threshold
+    if not mask.any():
+        mask = feature >= float(feature.max())
+    return mask
+
+
+def grayscale_to_uint8(gray_image: np.ndarray) -> np.ndarray:
+    values = np.asarray(gray_image)
+    if values.dtype == np.uint8:
+        return values
+    if np.issubdtype(values.dtype, np.integer):
+        maximum = float(np.iinfo(values.dtype).max)
+        return np.rint(np.clip(values.astype(np.float64), 0.0, maximum) * (255.0 / maximum)).astype(np.uint8)
+    finite = np.nan_to_num(values.astype(np.float64), nan=0.0, posinf=1.0, neginf=0.0)
+    if finite.size and float(np.max(finite)) > 1.0:
+        return np.rint(np.clip(finite, 0.0, 255.0)).astype(np.uint8)
+    return np.rint(np.clip(finite, 0.0, 1.0) * 255.0).astype(np.uint8)
+
+
+def skimage_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
+    sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if sensitivity is None
+        else clamp_geometry_sensitivity(sensitivity)
+    )
+    low_threshold = max(0.01, 0.075 - 0.05 * sensitivity_value)
+    high_threshold = max(low_threshold + 0.02, 0.23 - 0.15 * sensitivity_value)
+    return np.asarray(
+        canny(
+            gray_image.astype(float, copy=False),
+            sigma=2.0,
+            low_threshold=low_threshold,
+            high_threshold=high_threshold,
+        ),
+        dtype=bool,
+    )
+
+
+def blur_tolerant_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
+    sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if sensitivity is None
+        else clamp_geometry_sensitivity(sensitivity)
+    )
+    gray_u8 = grayscale_to_uint8(gray_image)
+    if min(gray_u8.shape) >= 5:
+        blurred = cv2.GaussianBlur(gray_u8, (0, 0), 1.8 + 2.2 * (1.0 - sensitivity_value))
+    else:
+        blurred = gray_u8
+    return np.asarray(
+        canny(
+            blurred.astype(np.float64) / 255.0,
+            sigma=1.1 + 1.9 * (1.0 - sensitivity_value),
+            low_threshold=max(0.01, 0.05 - 0.03 * sensitivity_value),
+            high_threshold=max(0.04, 0.18 - 0.10 * sensitivity_value),
+        ),
+        dtype=bool,
+    )
+
+
+def large_transition_line_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
+    """Find either polarity of a broad, blurred intensity transition.
+
+    The cleanroom line roles sit on boundaries between large dark and bright
+    regions, rather than on isolated one-pixel strokes.  Multi-scale Canny
+    masks retain the transition centre after substantial optical blur, while
+    quantile-derived thresholds avoid assuming a fixed dark-to-bright polarity
+    or absolute contrast.  A small close bridges specks; the Hough stage owns
+    longer gaps.
+    """
+
+    sensitivity_value = (
+        DEFAULT_GEOMETRY_SENSITIVITY
+        if sensitivity is None
+        else clamp_geometry_sensitivity(sensitivity)
+    )
+    gray = np.nan_to_num(
+        gray_image.astype(np.float64, copy=False),
+        nan=0.0,
+        posinf=1.0,
+        neginf=0.0,
+    )
+    if not gray.size or float(gray.max() - gray.min()) <= 1e-6:
+        return np.zeros_like(gray, dtype=bool)
+
+    low_value, high_value = np.quantile(gray, (0.01, 0.99))
+    if float(high_value - low_value) > 1e-6:
+        gray = np.clip((gray - low_value) / (high_value - low_value), 0.0, 1.0)
+    gray_u8 = grayscale_to_uint8(gray)
+
+    # The largest scale is intentionally well beyond the existing
+    # blur_tolerant_hough path.  Higher sensitivity lowers the adaptive edge
+    # threshold, not the blur scale, so the selector remains easy to reason
+    # about in the lab UI.
+    sigmas = (2.5, 5.0, 9.0)
+    high_quantile = 0.96 - 0.10 * sensitivity_value
+    combined = np.zeros_like(gray_u8, dtype=np.uint8)
+    for sigma in sigmas:
+        blurred = cv2.GaussianBlur(gray_u8, (0, 0), sigmaX=sigma, sigmaY=sigma)
+        gradient_x = cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3)
+        gradient_y = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+        magnitude = cv2.magnitude(gradient_x, gradient_y)
+        positive = magnitude[magnitude > 1e-6]
+        if not positive.size:
+            continue
+        high_threshold = max(4.0, float(np.quantile(positive, high_quantile)))
+        low_threshold = max(1.0, 0.35 * high_threshold)
+        combined |= cv2.Canny(
+            blurred,
+            low_threshold,
+            high_threshold,
+            apertureSize=3,
+            L2gradient=True,
+        )
+
+    if not combined.any():
+        return combined.astype(bool)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    closed = cv2.morphologyEx(combined, cv2.MORPH_CLOSE, kernel, iterations=1)
+    return closed > 0
+
+
+def gradient_magnitude(gray_image: np.ndarray) -> np.ndarray:
+    gy, gx = np.gradient(gray_image.astype(float, copy=False))
+    return np.hypot(gx, gy)
+
+
+def clean_binary_mask(mask: np.ndarray) -> np.ndarray:
+    if mask.size == 0:
+        return mask.astype(bool)
+    padded = np.pad(mask.astype(np.uint8), 1)
+    neighbors = (
+        padded[:-2, :-2]
+        + padded[:-2, 1:-1]
+        + padded[:-2, 2:]
+        + padded[1:-1, :-2]
+        + padded[1:-1, 1:-1]
+        + padded[1:-1, 2:]
+        + padded[2:, :-2]
+        + padded[2:, 1:-1]
+        + padded[2:, 2:]
+    )
+    return mask & (neighbors >= 2)
+
+
+def _projection_lines(mask: np.ndarray, scale: int) -> list[VisionLine]:
+    height, width = mask.shape
+    lines: list[VisionLine] = []
+
+    row_threshold = max(10, int(width * 0.18))
+    row_groups = _consecutive_groups(np.flatnonzero(mask.sum(axis=1) >= row_threshold))
+    for group in row_groups[:12]:
+        rows = np.asarray(group)
+        xs = np.flatnonzero(mask[rows].any(axis=0))
+        if xs.size < row_threshold:
+            continue
+        y = float(rows.mean() * scale)
+        lines.append(
+            VisionLine(
+                x1=float(xs.min() * scale),
+                y1=y,
+                x2=float(xs.max() * scale),
+                y2=y,
+                score=min(1.0, float(xs.size / max(width, 1))),
+                label="horizontal",
+            )
+        )
+
+    column_threshold = max(10, int(height * 0.18))
+    column_groups = _consecutive_groups(np.flatnonzero(mask.sum(axis=0) >= column_threshold))
+    for group in column_groups[:12]:
+        columns = np.asarray(group)
+        ys = np.flatnonzero(mask[:, columns].any(axis=1))
+        if ys.size < column_threshold:
+            continue
+        x = float(columns.mean() * scale)
+        lines.append(
+            VisionLine(
+                x1=x,
+                y1=float(ys.min() * scale),
+                x2=x,
+                y2=float(ys.max() * scale),
+                score=min(1.0, float(ys.size / max(height, 1))),
+                label="vertical",
+            )
+        )
+    return lines
+
+
+def _component_lines(mask: np.ndarray, scale: int) -> list[VisionLine]:
+    lines: list[VisionLine] = []
+    for component in _connected_components(mask, min_pixels=18):
+        xs, ys = component
+        if xs.size < 18:
+            continue
+        width = float(xs.max() - xs.min() + 1)
+        height = float(ys.max() - ys.min() + 1)
+        if max(width, height) < 18:
+            continue
+        coords = np.column_stack((xs.astype(float), ys.astype(float)))
+        center = coords.mean(axis=0)
+        centered = coords - center
+        cov = centered.T @ centered / max(len(coords) - 1, 1)
+        values, vectors = np.linalg.eigh(cov)
+        order = np.argsort(values)
+        major = max(float(values[order[-1]]), 1e-9)
+        minor = max(float(values[order[0]]), 1e-9)
+        if major / minor < 10.0:
+            continue
+        direction = vectors[:, order[-1]]
+        projection = centered @ direction
+        start = center + direction * projection.min()
+        end = center + direction * projection.max()
+        if float(np.linalg.norm(end - start)) < 24.0:
+            continue
+        lines.append(
+            VisionLine(
+                x1=float(start[0] * scale),
+                y1=float(start[1] * scale),
+                x2=float(end[0] * scale),
+                y2=float(end[1] * scale),
+                score=min(1.0, major / (major + minor)),
+                label="component",
+            )
+        )
+    return lines
+
+
+def _component_circles(mask: np.ndarray, scale: int) -> list[VisionCircle]:
+    circles: list[VisionCircle] = []
+    for xs, ys in _connected_components(mask, min_pixels=24):
+        width = float(xs.max() - xs.min() + 1)
+        height = float(ys.max() - ys.min() + 1)
+        radius = 0.25 * (width + height)
+        if radius < 5.0:
+            continue
+        aspect = max(width, height) / max(min(width, height), 1.0)
+        if aspect > 1.35:
+            continue
+        area = float(xs.size)
+        circumference = max(2.0 * math.pi * radius, 1.0)
+        fill_ratio = area / max(width * height, 1.0)
+        if fill_ratio < 0.08 or fill_ratio > 0.85:
+            continue
+        circles.append(
+            VisionCircle(
+                x=float(0.5 * (xs.min() + xs.max()) * scale),
+                y=float(0.5 * (ys.min() + ys.max()) * scale),
+                radius=float(radius * scale),
+                score=min(1.0, area / circumference),
+                label="component",
+            )
+        )
+    circles.sort(key=lambda circle: circle.score, reverse=True)
+    return circles[:20]
+
+
+def clamp_vacuum_gap_arc_fraction(value: float) -> float:
+    return min(MAX_VACUUM_GAP_ARC_FRACTION, max(MIN_VACUUM_GAP_ARC_FRACTION, float(value)))
+
+
+def _vacuum_gap_expected_coverage(gap_fraction: float) -> float:
+    return max(0.5, 1.0 - clamp_vacuum_gap_arc_fraction(gap_fraction))
+
+
+def _vacuum_gap_normalize_score(score: float, vacuum_gap_arc_fraction: float) -> float:
+    if vacuum_gap_arc_fraction <= 0.0:
+        return max(0.05, min(0.99, float(score)))
+    return max(0.05, min(0.99, float(score) / _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction)))
+
+
+def _vacuum_gap_hough_threshold(base_threshold: float, vacuum_gap_arc_fraction: float) -> float:
+    if vacuum_gap_arc_fraction <= 0.0:
+        return float(base_threshold)
+    return max(0.02, float(base_threshold) * _vacuum_gap_expected_coverage(vacuum_gap_arc_fraction))
+
+
+def _incomplete_circle_arc_support(
+    edge_mask: np.ndarray,
+    center_x: float,
+    center_y: float,
+    radius: float,
+    *,
+    vacuum_gap_arc_fraction: float,
+) -> float:
+    """Score circumference edge support; with vacuum bias, tolerate one contiguous missing arc."""
+    gap_fraction = clamp_vacuum_gap_arc_fraction(vacuum_gap_arc_fraction)
+    if radius < 2.0 or edge_mask.size == 0:
+        return 0.0
+    sample_count = max(36, int(round(2.0 * math.pi * radius)))
+    angles = np.linspace(0.0, 2.0 * math.pi, sample_count, endpoint=False)
+    xs = np.round(center_x + radius * np.cos(angles)).astype(np.int32)
+    ys = np.round(center_y + radius * np.sin(angles)).astype(np.int32)
+    height, width = edge_mask.shape
+    valid = (xs >= 0) & (xs < width) & (ys >= 0) & (ys < height)
+    if not np.any(valid):
+        return 0.0
+    hits = np.zeros(sample_count, dtype=bool)
+    hits[valid] = edge_mask[ys[valid], xs[valid]].astype(bool)
+    coverage = float(np.mean(hits))
+    if gap_fraction <= 0.0:
+        return coverage
+
+    # Prefer a single contiguous missing sector near the expected vacuum gap size.
+    missing = ~hits
+    doubled = np.concatenate([missing, missing])
+    longest_gap = 0
+    run = 0
+    for value in doubled:
+        if value:
+            run += 1
+            longest_gap = max(longest_gap, run)
+        else:
+            run = 0
+    longest_gap = min(longest_gap, sample_count)
+    gap_allow = max(1, int(round(gap_fraction * sample_count)))
+    gap_excess = max(0, longest_gap - gap_allow) / float(sample_count)
+    # Coverage near (1 - gap) with one compact gap ranks like a complete circle.
+    adjusted = coverage / _vacuum_gap_expected_coverage(gap_fraction)
+    compact_gap_bonus = 0.08 if longest_gap <= gap_allow + max(1, sample_count // 40) else 0.0
+    return max(0.0, min(1.0, adjusted - 1.25 * gap_excess + compact_gap_bonus))
+
+
+def _blur_tolerant_hough_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    vacuum_gap_arc_fraction: float = DEFAULT_VACUUM_GAP_ARC_FRACTION,
+) -> list[VisionCircle]:
+    circles: list[VisionCircle] = []
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    for bounds, roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = grayscale_to_uint8(gray_image[y1:y2, x1:x2])
+        if crop.size == 0:
+            continue
+        blurred = cv2.GaussianBlur(crop, (0, 0), 2.0 + 2.0 * (1.0 - sensitivity))
+        edges = canny(
+            blurred.astype(np.float64) / 255.0,
+            sigma=1.1 + 1.9 * (1.0 - sensitivity),
+            low_threshold=max(0.01, 0.05 - 0.03 * sensitivity),
+            high_threshold=max(0.04, 0.18 - 0.10 * sensitivity),
+        )
+        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        if vacuum_gap_arc_fraction:
+            min_radius = max(4, int(0.28 * roi_radius))
+            max_radius = max(min_radius + 2, int(1.70 * roi_radius))
+            peak_spacing = max(4, int(0.22 * roi_radius))
+        else:
+            min_radius = max(4, int(0.30 * roi_radius))
+            max_radius = max(min_radius + 2, int(1.65 * roi_radius))
+            peak_spacing = max(4, int(0.25 * roi_radius))
+        radius_step = max(1, int((max_radius - min_radius) / 24))
+        hough_radii = np.arange(min_radius, max_radius + 1, radius_step)
+        if hough_radii.size == 0:
+            continue
+        hough_res = hough_circle(edges.astype(bool), hough_radii)
+        peak_threshold = _vacuum_gap_hough_threshold(
+            0.05 + 0.16 * (1.0 - sensitivity),
+            vacuum_gap_arc_fraction,
+        )
+        accums, centers_x, centers_y, radii = hough_circle_peaks(
+            hough_res,
+            hough_radii,
+            total_num_peaks=8,
+            min_xdistance=peak_spacing,
+            min_ydistance=peak_spacing,
+            threshold=peak_threshold,
+        )
+        roi_center_x = 0.5 * (roi.x1 + roi.x2)
+        roi_center_y = 0.5 * (roi.y1 + roi.y2)
+        crop_circles: list[VisionCircle] = []
+        for accum, local_x, local_y, radius in zip(accums, centers_x, centers_y, radii):
+            circle_x = (x1 + float(local_x)) * scale
+            circle_y = (y1 + float(local_y)) * scale
+            circle_radius = float(radius) * scale
+            if not point_in_roi(circle_x, circle_y, roi):
+                continue
+            center_bonus = 1.0 - min(
+                1.0,
+                math.hypot(circle_x - roi_center_x, circle_y - roi_center_y)
+                / max(roi_radius * scale * 2.5, 1.0),
+            )
+            arc_support = _incomplete_circle_arc_support(
+                edges.astype(bool),
+                float(local_x),
+                float(local_y),
+                float(radius),
+                vacuum_gap_arc_fraction=vacuum_gap_arc_fraction,
+            )
+            accum_score = _vacuum_gap_normalize_score(float(accum), vacuum_gap_arc_fraction)
+            if vacuum_gap_arc_fraction:
+                score = max(
+                    0.05,
+                    min(0.99, 0.45 * accum_score + 0.30 * center_bonus + 0.25 * arc_support),
+                )
+            else:
+                score = max(0.05, min(0.99, 0.65 * min(1.0, float(accum)) + 0.35 * center_bonus))
+            crop_circles.append(
+                VisionCircle(
+                    x=float(circle_x),
+                    y=float(circle_y),
+                    radius=float(circle_radius),
+                    score=float(score),
+                    label="blur-tolerant hough",
+                )
+            )
+        crop_circles.sort(key=lambda circle: circle.score, reverse=True)
+        circles.extend(crop_circles[:3])
+    return circles
+
+
+def _library_hough_lines(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    recognizer: VisionRecognizer,
+    sensitivity: float,
+) -> list[VisionLine]:
+    if recognizer.mode in {"skimage_hough_sized", "blur_tolerant_hough"}:
+        return _skimage_hough_lines(mask, rois, scale, sensitivity)
+    if recognizer.mode == "large_transition_hough":
+        return _large_transition_hough_lines(mask, rois, scale, sensitivity)
+    return []
+
+
+def _library_hough_circles(
+    gray_image: np.ndarray,
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    recognizer: VisionRecognizer,
+    sensitivity: float,
+) -> list[VisionCircle]:
+    if not rois:
+        return []
+    if recognizer.mode == "skimage_hough_sized":
+        return _skimage_hough_circles(mask, rois, scale, sensitivity)
+    if recognizer.mode == "blur_tolerant_hough":
+        return _blur_tolerant_hough_circles(gray_image, rois, scale, sensitivity)
+    return []
+
+
+def _skimage_hough_lines(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+) -> list[VisionLine]:
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    lines: list[VisionLine] = []
+    for bounds, _roi in _rectangular_search_bounds(mask.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = mask[y1:y2, x1:x2]
+        if crop.size == 0 or not crop.any():
+            continue
+        crop_height, crop_width = crop.shape
+        max_dimension = max(crop_width, crop_height)
+        min_dimension = min(crop_width, crop_height)
+        raw_lines = probabilistic_hough_line(
+            crop,
+            threshold=max(8, int((0.07 - 0.04 * sensitivity) * min_dimension)),
+            line_length=max(8, int((0.24 - 0.14 * sensitivity) * max_dimension)),
+            line_gap=max(3, int((0.01 + 0.07 * sensitivity) * max_dimension)),
+        )
+        for (local_x1, local_y1), (local_x2, local_y2) in raw_lines[:30]:
+            length = math.hypot(local_x2 - local_x1, local_y2 - local_y1)
+            lines.append(
+                VisionLine(
+                    x1=(x1 + float(local_x1)) * scale,
+                    y1=(y1 + float(local_y1)) * scale,
+                    x2=(x1 + float(local_x2)) * scale,
+                    y2=(y1 + float(local_y2)) * scale,
+                    score=min(1.0, length / max(crop_width, crop_height, 1)),
+                    label="skimage hough",
+                )
+            )
+    return lines
+
+
+def _large_transition_hough_lines(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+) -> list[VisionLine]:
+    """Join long, possibly interrupted transition edges inside line ROIs."""
+
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    lines: list[VisionLine] = []
+    for bounds, roi in _rectangular_search_bounds(mask.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = mask[y1:y2, x1:x2]
+        if crop.size == 0 or not crop.any():
+            continue
+        crop_height, crop_width = crop.shape
+        max_dimension = max(crop_width, crop_height)
+        min_dimension = min(crop_width, crop_height)
+        line_gap = max(5, int((0.08 + 0.14 * sensitivity) * max_dimension))
+        raw_lines = probabilistic_hough_line(
+            crop,
+            threshold=max(5, int((0.045 - 0.025 * sensitivity) * min_dimension)),
+            line_length=max(6, int((0.16 - 0.10 * sensitivity) * max_dimension)),
+            line_gap=line_gap,
+            rng=0,
+        )
+        crop_lines: list[VisionLine] = []
+        for (local_x1, local_y1), (local_x2, local_y2) in raw_lines[:60]:
+            length = math.hypot(local_x2 - local_x1, local_y2 - local_y1)
+            support = _line_mask_support(
+                crop,
+                float(local_x1),
+                float(local_y1),
+                float(local_x2),
+                float(local_y2),
+            )
+            length_ratio = min(1.0, length / max(max_dimension, 1))
+            score = min(1.0, length_ratio * (0.35 + 0.65 * support))
+            crop_lines.append(
+                VisionLine(
+                    x1=(x1 + float(local_x1)) * scale,
+                    y1=(y1 + float(local_y1)) * scale,
+                    x2=(x1 + float(local_x2)) * scale,
+                    y2=(y1 + float(local_y2)) * scale,
+                    score=score,
+                    label="large-transition hough",
+                )
+            )
+        lines.extend(
+            _merge_axis_aligned_hough_lines(
+                crop_lines,
+                roi,
+                line_gap * scale,
+                label="large-transition hough",
+            )
+        )
+    return lines
+
+
+def _line_mask_support(
+    mask: np.ndarray,
+    x1: float,
+    y1: float,
+    x2: float,
+    y2: float,
+    *,
+    radius: int = 2,
+) -> float:
+    sample_count = max(2, int(math.ceil(math.hypot(x2 - x1, y2 - y1))) + 1)
+    xs = np.rint(np.linspace(x1, x2, sample_count)).astype(int)
+    ys = np.rint(np.linspace(y1, y2, sample_count)).astype(int)
+    supported = np.zeros(sample_count, dtype=bool)
+    for offset_y in range(-radius, radius + 1):
+        sample_y = np.clip(ys + offset_y, 0, mask.shape[0] - 1)
+        for offset_x in range(-radius, radius + 1):
+            sample_x = np.clip(xs + offset_x, 0, mask.shape[1] - 1)
+            supported |= mask[sample_y, sample_x]
+    return float(supported.mean())
+
+
+def _skimage_hough_circles(
+    mask: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+) -> list[VisionCircle]:
+    sensitivity = clamp_geometry_sensitivity(sensitivity)
+    circles: list[VisionCircle] = []
+    for bounds, roi in _rectangular_search_bounds(mask.shape, rois, scale):
+        x1, y1, x2, y2 = bounds
+        crop = mask[y1:y2, x1:x2]
+        if crop.size == 0 or not crop.any():
+            continue
+        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
+        min_radius = max(4, int(0.70 * roi_radius))
+        max_radius = max(min_radius + 2, int(1.30 * roi_radius))
+        min_distance = max(4, int(0.45 * roi_radius))
+        radius_step = max(1, int((max_radius - min_radius) / 24))
+        hough_radii = np.arange(min_radius, max_radius + 1, radius_step)
+        if hough_radii.size == 0:
+            continue
+        hough_res = hough_circle(crop.astype(bool), hough_radii)
+        accums, centers_x, centers_y, radii = hough_circle_peaks(
+            hough_res,
+            hough_radii,
+            total_num_peaks=8,
+            min_xdistance=min_distance,
+            min_ydistance=min_distance,
+            threshold=0.08 + 0.18 * (1.0 - sensitivity),
+        )
+        crop_circles: list[VisionCircle] = []
+        for accum, local_x, local_y, radius in zip(accums, centers_x, centers_y, radii):
+            circle_x = (x1 + float(local_x)) * scale
+            circle_y = (y1 + float(local_y)) * scale
+            circle_radius = float(radius) * scale
+            if not point_in_roi(circle_x, circle_y, roi):
+                continue
+            score = _circle_roi_prior_score(
+                circle_x,
+                circle_y,
+                circle_radius,
+                roi,
+                roi_radius,
+                scale,
+                base_score=min(1.0, float(accum)),
+            )
+            crop_circles.append(
+                VisionCircle(
+                    x=float(circle_x),
+                    y=float(circle_y),
+                    radius=float(circle_radius),
+                    score=float(score),
+                    label="skimage hough size-prior",
+                )
+            )
+        crop_circles.sort(key=lambda circle: circle.score, reverse=True)
+        circles.extend(crop_circles)
+    return circles
+
+
+def _circle_roi_prior_score(
+    circle_x: float,
+    circle_y: float,
+    circle_radius: float,
+    roi: VisionROI,
+    roi_radius: float,
+    scale: int,
+    *,
+    base_score: float,
+) -> float:
+    roi_center_x = 0.5 * (roi.x1 + roi.x2)
+    roi_center_y = 0.5 * (roi.y1 + roi.y2)
+    target_radius = roi_radius * max(scale, 1)
+    radius_error = abs(circle_radius - target_radius) / max(target_radius, 1.0)
+    center_error = math.hypot(circle_x - roi_center_x, circle_y - roi_center_y) / max(target_radius, 1.0)
+    prior_score = 1.0 - 0.62 * min(radius_error, 1.0) - 0.25 * min(center_error, 1.0)
+    return max(0.05, min(0.99, 0.55 * min(max(base_score, 0.0), 1.0) + 0.45 * prior_score))
+
+
+def _merge_axis_aligned_hough_lines(
+    lines: list[VisionLine],
+    roi: VisionROI,
+    max_gap: float,
+    *,
+    label: str = "opencv hough",
+) -> list[VisionLine]:
+    if len(lines) <= 1:
+        return lines
+
+    angle_tolerance = 0.18
+    max_gap = max(4.0, float(max_gap))
+    coord_tolerance = max(5.0, min(18.0, 0.35 * max_gap))
+    horizontal: list[tuple[float, float, float, float, float]] = []
+    vertical: list[tuple[float, float, float, float, float]] = []
+    other: list[VisionLine] = []
+
+    for line in lines:
+        dx = line.x2 - line.x1
+        dy = line.y2 - line.y1
+        length = math.hypot(dx, dy)
+        if length <= 0.0:
+            continue
+        angle = math.atan2(dy, dx)
+        horizontal_delta = min(abs(angle), abs(math.pi - abs(angle)))
+        vertical_delta = abs(abs(angle) - math.pi / 2.0)
+        if horizontal_delta <= angle_tolerance:
+            horizontal.append(
+                (
+                    0.5 * (line.y1 + line.y2),
+                    min(line.x1, line.x2),
+                    max(line.x1, line.x2),
+                    line.score,
+                    length,
+                )
+            )
+        elif vertical_delta <= angle_tolerance:
+            vertical.append(
+                (
+                    0.5 * (line.x1 + line.x2),
+                    min(line.y1, line.y2),
+                    max(line.y1, line.y2),
+                    line.score,
+                    length,
+                )
+            )
+        else:
+            other.append(line)
+
+    merged = [
+        *_merge_axis_line_entries(
+            horizontal,
+            roi,
+            max_gap,
+            coord_tolerance,
+            horizontal=True,
+            label=label,
+        ),
+        *_merge_axis_line_entries(
+            vertical,
+            roi,
+            max_gap,
+            coord_tolerance,
+            horizontal=False,
+            label=label,
+        ),
+        *other,
+    ]
+    return merged or lines
+
+
+def _merge_axis_line_entries(
+    entries: list[tuple[float, float, float, float, float]],
+    roi: VisionROI,
+    max_gap: float,
+    coord_tolerance: float,
+    *,
+    horizontal: bool,
+    label: str,
+) -> list[VisionLine]:
+    if not entries:
+        return []
+
+    clusters: list[list[tuple[float, float, float, float, float]]] = []
+    for entry in sorted(entries, key=lambda item: item[0]):
+        if not clusters:
+            clusters.append([entry])
+            continue
+        current = clusters[-1]
+        average_coord = sum(item[0] * item[4] for item in current) / max(
+            sum(item[4] for item in current),
+            1e-9,
+        )
+        if abs(entry[0] - average_coord) <= coord_tolerance:
+            current.append(entry)
+        else:
+            clusters.append([entry])
+
+    result: list[VisionLine] = []
+    for cluster in clusters:
+        intervals = sorted(cluster, key=lambda item: item[1])
+        current_start = intervals[0][1]
+        current_end = intervals[0][2]
+        weighted_coord_sum = intervals[0][0] * intervals[0][4]
+        weight_sum = intervals[0][4]
+        best_score = intervals[0][3]
+
+        def flush_interval() -> None:
+            if current_end <= current_start:
+                return
+            coord = weighted_coord_sum / max(weight_sum, 1e-9)
+            span = current_end - current_start
+            target_span = max(roi.width if horizontal else roi.height, 1.0)
+            score = min(1.0, max(best_score, span / target_span))
+            if horizontal:
+                result.append(
+                    VisionLine(
+                        x1=float(current_start),
+                        y1=float(coord),
+                        x2=float(current_end),
+                        y2=float(coord),
+                        score=score,
+                        label=label,
+                    )
+                )
+            else:
+                result.append(
+                    VisionLine(
+                        x1=float(coord),
+                        y1=float(current_start),
+                        x2=float(coord),
+                        y2=float(current_end),
+                        score=score,
+                        label=label,
+                    )
+                )
+
+        for coord, start, end, score, length in intervals[1:]:
+            if start - current_end <= max_gap:
+                current_end = max(current_end, end)
+                weighted_coord_sum += coord * length
+                weight_sum += length
+                best_score = max(best_score, score)
+            else:
+                flush_interval()
+                current_start = start
+                current_end = end
+                weighted_coord_sum = coord * length
+                weight_sum = length
+                best_score = score
+        flush_interval()
+    return result
+
+
+def _rectangular_search_bounds(
+    image_shape: tuple[int, int],
+    rois: tuple[VisionROI, ...],
+    scale: int,
+) -> list[tuple[tuple[int, int, int, int], VisionROI]]:
+    height, width = image_shape
+    if not rois:
+        return []
+    bounds: list[tuple[tuple[int, int, int, int], VisionROI]] = []
+    for roi in rois:
+        normalized = roi.normalized
+        x1 = max(0, int(math.floor(normalized.x1 / max(scale, 1))))
+        y1 = max(0, int(math.floor(normalized.y1 / max(scale, 1))))
+        x2 = min(width, int(math.ceil(normalized.x2 / max(scale, 1))) + 1)
+        y2 = min(height, int(math.ceil(normalized.y2 / max(scale, 1))) + 1)
+        if x2 - x1 < 3 or y2 - y1 < 3:
+            continue
+        bounds.append(((x1, y1, x2, y2), normalized))
+    return bounds
+
+
+def _dedupe_circles(circles: list[VisionCircle]) -> list[VisionCircle]:
+    result: list[VisionCircle] = []
+    for circle in sorted(
+        circles,
+        key=lambda item: (0 if item.label == "component" else 1, item.score),
+        reverse=True,
+    ):
+        duplicate = False
+        for existing in result:
+            center_delta = math.hypot(circle.x - existing.x, circle.y - existing.y)
+            radius_delta = abs(circle.radius - existing.radius)
+            if center_delta < max(6.0, 0.18 * max(circle.radius, existing.radius)) and radius_delta < max(
+                5.0,
+                0.20 * existing.radius,
+            ):
+                duplicate = True
+                break
+        if duplicate:
+            continue
+        result.append(circle)
+        if len(result) >= 20:
+            break
+    return result
+
+
+def _connected_components(mask: np.ndarray, min_pixels: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    height, width = mask.shape
+    visited = np.zeros(mask.shape, dtype=bool)
+    components: list[tuple[np.ndarray, np.ndarray]] = []
+    true_pixels = np.argwhere(mask)
+    for y0, x0 in true_pixels:
+        if visited[y0, x0]:
+            continue
+        stack = [(int(y0), int(x0))]
+        visited[y0, x0] = True
+        xs: list[int] = []
+        ys: list[int] = []
+        while stack:
+            y, x = stack.pop()
+            xs.append(x)
+            ys.append(y)
+            for neighbor_y in range(max(0, y - 1), min(height, y + 2)):
+                for neighbor_x in range(max(0, x - 1), min(width, x + 2)):
+                    if visited[neighbor_y, neighbor_x] or not mask[neighbor_y, neighbor_x]:
+                        continue
+                    visited[neighbor_y, neighbor_x] = True
+                    stack.append((neighbor_y, neighbor_x))
+        if len(xs) >= min_pixels:
+            components.append((np.asarray(xs), np.asarray(ys)))
+    return components
+
+
+def _consecutive_groups(values: np.ndarray) -> list[list[int]]:
+    if values.size == 0:
+        return []
+    groups: list[list[int]] = [[int(values[0])]]
+    for value in values[1:]:
+        current = int(value)
+        if current == groups[-1][-1] + 1:
+            groups[-1].append(current)
+        else:
+            groups.append([current])
+    return groups
+
+
+def _dedupe_lines(lines: list[VisionLine]) -> list[VisionLine]:
+    result: list[VisionLine] = []
+    for line in sorted(lines, key=lambda item: item.score, reverse=True):
+        midpoint = (0.5 * (line.x1 + line.x2), 0.5 * (line.y1 + line.y2))
+        angle = math.atan2(line.y2 - line.y1, line.x2 - line.x1)
+        duplicate = False
+        for existing in result:
+            existing_midpoint = (
+                0.5 * (existing.x1 + existing.x2),
+                0.5 * (existing.y1 + existing.y2),
+            )
+            existing_angle = math.atan2(existing.y2 - existing.y1, existing.x2 - existing.x1)
+            angle_delta = abs(math.atan2(math.sin(angle - existing_angle), math.cos(angle - existing_angle)))
+            midpoint_delta = math.hypot(midpoint[0] - existing_midpoint[0], midpoint[1] - existing_midpoint[1])
+            if midpoint_delta < 8.0 and min(angle_delta, abs(math.pi - angle_delta)) < 0.12:
+                duplicate = True
+                break
+        if not duplicate:
+            result.append(line)
+        if len(result) >= 30:
+            break
+    return result
+
+
+class VisionRecognitionLab(tk.Toplevel):
+    """Cleanroom-only UI for current capture pictures, ROIs, and recognizers."""
+
+    def __init__(
+        self,
+        master: tk.Misc | None = None,
+        *,
+        image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+        captured_image_path: str | Path | None = None,
+        session_done_callback: Callable[[], None] | None = None,
+        show_session_done_button: bool = False,
+        initial_session: dict[str, Any] | None = None,
+        capture_id: str | None = None,
+    ) -> None:
+        super().__init__(master)
+        self.image_root = Path(image_root)
+        self._captured_image_path = Path(captured_image_path) if captured_image_path is not None else None
+        self._session_done_callback = session_done_callback
+        self._show_session_done_button = show_session_done_button
+        self._initial_session = deepcopy(initial_session) if isinstance(initial_session, dict) else None
+        self._capture_id = str(capture_id or "").strip()
+        self._feature_role_options = feature_role_options_for_capture(self._capture_id)
+        self._feature_role_keys = tuple(role for role, _label in self._feature_role_options)
+        self._feature_role_display_values = tuple(label for _role, label in self._feature_role_options)
+        self._session_saved = False
+        self._session_cancelled = False
+        self._session_skipped = False
+        self._loaded_run_directory: Path | None = None
+        self.library = VisionPositionLibrary(positions=(), images=())
+        self._position_display_to_id: dict[str, str] = {}
+        self._image_item_to_image: dict[str, VisionPositionImage] = {}
+        self._current_images: tuple[VisionPositionImage, ...] = ()
+        self._selected_image: VisionPositionImage | None = None
+        self._source_gray_image: np.ndarray | None = None
+        self._source_photo_image: tk.PhotoImage | None = None
+        self._photo_image: tk.PhotoImage | None = None
+        self._image_canvas_item: int | None = None
+        self._display_origin = (0, 0)
+        self._display_subsample = 1.0
+        self._view_scale: float | None = None
+        self._rois: list[VisionROI] = []
+        self._roi_drag: dict[str, float | str] | None = None
+        self._roi_preview_item: int | None = None
+        self._pending_recognition_after_id: str | None = None
+        self._geometry_recognizer_display_to_name = {
+            CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL: "",
+            **{
+                recognizer.display_name: recognizer.name
+                for recognizer in RECOGNIZERS
+                if recognizer.name in GEOMETRY_RECOGNIZER_NAMES
+            },
+        }
+        self._recognizer_display_to_name = self._geometry_recognizer_display_to_name
+        self._recognition_result: VisionRecognitionResult | None = None
+        self._recognition_tree_items: dict[str, VisionRecognitionTreeItem] = {}
+        # Keep production helpers for the initial cleanroom view. Once the
+        # operator chooses a dropdown recognizer, run that recognizer alone so
+        # its result is not replaced or mixed with legacy detections.
+        self._recognizer_explicitly_selected = False
+        self._recognition_item_role_overrides: dict[str, str] = {}
+        self._selected_recognition_item_ids: set[str] = set()
+        self._selected_recognition_item_order: list[str] = []
+        self._active_recognition_item_ids: set[str] = set()
+
+        review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
+        self.title(
+            f"{VISION_RECOGNITION_LAB_TITLE} - {self._capture_id} - {review_context}"
+            if review_context
+            else VISION_RECOGNITION_LAB_TITLE
+        )
+        self.minsize(980, 620)
+        self.geometry("1180x760")
+        self._build_ui()
+        if self._captured_image_path is not None:
+            self.load_captured_image(self._captured_image_path)
+            if self._initial_session:
+                self.preload_review_session(self._initial_session)
+        else:
+            self.reload_library()
+
+    def _build_ui(self) -> None:
+        self.rowconfigure(1, weight=1)
+        self.columnconfigure(0, weight=1)
+
+        top = ttk.Frame(self, padding=(8, 8, 8, 4))
+        top.grid(row=0, column=0, sticky="ew")
+        top.columnconfigure(1, weight=1)
+
+        ttk.Label(top, text="Cleanroom capture").grid(row=0, column=0, padx=(0, 6), sticky="w")
+        self.position_var = tk.StringVar(value="")
+        self.position_combobox = ttk.Combobox(
+            top,
+            textvariable=self.position_var,
+            state="readonly",
+            width=48,
+        )
+        self.position_combobox.grid(row=0, column=1, sticky="ew", padx=(0, 8))
+        self.position_combobox.bind("<<ComboboxSelected>>", self._on_position_selected)
+        self.refresh_button = ttk.Button(top, text="Refresh", command=self.reload_library)
+        self.refresh_button.grid(row=0, column=2, sticky="e")
+        self.reference_button = ttk.Button(top, text="References", command=self._show_reference_pictures)
+        self.reference_button.grid(row=0, column=3, sticky="e", padx=(6, 0))
+        self.load_run_button = ttk.Button(top, text="Load saved run...", command=self._choose_saved_run)
+        self.load_run_button.grid(row=0, column=4, sticky="e", padx=(6, 0))
+
+        self.position_summary_var = tk.StringVar(value="")
+        ttk.Label(top, textvariable=self.position_summary_var, anchor="w").grid(
+            row=1,
+            column=0,
+            columnspan=3,
+            sticky="ew",
+            pady=(4, 0),
+        )
+
+        main = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
+        main.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 8))
+
+        sidebar = ttk.Frame(main, padding=(0, 0, 8, 0))
+        sidebar.columnconfigure(0, weight=1)
+        main.add(sidebar, weight=1)
+
+        ttk.Label(sidebar, text="Reference and saved-run images").grid(row=0, column=0, sticky="w")
+        tree_frame = ttk.Frame(sidebar)
+        tree_frame.grid(row=1, column=0, sticky="nsew", pady=(2, 8))
+        tree_frame.rowconfigure(0, weight=1)
+        tree_frame.columnconfigure(0, weight=1)
+        sidebar.rowconfigure(1, weight=1)
+
+        self.image_tree = ttk.Treeview(
+            tree_frame,
+            columns=("batch", "file"),
+            show="headings",
+            selectmode="browse",
+            height=12,
+        )
+        self.image_tree.heading("batch", text="Run / source")
+        self.image_tree.heading("file", text="Revision / image")
+        self.image_tree.column("batch", width=130, stretch=False)
+        self.image_tree.column("file", width=190, stretch=True)
+        self.image_tree.grid(row=0, column=0, sticky="nsew")
+        image_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.image_tree.yview)
+        image_scroll.grid(row=0, column=1, sticky="ns")
+        self.image_tree.configure(yscrollcommand=image_scroll.set)
+        self.image_tree.bind("<<TreeviewSelect>>", self._on_image_selected)
+
+        algorithm = ttk.LabelFrame(sidebar, text="Recognizers", padding=(6, 4))
+        algorithm.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        algorithm.columnconfigure(1, weight=1)
+        default_recognizer = CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL
+        self.recognizer_var = tk.StringVar(value=default_recognizer)
+        self.geometry_recognizer_label = ttk.Label(algorithm, text="Detection")
+        self.geometry_recognizer_label.grid(row=0, column=0, sticky="w", padx=(0, 6))
+        self.recognizer_combobox = ttk.Combobox(
+            algorithm,
+            textvariable=self.recognizer_var,
+            values=tuple(self._geometry_recognizer_display_to_name),
+            state="readonly",
+            width=28,
+        )
+        self.recognizer_combobox.grid(row=0, column=1, sticky="ew", pady=(0, 4))
+        self.recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
+        self.geometry_sensitivity_var = tk.DoubleVar(value=DEFAULT_GEOMETRY_SENSITIVITY)
+        self.geometry_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_GEOMETRY_SENSITIVITY:.2f}")
+        self.geometry_sensitivity_label = ttk.Label(algorithm, text="Sensitivity")
+        self.geometry_sensitivity_label.grid(row=1, column=0, sticky="w", padx=(0, 6))
+        self.geometry_sensitivity_frame = ttk.Frame(algorithm)
+        self.geometry_sensitivity_frame.grid(row=1, column=1, sticky="ew", pady=(0, 4))
+        self.geometry_sensitivity_frame.columnconfigure(0, weight=1)
+        self.geometry_sensitivity_scale = ttk.Scale(
+            self.geometry_sensitivity_frame,
+            from_=MIN_GEOMETRY_SENSITIVITY,
+            to=MAX_GEOMETRY_SENSITIVITY,
+            orient=tk.HORIZONTAL,
+            variable=self.geometry_sensitivity_var,
+            command=self._on_geometry_sensitivity_changed,
+        )
+        self.geometry_sensitivity_scale.grid(row=0, column=0, sticky="ew", padx=(0, 6))
+        self.geometry_sensitivity_scale.bind("<Button-1>", self._on_geometry_sensitivity_scale_mouse)
+        self.geometry_sensitivity_scale.bind("<B1-Motion>", self._on_geometry_sensitivity_scale_mouse)
+        self.geometry_sensitivity_entry = ttk.Entry(
+            self.geometry_sensitivity_frame,
+            textvariable=self.geometry_sensitivity_text_var,
+            width=6,
+            justify="right",
+        )
+        self.geometry_sensitivity_entry.grid(row=0, column=1, sticky="e")
+        self.geometry_sensitivity_entry.bind("<Return>", self._on_geometry_sensitivity_entry_commit)
+        self.geometry_sensitivity_entry.bind("<KP_Enter>", self._on_geometry_sensitivity_entry_commit)
+        self.geometry_sensitivity_entry.bind("<FocusOut>", self._on_geometry_sensitivity_entry_commit)
+        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=2, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=2, column=1, sticky="ew")
+
+        tools = ttk.LabelFrame(sidebar, text="Cleanroom ROI", padding=(6, 4))
+        tools.grid(row=3, column=0, sticky="ew", pady=(0, 8))
+        tools.columnconfigure(0, weight=1)
+        self.shape_tool_var = tk.StringVar(value="edges")
+        for row, (label, value) in enumerate(CLEANROOM_UI_ROI_CHOICES):
+            ttk.Radiobutton(
+                tools,
+                text=label,
+                value=value,
+                variable=self.shape_tool_var,
+                command=self._on_tool_selected,
+            ).grid(row=row, column=0, sticky="w", pady=1)
+        roi_buttons = ttk.Frame(tools)
+        roi_buttons.grid(row=2, column=0, sticky="ew", pady=(4, 0))
+        roi_buttons.columnconfigure(0, weight=1)
+        roi_buttons.columnconfigure(1, weight=1)
+        ttk.Button(roi_buttons, text="Clear ROIs", command=self.clear_rois).grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            padx=(0, 4),
+        )
+        self.roi_count_var = tk.StringVar(value="ROIs: 0")
+        ttk.Label(roi_buttons, textvariable=self.roi_count_var, anchor="e").grid(row=0, column=1, sticky="ew")
+        self.skip_coarse_button: ttk.Button | None = None
+        if self._show_session_done_button:
+            ttk.Button(roi_buttons, text="Save + Close", command=self._finish_session).grid(
+                row=1,
+                column=0,
+                sticky="ew",
+                pady=(4, 0),
+                padx=(0, 4),
+            )
+            ttk.Button(roi_buttons, text="Cancel", command=self._cancel_session).grid(
+                row=1,
+                column=1,
+                sticky="ew",
+                pady=(4, 0),
+            )
+            if self._capture_id in COARSE_TOP_CAPTURE_IDS:
+                self.skip_coarse_button = ttk.Button(
+                    roi_buttons,
+                    text="Skip coarse - assume aligned",
+                    command=self._skip_coarse_session,
+                )
+                self.skip_coarse_button.grid(
+                    row=2,
+                    column=0,
+                    columnspan=2,
+                    sticky="ew",
+                    pady=(4, 0),
+                )
+
+        result_frame = ttk.LabelFrame(sidebar, text="Detected edges and circles", padding=(6, 4))
+        result_frame.grid(row=4, column=0, sticky="nsew", pady=(0, 8))
+        result_frame.rowconfigure(0, weight=1)
+        result_frame.columnconfigure(0, weight=1)
+        sidebar.rowconfigure(4, weight=1)
+        self.recognition_tree = ttk.Treeview(
+            result_frame,
+            columns=("use", "roi", "type", "role", "target", "score"),
+            show="headings",
+            selectmode="extended",
+            height=7,
+        )
+        self.recognition_tree.heading("use", text="Use")
+        self.recognition_tree.heading("roi", text="ROI")
+        self.recognition_tree.heading("type", text="Type")
+        self.recognition_tree.heading("role", text="Role")
+        self.recognition_tree.heading("target", text="Target")
+        self.recognition_tree.heading("score", text="Score")
+        self.recognition_tree.column("use", width=42, stretch=False)
+        self.recognition_tree.column("roi", width=46, stretch=False)
+        self.recognition_tree.column("type", width=70, stretch=False)
+        self.recognition_tree.column("role", width=116, stretch=False)
+        self.recognition_tree.column("target", width=130, stretch=True)
+        self.recognition_tree.column("score", width=54, stretch=False)
+        self.recognition_tree.grid(row=0, column=0, sticky="nsew")
+        result_scroll = ttk.Scrollbar(result_frame, orient=tk.VERTICAL, command=self.recognition_tree.yview)
+        result_scroll.grid(row=0, column=1, sticky="ns")
+        self.recognition_tree.configure(yscrollcommand=result_scroll.set)
+        self.recognition_tree.bind("<<TreeviewSelect>>", self._on_recognition_tree_selected)
+        self.recognition_tree.bind("<Double-1>", self._use_selected_recognition_row)
+        self.recognition_tree.bind("<Return>", self._use_selected_recognition_row)
+
+        recognition_actions = ttk.Frame(result_frame)
+        recognition_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
+        recognition_actions.columnconfigure(0, weight=1)
+        recognition_actions.columnconfigure(1, weight=1)
+        recognition_actions.columnconfigure(2, weight=0)
+        ttk.Button(recognition_actions, text="Use selected", command=self._use_selected_recognition_row).grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            padx=(0, 4),
+        )
+        ttk.Button(recognition_actions, text="Deselect", command=self._clear_selected_recognition_roi).grid(
+            row=0,
+            column=1,
+            sticky="ew",
+            padx=(0, 4),
+        )
+        review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
+        role_row = 2
+        self.feature_role_context_var = tk.StringVar(
+            value=f"Review target: {review_context}" if review_context else ""
+        )
+        self.feature_role_context_label = ttk.Label(
+            recognition_actions,
+            textvariable=self.feature_role_context_var,
+            anchor="w",
+        )
+        self.feature_role_context_label.grid(
+            row=1,
+            column=0,
+            columnspan=5,
+            sticky="ew",
+            pady=(4, 0),
+        )
+        self.feature_role_label = ttk.Label(recognition_actions, text="Feature role")
+        self.feature_role_label.grid(
+            row=role_row,
+            column=0,
+            sticky="w",
+            pady=(4, 0),
+        )
+        initial_role = self._feature_role_keys[0] if self._feature_role_keys else ""
+        self.feature_role_var = tk.StringVar(
+            value=feature_role_display_label(initial_role, self._capture_id)
+        )
+        self.feature_role_combobox = ttk.Combobox(
+            recognition_actions,
+            textvariable=self.feature_role_var,
+            values=self._feature_role_display_values,
+            state="readonly" if self._feature_role_keys else "disabled",
+            width=34,
+        )
+        self.feature_role_combobox.grid(
+            row=role_row,
+            column=1,
+            columnspan=1,
+            sticky="ew",
+            pady=(4, 0),
+            padx=(0, 4),
+        )
+        self.set_feature_role_button = ttk.Button(
+            recognition_actions,
+            text="Set role",
+            command=self._set_selected_recognition_role,
+        )
+        self.set_feature_role_button.grid(
+            row=role_row,
+            column=2,
+            sticky="ew",
+            pady=(4, 0),
+        )
+
+        self.tool_status_var = tk.StringVar(value="Cleanroom image lab ready")
+        ttk.Label(sidebar, textvariable=self.tool_status_var, anchor="w", wraplength=260).grid(
+            row=6,
+            column=0,
+            sticky="ew",
+        )
+
+        image_panel = ttk.Frame(main)
+        image_panel.rowconfigure(1, weight=1)
+        image_panel.columnconfigure(0, weight=1)
+        main.add(image_panel, weight=4)
+
+        self.image_status_var = tk.StringVar(value="")
+        ttk.Label(image_panel, textvariable=self.image_status_var, anchor="w").grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            pady=(0, 4),
+        )
+
+        canvas_frame = ttk.Frame(image_panel)
+        canvas_frame.grid(row=1, column=0, sticky="nsew")
+        canvas_frame.rowconfigure(0, weight=1)
+        canvas_frame.columnconfigure(0, weight=1)
+        self.image_canvas = tk.Canvas(
+            canvas_frame,
+            background="#151515",
+            highlightthickness=1,
+            highlightbackground="#9a9a9a",
+        )
+        self.image_canvas.grid(row=0, column=0, sticky="nsew")
+        self.image_canvas.bind("<ButtonPress-1>", self._on_canvas_press)
+        self.image_canvas.bind("<B1-Motion>", self._on_canvas_drag)
+        self.image_canvas.bind("<ButtonRelease-1>", self._on_canvas_release)
+        self.image_canvas.bind("<MouseWheel>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Button-4>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Button-5>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Configure>", self._on_canvas_configure)
+        x_scroll = ttk.Scrollbar(canvas_frame, orient=tk.HORIZONTAL, command=self.image_canvas.xview)
+        y_scroll = ttk.Scrollbar(canvas_frame, orient=tk.VERTICAL, command=self.image_canvas.yview)
+        x_scroll.grid(row=1, column=0, sticky="ew")
+        y_scroll.grid(row=0, column=1, sticky="ns")
+        self.image_canvas.configure(xscrollcommand=x_scroll.set, yscrollcommand=y_scroll.set)
+        self._refresh_parameter_visibility()
+
+    def _apply_capture_context(self, capture_id: str | None) -> None:
+        """Apply one library image's cleanroom capture contract to the UI."""
+
+        normalized = normalize_standard_position_id(capture_id or "")
+        self._capture_id = normalized if normalized in CAPTURE_REVIEW_CONTEXT_LABELS else ""
+        self._feature_role_options = feature_role_options_for_capture(self._capture_id)
+        self._feature_role_keys = tuple(role for role, _label in self._feature_role_options)
+        self._feature_role_display_values = tuple(label for _role, label in self._feature_role_options)
+        review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
+        self.title(
+            f"{VISION_RECOGNITION_LAB_TITLE} - {self._capture_id} - {review_context}"
+            if review_context
+            else VISION_RECOGNITION_LAB_TITLE
+        )
+        self.feature_role_context_var.set(
+            f"Review target: {review_context}"
+            if review_context
+            else "No current cleanroom capture context; role assignment is disabled"
+        )
+        self.feature_role_combobox.configure(
+            values=self._feature_role_display_values,
+            state="readonly" if self._feature_role_keys else "disabled",
+        )
+        if hasattr(self, "set_feature_role_button"):
+            self.set_feature_role_button.configure(state="normal" if self._feature_role_keys else "disabled")
+        initial_role = self._feature_role_keys[0] if self._feature_role_keys else ""
+        self.feature_role_var.set(feature_role_display_label(initial_role, self._capture_id))
+        self._recognition_item_role_overrides.clear()
+
+    def reload_library(self) -> None:
+        if self._captured_image_path is not None:
+            self.load_captured_image(self._captured_image_path)
+            return
+        if self._loaded_run_directory is None:
+            library = load_standard_position_library(self.image_root)
+        else:
+            try:
+                library = load_compatible_run_picture_library(self._loaded_run_directory)
+            except (FileNotFoundError, OSError, TypeError, ValueError) as exc:
+                self.position_summary_var.set(f"Saved run rejected: {exc}")
+                return
+        self._install_library(library)
+
+    def _install_library(self, library: VisionPositionLibrary) -> None:
+        self.library = library
+        self._position_display_to_id = {
+            position.display_name: position.id
+            for position in self.library.positions
+        }
+        values = tuple(position.display_name for position in self.library.positions)
+        # ttk may select the first value as soon as a readonly combobox's
+        # values are configured. Capture the real prior selection first so a
+        # fresh window starts on the first active reviewed capture.
+        current_id = self.selected_position_id()
+        self.position_combobox.configure(values=values)
+        if values:
+            if current_id and self.library.position(current_id) is not None:
+                self.select_position(current_id)
+            elif self.library.position(DEFAULT_START_POSITION_ID) is not None:
+                self.select_position(DEFAULT_START_POSITION_ID)
+            else:
+                self.position_var.set(values[0])
+                self._populate_images_for_selected_position()
+        else:
+            self.position_var.set("")
+            self._populate_images(())
+            self.position_summary_var.set("No current cleanroom capture images found")
+
+    def _show_reference_pictures(self) -> None:
+        self._loaded_run_directory = None
+        self.reload_library()
+
+    def _choose_saved_run(self) -> None:
+        selected = filedialog.askdirectory(
+            parent=self,
+            title="Choose a compatible cleanroom saved-run folder",
+            initialdir=str(DEFAULT_RUN_EVIDENCE_ROOT),
+            mustexist=True,
+        )
+        if not selected:
+            return
+        run_directory = Path(selected)
+        try:
+            library = load_compatible_run_picture_library(run_directory)
+        except (FileNotFoundError, OSError, TypeError, ValueError) as exc:
+            messagebox.showerror(
+                "Saved run rejected",
+                f"This folder is not a current compatible cleanroom run:\n\n{exc}",
+                parent=self,
+            )
+            return
+        self._loaded_run_directory = run_directory
+        self._install_library(library)
+
+    def load_captured_image(self, image_path: str | Path) -> None:
+        path = Path(image_path)
+        capture_id = self._capture_id or "captured"
+        pairs = load_role_default_rois(DEFAULT_ROLE_DEFAULTS_PATH).get(self._capture_id, ())
+        image = VisionPositionImage(
+            position_id=capture_id,
+            position_label="captured image",
+            batch="capture",
+            path=path,
+            default_rois=tuple(roi for _role, roi in pairs),
+            default_roi_roles=tuple(role for role, _roi in pairs),
+        )
+        position = VisionPosition(id=capture_id, label="captured image", batches=("capture",))
+        self.library = VisionPositionLibrary(positions=(position,), images=(image,))
+        self._position_display_to_id = {position.display_name: position.id}
+        self.position_combobox.configure(values=(position.display_name,), state="disabled")
+        self.refresh_button.configure(state="disabled")
+        self.reference_button.configure(state="disabled")
+        self.load_run_button.configure(state="disabled")
+        self.position_var.set(position.display_name)
+        self.position_summary_var.set(f"Cleanroom capture {capture_id} | {path}")
+        self._populate_images((image,))
+
+    def preload_review_session(self, session: dict[str, Any]) -> None:
+        """Load baseline ROIs, run live recognition, and preselect nearest proposals."""
+
+        raw_rois = session.get("rois")
+        if not isinstance(raw_rois, list):
+            raw_rois = []
+        self._rois = []
+        for raw_roi in raw_rois:
+            if not isinstance(raw_roi, dict):
+                continue
+            roi_kind = str(raw_roi.get("kind") or "").strip()
+            if roi_kind not in CLEANROOM_UI_ROI_KINDS:
+                continue
+            try:
+                roi = VisionROI(
+                    kind=roi_kind,
+                    x1=float(raw_roi["x1"]),
+                    y1=float(raw_roi["y1"]),
+                    x2=float(raw_roi["x2"]),
+                    y2=float(raw_roi["y2"]),
+                    orientation=str(raw_roi.get("orientation") or "right"),
+                    expected_radius_px=(
+                        float(raw_roi["expected_radius_px"])
+                        if raw_roi.get("expected_radius_px") is not None
+                        else None
+                    ),
+                ).normalized
+            except (KeyError, TypeError, ValueError):
+                continue
+            if roi.kind in CLEANROOM_UI_ROI_KINDS and roi.width >= 3.0 and roi.height >= 3.0:
+                self._rois.append(roi)
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        if self._rois:
+            self.run_recognition()
+            self._preselect_nearest_initial_features(session)
+        else:
+            self._render_current_image()
+        self.tool_status_var.set(
+            "Baseline proposals loaded on the live image; review, replace, assign roles, then save."
+        )
+
+    def _preselect_nearest_initial_features(self, session: dict[str, Any]) -> None:
+        expected = initial_selected_recognition_items(session)
+        if not expected or not self._recognition_tree_items:
+            return
+        used: set[str] = set()
+        for expected_item in expected:
+            expected_kind = str(expected_item.get("shape_kind") or "")
+            expected_center = recognition_payload_center(expected_item)
+            if expected_center is None:
+                continue
+            expected_roi_index = int(expected_item.get("roi_index") or 0)
+            candidates: list[tuple[float, str]] = []
+            for item_id, item in self._recognition_tree_items.items():
+                if item_id in used or item.shape_kind != expected_kind:
+                    continue
+                if expected_roi_index and item.roi_index != expected_roi_index:
+                    continue
+                current_center = self._shape_center(item.shape_kind, item.shape)
+                distance = math.hypot(
+                    current_center[0] - expected_center[0],
+                    current_center[1] - expected_center[1],
+                )
+                candidates.append((distance, item_id))
+            if not candidates:
+                continue
+            distance, item_id = min(candidates)
+            roi = self._rois[self._recognition_tree_items[item_id].roi_index - 1]
+            if distance > 0.4 * math.hypot(roi.width, roi.height):
+                continue
+            used.add(item_id)
+            self._selected_recognition_item_ids.add(item_id)
+            self._selected_recognition_item_order.append(item_id)
+            role = str(expected_item.get("feature_role") or "").strip()
+            if not role:
+                role = expected_role_for_capture(self._capture_id, expected_kind)
+            if role in self._feature_role_keys:
+                self._recognition_item_role_overrides[item_id] = role
+        self._update_recognition_tree_selection_marks()
+        self._render_current_image()
+
+    def selected_position_id(self) -> str:
+        raw = self.position_var.get().strip()
+        if raw in self._position_display_to_id:
+            return self._position_display_to_id[raw]
+        return normalize_standard_position_id(raw.split(" - ", 1)[0])
+
+    def select_position(self, position_id: str) -> None:
+        normalized_id = normalize_standard_position_id(position_id)
+        position = self.library.position(normalized_id)
+        if position is None:
+            return
+        self.position_var.set(position.display_name)
+        self._populate_images_for_selected_position()
+
+    def current_images(self) -> tuple[VisionPositionImage, ...]:
+        return self._current_images
+
+    def current_rois(self) -> tuple[VisionROI, ...]:
+        return tuple(self._rois)
+
+    def reviewed_mirror_roi_payload(self) -> dict[str, float] | None:
+        if self._capture_id not in {"2.1.1", "3.1.1", "3.1.2", "6.1.1", "7.1.1", "7.1.2"} or not self._rois:
+            return None
+        return {
+            "x1": min(roi.normalized.x1 for roi in self._rois),
+            "y1": min(roi.normalized.y1 for roi in self._rois),
+            "x2": max(roi.normalized.x2 for roi in self._rois),
+            "y2": max(roi.normalized.y2 for roi in self._rois),
+            "source": "reviewed_union_of_side_rois",
+        }
+
+    def add_roi(self, roi: VisionROI) -> None:
+        normalized = roi.normalized
+        if normalized.kind not in CLEANROOM_UI_ROI_KINDS:
+            if hasattr(self, "tool_status_var"):
+                self.tool_status_var.set("Only edge and ball-circle ROIs are available in the cleanroom UI")
+            return
+        if normalized.width < 3.0 or normalized.height < 3.0:
+            return
+        had_result = self._recognition_result is not None
+        self._rois.append(normalized)
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        if had_result:
+            self.run_recognition(preserve_view=True)
+        else:
+            self._render_current_image()
+
+    def clear_rois(self) -> None:
+        self._cancel_pending_recognition()
+        self._rois.clear()
+        self._roi_drag = None
+        self._roi_preview_item = None
+        self._recognition_result = None
+        self._populate_recognition_tree(None)
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        self._render_current_image()
+        self.tool_status_var.set("ROIs: 0")
+
+    def selected_recognizer_name(self) -> str:
+        display_name = self.recognizer_var.get().strip()
+        return self._geometry_recognizer_display_to_name.get(display_name, DEFAULT_GEOMETRY_RECOGNIZER_NAME)
+
+    def selected_geometry_sensitivity(self) -> float:
+        return clamp_geometry_sensitivity(self.geometry_sensitivity_var.get())
+
+    def selected_recognition_payload(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {}
+        for selection_index, item_id in enumerate(self._ordered_selected_recognition_item_ids(), start=1):
+            item = self._recognition_tree_items.get(item_id)
+            if item is None:
+                continue
+            payload.setdefault(f"roi_{item.roi_index}", []).append(
+                self._recognition_tree_item_to_dict(
+                    item,
+                    selection_index=selection_index,
+                    feature_role=self._feature_role_for_item_id(item_id),
+                )
+            )
+        return payload
+
+    def current_session_payload(self, status: str) -> dict[str, Any]:
+        if self._selected_image is None:
+            raise ValueError("No image is loaded.")
+        dimensions = None
+        if self._source_gray_image is not None:
+            dimensions = {
+                "image_width_px": int(self._source_gray_image.shape[1]),
+                "image_height_px": int(self._source_gray_image.shape[0]),
+            }
+        return vision_session_payload(
+            image_path=self._selected_image.path,
+            rois=self.current_rois(),
+            result=self._recognition_result,
+            status=status,
+            selected_recognition=self.selected_recognition_payload(),
+            capture_id=self._capture_id or None,
+            mirror_roi=self.reviewed_mirror_roi_payload(),
+            image_dimensions_px=dimensions,
+        )
+
+    def run_recognition(self, *, preserve_view: bool = False) -> VisionRecognitionResult | None:
+        if self._source_gray_image is None:
+            self.tool_status_var.set("Recognition: no image loaded")
+            return None
+        view_state = self._canvas_view_state() if preserve_view else None
+        self._cancel_pending_recognition()
+        if not self._rois:
+            self._recognition_result = None
+            self._populate_recognition_tree(None)
+            self._render_current_image()
+            if view_state is not None:
+                self._restore_canvas_view_state(view_state)
+            self.tool_status_var.set(ROI_REQUIRED_MESSAGE)
+            return None
+        default_side_ball_role = next(
+            (
+                role
+                for role in getattr(self._selected_image, "default_roi_roles", ())
+                if role.endswith("_side_ball")
+            ),
+            None,
+        )
+        use_cleanroom_defaults = not getattr(self, "_recognizer_explicitly_selected", False)
+        if use_cleanroom_defaults:
+            result = recognize_cleanroom_defaults(
+                self._source_gray_image,
+                tuple(self._rois),
+                self._capture_id,
+                geometry_sensitivity=self.selected_geometry_sensitivity(),
+                feature_role=default_side_ball_role,
+            )
+        else:
+            result = recognize_shapes(
+                self._source_gray_image,
+                self.selected_recognizer_name(),
+                tuple(self._rois),
+                geometry_sensitivity=self.selected_geometry_sensitivity(),
+                feature_role=default_side_ball_role,
+            )
+        self._recognition_result = result
+        self._populate_recognition_tree(result)
+        self._render_current_image()
+        if view_state is not None:
+            self._restore_canvas_view_state(view_state)
+        self.tool_status_var.set(
+            f"{result.display_name}: {len(result.lines)} edge lines, "
+            f"{len(result.circles)} circles inside {len(self._rois)} ROI(s)"
+        )
+        return result
+
+    def clear_recognition(self) -> None:
+        self._cancel_pending_recognition()
+        self._recognition_result = None
+        self._populate_recognition_tree(None)
+        self._render_current_image()
+        self.tool_status_var.set("Recognition cleared")
+
+    def _finish_session(self) -> None:
+        self._session_saved = True
+        self._session_cancelled = False
+        self._session_skipped = False
+        if self._session_done_callback is not None:
+            self._session_done_callback()
+            return
+        self.destroy()
+
+    def _skip_coarse_session(self) -> None:
+        if self._capture_id not in COARSE_TOP_CAPTURE_IDS:
+            self.tool_status_var.set("Skip is available only for cleanroom coarse top captures")
+            return
+        self._session_saved = True
+        self._session_cancelled = False
+        self._session_skipped = True
+        if self._session_done_callback is not None:
+            self._session_done_callback()
+            return
+        self.destroy()
+
+    def _cancel_session(self) -> None:
+        self._session_saved = False
+        self._session_cancelled = True
+        self._session_skipped = False
+        if self._session_done_callback is not None:
+            self._session_done_callback()
+            return
+        self.destroy()
+
+    def _on_position_selected(self, _event: tk.Event | None = None) -> None:
+        self._populate_images_for_selected_position()
+
+    def _populate_images_for_selected_position(self) -> None:
+        position_id = self.selected_position_id()
+        position = self.library.position(position_id)
+        images = self.library.images_for_position(position_id)
+        self._populate_images(images)
+        if position is None:
+            self.position_summary_var.set("")
+            return
+        batch_text = ", ".join(position.batches) if position.batches else "no image sources"
+        self.position_summary_var.set(
+            f"Capture {position.id} - {position.label or CAPTURE_REVIEW_CONTEXT_LABELS.get(position.id, 'cleanroom')} "
+            f"| sources: {batch_text} | images: {len(images)}"
+        )
+
+    def _populate_images(self, images: tuple[VisionPositionImage, ...]) -> None:
+        self._current_images = images
+        self._image_item_to_image.clear()
+        for item_id in self.image_tree.get_children():
+            self.image_tree.delete(item_id)
+        for index, image in enumerate(images):
+            item_id = f"image_{index}"
+            self._image_item_to_image[item_id] = image
+            self.image_tree.insert("", "end", iid=item_id, values=(image.batch, self._image_tree_file_label(image)))
+        if images:
+            first_item = "image_0"
+            self.image_tree.selection_set(first_item)
+            self.image_tree.focus(first_item)
+            self._load_image(images[0])
+        else:
+            self._clear_image("No captured image for this position")
+
+    def _image_tree_file_label(self, image: VisionPositionImage) -> str:
+        if image.batch.startswith(RUN_EVIDENCE_BATCH_PREFIX):
+            return f"{image.path.parent.name}/{image.path.name}"
+        if image.batch and image.batch != "capture":
+            try:
+                return image.path.relative_to(self.image_root / image.batch).as_posix()
+            except ValueError:
+                pass
+        return image.path.name
+
+    def _on_image_selected(self, _event: tk.Event | None = None) -> None:
+        selection = self.image_tree.selection()
+        if not selection:
+            return
+        image = self._image_item_to_image.get(selection[0])
+        if image is not None:
+            self._load_image(image)
+
+    def _load_image(self, image: VisionPositionImage) -> None:
+        self._cancel_pending_recognition()
+        self.image_canvas.delete("all")
+        self._selected_image = image
+        capture_context = self._capture_id if image.batch == "capture" and self._capture_id else image.position_id
+        self._apply_capture_context(capture_context)
+        self._source_photo_image = None
+        self._source_gray_image = None
+        self._photo_image = None
+        self._image_canvas_item = None
+        self._view_scale = None
+        self._recognition_result = None
+        self._rois.clear()
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        self._populate_recognition_tree(None)
+        recognition_error = ""
+        try:
+            gray_image = read_grayscale_image(image.path)
+        except (OSError, ValueError) as exc:
+            gray_image = None
+            recognition_error = f"Recognition unavailable: {exc}"
+        try:
+            photo = load_display_photo_image(image.path, gray_image, master=self)
+        except (OSError, ValueError, tk.TclError) as exc:
+            self._clear_image(f"Could not load {image.path.name}: {exc}")
+            return
+        self._source_gray_image = gray_image
+        self._source_photo_image = photo
+        self._render_current_image()
+        if recognition_error:
+            self.tool_status_var.set(recognition_error)
+        elif image.default_rois:
+            self._rois = list(image.default_rois)
+            self._update_roi_count()
+            self._refresh_parameter_visibility()
+            self.run_recognition()
+            self.tool_status_var.set(
+                f"Loaded and ran {len(image.default_rois)} saved default ROI(s) for "
+                f"{', '.join(image.default_roi_roles)}"
+            )
+
+    def _render_current_image(
+        self,
+        *,
+        anchor_image_point: tuple[float, float] | None = None,
+        anchor_canvas_point: tuple[float, float] | None = None,
+    ) -> None:
+        if self._source_photo_image is None or self._selected_image is None:
+            return
+
+        canvas_width, canvas_height = self._canvas_viewport_size()
+        if (
+            anchor_image_point is None
+            and self._image_canvas_item is not None
+            and self._source_photo_image is not None
+        ):
+            center_canvas_x = self.image_canvas.canvasx(canvas_width / 2.0)
+            center_canvas_y = self.image_canvas.canvasy(canvas_height / 2.0)
+            anchor_image_point = self._canvas_to_image_point(center_canvas_x, center_canvas_y)
+            anchor_canvas_point = (canvas_width / 2.0, canvas_height / 2.0)
+
+        self.image_canvas.delete("all")
+        source = self._source_photo_image
+        image = self._selected_image
+        source_width = source.width()
+        source_height = source.height()
+        fit_scale = 1.0 / fit_subsample_factor(source_width, source_height, canvas_width, canvas_height)
+        requested_scale = fit_scale if self._view_scale is None else max(fit_scale, min(MAX_VIEW_SCALE, self._view_scale))
+        display, actual_scale = self._display_photo_for_scale(source, requested_scale)
+        display_width = display.width()
+        display_height = display.height()
+        x = max(0, (canvas_width - display_width) // 2)
+        y = max(0, (canvas_height - display_height) // 2)
+        scroll_width = max(canvas_width, display_width + 2 * x)
+        scroll_height = max(canvas_height, display_height + 2 * y)
+
+        self._photo_image = display
+        self._display_origin = (x, y)
+        self._display_subsample = 1.0 / actual_scale
+        self._view_scale = actual_scale
+        self._image_canvas_item = self.image_canvas.create_image(x, y, image=display, anchor="nw")
+        self.image_canvas.configure(scrollregion=(0, 0, scroll_width, scroll_height))
+        if anchor_image_point is not None and anchor_canvas_point is not None:
+            self._scroll_to_image_point(anchor_image_point, anchor_canvas_point, scroll_width, scroll_height)
+        elif display_width <= canvas_width and display_height <= canvas_height:
+            self.image_canvas.xview_moveto(0.0)
+            self.image_canvas.yview_moveto(0.0)
+        scale_text = f"{actual_scale * 100:.0f}%"
+        self.image_status_var.set(
+            f"{image.position_id} | {image.display_name} | "
+            f"{source_width} x {source_height} px | view {display_width} x {display_height} px ({scale_text})"
+        )
+        self._draw_roi_overlay()
+        self._draw_recognition_overlay()
+
+    def _display_photo_for_scale(self, source: tk.PhotoImage, scale: float) -> tuple[tk.PhotoImage, float]:
+        if scale >= 1.0:
+            zoom = max(1, min(int(MAX_VIEW_SCALE), int(round(scale))))
+            return source.zoom(zoom, zoom), float(zoom)
+        subsample = max(1, int(round(1.0 / max(scale, 1e-9))))
+        return source.subsample(subsample, subsample), 1.0 / subsample
+
+    def _scroll_to_image_point(
+        self,
+        image_point: tuple[float, float],
+        canvas_point: tuple[float, float],
+        scroll_width: int,
+        scroll_height: int,
+    ) -> None:
+        canvas_width, canvas_height = self._canvas_viewport_size()
+        image_canvas_x, image_canvas_y = self._image_to_canvas_point(*image_point)
+        target_left = max(0.0, min(image_canvas_x - canvas_point[0], float(max(scroll_width - canvas_width, 0))))
+        target_top = max(0.0, min(image_canvas_y - canvas_point[1], float(max(scroll_height - canvas_height, 0))))
+        if scroll_width > canvas_width:
+            self.image_canvas.xview_moveto(target_left / max(float(scroll_width), 1.0))
+        else:
+            self.image_canvas.xview_moveto(0.0)
+        if scroll_height > canvas_height:
+            self.image_canvas.yview_moveto(target_top / max(float(scroll_height), 1.0))
+        else:
+            self.image_canvas.yview_moveto(0.0)
+
+    def _view_scale_levels(self) -> tuple[float, ...]:
+        if self._source_photo_image is None:
+            return (1.0,)
+        source_width = self._source_photo_image.width()
+        source_height = self._source_photo_image.height()
+        canvas_width, canvas_height = self._canvas_viewport_size()
+        fit_scale = 1.0 / fit_subsample_factor(source_width, source_height, canvas_width, canvas_height)
+        levels = [fit_scale]
+        levels.extend(1.0 / denominator for denominator in (8, 6, 5, 4, 3, 2))
+        levels.extend(float(zoom) for zoom in range(1, int(MAX_VIEW_SCALE) + 1))
+        return tuple(sorted({round(level, 6) for level in levels if fit_scale <= level <= MAX_VIEW_SCALE}))
+
+    def _canvas_viewport_size(self) -> tuple[int, int]:
+        width = self.image_canvas.winfo_width()
+        height = self.image_canvas.winfo_height()
+        if width <= 1 or height <= 1:
+            self.update_idletasks()
+            width = self.image_canvas.winfo_width()
+            height = self.image_canvas.winfo_height()
+        return max(width, 1), max(height, 1)
+
+    def _canvas_view_state(self) -> tuple[tuple[float, float], tuple[float, float]]:
+        return self.image_canvas.xview(), self.image_canvas.yview()
+
+    def _restore_canvas_view_state(self, state: tuple[tuple[float, float], tuple[float, float]]) -> None:
+        xview, yview = state
+        if xview:
+            self.image_canvas.xview_moveto(xview[0])
+        if yview:
+            self.image_canvas.yview_moveto(yview[0])
+
+    def _on_canvas_configure(self, _event: tk.Event | None = None) -> None:
+        self._render_current_image()
+
+    def _clear_image(self, message: str) -> None:
+        self._cancel_pending_recognition()
+        self._selected_image = None
+        self._source_gray_image = None
+        self._source_photo_image = None
+        self._photo_image = None
+        self._image_canvas_item = None
+        self._view_scale = None
+        self._recognition_result = None
+        self._rois.clear()
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        self._populate_recognition_tree(None)
+        self.image_canvas.delete("all")
+        self.image_canvas.configure(scrollregion=(0, 0, 1, 1))
+        self.image_canvas.create_text(20, 20, text=message, anchor="nw", fill="#f1f1f1")
+        self.image_status_var.set(message)
+
+    def _on_recognizer_selected(self, _event: tk.Event | None = None) -> None:
+        self._recognizer_explicitly_selected = (
+            bool(self.selected_recognizer_name()) if hasattr(self, "recognizer_var") else True
+        )
+        self._refresh_parameter_visibility()
+        self._clear_stale_recognition(
+            "Detection mode changed; press Run to update the current ROIs"
+        )
+
+    def _on_geometry_sensitivity_changed(self, value: str | None = None) -> None:
+        sensitivity = clamp_geometry_sensitivity(
+            float(value) if value is not None else self.geometry_sensitivity_var.get()
+        )
+        self.geometry_sensitivity_text_var.set(f"{sensitivity:.2f}")
+        if self._recognition_result is not None:
+            self._schedule_recognition_rerun()
+
+    def _on_geometry_sensitivity_entry_commit(self, _event: tk.Event | None = None) -> str:
+        try:
+            sensitivity = clamp_geometry_sensitivity(float(self.geometry_sensitivity_text_var.get()))
+        except ValueError:
+            sensitivity = self.selected_geometry_sensitivity()
+        self.geometry_sensitivity_var.set(sensitivity)
+        self._on_geometry_sensitivity_changed(str(sensitivity))
+        return "break"
+
+    def _on_geometry_sensitivity_scale_mouse(self, event: tk.Event) -> str:
+        width = max(self.geometry_sensitivity_scale.winfo_width(), 1)
+        sensitivity = geometry_sensitivity_from_scale_x(float(event.x), float(width))
+        self.geometry_sensitivity_var.set(sensitivity)
+        self._on_geometry_sensitivity_changed(str(sensitivity))
+        return "break"
+
+    def _clear_stale_recognition(self, message: str) -> None:
+        self._cancel_pending_recognition()
+        if self._recognition_result is not None:
+            view_state = self._canvas_view_state()
+            self._recognition_result = None
+            self._populate_recognition_tree(None)
+            self._render_current_image()
+            self._restore_canvas_view_state(view_state)
+        self.tool_status_var.set(message)
+
+    def _refresh_parameter_visibility(self) -> None:
+        if not hasattr(self, "geometry_sensitivity_label"):
+            return
+        selected_tool = self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
+        geometry_visible = selected_tool in CLEANROOM_UI_ROI_KINDS or any(
+            roi.kind in CLEANROOM_UI_ROI_KINDS for roi in self._rois
+        )
+
+        self._set_parameter_row_visible(
+            (self.geometry_recognizer_label, self.recognizer_combobox),
+            geometry_visible,
+        )
+        selected_recognizer = self.selected_recognizer_name()
+        self._set_parameter_row_visible(
+            (self.geometry_sensitivity_label, self.geometry_sensitivity_frame),
+            geometry_visible
+            and (not selected_recognizer or selected_recognizer in HOUGH_GEOMETRY_RECOGNIZER_NAMES),
+        )
+
+    @staticmethod
+    def _set_parameter_row_visible(widgets: tuple[tk.Widget, ...], visible: bool) -> None:
+        for widget in widgets:
+            if visible:
+                widget.grid()
+            else:
+                widget.grid_remove()
+
+    def _schedule_recognition_rerun(self) -> None:
+        self._cancel_pending_recognition()
+        self._pending_recognition_after_id = self.after(
+            RECOGNITION_RERUN_DELAY_MS,
+            self._run_scheduled_recognition,
+        )
+
+    def _run_scheduled_recognition(self) -> None:
+        self._pending_recognition_after_id = None
+        if self._recognition_result is not None:
+            self.run_recognition(preserve_view=True)
+
+    def _cancel_pending_recognition(self) -> None:
+        if self._pending_recognition_after_id is None:
+            return
+        try:
+            self.after_cancel(self._pending_recognition_after_id)
+        except tk.TclError:
+            pass
+        self._pending_recognition_after_id = None
+
+    def _on_tool_selected(self) -> None:
+        self._refresh_parameter_visibility()
+        self.tool_status_var.set(f"Selected: {self.shape_tool_var.get()}")
+
+    def _on_canvas_press(self, event: tk.Event) -> None:
+        canvas_x = self.image_canvas.canvasx(event.x)
+        canvas_y = self.image_canvas.canvasy(event.y)
+        image_x, image_y = self._canvas_to_image_point(canvas_x, canvas_y)
+        tool = self.shape_tool_var.get()
+        if tool in CLEANROOM_UI_ROI_KINDS and self._source_photo_image is not None:
+            self._roi_drag = {
+                "kind": tool,
+                "start_x": image_x,
+                "start_y": image_y,
+                "current_x": image_x,
+                "current_y": image_y,
+            }
+            self._draw_roi_preview()
+            return
+        self.tool_status_var.set(
+            f"Selected: {self.shape_tool_var.get()} | x={int(image_x)}, y={int(image_y)}"
+        )
+
+    def _on_canvas_drag(self, event: tk.Event) -> None:
+        if self._roi_drag is None:
+            return
+        canvas_x = self.image_canvas.canvasx(event.x)
+        canvas_y = self.image_canvas.canvasy(event.y)
+        image_x, image_y = self._canvas_to_image_point(canvas_x, canvas_y)
+        self._roi_drag["current_x"] = image_x
+        self._roi_drag["current_y"] = image_y
+        self._draw_roi_preview()
+
+    def _on_canvas_mouse_wheel(self, event: tk.Event) -> str:
+        if self._source_photo_image is None:
+            return "break"
+        levels = self._view_scale_levels()
+        if len(levels) <= 1:
+            return "break"
+        delta = getattr(event, "delta", 0)
+        button_number = getattr(event, "num", None)
+        direction = 1 if delta > 0 or button_number == 4 else -1
+        current_scale = self._view_scale if self._view_scale is not None else levels[0]
+        current_index = min(range(len(levels)), key=lambda index: abs(levels[index] - current_scale))
+        next_index = max(0, min(len(levels) - 1, current_index + direction))
+        if next_index == current_index:
+            return "break"
+        canvas_x = self.image_canvas.canvasx(event.x)
+        canvas_y = self.image_canvas.canvasy(event.y)
+        image_point = self._canvas_to_image_point(canvas_x, canvas_y)
+        self._view_scale = levels[next_index]
+        self._render_current_image(
+            anchor_image_point=image_point,
+            anchor_canvas_point=(float(event.x), float(event.y)),
+        )
+        return "break"
+
+    def _on_canvas_release(self, event: tk.Event) -> None:
+        if self._roi_drag is None:
+            return
+        canvas_x = self.image_canvas.canvasx(event.x)
+        canvas_y = self.image_canvas.canvasy(event.y)
+        image_x, image_y = self._canvas_to_image_point(canvas_x, canvas_y)
+        kind = str(self._roi_drag["kind"])
+        if kind not in CLEANROOM_UI_ROI_KINDS:
+            self._roi_drag = None
+            self.image_canvas.delete("roi_preview")
+            self._roi_preview_item = None
+            self.tool_status_var.set("Only edge and ball-circle ROIs are available in the cleanroom UI")
+            return
+        start_x = float(self._roi_drag["start_x"])
+        start_y = float(self._roi_drag["start_y"])
+        if kind == "circle":
+            radius = max(abs(image_x - start_x), abs(image_y - start_y))
+            roi = VisionROI("circle", start_x - radius, start_y - radius, start_x + radius, start_y + radius)
+        else:
+            roi = VisionROI("edges", start_x, start_y, image_x, image_y)
+        self._roi_drag = None
+        self.image_canvas.delete("roi_preview")
+        self._roi_preview_item = None
+        self.add_roi(roi)
+        self.tool_status_var.set(f"ROIs: {len(self._rois)}")
+
+    def _draw_recognition_overlay(self) -> None:
+        result = self._recognition_result
+        if result is None:
+            return
+
+        drawn = 0
+        for line in result.lines[:MAX_OVERLAY_ITEMS]:
+            x1, y1 = self._image_to_canvas_point(line.x1, line.y1)
+            x2, y2 = self._image_to_canvas_point(line.x2, line.y2)
+            self.image_canvas.create_line(
+                x1,
+                y1,
+                x2,
+                y2,
+                fill="#00d9ff",
+                width=2,
+                tags=("recognition_overlay", "line"),
+            )
+            drawn += 1
+
+        for circle in result.circles[:MAX_OVERLAY_ITEMS]:
+            x, y = self._image_to_canvas_point(circle.x, circle.y)
+            radius = circle.radius / self._display_subsample
+            self.image_canvas.create_oval(
+                x - radius,
+                y - radius,
+                x + radius,
+                y + radius,
+                outline="#7cff4f",
+                width=2,
+                tags=("recognition_overlay", "circle"),
+            )
+            drawn += 1
+
+        drawn += self._draw_active_recognition_overlay()
+        drawn += self._draw_selected_recognition_overlay()
+        if drawn:
+            self.image_canvas.tag_raise("recognition_overlay")
+            self.image_canvas.tag_raise("active_recognition")
+            self.image_canvas.tag_raise("selected_recognition")
+
+    def _draw_active_recognition_overlay(self) -> int:
+        drawn = 0
+        for item_id in sorted(self._active_recognition_item_ids):
+            item = self._recognition_tree_items.get(item_id)
+            if item is None or item_id in self._selected_recognition_item_ids:
+                continue
+            drawn += self._draw_recognition_item_highlight(
+                item,
+                color="#00a8ff",
+                width=3,
+                tags=("recognition_overlay", "active_recognition"),
+            )
+        return drawn
+
+    def _draw_selected_recognition_overlay(self) -> int:
+        drawn = 0
+        selected_items = [
+            self._recognition_tree_items[item_id]
+            for item_id in self._selected_recognition_item_ids
+            if item_id in self._recognition_tree_items
+        ]
+        for item in selected_items:
+            drawn += self._draw_recognition_item_highlight(
+                item,
+                color="#ff2a6d",
+                width=3,
+                tags=("recognition_overlay", "selected_recognition"),
+            )
+        return drawn
+
+    def _draw_recognition_item_highlight(
+        self,
+        item: VisionRecognitionTreeItem,
+        *,
+        color: str,
+        width: int,
+        tags: tuple[str, ...],
+    ) -> int:
+        if item.shape_kind == "line":
+            shape = item.shape
+            x1, y1 = self._image_to_canvas_point(shape.x1, shape.y1)
+            x2, y2 = self._image_to_canvas_point(shape.x2, shape.y2)
+            self.image_canvas.create_line(x1, y1, x2, y2, fill=color, width=width, tags=tags)
+            return 1
+        if item.shape_kind == "circle":
+            return self._draw_highlight_circle(item.shape, color=color, width=width, tags=tags)
+        return 0
+
+    def _draw_highlight_circle(
+        self,
+        circle: VisionCircle,
+        *,
+        color: str,
+        width: int,
+        tags: tuple[str, ...],
+    ) -> int:
+        x, y = self._image_to_canvas_point(circle.x, circle.y)
+        radius = max(5.0, (circle.radius or 5.0) / self._display_subsample)
+        self.image_canvas.create_oval(
+            x - radius,
+            y - radius,
+            x + radius,
+            y + radius,
+            outline=color,
+            width=width,
+            tags=tags,
+        )
+        center_size = 6
+        self.image_canvas.create_line(
+            x - center_size,
+            y,
+            x + center_size,
+            y,
+            fill=color,
+            width=max(1, width - 1),
+            tags=tags,
+        )
+        self.image_canvas.create_line(
+            x,
+            y - center_size,
+            x,
+            y + center_size,
+            fill=color,
+            width=max(1, width - 1),
+            tags=tags,
+        )
+        return 3
+
+    def _draw_roi_overlay(self) -> None:
+        for index, roi in enumerate(self._rois, start=1):
+            self._draw_roi_shape(roi, tags=("roi_overlay", f"roi_{index}"), width=2)
+        if self._rois:
+            self.image_canvas.tag_raise("roi_overlay")
+
+    def _recognition_tree_item_to_dict(
+        self,
+        item: VisionRecognitionTreeItem,
+        *,
+        selection_index: int | None = None,
+        feature_role: str | None = None,
+    ) -> dict[str, Any]:
+        shape = item.shape
+        if item.shape_kind == "line":
+            shape_payload = vision_line_to_dict(shape)
+        elif item.shape_kind == "circle":
+            shape_payload = vision_circle_to_dict(shape)
+        else:
+            raise ValueError(f"unsupported cleanroom shape kind: {item.shape_kind}")
+        payload = {
+            "roi_index": item.roi_index,
+            "roi": vision_roi_to_dict(self._rois[item.roi_index - 1]),
+            "shape_kind": item.shape_kind,
+            "source": item.source,
+            "feature_role": feature_role or self._feature_role_for_item_id(item.item_id),
+            "shape": shape_payload,
+        }
+        if selection_index is not None:
+            payload["selection_index"] = int(selection_index)
+        return payload
+
+    def _shape_center(self, shape_kind: str, shape: Any) -> tuple[float, float]:
+        if shape_kind == "line":
+            return 0.5 * (shape.x1 + shape.x2), 0.5 * (shape.y1 + shape.y2)
+        if shape_kind == "circle":
+            return float(shape.x), float(shape.y)
+        raise ValueError(f"unsupported shape kind: {shape_kind}")
+
+    def _compatible_roi_kinds(self, shape_kind: str) -> frozenset[str]:
+        if shape_kind == "line":
+            return frozenset({"edges"})
+        if shape_kind == "circle":
+            return frozenset({"circle"})
+        return frozenset()
+
+    def _roi_indexes_for_shape(self, shape_kind: str, shape: Any) -> tuple[int, ...]:
+        center_x, center_y = self._shape_center(shape_kind, shape)
+        compatible_kinds = self._compatible_roi_kinds(shape_kind)
+        return tuple(
+            index
+            for index, roi in enumerate(self._rois, start=1)
+            if roi.kind in compatible_kinds and point_in_roi(center_x, center_y, roi)
+        )
+
+    def _insert_recognition_tree_rows(
+        self,
+        row: int,
+        *,
+        shape_kind: str,
+        shape: Any,
+        type_label: str,
+        target: str,
+        score: float,
+        source: str,
+    ) -> int:
+        for roi_index in self._roi_indexes_for_shape(shape_kind, shape):
+            item_id = f"{shape_kind}_{row}"
+            self._recognition_tree_items[item_id] = VisionRecognitionTreeItem(
+                item_id=item_id,
+                roi_index=roi_index,
+                shape_kind=shape_kind,
+                shape=shape,
+                source=source,
+            )
+            role = self._feature_role_for_item_id(item_id)
+            self.recognition_tree.insert(
+                "",
+                "end",
+                iid=item_id,
+                values=(
+                    "",
+                    f"R{roi_index}",
+                    type_label,
+                    feature_role_display_label(role, self._capture_id),
+                    target,
+                    f"{score:.2f}",
+                ),
+            )
+            row += 1
+        return row
+
+    def _recognition_tree_selected_item_ids(self) -> tuple[str, ...]:
+        selected = tuple(
+            item_id for item_id in self.recognition_tree.selection() if item_id in self._recognition_tree_items
+        )
+        if selected:
+            focused = self.recognition_tree.focus()
+            if focused in selected:
+                return (focused, *(item_id for item_id in selected if item_id != focused))
+            return selected
+        item_id = self.recognition_tree.focus()
+        if item_id in self._recognition_tree_items:
+            return (item_id,)
+        return ()
+
+    def _ordered_selected_recognition_item_ids(self) -> tuple[str, ...]:
+        ordered = [
+            item_id
+            for item_id in self._selected_recognition_item_order
+            if item_id in self._selected_recognition_item_ids and item_id in self._recognition_tree_items
+        ]
+        missing = [
+            item_id
+            for item_id in self.recognition_tree.get_children()
+            if item_id in self._selected_recognition_item_ids and item_id not in ordered
+        ]
+        return tuple(ordered + missing)
+
+    def _default_feature_role_for_item_id(self, item_id: str) -> str:
+        item = self._recognition_tree_items[item_id]
+        if self._capture_id in CAPTURE_FEATURE_ROLE_OPTIONS:
+            expected_role = expected_role_for_capture(self._capture_id, item.shape_kind)
+            if expected_role in self._feature_role_keys:
+                return expected_role
+            return self._feature_role_keys[0]
+        return default_feature_role_for_selection(item.shape_kind, item.source)
+
+    def _feature_role_for_item_id(self, item_id: str) -> str:
+        return self._recognition_item_role_overrides.get(item_id) or self._default_feature_role_for_item_id(item_id)
+
+    def _on_recognition_tree_selected(self, _event: tk.Event | None = None) -> None:
+        self._active_recognition_item_ids = set(self._recognition_tree_selected_item_ids())
+        selected_ids = self._recognition_tree_selected_item_ids()
+        if selected_ids and hasattr(self, "feature_role_var"):
+            self.feature_role_var.set(
+                feature_role_display_label(
+                    self._feature_role_for_item_id(selected_ids[0]),
+                    self._capture_id,
+                )
+            )
+        self._render_current_image()
+
+    def _use_selected_recognition_row(self, _event: tk.Event | None = None) -> str:
+        item_ids = self._recognition_tree_selected_item_ids()
+        if not item_ids:
+            return "break"
+        for item_id in item_ids:
+            self._selected_recognition_item_ids.add(item_id)
+            if item_id not in self._selected_recognition_item_order:
+                self._selected_recognition_item_order.append(item_id)
+        self._active_recognition_item_ids = set(item_ids)
+        self._update_recognition_tree_selection_marks()
+        self._render_current_image()
+        return "break"
+
+    def _set_selected_recognition_role(self) -> None:
+        selected_label = self.feature_role_var.get().strip()
+        role = feature_role_from_display_label(selected_label, self._capture_id)
+        if role is None or role not in self._feature_role_keys:
+            context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id, "this review")
+            self.tool_status_var.set(f"Role is not valid for {context}")
+            return
+        item_ids = self._recognition_tree_selected_item_ids()
+        if not item_ids:
+            self.tool_status_var.set("Select a detected shape before setting a role")
+            return
+        for item_id in item_ids:
+            if item_id in self._recognition_tree_items:
+                default_role = self._default_feature_role_for_item_id(item_id)
+                if role == default_role:
+                    self._recognition_item_role_overrides.pop(item_id, None)
+                else:
+                    self._recognition_item_role_overrides[item_id] = role
+        self._update_recognition_tree_selection_marks()
+        self._render_current_image()
+        self.tool_status_var.set(
+            f"Role: {feature_role_display_label(role, self._capture_id)}"
+        )
+
+    def _clear_selected_recognition_roi(self) -> None:
+        item_ids = set(self._recognition_tree_selected_item_ids())
+        if item_ids:
+            self._selected_recognition_item_ids.difference_update(item_ids)
+            self._selected_recognition_item_order = [
+                item_id for item_id in self._selected_recognition_item_order if item_id not in item_ids
+            ]
+            self.tool_status_var.set("Deselected selected detection")
+        else:
+            self._selected_recognition_item_ids.clear()
+            self._selected_recognition_item_order.clear()
+            self.tool_status_var.set("Deselected all detections")
+        self._update_recognition_tree_selection_marks()
+        self._render_current_image()
+
+    def _update_recognition_tree_selection_marks(self) -> None:
+        for item_id in self.recognition_tree.get_children():
+            values = list(self.recognition_tree.item(item_id, "values"))
+            if len(values) < 6:
+                continue
+            values[0] = "Yes" if item_id in self._selected_recognition_item_ids else ""
+            values[3] = feature_role_display_label(
+                self._feature_role_for_item_id(item_id),
+                self._capture_id,
+            )
+            self.recognition_tree.item(item_id, values=tuple(values))
+
+    def _draw_roi_preview(self) -> None:
+        if self._roi_drag is None:
+            return
+        if self._roi_preview_item is not None:
+            self.image_canvas.delete("roi_preview")
+            self._roi_preview_item = None
+        kind = str(self._roi_drag["kind"])
+        if kind not in CLEANROOM_UI_ROI_KINDS:
+            return
+        start_x = float(self._roi_drag["start_x"])
+        start_y = float(self._roi_drag["start_y"])
+        current_x = float(self._roi_drag["current_x"])
+        current_y = float(self._roi_drag["current_y"])
+        if kind == "circle":
+            radius = max(abs(current_x - start_x), abs(current_y - start_y))
+            roi = VisionROI("circle", start_x - radius, start_y - radius, start_x + radius, start_y + radius)
+        else:
+            roi = VisionROI("edges", start_x, start_y, current_x, current_y)
+        self._roi_preview_item = self._draw_roi_shape(
+            roi,
+            tags=("roi_overlay", "roi_preview"),
+            width=2,
+            dash=(4, 3),
+        )
+
+    def _draw_roi_shape(
+        self,
+        roi: VisionROI,
+        *,
+        tags: tuple[str, ...],
+        width: int,
+        dash: tuple[int, int] | None = None,
+    ) -> int:
+        normalized = roi.normalized
+        if normalized.kind not in CLEANROOM_UI_ROI_KINDS:
+            raise ValueError(f"unsupported cleanroom UI ROI kind: {normalized.kind}")
+        x1, y1 = self._image_to_canvas_point(normalized.x1, normalized.y1)
+        x2, y2 = self._image_to_canvas_point(normalized.x2, normalized.y2)
+        color = "#ff4fd8" if normalized.kind == "circle" else "#ff9f1c"
+        if normalized.kind == "circle":
+            return self.image_canvas.create_oval(
+                x1,
+                y1,
+                x2,
+                y2,
+                outline=color,
+                width=width,
+                dash=dash,
+                tags=tags,
+            )
+        return self.image_canvas.create_rectangle(
+            x1,
+            y1,
+            x2,
+            y2,
+            outline=color,
+            width=width,
+            dash=dash,
+            tags=tags,
+        )
+
+    def _populate_recognition_tree(self, result: VisionRecognitionResult | None) -> None:
+        if not hasattr(self, "recognition_tree"):
+            return
+        for item_id in self.recognition_tree.get_children():
+            self.recognition_tree.delete(item_id)
+        self._recognition_tree_items.clear()
+        self._recognition_item_role_overrides.clear()
+        self._selected_recognition_item_ids.clear()
+        self._selected_recognition_item_order.clear()
+        self._active_recognition_item_ids.clear()
+        if result is None:
+            return
+        row = 0
+        for line in result.lines[:30]:
+            row = self._insert_recognition_tree_rows(
+                row,
+                shape_kind="line",
+                shape=line,
+                type_label="Line",
+                target=f"{line.label} ({line.x1:.0f},{line.y1:.0f})",
+                score=line.score,
+                source="line",
+            )
+        for circle in result.circles[:20]:
+            row = self._insert_recognition_tree_rows(
+                row,
+                shape_kind="circle",
+                shape=circle,
+                type_label="Circle",
+                target=f"({circle.x:.0f},{circle.y:.0f}) r={circle.radius:.0f}",
+                score=circle.score,
+                source="circle",
+            )
+
+    def _image_to_canvas_point(self, x: float, y: float) -> tuple[float, float]:
+        origin_x, origin_y = self._display_origin
+        return origin_x + x / self._display_subsample, origin_y + y / self._display_subsample
+
+    def _canvas_to_image_point(self, x: float, y: float) -> tuple[float, float]:
+        origin_x, origin_y = self._display_origin
+        image_x = max(0.0, (x - origin_x) * self._display_subsample)
+        image_y = max(0.0, (y - origin_y) * self._display_subsample)
+        if self._source_photo_image is not None:
+            image_x = min(image_x, float(max(self._source_photo_image.width() - 1, 0)))
+            image_y = min(image_y, float(max(self._source_photo_image.height() - 1, 0)))
+        return image_x, image_y
+
+    def _update_roi_count(self) -> None:
+        if hasattr(self, "roi_count_var"):
+            self.roi_count_var.set(f"ROIs: {len(self._rois)}")
+
+    def destroy(self) -> None:
+        self._cancel_pending_recognition()
+        super().destroy()
+
+
+def vision_roi_to_dict(roi: VisionROI) -> dict[str, Any]:
+    normalized = roi.normalized
+    payload = {
+        "kind": normalized.kind,
+        "x1": normalized.x1,
+        "y1": normalized.y1,
+        "x2": normalized.x2,
+        "y2": normalized.y2,
+        "orientation": normalized.orientation,
+    }
+    if normalized.expected_radius_px is not None:
+        payload["expected_radius_px"] = normalized.expected_radius_px
+    return payload
+
+
+def vision_line_to_dict(line: VisionLine) -> dict[str, Any]:
+    return {
+        "x1": line.x1,
+        "y1": line.y1,
+        "x2": line.x2,
+        "y2": line.y2,
+        "score": line.score,
+        "label": line.label,
+    }
+
+
+def vision_circle_to_dict(circle: VisionCircle) -> dict[str, Any]:
+    return {
+        "x": circle.x,
+        "y": circle.y,
+        "radius": circle.radius,
+        "score": circle.score,
+        "label": circle.label,
+    }
+
+
+def vision_result_to_dict(result: VisionRecognitionResult | None) -> dict[str, Any] | None:
+    if result is None:
+        return None
+    return {
+        "algorithm_name": result.algorithm_name,
+        "display_name": result.display_name,
+        "message": result.message,
+        "lines": [vision_line_to_dict(line) for line in result.lines],
+        "circles": [vision_circle_to_dict(circle) for circle in result.circles],
+    }
+
+
+def _write_json(path: str | Path, payload: dict[str, Any]) -> str:
+    output_path = Path(path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8")
+    return str(output_path)
+
+
+def vision_session_payload(
+    *,
+    image_path: str | Path,
+    rois: Sequence[VisionROI],
+    result: VisionRecognitionResult | None,
+    status: str,
+    ok: bool = True,
+    selected_recognition: dict[str, Any] | None = None,
+    capture_id: str | None = None,
+    mirror_roi: dict[str, Any] | None = None,
+    image_dimensions_px: dict[str, int] | None = None,
+    action: str | None = None,
+) -> dict[str, Any]:
+    roi_payload = [vision_roi_to_dict(roi) for roi in rois]
+    payload = {
+        "schema_version": 3,
+        "ok": ok,
+        "action": action or ("vision_lab_saved" if roi_payload else "vision_lab_closed_without_rois"),
+        "status": status,
+        "session_status": status,
+        "yase_display": status,
+        "image_path": str(image_path),
+        "roi_count": len(roi_payload),
+        "ready_for_recognition": bool(roi_payload),
+        "rois": roi_payload,
+        "recognition_result": vision_result_to_dict(result),
+        "selected_recognition": selected_recognition or {},
+    }
+    if capture_id:
+        payload["capture_id"] = capture_id
+    if mirror_roi:
+        payload["mirror_roi"] = deepcopy(mirror_roi)
+        payload["mirror_view"] = True
+        payload["mirror_flip_y"] = True
+    if image_dimensions_px:
+        payload["image_dimensions_px"] = deepcopy(image_dimensions_px)
+    return payload
+
+
+def coarse_skip_session_payload(
+    *,
+    image_path: str | Path,
+    capture_id: str,
+    image_dimensions_px: dict[str, int] | None = None,
+) -> dict[str, Any]:
+    if capture_id not in COARSE_TOP_CAPTURE_IDS:
+        raise ValueError("assume-aligned skip is allowed only for cleanroom coarse top captures")
+    payload = vision_session_payload(
+        image_path=image_path,
+        rois=(),
+        result=None,
+        status=(
+            f"Operator skipped coarse review for {capture_id} and assumed the "
+            "current position is aligned"
+        ),
+        ok=True,
+        capture_id=capture_id,
+        image_dimensions_px=image_dimensions_px,
+        action=COARSE_SKIP_ACTION,
+    )
+    payload["skip_assume_aligned"] = True
+    payload["operator_decision"] = "assume_current_coarse_position_is_correct"
+    payload["skip_scope"] = "coarse_alignment_only"
+    return payload
+
+
+def run_vision_recognition_lab_session(
+    image_path: str | Path,
+    *,
+    roi_output_path: str | Path | None = None,
+    result_output_path: str | Path | None = None,
+    initial_session: dict[str, Any] | None = None,
+    capture_id: str | None = None,
+) -> dict[str, Any]:
+    source_path = Path(image_path)
+    if not source_path.is_file():
+        raise FileNotFoundError(f"captured image does not exist: {source_path}")
+
+    root = tk.Tk()
+    root.withdraw()
+    finished = False
+
+    def finish() -> None:
+        nonlocal finished
+        finished = True
+        root.quit()
+
+    lab = VisionRecognitionLab(
+        root,
+        captured_image_path=source_path,
+        session_done_callback=finish,
+        show_session_done_button=True,
+        initial_session=initial_session,
+        capture_id=capture_id,
+    )
+    lab.protocol("WM_DELETE_WINDOW", lab._cancel_session)  # pylint: disable=protected-access
+    try:
+        root.mainloop()
+        image_dimensions_px = (
+            {
+                "image_width_px": int(lab._source_gray_image.shape[1]),  # pylint: disable=protected-access
+                "image_height_px": int(lab._source_gray_image.shape[0]),  # pylint: disable=protected-access
+            }
+            if lab._source_gray_image is not None  # pylint: disable=protected-access
+            else None
+        )
+        if lab._session_skipped:  # pylint: disable=protected-access
+            payload = coarse_skip_session_payload(
+                image_path=source_path,
+                capture_id=str(capture_id or ""),
+                image_dimensions_px=image_dimensions_px,
+            )
+            if result_output_path is not None:
+                payload["result_output_path"] = str(Path(result_output_path))
+                _write_json(result_output_path, payload)
+            return payload
+        if lab._session_cancelled or not lab._session_saved:  # pylint: disable=protected-access
+            payload = vision_session_payload(
+                image_path=source_path,
+                rois=(),
+                result=None,
+                status="Vision review cancelled; no memory update is allowed",
+                ok=False,
+                capture_id=capture_id,
+                action="vision_lab_cancelled",
+            )
+            if result_output_path is not None:
+                payload["result_output_path"] = str(Path(result_output_path))
+                _write_json(result_output_path, payload)
+            return payload
+        status = "Vision recognition lab closed"
+        if not finished:
+            status = "Vision recognition lab ended"
+        payload = vision_session_payload(
+            image_path=source_path,
+            rois=lab.current_rois(),
+            result=lab._recognition_result,  # pylint: disable=protected-access
+            status=status,
+            selected_recognition=lab.selected_recognition_payload(),
+            capture_id=capture_id,
+            mirror_roi=lab.reviewed_mirror_roi_payload(),
+            image_dimensions_px=image_dimensions_px,
+        )
+        if roi_output_path is not None:
+            roi_payload = {
+                "schema_version": payload["schema_version"],
+                "image_path": payload["image_path"],
+                "roi_count": payload["roi_count"],
+                "rois": payload["rois"],
+            }
+            payload["roi_output_path"] = _write_json(roi_output_path, roi_payload)
+        if result_output_path is not None:
+            payload["result_output_path"] = str(Path(result_output_path))
+            _write_json(result_output_path, payload)
+        return payload
+    finally:
+        try:
+            lab.destroy()
+        except tk.TclError:
+            pass
+        try:
+            root.destroy()
+        except tk.TclError:
+            pass
+
+
+def run_vision_recognition_lab_from_params(params_in: dict[str, Any]) -> dict[str, Any]:
+    image_path = params_in.get("image_path")
+    if not image_path:
+        raise ValueError("image_path is required")
+    if params_in.get("dry_run"):
+        gray_image = read_grayscale_image(image_path)
+        payload = vision_session_payload(
+            image_path=image_path,
+            rois=(),
+            result=None,
+            status=f"dry run loaded {gray_image.shape[1]} x {gray_image.shape[0]} image",
+        )
+        result_output_path = params_in.get("result_output_path")
+        if result_output_path:
+            payload["result_output_path"] = str(Path(result_output_path))
+            _write_json(result_output_path, payload)
+        return payload
+    return run_vision_recognition_lab_session(
+        image_path,
+        roi_output_path=params_in.get("roi_output_path"),
+        result_output_path=params_in.get("result_output_path"),
+        initial_session=params_in.get("initial_session"),
+        capture_id=params_in.get("capture_id"),
+    )
+
+
+class VisionRecognitionLabStep(TMPythonStatementJ):
+    """TMPython entrypoint that opens the existing ROI UI on a freshly captured image."""
+
+    def run(self, params_in: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return run_vision_recognition_lab_from_params(params_in)
+        except Exception as exc:  # fail closed for YASE callers
+            return {
+                "schema_version": 3,
+                "ok": False,
+                "action": "abort",
+                "status": f"VisionRecognitionLabStep failed: {exc}",
+                "session_status": f"VisionRecognitionLabStep failed: {exc}",
+                "yase_display": f"VisionRecognitionLabStep failed: {exc}",
+                "traceback": traceback.format_exc(),
+            }
+
+
+def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Open the cleanroom vision recognition lab.")
+    parser.add_argument("--image", help="Open one cleanroom capture instead of the reference and saved-run library.")
+    parser.add_argument(
+        "--capture-id",
+        help="Apply the matching capture role labels while reviewing --image.",
+    )
+    parser.add_argument("--roi-output", help="Write drawn ROIs to this JSON file when the lab closes.")
+    parser.add_argument("--result-output", help="Write the full lab session result to this JSON file when the lab closes.")
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> dict[str, Any] | None:
+    args = _parse_args(argv)
+    if args.image:
+        payload = run_vision_recognition_lab_session(
+            args.image,
+            roi_output_path=args.roi_output,
+            result_output_path=args.result_output,
+            capture_id=args.capture_id,
+        )
+        print(json.dumps(payload, sort_keys=True))
+        return payload
+    root = tk.Tk()
+    root.withdraw()
+    lab = VisionRecognitionLab(root)
+    lab.protocol("WM_DELETE_WINDOW", root.destroy)
+    root.mainloop()
+    return None
+
+
+if __name__ == "__main__":
+    main()

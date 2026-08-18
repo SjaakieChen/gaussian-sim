@@ -10,19 +10,9 @@ For production evidence I also ignored the `Test/` folder. Disabled rows marked 
 
 This file is not a machine recipe. It is the evidence map for what must be exact before writing or running two-ball-lens auto-alignment code on the real system.
 
-## Reproducible Inventory
+## Retained Inventory
 
-The machine-interface inventory can be regenerated from XML with:
-
-```powershell
-python tools\extract_yase_machine_inventory.py --output YASE_MACHINE_INTERFACE_INVENTORY.json
-```
-
-The extractor is covered by:
-
-```powershell
-python -m unittest discover -s tests
-```
+`YASE_MACHINE_INTERFACE_INVENTORY.json` is retained as a point-in-time inventory of the checked-in Yase XML. The extractor that originally generated it is not part of the current checkout, so do not present this artifact as freshly regenerated evidence. Re-audit the XML, or restore equivalent reviewed extraction tooling, before relying on it after process-file changes.
 
 The generated inventory currently reports:
 
@@ -36,23 +26,11 @@ Those test-named files should not be treated as approved production behavior unl
 
 ## Machine Site Data Gate
 
-The inventory identifies names used by Yase. The separate site-data file must supply the real machine facts behind those names.
+The inventory identifies names used by Yase. The separate site-data template must be filled with the real machine facts behind those names. The former automated site-data validator is not present in this checkout; therefore no filled file can be described as having passed that historical gate here.
 
-Generate the template:
+The retained template intentionally contains placeholders for axis limits, IO polarity, velocity values, hidden module behavior, process variables, collision clearance, and machine-motion approval. Review every field against current machine exports and have the machine owner approve it before considering any new auto-alignment sequence for machine execution.
 
-```powershell
-python tools\validate_machine_site_data.py --inventory YASE_MACHINE_INTERFACE_INVENTORY.json --write-template examples\machine_site_data.template.json
-```
-
-Validate a filled site-data file:
-
-```powershell
-python tools\validate_machine_site_data.py --inventory YASE_MACHINE_INTERFACE_INVENTORY.json --site examples\machine_site_data.template.json
-```
-
-The generated template intentionally fails validation until it is filled with real machine values, sources, and verification flags. Current template validation reports hundreds of issues because it still contains placeholders for axis limits, IO polarity, velocity values, hidden module behavior, process variables, collision clearance, and machine-motion approval.
-
-Do not use a passing syntax check or a passing simulator test as permission to move the machine. A real site-data file must pass this readiness gate before any new auto-alignment sequence should be considered for machine execution.
+Do not use a passing syntax check or simulator test as permission to move the machine.
 
 Use `YASE_MACHINE_DATA_COLLECTION_CHECKLIST.md` while collecting the machine exports and confirmations needed to fill the site-data file.
 

@@ -34,11 +34,17 @@ import focus_metrics as fm  # noqa: E402
 SAMPLES_PARENT = LAB_ROOT / "samples"
 SAMPLES_451 = SAMPLES_PARENT / "4.5.1"
 SAMPLES_441 = SAMPLES_PARENT / "4.4.1"
+_TK_TEST_INTERPRETER_ROOT = None
 
 
 def _make_root():
+    global _TK_TEST_INTERPRETER_ROOT
     try:
-        root = tk.Tk()
+        if _TK_TEST_INTERPRETER_ROOT is None:
+            existing_root = getattr(tk, "_default_root", None)
+            _TK_TEST_INTERPRETER_ROOT = existing_root if existing_root is not None else tk.Tk()
+            _TK_TEST_INTERPRETER_ROOT.withdraw()
+        root = tk.Toplevel(_TK_TEST_INTERPRETER_ROOT)
     except tk.TclError as exc:
         pytest.skip(f"Tk is not available: {exc}")
     root.withdraw()

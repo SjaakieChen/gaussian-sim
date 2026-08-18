@@ -2109,6 +2109,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_2_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
@@ -2130,13 +2133,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_2_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.1.1. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.1.1. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture2_1_1Status" />
    </Statement>
@@ -2293,7 +2293,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.05,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;explicit first Ball 1 coarse-top settings&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.05,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_1_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -2675,7 +2675,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_2_1_1_Done" />
    </Statement>
-   <Statement Label="L_Capture_2_1_1_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_2_1_1_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.05" StringValue="0.05" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -3044,7 +3070,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -3394,7 +3420,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -3540,14 +3566,34 @@
    <Statement Label="L_Capture_2_1_1_Done" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
    </Statement>
-   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
    <Statement Label="L_Capture_2_1_2_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
    </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.05" StringValue="0.05" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.1.2. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.1.2. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture2_1_2Status" />
    </Statement>
@@ -3704,7 +3750,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.05,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;inherited and verified from 2.1.1; not re-commanded&quot;},&quot;commanded_setting_keys&quot;:[],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.05,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_1_2_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -4086,7 +4132,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_2_1_2_Done" />
    </Statement>
-   <Statement Label="L_Capture_2_1_2_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_2_1_2_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.05" StringValue="0.05" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -4455,7 +4527,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -4805,7 +4877,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -6895,6 +6967,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_2_2_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="10990" StringValue="10990" />
@@ -6916,13 +6991,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_2_2_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.2.1. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 2.2.1. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture2_2_1Status" />
    </Statement>
@@ -7079,7 +7151,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.2.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:10990.0,&quot;Illu_Coax&quot;:0.9,&quot;Illu_1&quot;:0.9,&quot;Illu_2&quot;:0.9,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;canonical root capture contract&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;2.2.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:10990.0,&quot;Illu_Coax&quot;:0.9,&quot;Illu_1&quot;:0.9,&quot;Illu_2&quot;:0.9,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_2_2_1_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -7461,7 +7533,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_2_2_1_Done" />
    </Statement>
-   <Statement Label="L_Capture_2_2_1_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_2_2_1_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="10990" StringValue="10990" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -7830,7 +7928,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -8180,7 +8278,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -8980,6 +9078,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_3_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
@@ -9001,13 +9102,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_3_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 3.1.1. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 3.1.1. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture3_1_1Status" />
    </Statement>
@@ -9164,7 +9262,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;3.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:2000.0,&quot;source&quot;:&quot;normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;3.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:2000.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_1_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -9546,7 +9644,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_3_1_1_Done" />
    </Statement>
-   <Statement Label="L_Capture_3_1_1_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_3_1_1_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.2" StringValue="0.2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -9915,7 +10039,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -10265,7 +10389,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -11065,6 +11189,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_3_1_2_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
@@ -11086,13 +11213,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_3_1_2_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 3.1.2. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 3.1.2. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture3_1_2Status" />
    </Statement>
@@ -11249,7 +11373,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;3.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:4500.0,&quot;source&quot;:&quot;normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;3.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:4500.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_3_1_2_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -11631,7 +11755,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_3_1_2_Done" />
    </Statement>
-   <Statement Label="L_Capture_3_1_2_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_3_1_2_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.2" StringValue="0.2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -12000,7 +12150,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -12350,7 +12500,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -14440,6 +14590,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_4_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="100000" StringValue="100000" />
@@ -14461,13 +14614,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_4_1_1_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.1. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.1. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture4_1_1Status" />
    </Statement>
@@ -14624,7 +14774,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:100000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.1&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:100000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:0.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_1_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -15006,7 +15156,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_4_1_1_Done" />
    </Statement>
-   <Statement Label="L_Capture_4_1_1_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_4_1_1_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="100000" StringValue="100000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.2" StringValue="0.2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -15375,7 +15551,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -15725,7 +15901,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -16525,6 +16701,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_4_1_2_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="100000" StringValue="100000" />
@@ -16546,13 +16725,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_4_1_2_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.2. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.2. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture4_1_2Status" />
    </Statement>
@@ -16709,7 +16885,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:100000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:2000.0,&quot;source&quot;:&quot;normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.2&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:100000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:2000.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_2_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -17091,7 +17267,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_4_1_2_Done" />
    </Statement>
-   <Statement Label="L_Capture_4_1_2_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_4_1_2_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="100000" StringValue="100000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.2" StringValue="0.2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -17460,7 +17662,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -17810,7 +18012,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -18610,9 +18812,12 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_4_1_3_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
-      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="100000" StringValue="100000" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
@@ -18631,13 +18836,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_4_1_3_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.3. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.3. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture4_1_3Status" />
    </Statement>
@@ -18794,7 +18996,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.3&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:100000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:4000.0,&quot;source&quot;:&quot;normalized accepted actual readbacks from second-newest saved run 20260813T104310_local_p0200_86329307&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.3&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:200000.0,&quot;Illu_Coax&quot;:0.2,&quot;Illu_1&quot;:0.0,&quot;Illu_2&quot;:0.0,&quot;zoom_um&quot;:4000.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_3_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -19176,7 +19378,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_4_1_3_Done" />
    </Statement>
-   <Statement Label="L_Capture_4_1_3_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_4_1_3_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="200000" StringValue="200000" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.2" StringValue="0.2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0" StringValue="0" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -19545,7 +19773,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -19895,7 +20123,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -20130,6 +20358,9 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
+   <Statement Label="L_Capture_4_1_4_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
    <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
       <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="75005" StringValue="75005" />
@@ -20151,13 +20382,10 @@
       <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
-   </Statement>
-   <Statement Label="L_Capture_4_1_4_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
-      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.4. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Capture 4.1.4. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Capture4_1_4Status" />
    </Statement>
@@ -20314,7 +20542,7 @@
       <Parameter Name="FileType" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="BMP" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.4&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:75005.0,&quot;Illu_Coax&quot;:0.9,&quot;Illu_1&quot;:0.9,&quot;Illu_2&quot;:0.9,&quot;zoom_um&quot;:4000.0,&quot;source&quot;:&quot;canonical root capture contract&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_retake_role_seeds.json&quot;" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;record_capture&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;capture_id&quot;:&quot;4.1.4&quot;,&quot;image_path&quot;:&quot;D:/TestMasterData/data/Python_Automation/python_vision_input.bmp&quot;,&quot;roi_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_reviewed_roles.json&quot;,&quot;review_session_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_review_session.json&quot;,&quot;result_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_record_capture_result.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;,&quot;camera_settings&quot;:{&quot;exposure&quot;:75005.0,&quot;Illu_Coax&quot;:0.9,&quot;Illu_1&quot;:0.9,&quot;Illu_2&quot;:0.9,&quot;zoom_um&quot;:4000.0,&quot;source&quot;:&quot;explicit active cleanroom lighting regime&quot;},&quot;commanded_setting_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;required_setting_readback_keys&quot;:[&quot;exposure&quot;,&quot;Illu_Coax&quot;,&quot;Illu_1&quot;,&quot;Illu_2&quot;],&quot;retake_role_seeds_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_4_1_4_retake_role_seeds.json&quot;" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -20696,7 +20924,33 @@
    <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Capture_4_1_4_Done" />
    </Statement>
-   <Statement Label="L_Capture_4_1_4_AutofocusStart" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
+   <Statement Label="L_Capture_4_1_4_AutofocusStart" Editable="FALSE" Name="****" Library="XSEQFlowControl">
+      <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="75005" StringValue="75005" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueNumeric" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="roi_x1" />
       <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_AutofocusRoiX1" />
@@ -21065,7 +21319,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
@@ -21415,7 +21669,7 @@
       <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
-      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="500" StringValue="500" />
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="QueryStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />

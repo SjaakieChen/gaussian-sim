@@ -119,4 +119,4 @@ Standard `GetDigIn` / `SetDigOut` / `GetDigOut` use the same `digital_inputs` / 
 
 - [`examples/yase_sim_config.json`](examples/yase_sim_config.json) — runnable sim config
 - [`YASE_SIM_INTERPRETER.md`](YASE_SIM_INTERPRETER.md) — full interpreter policy and SEQ:: resolution
-- [`tools/extract_yase_machine_inventory.py`](tools/extract_yase_machine_inventory.py) — `sequence_call_resolution` manifest (repo `.xseq` vs machine-only)
+- [`YASE_MACHINE_INTERFACE_INVENTORY.json`](YASE_MACHINE_INTERFACE_INVENTORY.json) — retained point-in-time `sequence_call_resolution` manifest

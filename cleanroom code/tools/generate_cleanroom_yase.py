@@ -79,7 +79,7 @@ LOADED_RUN_STATE_PATH = f"{LOG_DIR}/cleanroom_loaded_run_state.json"
 # measured on the rig -- a starting value, kept as a named constant so it is a
 # one-line change after supervised timing evidence is collected. The V17
 # 2026-08-13 hotfix uses the same conservative settle interval as captures.
-AUTOFOCUS_SETTLE_DELAY_MS = 500
+AUTOFOCUS_SETTLE_DELAY_MS = 200
 MANUAL_SAVE_ANALOG_READBACKS = (
     ("cam_12_ExpTime", "CameraExposure", "camera_exposure", "camera_exposure_last_change_time"),
     ("Illu_Coax", "IlluCoax", "illu_coax", "illu_coax_last_change_time"),
@@ -150,6 +150,14 @@ TOWER_AXIS_STAGES = {
     "tower_1": {"x": "Align_X1", "y": "Align_Y1", "z": "Align_Z1"},
     "tower_2": {"x": "Align_X2", "y": "Align_Y2", "z": "Align_Z2"},
 }
+SAFE_POSITION_RELATIVE_MOVES = (
+    ("Align_Y1", 20000.0),
+    ("Align_Y2", 20000.0),
+    ("Align_X1", -20000.0),
+    ("Align_Z1", 20000.0),
+    ("Align_X2", 20000.0),
+    ("Align_Z2", -20000.0),
+)
 
 ENTRY_POINT_FILES = [
     "SUB_CleanroomStartRun_ReadOnly.xseq",
@@ -158,6 +166,7 @@ ENTRY_POINT_FILES = [
     "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
     "SUB_CleanroomMoveToPosition_5.0.xseq",
+    "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
     "SUB_CleanroomCameraOnly_To_1.1.xseq",
     "SUB_CleanroomCameraOnly_To_2.1.xseq",
     "SUB_CleanroomCameraOnly_To_5.1.xseq",
@@ -177,6 +186,7 @@ MANUAL_ENTRY_POINT_FILES = frozenset({
     "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
     "SUB_CleanroomMoveToPosition_5.0.xseq",
+    "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
     "SUB_CleanroomCameraOnly_To_1.1.xseq",
     "SUB_CleanroomCameraOnly_To_2.1.xseq",
     "SUB_CleanroomCameraOnly_To_5.1.xseq",
@@ -193,14 +203,14 @@ STATIC_MANUAL_ENTRY_POINT_FILES = frozenset({
 
 BAD_GENERATED_TERMS = (
     "DisplayExtdSelectionDialog",
+    "L_Error_Duration",
+    "PredictedMoveSeconds",
     "mirror_roi",
     "mirror region",
     "mirror_point_transform",
     "MaxSingleMoveUm",
     "max_step_um",
     "max_total_residual_um",
-    "L_Error_Duration",
-    "PredictedMoveSeconds",
 )
 
 
@@ -226,6 +236,7 @@ def main(argv: Sequence[str] = ()) -> None:
         "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq": calibration_sequence("ball_2"),
         "SUB_CleanroomMoveToPosition_1.0.xseq": move_to_standard_position_sequence("1.0"),
         "SUB_CleanroomMoveToPosition_5.0.xseq": move_to_standard_position_sequence("5.0"),
+        "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq": safe_position_sequence(),
         "SUB_CleanroomCameraOnly_To_1.1.xseq": camera_only_sequence("1.1"),
         "SUB_CleanroomCameraOnly_To_2.1.xseq": camera_only_sequence("2.1"),
         "SUB_CleanroomCameraOnly_To_5.1.xseq": camera_only_sequence("5.1"),
@@ -253,12 +264,7 @@ def main(argv: Sequence[str] = ()) -> None:
         for path in directory.glob("SUB_Cleanroom*.xseq"):
             if path not in expected_paths:
                 path.unlink()
-    validate_generated_files(
-        tuple(
-            (MANUAL_DIR if filename in MANUAL_ENTRY_POINT_FILES else WORKFLOW_DIR) / filename
-            for filename in ENTRY_POINT_FILES
-        )
-    )
+    validate_generated_files(tuple(sorted(expected_paths)))
 
 
 def write_cleanroom_data() -> None:
@@ -432,6 +438,7 @@ def camera_move_statements(
     capture_id: str | None = None,
     include_lateral: bool = True,
     include_zoom: bool = True,
+    include_settings: bool = True,
 ) -> list[str]:
     # Camera_Y can be stored per position or overridden for one capture.
     # Camera_X/Camera_Z normally come from stored_positions, but capture_block()
@@ -457,7 +464,8 @@ def camera_move_statements(
             continue
         if target_um is not None:
             statements.extend(move_stage(stage, float(target_um), velocity))
-    statements.extend(setting_statements(settings))
+    if include_settings:
+        statements.extend(setting_statements(settings))
     return statements
 
 
@@ -542,6 +550,61 @@ def move_to_standard_position_sequence(position_id: str) -> str:
     )
 
 
+def safe_position_sequence() -> str:
+    """Raise both arms first, then separate both balls by exact relative moves."""
+
+    sequence_name = "SUB_CleanroomMoveBothBallsToSafePosition_Guarded"
+    statements = [
+        *start(sequence_name),
+        *stage_check("L_Error_Fiducial"),
+        *get_velocities("align"),
+        *display_literal(
+            "Safe position: raise Align_Y1 and Align_Y2 by +20000 um first; then move ball 1 "
+            "Align_X1 -20000 um and Align_Z1 +20000 um; then move ball 2 Align_X2 +20000 um "
+            "and Align_Z2 -20000 um.",
+            "s_SafePositionStatus",
+        ),
+    ]
+    for index, (stage, delta_um) in enumerate(SAFE_POSITION_RELATIVE_MOVES, start=1):
+        before_var = f"d_SafeBefore{index}Um"
+        after_var = f"d_SafeAfter{index}Um"
+        statements.append(query_single_stage(stage, before_var))
+        statements.extend(move_stage_relative(stage, delta_um, "d_Vel_Align_Medium"))
+        statements.append(query_single_stage(stage, after_var))
+        payload = base_payload(
+            "validate_relative_stage_readback",
+            stage=stage,
+            expected_delta_um=delta_um,
+            tolerance_um=1.0,
+        )
+        statements.extend(
+            [
+                *build_json(payload, [("before_um", before_var), ("after_um", after_var)], "s_PythonInputJson"),
+                tmpython("CleanroomWorkflowStep"),
+                display("s_PythonResultJson"),
+                *parse_ok("L_Error_Python"),
+            ]
+        )
+    statements.extend(success(sequence_name, "Both cleanroom arms and balls reached the requested relative safe position."))
+    statements.extend(common_errors())
+    statements.extend(end())
+    return document(
+        sequence_name,
+        statements,
+        "Guarded manual relative safe-position move. Both +Y arm lifts complete before ball 1 -X/+Z "
+        "and ball 2 +X/-Z lateral separation; every displacement receives a fresh readback check.",
+    )
+
+
+def query_single_stage(stage: str, variable: str) -> str:
+    return statement("QueryStage", "Stage", params=[
+        param("Stage", "String", "Input", string=stage),
+        param("Query", "Enum Word", "Input", string="Absolute"),
+        param("Position [um]", "DBL", "Output", variable=variable),
+        param("Message", "String", "Output", variable="s_QueryStageMessage"),
+    ])
+
+
 def query_camera_y(variable: str) -> str:
     """Single-axis QueryStage -- same statement/params as query_stage(), one axis.
 
@@ -550,12 +613,7 @@ def query_camera_y(variable: str) -> str:
     add time with no purpose.
     """
 
-    return statement("QueryStage", "Stage", params=[
-        param("Stage", "String", "Input", string=AUTOFOCUS_FOCUS_STAGE),
-        param("Query", "Enum Word", "Input", string="Absolute"),
-        param("Position [um]", "DBL", "Output", variable=variable),
-        param("Message", "String", "Output", variable="s_QueryStageMessage"),
-    ])
+    return query_single_stage(AUTOFOCUS_FOCUS_STAGE, variable)
 
 
 def autofocus_sequence() -> str:
@@ -1047,7 +1105,7 @@ def capture_block(
     label_namespace: str = "",
 ) -> list[str]:
     contract_settings = settings_for_capture(capture_id)
-    settings = {} if preserve_loaded_pose else settings_for_capture_command(capture_id)
+    settings = settings_for_capture_command(capture_id)
     safe = safe_id(f"{capture_id}_{label_namespace}" if label_namespace else capture_id)
     position_id = str(CAPTURE_SPECS[capture_id]["position_id"])
     payload = base_payload(
@@ -1067,15 +1125,14 @@ def capture_block(
     )
     payload["retake_role_seeds_path"] = f"{LOG_DIR}/cleanroom_{safe}_retake_role_seeds.json"
     statements: list[str] = []
-    # Initial approach/setup and the fixed settings-settle delay happen once,
-    # before the retake-loop label. A retake must not delay, move camera, zoom,
-    # or tower axes, or reapply exposure/illumination; it only re-queries,
-    # grabs, saves, reviews, and records the replacement image pose.
+    # Camera/Zoom setup happens once before the retake-loop label. Capture
+    # lighting is deliberately inside the loop: every initial grab, Retake,
+    # and post-autofocus grab reissues all four settings and waits 200 ms.
     preserve_camera_pose_capture_ids = frozenset(CAMERA_CENTERING_PRESERVE_THROUGH.values())
     if preserve_loaded_pose or capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
         # The split coarse-side step is at the exact live top-step pose. It may
         # later run popup-confirmed Camera_Y autofocus, but introduces no setup
-        # Camera_X/Z/Y, Zoom, tower, or setting command of its own.
+        # Camera_X/Z/Y, Zoom, or tower motion of its own.
         pass
     elif capture_id in preserve_camera_pose_capture_ids:
         # 4.1.4/8.1.4 inherit live Camera_X/Camera_Z and Zoom from the preceding
@@ -1087,6 +1144,7 @@ def capture_block(
                 capture_id=capture_id,
                 include_lateral=False,
                 include_zoom=False,
+                include_settings=False,
             )
         )
     else:
@@ -1098,11 +1156,13 @@ def capture_block(
                 settings,
                 capture_id=capture_id,
                 include_lateral=capture_id not in CAMERA_CENTERING_SOURCE_BY_DESTINATION,
+                include_settings=False,
             )
         )
-    statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
     statements.append(label(f"L_Capture_{safe}_Start"))
-    statements.extend(display_literal(f"Capture {capture_id}. Retake performs no motion or setting changes; it uses fresh QueryStage and a fresh image grab.", f"s_Capture{safe}Status"))
+    statements.extend(setting_statements(settings))
+    statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
+    statements.extend(display_literal(f"Capture {capture_id}. Retake re-applies the capture lighting, waits 200 ms, then uses fresh readbacks, QueryStage, and image grab without camera/tower motion.", f"s_Capture{safe}Status"))
     statements.extend(
         [
             get_analog_out("cam_12_ExpTime", "d_ActualExposure", "d_ActualExposureLastChangeTime"),
@@ -1152,7 +1212,10 @@ def capture_block(
             "capture_id": capture_id,
             "evidence_root_dir": f"{EVIDENCE_ROOT}/autofocus",
         }
-        statements.append(json_get("Numeric", "roi_x1", "d_AutofocusRoiX1", label=autofocus_start_label))
+        statements.append(label(autofocus_start_label))
+        statements.extend(setting_statements(settings))
+        statements.append(delay_ms(CAPTURE_SETTINGS_SETTLE_DELAY_MS))
+        statements.append(json_get("Numeric", "roi_x1", "d_AutofocusRoiX1"))
         statements.append(json_get("Numeric", "roi_y1", "d_AutofocusRoiY1"))
         statements.append(json_get("Numeric", "roi_x2", "d_AutofocusRoiX2"))
         statements.append(json_get("Numeric", "roi_y2", "d_AutofocusRoiY2"))
@@ -1376,10 +1439,7 @@ def settings_for_capture(capture_id: str) -> dict[str, Any]:
 
 def settings_for_capture_command(capture_id: str) -> dict[str, Any]:
     """Return the explicit deterministic setting set for one capture."""
-    settings = settings_for_capture(capture_id)
-    if capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
-        return {}
-    return settings
+    return settings_for_capture(capture_id)
 
 
 def base_payload(command: str, **values: Any) -> dict[str, Any]:
@@ -1645,6 +1705,28 @@ def move_stage(stage: str, target_um: float, velocity_var: str) -> list[str]:
     ]
     statements.extend(validate_direct_stage_readback(stage, literal_target_um=target_um))
     return statements
+
+
+def move_stage_relative(stage: str, delta_um: float, velocity_var: str) -> list[str]:
+    """Emit one literal relative move; the caller owns before/after validation."""
+
+    value = float_string(delta_um)
+    return [
+        statement("MoveStage", "Stage", params=[
+            param("Stage", "String", "Input", string=stage),
+            param("Velocity [um/s]", "DBL", "Input", variable=velocity_var),
+            param("Distance [um]", "DBL", "Input", string=value, numeric=value),
+            param("Sync", "Enum Word", "Input", string="No sync"),
+            param("rel/abs", "Enum Word", "Input", string="Relative"),
+        ]),
+        statement(
+            "SEQ::SUB_SYS_AxisWaitFinishList",
+            "system..",
+            params=[param("AxisList [CSV Format]", "String", "Input", string=stage)],
+        ),
+        ifnum("Timeout", "=", "1.0"),
+        goto("L_Error_Timeout"),
+    ]
 
 
 def move_stage_target_variable(stage: str, target_var: str, velocity_var: str) -> list[str]:
@@ -1985,6 +2067,8 @@ def validate_generated_files(paths: tuple[Path, ...] | None = None) -> None:
     for path in generated_paths if paths is None else paths:
         text = path.read_text(encoding="utf-8")
         for term in BAD_GENERATED_TERMS:
+            if path.name in STATIC_MANUAL_ENTRY_POINT_FILES and term == "DisplayExtdSelectionDialog":
+                continue
             if term in text:
                 raise RuntimeError(f"{path.name} contains forbidden term {term}")
         if "@L_" in text:

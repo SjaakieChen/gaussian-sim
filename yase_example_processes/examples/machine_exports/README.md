@@ -1,6 +1,6 @@
 # Machine Export Placeholders
 
-The repository checkout does not include a full live TestMaster export. Copy machine files here after export, then re-run validation.
+The repository checkout does not include a full live TestMaster export. Copy machine files here after export, then reconcile the retained inventory and site-data template manually. The former automated validator is not present in this checkout.
 
 ## Required exports
 
@@ -19,15 +19,11 @@ The repository checkout does not include a full live TestMaster export. Copy mac
 3. Export the full `IOPointDB.txt` (all digital/analog lines, not only camera exposure).
 4. Update `manifest.json` in this folder with export date and operator name.
 5. Merge `[MainVelocity]` from `systemvar.ini` into `examples/machine_site_data.template.json` → `main_velocity`.
-6. Run validation:
-
-```powershell
-python tools\validate_machine_site_data.py --inventory YASE_MACHINE_INTERFACE_INVENTORY.json --site examples\machine_site_data.template.json
-```
+6. Reconcile every inventory and site-data field against the new exports, record its source, and obtain machine-owner review.
 
 ## Partial IOPointDB in checkout
 
-The repo root [`IOPointDB.txt`](../IOPointDB.txt) contains only:
+The repo root [`IOPointDB.txt`](../../IOPointDB.txt) contains only:
 
 - `cam_12_ExposureTime`
 - `camera_swir_ExposureTime`
@@ -36,4 +32,4 @@ Production sequences reference many more lines (`Vacuum_OK`, `Gripper2OpenClose`
 
 ## Conventions already recorded
 
-User-confirmed numbering and coordinate conventions are in [`YASE_MACHINE_CONVENTIONS.md`](../YASE_MACHINE_CONVENTIONS.md). Machine exports still needed for velocities, limits, IO polarity, and approval gate.
+User-confirmed numbering and coordinate conventions are in [`YASE_MACHINE_CONVENTIONS.md`](../../YASE_MACHINE_CONVENTIONS.md). Machine exports are still needed for velocities, limits, IO polarity, and the approval gate.

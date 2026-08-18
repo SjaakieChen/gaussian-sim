@@ -6,20 +6,9 @@ Use this checklist to fill a real machine site-data file from:
 examples/machine_site_data.template.json
 ```
 
-Generate or refresh the template from the current Yase inventory:
+The checked-in inventory and template are retained point-in-time artifacts. Their former extraction and validation scripts are not present in the current checkout. After any Yase process change, re-audit the XML or restore equivalent reviewed tooling before treating the inventory as current.
 
-```powershell
-python tools\extract_yase_machine_inventory.py --output YASE_MACHINE_INTERFACE_INVENTORY.json
-python tools\validate_machine_site_data.py --inventory YASE_MACHINE_INTERFACE_INVENTORY.json --write-template examples\machine_site_data.template.json
-```
-
-Validate the filled file:
-
-```powershell
-python tools\validate_machine_site_data.py --inventory YASE_MACHINE_INTERFACE_INVENTORY.json --site <filled-machine-site-data.json>
-```
-
-Do not treat this checklist as permission to move the machine. The filled site-data file must pass validation and be reviewed by the machine owner before any new auto-alignment sequence is run.
+Do not treat this checklist as permission to move the machine. Reconcile every filled field with current machine exports and obtain machine-owner review before any new auto-alignment sequence is run.
 
 ## Scope
 
@@ -433,5 +422,4 @@ Before writing production auto-alignment code, answer these explicitly:
 7. What is the maximum safe relative move per axis near the chip?
 8. What is the safe retreat if power drops, vacuum is lost, or a stage errors?
 9. Can the system hold both lenses simultaneously without collision through the entire search envelope?
-10. Has the final filled site-data file passed `validate_machine_site_data.py`?
-
+10. Has every field in the final site-data file been reconciled with current machine exports and reviewed by the machine owner?

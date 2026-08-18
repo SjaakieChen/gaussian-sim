@@ -188,12 +188,14 @@ def top_session(target: str, capture_id: str | None = None):
 
 
 def rectangle_session(target: str, capture_id: str):
-    return reviewed_session(
+    items = [
         role_item("laser_top_long_edge_topview", "line", {"x1": 500.0, "y1": 100.0, "x2": 1500.0, "y2": 100.0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
         role_item("trench_side_left", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
-        capture_id=capture_id,
-    )
+    ]
+    if target == "ball_2" and capture_id in {"8.1.1", "8.1.2"}:
+        items.append(role_item("ball_2_top_ball", "circle", {"x": 800.0, "y": 350.0, "radius": 40.0}))
+    return reviewed_session(*items, capture_id=capture_id)
 
 
 def record(capture_id: str, target: str, session: dict, machine_pose: dict | None = None):
@@ -243,13 +245,16 @@ def test_trusted_coordinates_and_black_geometry_settings_are_exact():
         settings = cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][capture_id]
         actual = tuple(settings[key] for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2"))
         assert actual == pytest.approx(expected)
-        assert preflight.ACCEPTED_LIGHTING_REFERENCE_RUN_ID in settings["source"]
+        assert settings["source"] == "explicit active cleanroom lighting regime"
     for top_id, side_id in (("2.1.1", "2.1.2"), ("6.1.1", "6.1.2")):
         expected = {"exposure": 200000.0, "Illu_Coax": 0.05, "Illu_1": 0.0, "Illu_2": 0.0}
         for key, value in expected.items():
             assert cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][top_id][key] == pytest.approx(value)
             assert cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][side_id][key] == pytest.approx(value)
-        assert "inherited" in cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][side_id]["source"]
+        assert (
+            cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][side_id]["source"]
+            == "explicit active cleanroom lighting regime"
+        )
 
 
 def test_top_three_line_frame_uses_500um_span_and_trench_left_as_x_zero():
@@ -313,6 +318,192 @@ def test_manual_approach_uses_calibration_final_y_and_20000_clearance(position_i
         )
     ]
     assert len(active_y_moves) == 2
+
+
+def test_manual_safe_position_sequence_lifts_both_arms_before_exact_relative_separation():
+    expected = [
+        ("Align_Y1", 20000.0),
+        ("Align_Y2", 20000.0),
+        ("Align_X1", -20000.0),
+        ("Align_Z1", 20000.0),
+        ("Align_X2", 20000.0),
+        ("Align_Z2", -20000.0),
+    ]
+    assert list(generator.SAFE_POSITION_RELATIVE_MOVES) == expected
+    xml = generator.safe_position_sequence()
+    root = ET.fromstring(xml)
+    moves = []
+    for statement in root.findall("Statement[@Name='MoveStage']"):
+        parameters = {item.attrib.get("Name"): item.attrib for item in statement.findall("Parameter")}
+        moves.append(
+            (
+                parameters["Stage"].get("StringValue"),
+                float(parameters["Distance [um]"].get("NumericValue")),
+                parameters["rel/abs"].get("StringValue"),
+            )
+        )
+    assert moves == [(stage, delta, "Relative") for stage, delta in expected]
+    assert xml.count("validate_relative_stage_readback") == 6
+    assert xml.count('Name="SEQ::SUB_SYS_AxisWaitFinishList"') == 6
+    for invented_policy_term in (
+        "plan_manual_safe_position",
+        "record_manual_safe_position_move",
+        "complete_manual_safe_position",
+        "manual_safe_position_state",
+        "PredictedMoveSeconds",
+        "L_Error_Duration",
+        "DisplaySelectionDialog",
+    ):
+        assert invented_policy_term not in xml
+    assert "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq" in generator.ENTRY_POINT_FILES
+    assert "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq" in generator.MANUAL_ENTRY_POINT_FILES
+
+
+def test_relative_stage_readback_validation_checks_allowlist_and_exact_displacement():
+    result = cw.validate_relative_stage_readback(
+        {
+            "stage": "Align_X1",
+            "before_um": 1000.0,
+            "after_um": -19000.5,
+            "expected_delta_um": -20000.0,
+            "tolerance_um": 1.0,
+        }
+    )
+    assert result["action"] == "relative_stage_readback_validated"
+    assert result["observed_delta_um"] == pytest.approx(-20000.5)
+    with pytest.raises(ValueError, match="allowlist"):
+        cw.validate_relative_stage_readback(
+            {"stage": "Imaginary_Axis", "before_um": 0.0, "after_um": 1.0, "expected_delta_um": 1.0}
+        )
+    with pytest.raises(ValueError, match="differs from requested relative move"):
+        cw.validate_relative_stage_readback(
+            {"stage": "Align_X1", "before_um": 0.0, "after_um": -19998.0, "expected_delta_um": -20000.0}
+        )
+
+
+def test_review_ui_autoruns_a_saved_default_roi_without_confirming_it():
+    payload = {
+        "kind": "edges",
+        "orientation": "left",
+        "x1": 120.0,
+        "y1": 80.0,
+        "x2": 180.0,
+        "y2": 340.0,
+    }
+    detections = []
+    redraws = []
+    app = SimpleNamespace(
+        role_setter_mode=False,
+        required_roles=["laser_short_edge_sideview"],
+        image_size=(640, 480),
+        rois=[],
+        current_role=lambda: "laser_short_edge_sideview",
+        saved_default_roi_for_role=lambda role: dict(payload) if role == "laser_short_edge_sideview" else None,
+        make_vision_roi=lambda roi: dict(roi),
+        run_roi_detection=lambda **kwargs: detections.append(kwargs),
+        redraw_overlays=lambda: redraws.append(True),
+    )
+
+    activated = review_ui.CleanroomReviewApp.activate_saved_default_roi_for_current_role(app)
+
+    assert activated is True
+    assert app.rois == [payload]
+    assert detections == [{"preferred_roi": payload}]
+    assert redraws == [True]
+
+
+def test_review_ui_does_not_invent_an_roi_when_no_saved_default_exists():
+    app = SimpleNamespace(
+        role_setter_mode=False,
+        required_roles=["ball_2_top_ball"],
+        current_role=lambda: "ball_2_top_ball",
+        saved_default_roi_for_role=lambda _role: None,
+    )
+
+    assert review_ui.CleanroomReviewApp.activate_saved_default_roi_for_current_role(app) is False
+
+
+def test_role_setter_applies_an_explicit_reviewed_radius_without_redrawing_the_circle():
+    assert review_ui.DETECTION_IMPORT_ERROR is None
+    active_vision_module = sys.modules[review_ui.VisionROI.__module__]
+    assert Path(active_vision_module.__file__).resolve() == (
+        CLEANROOM_PYTHON / "vision_recognition_lab.py"
+    ).resolve()
+
+    class Variable:
+        def __init__(self, value=""):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+
+    original_roi = {
+        "kind": "circle",
+        "orientation": "right",
+        "x1": 100.0,
+        "y1": 120.0,
+        "x2": 420.0,
+        "y2": 440.0,
+    }
+    detections = []
+    status = Variable()
+    app = SimpleNamespace(
+        role_setter_mode=True,
+        role_setter_dirty=False,
+        role_rois={"ball_1_gross_ball": dict(original_roi)},
+        current_role=lambda: "ball_1_gross_ball",
+        expected_radius_px_var=Variable("62.5"),
+        status_var=status,
+        make_vision_roi=lambda roi: dict(roi),
+        run_roi_detection=lambda **kwargs: detections.append(kwargs),
+        refresh_confirmed_tree=lambda: None,
+        redraw_overlays=lambda: None,
+    )
+
+    result = review_ui.CleanroomReviewApp.apply_reviewed_circle_radius(app)
+
+    assert result == "break"
+    assert app.role_rois["ball_1_gross_ball"] == {**original_roi, "expected_radius_px": 62.5}
+    assert app.rois == [{**original_roi, "expected_radius_px": 62.5}]
+    assert app.role_setter_dirty is True
+    assert detections == [{"preferred_roi": {**original_roi, "expected_radius_px": 62.5}}]
+    assert "62.500 px" in status.value
+
+
+def test_review_confirmation_advances_and_autoruns_the_next_saved_default():
+    state = {"role": "ball_1_gross_ball"}
+    calls = []
+    app = SimpleNamespace(
+        role_setter_mode=False,
+        selected_detection_index=0,
+        auto_items=[
+            {
+                "shape_kind": "circle",
+                "shape": {"x": 10.0, "y": 11.0, "radius": 4.0},
+                "roi": {"kind": "circle", "x1": 5.0, "y1": 6.0, "x2": 15.0, "y2": 16.0},
+                "source": "roi_detection",
+            }
+        ],
+        required_roles=["ball_1_gross_ball", "laser_top_long_edge_topview"],
+        confirmed={},
+        current_role=lambda: state["role"],
+        clear_next_position_preview=lambda: None,
+        refresh_role_selector=lambda preserve_role: state.update(role=preserve_role),
+        on_role_changed=lambda: calls.append("activate-next-default"),
+        after_idle=lambda callback: calls.append(callback.__name__),
+        open_role_dropdown=lambda: None,
+        update_status=lambda: calls.append("update"),
+        redraw_overlays=lambda: calls.append("redraw"),
+    )
+
+    review_ui.CleanroomReviewApp.confirm_selected_detection(app)
+
+    assert state["role"] == "laser_top_long_edge_topview"
+    assert "ball_1_gross_ball" in app.confirmed
+    assert calls == ["activate-next-default", "<lambda>"]
 
 
 @pytest.mark.parametrize(
@@ -506,22 +697,19 @@ def test_camera_prediction_chain_uses_canonical_capture_ids(source, destination,
     assert prediction["top_prediction_px" if "top_prediction_px" in prediction else "side_prediction_px"]["kind"] == "camera_frame"
 
 
-def test_ball_2_fine_top_adds_40_pixel_camera_z_only_and_preserves_pose():
+def test_ball_2_fine_top_centers_ball_rectangle_midpoint_and_preserves_pose():
     session = rectangle_session("ball_2", "8.1.2")
     source_pose = pose(camera={"machine_x_um": 100.0, "machine_y_um": 200.0, "machine_z_um": 300.0})
     source_record = record("8.1.2", "ball_2", session, source_pose)
     prediction = cw.camera_center_prediction("8.1.2", session)
     plan = cw.build_camera_centering_plan(source_record, active_memory({"8.1.2": source_record}))
-    scale = prediction["camera_axis_scale_um_per_pixel"]["machine_z_um"]
-    predicted = prediction["predicted_ball_center_px"]
-    normal_z_delta = (500.0 - predicted["y"]) * scale
-    expected_x_delta = (predicted["x"] - 1000.0) * prediction["camera_axis_scale_um_per_pixel"]["machine_x_um"]
-    correction = plan["ball_2_fine_top_framing_correction"]
-    assert correction["applied"] is True
-    assert correction["image_pixels"] == pytest.approx(40.0)
-    assert correction["machine_z_um"] == pytest.approx(40.0 * scale)
-    assert plan["camera_delta_um"]["machine_z_um"] == pytest.approx(normal_z_delta + 40.0 * scale)
-    assert plan["camera_delta_um"]["machine_x_um"] == pytest.approx(expected_x_delta)
+    assert prediction["ball_center_px"] == pytest.approx({"x": 800.0, "y": 350.0})
+    assert prediction["short_edge_center_px"] == pytest.approx({"x": 500.0, "y": 350.0})
+    assert prediction["camera_center_target_px"] == pytest.approx({"x": 650.0, "y": 350.0})
+    assert plan["camera_delta_um"] == pytest.approx({"machine_x_um": -350.0, "machine_z_um": 150.0})
+    assert plan["target_camera_pose_um"] == pytest.approx({"machine_x_um": -250.0, "machine_z_um": 450.0})
+    assert plan["midpoint_framing_provenance"]["applied"] is True
+    assert "ball_2_fine_top_framing_correction" not in plan
     assert plan["preserve_camera_pose_through_capture_id"] == "8.1.4"
 
 
@@ -530,8 +718,8 @@ def test_ball_1_matching_fine_top_plan_has_no_40_pixel_correction():
     source_record = record("4.1.2", "ball_1", session)
     plan = cw.build_camera_centering_plan(source_record, active_memory({"4.1.2": source_record}))
     assert plan["destination_capture_id"] == "4.1.3"
-    assert plan["ball_2_fine_top_framing_correction"]["applied"] is False
-    assert plan["ball_2_fine_top_framing_correction"]["machine_z_um"] == pytest.approx(0.0)
+    assert plan["midpoint_framing_provenance"]["applied"] is False
+    assert "ball_2_fine_top_framing_correction" not in plan
     assert plan["preserve_camera_pose_through_capture_id"] == "4.1.4"
 
 
@@ -580,8 +768,8 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
         cw.validate_review_preview_binding("4.1.3", session, after, "hash")
 
 
-def test_review_ui_has_required_roles_colors_autofocus_and_overhang_contract():
-    assert review_ui.role_count_status("3.1.2", set()) == "roles set: 0/5"
+def test_review_ui_has_active_roles_colors_and_autofocus_contract():
+    assert review_ui.role_count_status("3.1.2", set()) == "roles set: 0/4"
     assert cw.ROLE_SPECS["2.1.1"] == [
         "ball_1_gross_ball", *cw.TOP_VIEW_LINE_ROLES
     ]
@@ -593,14 +781,14 @@ def test_review_ui_has_required_roles_colors_autofocus_and_overhang_contract():
     assert review_ui.autofocus_ball_role("4.1.4") == "ball_1_top_ball"
     assert review_ui.autofocus_ball_role("8.1.4") == "ball_2_top_ball"
     assert review_ui.autofocus_ball_role("4.1.3") is None
-    assert review_ui.OVERHANG_CAPTURE_IDS == {"3.1.2", "7.1.2"}
+    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["3.1.2"]
+    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["7.1.2"]
     assert review_ui.circle_shape_from_center_drag((10.0, 20.0), (13.0, 24.0))["radius"] == pytest.approx(5.0)
     source = Path(review_ui.__file__).read_text(encoding="utf-8")
     assert 'text="Autofocus + Retake"' in source
     assert 'text="Retake"' in source
     assert 'text="Detect shape"' not in source
-    assert 'StringVar(value="50")' in source
-    assert 'overhang_var.trace_add("write"' in source
+    assert "overhang_var" not in source
     assert "open_autofocus_dialog(" in source
     assert '"action": "autofocus_requested"' in source
     assert 'request.get("demo_capture_sources")' in source
@@ -1330,6 +1518,70 @@ def test_xseq_loader_accepts_utf8_and_yase_cp1252_but_rejects_malformed_bytes(tm
         preflight.load_xseq(bad_path)
 
 
+def test_missing_role_report_accepts_only_usable_role_specific_rois(tmp_path, capsys):
+    defaults_path = tmp_path / "vision_role_defaults.json"
+    defaults_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 3,
+                "capture_defaults": {
+                    "2.1.1": {
+                        "ball_1_gross_ball": {
+                            "roi": {
+                                "kind": "circle",
+                                "x1": 10.0,
+                                "y1": 20.0,
+                                "x2": 80.0,
+                                "y2": 90.0,
+                            }
+                        },
+                        "laser_top_long_edge_topview": {
+                            "roi": {
+                                "kind": "circle",
+                                "x1": 10.0,
+                                "y1": 10.0,
+                                "x2": 40.0,
+                                "y2": 40.0,
+                            }
+                        },
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    missing = role_setter.missing_role_defaults(defaults_path)
+
+    assert "ball_1_gross_ball" not in missing["2.1.1"]
+    assert "laser_top_long_edge_topview" in missing["2.1.1"]
+    assert set(missing["7.1.2"]) == set(cw.ROLE_SPECS["7.1.2"])
+    assert role_setter.main(["--list-missing", "--defaults-path", str(defaults_path)]) == 0
+    listed = capsys.readouterr().out
+    assert "2.1.1:" in listed
+    assert "laser_top_long_edge_topview" in listed
+    assert role_setter.parse_args(["--missing-only"]).missing_only is True
+
+
+def test_role_authoring_contract_allows_only_required_role_list_drift():
+    current = cw.capture_contract_payload("8.1.1")
+    recorded = json.loads(json.dumps(current))
+    recorded["required_roles"] = [
+        role for role in recorded["required_roles"] if role != "ball_2_top_ball"
+    ]
+
+    assert role_setter.role_authoring_contract_compatibility(current, current) == "exact_current_contract"
+    assert role_setter.role_authoring_contract_compatibility(recorded, current) == "required_roles_only"
+
+    changed_focus_contract = json.loads(json.dumps(recorded))
+    changed_focus_contract["focus_policy"]["roi_kind"] = "circle"
+    assert role_setter.role_authoring_contract_compatibility(changed_focus_contract, current) is None
+
+    missing_contract_field = json.loads(json.dumps(recorded))
+    missing_contract_field.pop("view")
+    assert role_setter.role_authoring_contract_compatibility(missing_contract_field, current) is None
+
+
 def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_path):
     defaults_path = tmp_path / "vision_role_defaults.json"
     data_path = tmp_path / "cleanroom_data.json"
@@ -1365,7 +1617,7 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
     entries = saved["capture_defaults"]["4.1.3"]
     assert entries["laser_top_long_edge_topview"] == preserved
     assert entries["laser_bottom_long_edge_topview"] == preserved
-    assert entries["trench_side_left"]["roi"] == promoted_roi
+    assert entries["trench_side_left"]["roi"] == {**promoted_roi, "orientation": "right"}
     assert list((tmp_path / "role_default_backups").glob("*.json"))
 
     cleared = role_setter.clear_capture_default_roles(
@@ -1377,6 +1629,77 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
     remaining = cleared["capture_defaults"]["4.1.3"]
     assert "trench_side_left" not in remaining
     assert set(remaining) == {"laser_top_long_edge_topview", "laser_bottom_long_edge_topview"}
+
+
+def test_role_default_promotion_preserves_only_an_explicit_valid_circle_radius():
+    roi = {
+        "kind": "circle",
+        "orientation": "right",
+        "x1": 100.0,
+        "y1": 120.0,
+        "x2": 420.0,
+        "y2": 440.0,
+        "expected_radius_px": "62.5",
+    }
+    promoted = role_setter.defaults_from_review_result(
+        "2.1.1",
+        {
+            "action": "submitted",
+            "selected_roles": ["ball_1_gross_ball"],
+            "role_rois": {"ball_1_gross_ball": roi},
+        },
+    )
+
+    assert promoted["ball_1_gross_ball"]["roi"]["expected_radius_px"] == pytest.approx(62.5)
+    with pytest.raises(ValueError, match="expected_radius_px"):
+        role_setter.defaults_from_review_result(
+            "2.1.1",
+            {
+                "action": "submitted",
+                "selected_roles": ["ball_1_gross_ball"],
+                "role_rois": {
+                    "ball_1_gross_ball": {**roi, "expected_radius_px": float("nan")},
+                },
+            },
+        )
+
+
+def test_role_setter_excludes_no_role_confirmation_captures():
+    sources = {capture_id: {"capture_id": capture_id} for capture_id in role_setter.CAPTURE_ORDER}
+
+    authoring_sources = role_setter.role_authoring_sources(sources)
+
+    assert tuple(authoring_sources) == tuple(
+        capture_id
+        for capture_id in role_setter.CAPTURE_ORDER
+        if cw.ROLE_SPECS[capture_id]
+    )
+    assert "2.2.1" not in authoring_sources
+    assert "6.2.1" not in authoring_sources
+
+
+def test_detection_tree_refresh_is_safe_for_a_capture_without_roles():
+    class DetectionTreeStub:
+        def __init__(self):
+            self.deleted = None
+
+        @staticmethod
+        def get_children():
+            return ("stale",)
+
+        def delete(self, *items):
+            self.deleted = items
+
+    tree = DetectionTreeStub()
+    app = SimpleNamespace(
+        detected_tree=tree,
+        required_roles=[],
+        auto_items=[{"shape_kind": "line"}],
+    )
+
+    review_ui.CleanroomReviewApp.populate_detection_tree(app)
+
+    assert tree.deleted == ("stale",)
 
 
 def test_generated_entry_points_are_exact_nonmodal_and_preflight_clean():
@@ -1455,7 +1778,13 @@ def test_split_coarse_side_block_adds_only_popup_confirmed_camera_y_autofocus_mo
         if parameter.attrib.get("Name") == "Stage"
     }
     assert moved_stages == {"Camera_Y"}
-    assert not root.findall("Statement[@Name='SetAnalogOut']")
+    analog_lines = {
+        parameter.attrib.get("StringValue")
+        for statement in root.findall("Statement[@Name='SetAnalogOut']")
+        for parameter in statement.findall("Parameter")
+        if parameter.attrib.get("Name") == "Analog Line"
+    }
+    assert analog_lines == {"cam_12_ExpTime", "Illu_Coax", "Illu_1", "Illu_2"}
     assert "autofocus_start" in xml
     assert "autofocus_requested" in xml
 
@@ -1605,7 +1934,8 @@ def test_measurement_plan_documents_clearance_overhang_camera_and_completion_rul
     plan = json.loads((CLEANROOM_ROOT / "measurement_plan.json").read_text(encoding="utf-8"))
     assert plan["physical_constants_um"]["entry_clearance_above_entry_target_um"] == pytest.approx(20000.0)
     assert plan["physical_constants_um"]["trench_raised_top_clearance_um"] == pytest.approx(700.0)
-    assert plan["physical_constants_um"]["default_overhang_um"] == pytest.approx(50.0)
+    assert "default_overhang_um" not in plan["physical_constants_um"]
+    assert plan["final_surface_gaps_um"]["overhang_avoidance_shift_um"] == pytest.approx(50.0)
     assert plan["physical_constants_um"]["trench_side_surface_gap_um"] == pytest.approx(150.0)
     assert plan["motion_ordering_policy"]["entry_axis_order"] == [
         "machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"

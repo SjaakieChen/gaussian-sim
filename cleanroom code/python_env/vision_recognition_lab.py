@@ -1,4 +1,4 @@
-"""Tkinter UI shell for designing standard-position vision recognition rules."""
+"""Cleanroom image lab for current captures, saved ROIs, and recognition tests."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ import tkinter as tk
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import Any, Callable, Sequence
 
 import cv2
@@ -28,63 +28,44 @@ except Exception:  # pragma: no cover - developer machines do not have TMPython
         """Local fallback so the vision launcher can be tested outside TestMaster."""
 
 
-DEFAULT_STANDARD_POSITION_IMAGE_ROOT = Path(__file__).resolve().parents[1] / "reference_data" / "newhead"
+CLEANROOM_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_STANDARD_POSITION_IMAGE_ROOT = CLEANROOM_ROOT / "reference_data" / "newhead"
+DEFAULT_RUN_EVIDENCE_ROOT = Path(__file__).resolve().parent / "log" / "cleanroom_run_evidence"
+DEFAULT_ROLE_DEFAULTS_PATH = CLEANROOM_ROOT / "reference_data" / "vision_role_defaults.json"
+RUN_EVIDENCE_BATCH_PREFIX = "run:"
+CLEANROOM_REFERENCE_BATCH = "reference"
 DEFAULT_STANDARD_BATCH_NAMES = None
-OFFICIAL_BASELINE_FOLDER_NAME = "vision_baselines"
-VISION_SCORE_FOLDER_NAME = "vision_scores"
-V5_SEQUENCE_MEMORY_FOLDER_NAME = "v5_sequence_memory"
-V5_SEQUENCE_MEMORY_FILE_NAME = "v5_sequence_memory.json"
 IMAGE_EXTENSIONS = frozenset({".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff"})
 LEGACY_POSITION_ID_RE = re.compile(r"^\d{3}$")
 SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+\.\d+$")
 IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+\.\d+)(?:[_-].*)?$")
 MAX_OVERLAY_ITEMS = 80
-MAX_SILHOUETTE_CONTOUR_SEGMENTS = 900
-DEFAULT_START_POSITION_ID = "1.1"
+DEFAULT_START_POSITION_ID = "2.1.1"
 DEFAULT_GEOMETRY_SENSITIVITY = 0.65
 MIN_GEOMETRY_SENSITIVITY = 0.05
 MAX_GEOMETRY_SENSITIVITY = 1.00
-DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY = 0.65
-MIN_BRIGHT_RECTANGLE_SENSITIVITY = 0.05
-MAX_BRIGHT_RECTANGLE_SENSITIVITY = 1.00
 MIN_VACUUM_GAP_ARC_FRACTION = 0.0
 MAX_VACUUM_GAP_ARC_FRACTION = 0.40
 DEFAULT_VACUUM_GAP_ARC_FRACTION = 0.20
-DEFAULT_SILHOUETTE_SENSITIVITY = 0.65
-MIN_SILHOUETTE_SENSITIVITY = 0.05
-MAX_SILHOUETTE_SENSITIVITY = 1.00
 MAX_VIEW_SCALE = 2.0
 RECOGNITION_RERUN_DELAY_MS = 250
 ROI_REQUIRED_MESSAGE = "Draw at least one ROI before running recognition"
-EDGE_RECTANGLE_OVERLAY_COLOR = "#ffd23f"
-BRIGHT_RECTANGLE_OVERLAY_COLOR = "#ff4fd8"
 VISION_RECOGNITION_LAB_VERSION = "v3"
-VISION_RECOGNITION_LAB_TITLE = f"Vision Recognition Lab {VISION_RECOGNITION_LAB_VERSION}"
-FIXED_MEASUREMENT_SHORT_EDGE_LENGTH_UM = 500.0
+VISION_RECOGNITION_LAB_TITLE = f"Cleanroom Vision Recognition Lab {VISION_RECOGNITION_LAB_VERSION}"
+FIRST_EDGE_MEDIAN_KERNEL = 5
+FIRST_EDGE_RAKE_STEP_PX = 3
+FIRST_EDGE_MIN_POINT_FRACTION = 0.60
+FIRST_EDGE_MAX_AXIS_DEVIATION_DEG = 5.0
+FIRST_EDGE_SPOKE_STEP_DEG = 2
+FIRST_EDGE_RADIUS_MIN_FACTOR = 0.90
+FIRST_EDGE_RADIUS_MAX_FACTOR = 1.10
+FIRST_EDGE_MAX_ROUNDNESS_FRACTION = 0.05
 COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
+SIDE_VIEW_CAPTURE_IDS = frozenset(
+    {"2.1.2", "2.2.1", "3.1.1", "3.1.2", "6.1.2", "6.2.1", "7.1.1", "7.1.2"}
+)
 DIRECT_TOP_VIEW_MAX_Y_FRACTION = 0.65
 COARSE_SKIP_ACTION = "vision_lab_skip_coarse_assume_aligned"
-FEATURE_ROLE_CHOICES = (
-    "laser_top_long_edge_topview",
-    "laser_bottom_long_edge_topview",
-    "ball_candidate",
-    "ball_1_gross_ball",
-    "ball_1_top_ball",
-    "ball_1_side_ball",
-    "ball_2_gross_ball",
-    "ball_2_top_ball",
-    "ball_2_side_ball",
-    "laser_lasing_edge_sideview",
-    "laser_air_edge_sideview",
-    "laser_short_edge_sideview",
-    "trench_left_edge_sideview",
-    "trench_side_left",
-    "trench_side_right",
-    "fiducial_candidate",
-    "object_candidate",
-    "ignore",
-)
-
 CAPTURE_REVIEW_CONTEXT_LABELS = {
     "2.1.1": "BALL 1 - COARSE TOP VIEW",
     "2.1.2": "BALL 1 - COARSE SIDE VIEW AT SAME POSE",
@@ -93,7 +74,7 @@ CAPTURE_REVIEW_CONTEXT_LABELS = {
     "3.1.2": "BALL 1 - SIDE VIEW (REFINED GEOMETRY)",
     "4.1.1": "BALL 1 - WIDE TOP FRAMING",
     "4.1.2": "BALL 1 - TOP VIEW (HALF ZOOM)",
-    "4.1.3": "BALL 1 - FINE TOP RECTANGLE",
+    "4.1.3": "BALL 1 - FINE TOP LASER EDGES",
     "4.1.4": "BALL 1 - FINE TOP BALL",
     "6.1.1": "BALL 2 - COARSE TOP VIEW",
     "6.1.2": "BALL 2 - COARSE SIDE VIEW AT SAME POSE",
@@ -102,9 +83,10 @@ CAPTURE_REVIEW_CONTEXT_LABELS = {
     "7.1.2": "BALL 2 - SIDE VIEW (REFINED GEOMETRY)",
     "8.1.1": "BALL 2 - WIDE TOP FRAMING",
     "8.1.2": "BALL 2 - TOP VIEW (HALF ZOOM)",
-    "8.1.3": "BALL 2 - FINE TOP RECTANGLE",
+    "8.1.3": "BALL 2 - FINE TOP LASER EDGES",
     "8.1.4": "BALL 2 - FINE TOP BALL",
 }
+CURRENT_CLEANROOM_CAPTURE_IDS = frozenset(CAPTURE_REVIEW_CONTEXT_LABELS)
 
 SIDE_LINE_OPTIONS = (
     ("laser_lasing_edge_sideview", "Laser lasing edge (SIDE view)"),
@@ -138,7 +120,6 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
     "3.1.2": (
         ("ball_1_side_ball", "Ball 1 circle (SIDE MIRROR view)"),
         *SIDE_LINE_OPTIONS,
-        ("trench_left_edge_sideview", "Trench left edge (SIDE view)"),
         ("ignore", "Ignore this detection"),
     ),
     "4.1.1": (
@@ -177,14 +158,15 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
     "7.1.2": (
         ("ball_2_side_ball", "Ball 2 circle (SIDE MIRROR view)"),
         *SIDE_LINE_OPTIONS,
-        ("trench_left_edge_sideview", "Trench left edge (SIDE view)"),
         ("ignore", "Ignore this detection"),
     ),
     "8.1.1": (
+        ("ball_2_top_ball", "Ball 2 circle (TOP view)"),
         *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
     "8.1.2": (
+        ("ball_2_top_ball", "Ball 2 circle (TOP view)"),
         *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
@@ -197,16 +179,22 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
         ("ignore", "Ignore this detection"),
     ),
 }
+# Compatibility inventory used by cleanroom validation. It is derived only
+# from the current capture contract and is not used as a generic UI fallback.
+FEATURE_ROLE_CHOICES = tuple(
+    dict.fromkeys(
+        role
+        for options in CAPTURE_FEATURE_ROLE_OPTIONS.values()
+        for role, _label in options
+    )
+)
 
 
 def feature_role_options_for_capture(capture_id: str | None) -> tuple[tuple[str, str], ...]:
     """Return canonical role keys and operator-facing labels for one review capture."""
 
     capture_key = str(capture_id or "").strip()
-    return CAPTURE_FEATURE_ROLE_OPTIONS.get(
-        capture_key,
-        tuple((role, role) for role in FEATURE_ROLE_CHOICES),
-    )
+    return CAPTURE_FEATURE_ROLE_OPTIONS.get(capture_key, ())
 
 
 def feature_role_display_label(role: str, capture_id: str | None = None) -> str:
@@ -236,14 +224,6 @@ class VisionLine:
 
 
 @dataclass(frozen=True)
-class VisionIntersection:
-    x: float
-    y: float
-    score: float
-    label: str
-
-
-@dataclass(frozen=True)
 class VisionCircle:
     x: float
     y: float
@@ -253,88 +233,12 @@ class VisionCircle:
 
 
 @dataclass(frozen=True)
-class VisionRectangle:
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    missing_side: str | None
-    score: float
-    label: str
-    corners: tuple[tuple[float, float], ...] = ()
-
-
-@dataclass(frozen=True)
-class VisionSemicircle:
-    x: float
-    y: float
-    radius: float
-    orientation: str
-    score: float
-    label: str
-
-
-@dataclass(frozen=True)
-class VisionSilhouette:
-    x: float
-    y: float
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    area: float
-    score: float
-    label: str
-    contour_segments: tuple[tuple[float, float, float, float], ...] = ()
-    circle_contour_segments: tuple[tuple[float, float, float, float], ...] = ()
-    circle_x: float | None = None
-    circle_y: float | None = None
-    circle_radius: float | None = None
-
-
-@dataclass(frozen=True)
 class VisionRecognitionResult:
     algorithm_name: str
     display_name: str
     lines: tuple[VisionLine, ...]
-    intersections: tuple[VisionIntersection, ...]
     circles: tuple[VisionCircle, ...]
-    rectangles: tuple[VisionRectangle, ...]
-    semicircles: tuple[VisionSemicircle, ...]
-    silhouettes: tuple[VisionSilhouette, ...]
     message: str
-
-
-@dataclass(frozen=True)
-class VisionRectangleShortEdge:
-    start: tuple[float, float]
-    end: tuple[float, float]
-    midpoint: tuple[float, float]
-    length_px: float
-
-
-@dataclass(frozen=True)
-class VisionCircleReference:
-    source: str
-    x: float
-    y: float
-    radius: float | None
-    label: str
-    score: float
-
-
-@dataclass(frozen=True)
-class VisionRectangleCircleMeasurement:
-    short_edge_length_um: float
-    um_per_pixel: float
-    short_edge: VisionRectangleShortEdge
-    circle: VisionCircleReference
-    dx_px: float
-    dy_px: float
-    distance_px: float
-    dx_um: float
-    dy_um: float
-    distance_um: float
 
 
 @dataclass(frozen=True)
@@ -344,13 +248,6 @@ class VisionRecognitionTreeItem:
     shape_kind: str
     shape: Any
     source: str
-
-
-@dataclass(frozen=True)
-class VisionSelectedMeasurement:
-    rectangle_selection: VisionRecognitionTreeItem
-    circle_selection: VisionRecognitionTreeItem
-    measurement: VisionRectangleCircleMeasurement
 
 
 @dataclass(frozen=True)
@@ -369,6 +266,7 @@ class VisionROI:
     x2: float
     y2: float
     orientation: str = "right"
+    expected_radius_px: float | None = None
 
     @property
     def normalized(self) -> "VisionROI":
@@ -379,6 +277,7 @@ class VisionROI:
             x2=max(self.x1, self.x2),
             y2=max(self.y1, self.y2),
             orientation=self.orientation,
+            expected_radius_px=self.expected_radius_px,
         )
 
     @property
@@ -394,82 +293,10 @@ class VisionROI:
     @property
     def label(self) -> str:
         roi = self.normalized
-        display_kind = "edges" if self.kind == "box" else self.kind
-        suffix = f" {self.orientation}" if self.kind == "semicircle" else ""
-        return f"{display_kind}{suffix} ({roi.x1:.0f},{roi.y1:.0f})-({roi.x2:.0f},{roi.y2:.0f})"
-
-
-@dataclass(frozen=True)
-class AxisLineCandidate:
-    axis: str
-    coord: float
-    start: float
-    end: float
-    length: float
-    score: float
-
-
-@dataclass(frozen=True)
-class SegmentLineCandidate:
-    x1: float
-    y1: float
-    x2: float
-    y2: float
-    ux: float
-    uy: float
-    nx: float
-    ny: float
-    angle: float
-    offset: float
-    start: float
-    end: float
-    length: float
-    score: float
+        return f"{self.kind} ({roi.x1:.0f},{roi.y1:.0f})-({roi.x2:.0f},{roi.y2:.0f})"
 
 
 RECOGNIZERS = (
-    VisionRecognizer(
-        name="bright_threshold",
-        display_name="Bright threshold",
-        mode="bright",
-        quantile=0.985,
-    ),
-    VisionRecognizer(
-        name="dark_threshold",
-        display_name="Dark threshold",
-        mode="dark",
-        quantile=0.015,
-    ),
-    VisionRecognizer(
-        name="dark_adaptive",
-        display_name="Dark adaptive",
-        mode="dark_adaptive",
-        quantile=0.975,
-    ),
-    VisionRecognizer(
-        name="opencv_adaptive_dark",
-        display_name="OpenCV adaptive dark",
-        mode="opencv_adaptive_dark",
-        quantile=0.975,
-    ),
-    VisionRecognizer(
-        name="opencv_hough",
-        display_name="OpenCV Canny + Hough",
-        mode="opencv_hough",
-        quantile=0.985,
-    ),
-    VisionRecognizer(
-        name="opencv_hough_sized",
-        display_name="OpenCV Hough size-prior",
-        mode="opencv_hough_sized",
-        quantile=0.985,
-    ),
-    VisionRecognizer(
-        name="skimage_hough",
-        display_name="scikit-image Canny + Hough",
-        mode="skimage_hough",
-        quantile=0.985,
-    ),
     VisionRecognizer(
         name="skimage_hough_sized",
         display_name="scikit-image Hough size-prior",
@@ -489,69 +316,30 @@ RECOGNIZERS = (
         quantile=0.985,
     ),
     VisionRecognizer(
-        name="background_corrected_dark",
-        display_name="Background-corrected dark",
-        mode="background_dark",
-        quantile=0.975,
-    ),
-    VisionRecognizer(
-        name="dark_rim_edges",
-        display_name="Dark rim edges",
-        mode="dark_rim",
-        quantile=0.98,
-    ),
-    VisionRecognizer(
-        name="dark_multiscale",
-        display_name="Dark multiscale",
-        mode="dark_multiscale",
-        quantile=0.975,
-    ),
-    VisionRecognizer(
-        name="dark_silhouette",
-        display_name="Dark silhouette",
-        mode="dark_silhouette",
-        quantile=0.30,
-    ),
-    VisionRecognizer(
-        name="gradient_edges",
-        display_name="Gradient edges",
-        mode="gradient",
-        quantile=0.985,
-    ),
-    VisionRecognizer(
-        name="adaptive_contrast",
-        display_name="Adaptive contrast",
-        mode="adaptive_contrast",
+        name="first_edge_rake_spoke",
+        display_name="First edge rake + radial spoke",
+        mode="first_edge_rake_spoke",
         quantile=0.985,
     ),
 )
 RECOGNIZER_BY_NAME = {recognizer.name: recognizer for recognizer in RECOGNIZERS}
 DEFAULT_GEOMETRY_RECOGNIZER_NAME = "skimage_hough_sized"
 DEFAULT_CIRCLE_RECOGNIZER_NAME = "blur_tolerant_hough"
-DEFAULT_SILHOUETTE_RECOGNIZER_NAME = "dark_silhouette"
 DEFAULT_RECOGNIZER_NAME = DEFAULT_GEOMETRY_RECOGNIZER_NAME
+CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL = "Automatic (cleanroom defaults)"
 GEOMETRY_RECOGNIZER_NAMES = (
     "skimage_hough_sized",
-    "skimage_hough",
-    "opencv_hough_sized",
-    "opencv_hough",
     "blur_tolerant_hough",
     "large_transition_hough",
+    "first_edge_rake_spoke",
 )
-HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(
-    {
-        "opencv_hough",
-        "opencv_hough_sized",
-        "skimage_hough",
-        "skimage_hough_sized",
-        "blur_tolerant_hough",
-        "large_transition_hough",
-    }
+HOUGH_GEOMETRY_RECOGNIZER_NAMES = frozenset(GEOMETRY_RECOGNIZER_NAMES)
+CLEANROOM_UI_ROI_CHOICES = (
+    ("Edge ROI", "edges"),
+    ("Ball circle ROI", "circle"),
 )
-GEOMETRY_ROI_KINDS = frozenset({"box", "edges", "rectangle", "circle"})
-SILHOUETTE_RECOGNIZER_OFF_LABEL = "Off"
-
-
+CLEANROOM_UI_ROI_KINDS = frozenset(value for _label, value in CLEANROOM_UI_ROI_CHOICES)
+CLEANROOM_UI_SHAPE_KINDS = frozenset({"line", "circle"})
 @dataclass(frozen=True)
 class VisionPosition:
     id: str
@@ -576,6 +364,8 @@ class VisionPositionImage:
     machine_positions_um: dict[str, Any] | None = None
     camera_settings: dict[str, Any] | None = None
     standard_positions_path: Path | None = None
+    default_rois: tuple[VisionROI, ...] = ()
+    default_roi_roles: tuple[str, ...] = ()
 
     @property
     def display_name(self) -> str:
@@ -618,7 +408,10 @@ def load_standard_position_library(
     image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
     *,
     batch_names: Sequence[str] | None = DEFAULT_STANDARD_BATCH_NAMES,
+    role_defaults_path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH,
 ) -> VisionPositionLibrary:
+    """Load only current cleanroom reference pictures from ``image_root``."""
+
     root = Path(image_root)
     position_labels: dict[str, str] = {}
     position_batches: dict[str, set[str]] = {}
@@ -626,18 +419,25 @@ def load_standard_position_library(
     position_camera_settings: dict[str, dict[str, Any]] = {}
     images: list[VisionPositionImage] = []
     seen_images: set[tuple[str, Path]] = set()
+    defaults = load_role_default_rois(role_defaults_path)
 
     for batch_dir in _iter_batch_dirs(root, batch_names=batch_names):
-        batch = batch_dir.name
         metadata_path = batch_dir / "standard_positions.json"
+        is_flat_reference = (
+            batch_dir.resolve() == root.resolve()
+            and not metadata_path.is_file()
+            and not batch_dir.name.lower().startswith("v")
+        )
+        batch = CLEANROOM_REFERENCE_BATCH if is_flat_reference else batch_dir.name
         for raw_position in _read_batch_positions(batch_dir):
             position_id = normalize_standard_position_id(raw_position.get("id", ""))
-            if not position_id:
+            if position_id not in CURRENT_CLEANROOM_CAPTURE_IDS:
                 continue
             label = str(raw_position.get("label") or "").strip()
             _record_position(position_id, label, batch, position_labels, position_batches)
             machine_positions = _position_machine_positions(raw_position)
             camera_settings = _position_camera_settings(raw_position)
+            pairs = defaults.get(position_id, ())
             if machine_positions is not None:
                 position_machine_positions[position_id] = machine_positions
             if camera_settings is not None:
@@ -655,14 +455,17 @@ def load_standard_position_library(
                     machine_positions_um=machine_positions,
                     camera_settings=camera_settings,
                     standard_positions_path=metadata_path,
+                    default_rois=tuple(roi for _role, roi in pairs),
+                    default_roi_roles=tuple(role for role, _roi in pairs),
                 )
 
         for image_path in _iter_image_files(batch_dir):
             position_id = _infer_position_id_from_image_path(image_path)
-            if not position_id:
+            if position_id not in CURRENT_CLEANROOM_CAPTURE_IDS:
                 continue
             if position_id not in position_labels:
                 _record_position(position_id, "", batch, position_labels, position_batches)
+            pairs = defaults.get(position_id, ())
             _record_image(
                 position_id,
                 position_labels.get(position_id, ""),
@@ -673,6 +476,8 @@ def load_standard_position_library(
                 machine_positions_um=position_machine_positions.get(position_id),
                 camera_settings=position_camera_settings.get(position_id),
                 standard_positions_path=metadata_path,
+                default_rois=tuple(roi for _role, roi in pairs),
+                default_roi_roles=tuple(role for role, _roi in pairs),
             )
 
     positions = tuple(
@@ -692,6 +497,68 @@ def load_standard_position_library(
             image.path.name.lower(),
         )
     )
+    return VisionPositionLibrary(positions=positions, images=tuple(images))
+
+
+def load_compatible_run_picture_library(
+    run_directory: str | Path,
+    *,
+    role_defaults_path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH,
+) -> VisionPositionLibrary:
+    """Load the latest accepted pictures from one fully validated cleanroom run."""
+
+    from cleanroom_workflow import load_compatible_run_evidence
+
+    loaded = load_compatible_run_evidence(str(run_directory))
+    run_id = str(loaded["run_id"])
+    batch = f"{RUN_EVIDENCE_BATCH_PREFIX}{run_id}"
+    defaults = load_role_default_rois(role_defaults_path)
+    position_labels: dict[str, str] = {}
+    position_batches: dict[str, set[str]] = {}
+    images: list[VisionPositionImage] = []
+    seen_images: set[tuple[str, Path]] = set()
+
+    for capture_id, raw_capture in loaded["captures"].items():
+        capture_key = normalize_standard_position_id(capture_id)
+        if capture_key not in CURRENT_CLEANROOM_CAPTURE_IDS or not isinstance(raw_capture, dict):
+            continue
+        image_path = Path(str(raw_capture["raw_image_path"]))
+        review = raw_capture.get("review") if isinstance(raw_capture.get("review"), dict) else {}
+        pairs = defaults.get(capture_key, ())
+        label = CAPTURE_REVIEW_CONTEXT_LABELS[capture_key]
+        _record_position(capture_key, label, batch, position_labels, position_batches)
+        _record_image(
+            capture_key,
+            label,
+            batch,
+            image_path,
+            images,
+            seen_images,
+            machine_positions_um=(
+                review.get("machine_positions_after_grab_um")
+                if isinstance(review.get("machine_positions_after_grab_um"), dict)
+                else None
+            ),
+            camera_settings=(
+                review.get("camera_settings")
+                if isinstance(review.get("camera_settings"), dict)
+                else None
+            ),
+            default_rois=tuple(roi for _role, roi in pairs),
+            default_roi_roles=tuple(role for role, _roi in pairs),
+        )
+
+    positions = tuple(
+        VisionPosition(
+            id=position_id,
+            label=position_labels[position_id],
+            batches=tuple(sorted(position_batches[position_id], key=_batch_sort_key)),
+        )
+        for position_id in sorted(position_labels, key=standard_position_sort_key)
+    )
+    images.sort(key=lambda image: standard_position_sort_key(image.position_id))
+    if not images:
+        raise ValueError(f"compatible run {run_id} contains no current cleanroom pictures")
     return VisionPositionLibrary(positions=positions, images=tuple(images))
 
 
@@ -719,6 +586,8 @@ def _record_image(
     machine_positions_um: dict[str, Any] | None = None,
     camera_settings: dict[str, Any] | None = None,
     standard_positions_path: Path | None = None,
+    default_rois: tuple[VisionROI, ...] = (),
+    default_roi_roles: tuple[str, ...] = (),
 ) -> None:
     if image_path.suffix.lower() not in IMAGE_EXTENSIONS or not image_path.is_file():
         return
@@ -737,8 +606,72 @@ def _record_image(
             standard_positions_path=(
                 standard_positions_path if standard_positions_path and standard_positions_path.is_file() else None
             ),
+            default_rois=tuple(default_rois),
+            default_roi_roles=tuple(default_roi_roles),
         )
     )
+
+
+def load_role_default_rois(path: str | Path = DEFAULT_ROLE_DEFAULTS_PATH) -> dict[str, tuple[tuple[str, VisionROI], ...]]:
+    """Load only finite, feature-specific canonical ROI defaults."""
+
+    defaults_path = Path(path)
+    if not defaults_path.is_file():
+        return {}
+    try:
+        raw = json.loads(defaults_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    captures = raw.get("capture_defaults") if isinstance(raw, dict) else None
+    if not isinstance(captures, dict):
+        return {}
+    result: dict[str, tuple[tuple[str, VisionROI], ...]] = {}
+    for capture_id, role_entries in captures.items():
+        capture_key = str(capture_id)
+        if capture_key not in CURRENT_CLEANROOM_CAPTURE_IDS or not isinstance(role_entries, dict):
+            continue
+        allowed_roles = {
+            role
+            for role, _label in CAPTURE_FEATURE_ROLE_OPTIONS[capture_key]
+            if role != "ignore"
+        }
+        parsed: list[tuple[str, VisionROI]] = []
+        for role, entry in role_entries.items():
+            if str(role) not in allowed_roles:
+                continue
+            roi_data = entry.get("roi") if isinstance(entry, dict) else None
+            if not isinstance(roi_data, dict):
+                continue
+            roi_kind = str(roi_data.get("kind") or "").strip()
+            if roi_kind not in CLEANROOM_UI_ROI_KINDS:
+                continue
+            try:
+                roi = VisionROI(
+                    kind=roi_kind,
+                    x1=float(roi_data["x1"]),
+                    y1=float(roi_data["y1"]),
+                    x2=float(roi_data["x2"]),
+                    y2=float(roi_data["y2"]),
+                    orientation=str(roi_data.get("orientation") or "right"),
+                    expected_radius_px=(
+                        float(roi_data["expected_radius_px"])
+                        if roi_data.get("expected_radius_px") is not None
+                        else None
+                    ),
+                ).normalized
+            except (KeyError, TypeError, ValueError):
+                continue
+            expected_roi_kind = "circle" if "ball" in str(role) else "edges"
+            if (
+                roi.kind == expected_roi_kind
+                and all(math.isfinite(value) for value in (roi.x1, roi.y1, roi.x2, roi.y2))
+                and roi.width >= 3.0
+                and roi.height >= 3.0
+            ):
+                parsed.append((str(role), roi))
+        if parsed:
+            result[capture_key] = tuple(parsed)
+    return result
 
 
 def _position_machine_positions(raw_position: dict[str, Any]) -> dict[str, Any] | None:
@@ -773,6 +706,8 @@ def _iter_batch_dirs(
     if is_direct_batch:
         candidates = (root,)
     elif root.name.lower().startswith("v"):
+        candidates = (root,)
+    elif any(path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS for path in root.iterdir()):
         candidates = (root,)
     else:
         candidates = tuple(path for path in root.iterdir() if path.is_dir() and path.name.lower().startswith("v"))
@@ -824,6 +759,13 @@ def _batch_sort_key(batch: str) -> tuple[int, int, str]:
     match = re.fullmatch(r"v(\d+)", batch, flags=re.IGNORECASE)
     if match:
         return (0, int(match.group(1)), batch.lower())
+    if batch.startswith(RUN_EVIDENCE_BATCH_PREFIX):
+        run_id = batch[len(RUN_EVIDENCE_BATCH_PREFIX) :]
+        timestamp_match = re.match(r"^(\d{8})T(\d{6})", run_id)
+        timestamp = int("".join(timestamp_match.groups())) if timestamp_match else 0
+        # Negative timestamps keep the newest run first while retaining a
+        # deterministic fallback for non-timestamped development runs.
+        return (1, -timestamp, batch.lower())
     return (1, 0, batch.lower())
 
 
@@ -922,22 +864,14 @@ def recognize_coarse_top_ball(
             algorithm_name="cleanroom_coarse_top_ball",
             display_name="Cleanroom coarse top ball",
             lines=(),
-            intersections=(),
             circles=(),
-            rectangles=(),
-            semicircles=(),
-            silhouettes=(),
             message=f"Coarse top ball not detected; lower mirror excluded: {exc}",
         )
     return VisionRecognitionResult(
         algorithm_name="cleanroom_coarse_top_ball",
         display_name="Cleanroom coarse top ball",
         lines=(),
-        intersections=(),
         circles=(circle,),
-        rectangles=(),
-        semicircles=(),
-        silhouettes=(),
         message=(
             f"Detected {capture_id} ball in the upper direct camera view; "
             "lower mirror excluded"
@@ -1047,97 +981,71 @@ def recognize_shapes(
     rois: tuple[VisionROI, ...] | list[VisionROI] = (),
     *,
     geometry_sensitivity: float | None = None,
-    bright_rectangle_sensitivity: float | None = None,
-    silhouette_algorithm_name: str | None = None,
-    silhouette_sensitivity: float | None = None,
+    feature_role: str | None = None,
 ) -> VisionRecognitionResult:
-    recognizer = RECOGNIZER_BY_NAME[algorithm_name]
+    try:
+        recognizer = RECOGNIZER_BY_NAME[algorithm_name]
+    except KeyError as exc:
+        raise ValueError(f"unknown cleanroom recognizer: {algorithm_name}") from exc
     geometry_sensitivity_value = (
         DEFAULT_GEOMETRY_SENSITIVITY
         if geometry_sensitivity is None
         else clamp_geometry_sensitivity(geometry_sensitivity)
     )
-    bright_rectangle_sensitivity_value = (
-        DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY
-        if bright_rectangle_sensitivity is None
-        else clamp_bright_rectangle_sensitivity(bright_rectangle_sensitivity)
-    )
     analysis, scale = downsample_for_recognition(gray_image)
     selected_rois = tuple(rois)
-    edge_rois = tuple(roi for roi in selected_rois if roi.kind in {"box", "edges"})
-    rectangle_rois = tuple(roi for roi in selected_rois if roi.kind == "rectangle")
-    circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
-    semicircle_rois = tuple(roi for roi in selected_rois if roi.kind == "semicircle")
-    silhouette_rois = tuple(roi for roi in selected_rois if roi.kind == "silhouette")
-    mask_sensitivity = (
-        silhouette_sensitivity
-        if recognizer.mode == "dark_silhouette"
-        else geometry_sensitivity_value
-    )
-    if recognizer.mode == "large_transition_hough" and selected_rois:
-        # Three large blur scales are intentionally more expensive than the
-        # standard recognizers. Evaluate only the operator-drawn geometry ROIs
-        # so full 2592x1944 cleanroom frames remain interactive.
-        mask = recognition_mask_for_rois(
+    if not selected_rois:
+        raise ValueError(ROI_REQUIRED_MESSAGE)
+    unsupported_kinds = sorted({roi.kind for roi in selected_rois} - CLEANROOM_UI_ROI_KINDS)
+    if unsupported_kinds:
+        raise ValueError(
+            "unsupported cleanroom ROI kind(s): " + ", ".join(unsupported_kinds)
+        )
+    if recognizer.mode == "first_edge_rake_spoke":
+        return _recognize_first_edge_rake_spoke(
             analysis,
-            recognizer,
-            (*edge_rois, *rectangle_rois, *semicircle_rois),
+            selected_rois,
             scale,
-            sensitivity=mask_sensitivity,
+            geometry_sensitivity_value,
+            feature_role=feature_role,
         )
-    else:
-        mask = recognition_mask(
+    edge_rois = tuple(roi for roi in selected_rois if roi.kind == "edges")
+    circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
+    edge_source_mask = (
+        recognition_mask_for_rois(
             analysis,
             recognizer,
-            sensitivity=mask_sensitivity,
+            edge_rois,
+            scale,
+            sensitivity=geometry_sensitivity_value,
         )
-    silhouette_recognizer = None
-    if silhouette_algorithm_name:
-        silhouette_recognizer = RECOGNIZER_BY_NAME[silhouette_algorithm_name]
-    elif recognizer.mode == "dark_silhouette":
-        silhouette_recognizer = recognizer
+        if edge_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
     circle_recognizer = recognizer
-    circle_source_mask = mask
-    if recognizer.mode == "large_transition_hough" and (circle_rois or not selected_rois):
+    if recognizer.mode == "large_transition_hough":
         # The new recognizer is deliberately line-specific. Side-view reviews
         # mix line and circle ROIs, so retain the established blur-tolerant
         # circle detector instead of making the line choice regress ball
         # recognition.
         circle_recognizer = RECOGNIZER_BY_NAME[DEFAULT_CIRCLE_RECOGNIZER_NAME]
-        circle_source_mask = (
-            recognition_mask_for_rois(
-                analysis,
-                circle_recognizer,
-                circle_rois,
-                scale,
-                sensitivity=geometry_sensitivity_value,
-            )
-            if selected_rois
-            else recognition_mask(
-                analysis,
-                circle_recognizer,
-                sensitivity=geometry_sensitivity_value,
-            )
+    circle_source_mask = (
+        recognition_mask_for_rois(
+            analysis,
+            circle_recognizer,
+            circle_rois,
+            scale,
+            sensitivity=geometry_sensitivity_value,
         )
-    if selected_rois:
-        line_mask = mask_for_rois(mask, edge_rois, scale) if edge_rois else np.zeros_like(mask, dtype=bool)
-        rectangle_mask = (
-            mask_for_rois(mask, rectangle_rois, scale) if rectangle_rois else np.zeros_like(mask, dtype=bool)
-        )
-        circle_mask = (
-            mask_for_rois(circle_source_mask, circle_rois, scale)
-            if circle_rois
-            else np.zeros_like(mask, dtype=bool)
-        )
-        semicircle_mask = (
-            mask_for_rois(mask, semicircle_rois, scale) if semicircle_rois else np.zeros_like(mask, dtype=bool)
-        )
-    else:
-        line_mask = mask
-        rectangle_mask = np.zeros_like(mask, dtype=bool)
-        circle_mask = circle_source_mask
-        semicircle_mask = np.zeros_like(mask, dtype=bool)
-    height, width = analysis.shape
+        if circle_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
+    line_mask = mask_for_rois(edge_source_mask, edge_rois, scale)
+    circle_mask = (
+        mask_for_rois(circle_source_mask, circle_rois, scale)
+        if circle_rois
+        else np.zeros_like(analysis, dtype=bool)
+    )
 
     lines = [
         *_projection_lines(line_mask, scale),
@@ -1145,32 +1053,6 @@ def recognize_shapes(
         *_library_hough_lines(line_mask, edge_rois, scale, recognizer, geometry_sensitivity_value),
     ]
     lines = tuple(_dedupe_lines(lines))
-    rectangle_lines = _dedupe_lines(
-        [
-            *_projection_lines(rectangle_mask, scale),
-            *_component_lines(rectangle_mask, scale),
-            *_library_hough_lines(
-                rectangle_mask,
-                rectangle_rois,
-                scale,
-                recognizer,
-                geometry_sensitivity_value,
-            ),
-        ]
-    )
-    rectangles = tuple(
-        _dedupe_rectangles(
-            [
-                *_roi_rectangles(rectangle_lines, rectangle_rois),
-                *_roi_bright_rectangles(
-                    analysis,
-                    rectangle_rois,
-                    scale,
-                    bright_rectangle_sensitivity_value,
-                ),
-            ]
-        )
-    )
     circles = tuple(
         _dedupe_circles(
             [
@@ -1186,53 +1068,454 @@ def recognize_shapes(
             ]
         )
     )
-    semicircles = tuple(_roi_semicircles(semicircle_mask, semicircle_rois, scale))
-    if silhouette_recognizer is not None:
-        silhouette_source_mask = (
-            mask
-            if silhouette_recognizer is recognizer
-            else recognition_mask(analysis, silhouette_recognizer, sensitivity=silhouette_sensitivity)
-        )
-        if selected_rois:
-            silhouette_mask = (
-                mask_for_rois(silhouette_source_mask, silhouette_rois, scale)
-                if silhouette_rois
-                else np.zeros_like(mask, dtype=bool)
-            )
-        else:
-            silhouette_mask = silhouette_source_mask
-        silhouettes = tuple(_component_silhouettes(silhouette_mask, scale))
-    else:
-        silhouettes = ()
-    intersections = tuple(_line_intersections(lines, width * scale, height * scale))
-    if edge_rois:
-        intersections = tuple(
-            intersection
-            for intersection in intersections
-            if any(point_in_roi(intersection.x, intersection.y, roi) for roi in edge_rois)
-        )
-    algorithm_name_text = recognizer.name
-    display_name_text = recognizer.display_name
-    if silhouette_recognizer is not None and silhouette_recognizer is not recognizer:
-        algorithm_name_text = f"{recognizer.name}+{silhouette_recognizer.name}"
-        display_name_text = f"{recognizer.display_name} + {silhouette_recognizer.display_name}"
     message = (
-        f"{display_name_text}: "
-        f"{len(lines)} lines, {len(intersections)} intersections, "
-        f"{len(circles)} circles, {len(rectangles)} rectangles, "
-        f"{len(semicircles)} semicircles, {len(silhouettes)} silhouettes"
-        + (f" inside {len(selected_rois)} ROI" if selected_rois else "")
+        f"{recognizer.display_name}: {len(lines)} edge line(s), "
+        f"{len(circles)} circle(s) inside {len(selected_rois)} ROI(s)"
     )
     return VisionRecognitionResult(
-        algorithm_name=algorithm_name_text,
-        display_name=display_name_text,
+        algorithm_name=recognizer.name,
+        display_name=recognizer.display_name,
         lines=lines,
-        intersections=intersections,
         circles=circles,
-        rectangles=rectangles,
-        semicircles=semicircles,
-        silhouettes=silhouettes,
         message=message,
+    )
+
+
+def _merge_recognition_results(*results: VisionRecognitionResult | None) -> VisionRecognitionResult:
+    present = [result for result in results if result is not None]
+    if not present:
+        return VisionRecognitionResult(
+            algorithm_name="none",
+            display_name="No detection",
+            lines=(),
+            circles=(),
+            message="No cleanroom recognizer result was available.",
+        )
+    return VisionRecognitionResult(
+        algorithm_name="+".join(result.algorithm_name for result in present),
+        display_name=" + ".join(result.display_name for result in present),
+        lines=sum((result.lines for result in present), ()),
+        circles=sum((result.circles for result in present), ()),
+        message="; ".join(result.message for result in present),
+    )
+
+
+def recognize_cleanroom_defaults(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...] | list[VisionROI],
+    capture_id: str,
+    *,
+    geometry_sensitivity: float = DEFAULT_GEOMETRY_SENSITIVITY,
+    feature_role: str | None = None,
+) -> VisionRecognitionResult:
+    """Run the same circle/edge split used by the active cleanroom review UI."""
+
+    selected_rois = tuple(rois)
+    if not selected_rois:
+        raise ValueError(ROI_REQUIRED_MESSAGE)
+    circle_rois = tuple(roi for roi in selected_rois if roi.kind == "circle")
+    other_rois = tuple(roi for roi in selected_rois if roi.kind != "circle")
+
+    if capture_id in COARSE_TOP_CAPTURE_IDS and circle_rois:
+        circle_result = recognize_coarse_top_ball(gray_image, circle_rois, capture_id)
+    elif circle_rois:
+        circle_result = recognize_shapes(
+            gray_image,
+            DEFAULT_CIRCLE_RECOGNIZER_NAME,
+            circle_rois,
+            geometry_sensitivity=geometry_sensitivity,
+            feature_role=feature_role,
+        )
+    else:
+        circle_result = None
+
+    geometry_result = (
+        recognize_shapes(
+            gray_image,
+            DEFAULT_GEOMETRY_RECOGNIZER_NAME,
+            other_rois,
+            geometry_sensitivity=geometry_sensitivity,
+            feature_role=feature_role,
+        )
+        if other_rois
+        else None
+    )
+    result = _merge_recognition_results(circle_result, geometry_result)
+
+    if capture_id in SIDE_VIEW_CAPTURE_IDS:
+        edge_rois = tuple(roi for roi in selected_rois if roi.kind == "edges")
+        trench_lines = detect_side_trench_ruler_lines(gray_image, edge_rois)
+        if trench_lines:
+            result = VisionRecognitionResult(
+                algorithm_name=f"{result.algorithm_name}+two_line_trench_ruler",
+                display_name=f"{result.display_name} + two-line trench ruler",
+                lines=tuple(trench_lines) + result.lines,
+                circles=result.circles,
+                message=f"{result.message}; proposed side-view trench top/floor lines",
+            )
+    return result
+
+
+def _recognize_first_edge_rake_spoke(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    feature_role: str | None,
+) -> VisionRecognitionResult:
+    """Outside-to-inside first-edge searches following the supplied NI plan.
+
+    Line ROIs use a median-filtered rake with one profile every three pixels
+    and reject fits more than five degrees from the axis implied by the saved
+    outside-to-inside search direction.
+    Circle ROIs use two-degree radial spokes in a +/-10 percent annulus with
+    bilinear sampling.  The annulus comes only from an explicit
+    ``expected_radius_px`` calibration; the rough ROI supplies the search
+    center, not a made-up radius.  No gripper sector is masked until reviewed
+    per-view sector metadata exists.
+    """
+
+    edge_rois = tuple(roi for roi in rois if roi.kind == "edges")
+    circle_rois = tuple(roi for roi in rois if roi.kind == "circle")
+    lines = tuple(
+        _first_edge_rake_lines(
+            gray_image,
+            edge_rois,
+            scale,
+            sensitivity,
+            feature_role=feature_role,
+        )
+    )
+    circles = tuple(
+        _first_edge_spoke_circles(
+            gray_image,
+            circle_rois,
+            scale,
+            sensitivity,
+            # The plan identifies a masked sector only for one specific close
+            # side view. No per-capture sector calibration is stored yet.
+            exclude_upper_left=False,
+        )
+    )
+    uncalibrated_circle_rois = sum(
+        1 for roi in circle_rois if roi.expected_radius_px is None
+    )
+    message = (
+        "First edge rake + radial spoke: "
+        f"{len(lines)} first-edge line(s), {len(circles)} outside-in circle(s) "
+        f"inside {len(rois)} ROI. {uncalibrated_circle_rois} circle ROI(s) lack the required "
+        "operator-reviewed expected_radius_px calibration and were skipped."
+    )
+    return VisionRecognitionResult(
+        algorithm_name="first_edge_rake_spoke",
+        display_name="First edge rake + radial spoke",
+        lines=lines,
+        circles=circles,
+        message=message,
+    )
+
+
+def _first_edge_rake_lines(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    feature_role: str | None,
+) -> list[VisionLine]:
+    if not rois:
+        return []
+    smooth = cv2.medianBlur(grayscale_to_uint8(gray_image), FIRST_EDGE_MEDIAN_KERNEL)
+    result: list[VisionLine] = []
+    for raw_roi in rois:
+        roi = raw_roi.normalized
+        x1, y1, x2, y2 = roi_bounds(roi, scale, smooth.shape[1], smooth.shape[0])
+        if x2 - x1 < 3 or y2 - y1 < 3:
+            continue
+        crop = smooth[y1:y2, x1:x2].astype(np.float32)
+        direction = _first_edge_role_direction(feature_role) or _first_edge_rake_direction(
+            crop,
+            roi.orientation,
+        )
+        vertical_search = direction in {"up", "down"}
+        profiles = crop[:, ::FIRST_EDGE_RAKE_STEP_PX].T if vertical_search else crop[::FIRST_EDGE_RAKE_STEP_PX, :]
+        reversed_search = direction in {"up", "left"}
+        if reversed_search:
+            profiles = profiles[:, ::-1]
+        gradients = np.abs(np.diff(profiles, axis=1))
+        if gradients.size == 0:
+            continue
+        threshold = _first_edge_strength_threshold(gradients, sensitivity)
+        points: list[tuple[float, float]] = []
+        strengths: list[float] = []
+        for profile_index, gradient in enumerate(gradients):
+            hits = np.flatnonzero(gradient >= threshold)
+            if hits.size == 0:
+                continue
+            edge_index = float(hits[0]) + 0.5
+            if reversed_search:
+                edge_index = float(profiles.shape[1] - 1) - edge_index
+            strength = float(gradient[int(hits[0])])
+            if vertical_search:
+                px = float(x1 + profile_index * FIRST_EDGE_RAKE_STEP_PX)
+                py = float(y1) + edge_index
+            else:
+                px = float(x1) + edge_index
+                py = float(y1 + profile_index * FIRST_EDGE_RAKE_STEP_PX)
+            points.append((px * scale, py * scale))
+            strengths.append(strength)
+        minimum_points = max(3, math.ceil(profiles.shape[0] * FIRST_EDGE_MIN_POINT_FRACTION))
+        if len(points) < minimum_points:
+            continue
+        fitted = _robust_first_edge_line(points, vertical_search=vertical_search)
+        if fitted is None:
+            continue
+        x_start, y_start, x_end, y_end, inlier_fraction = fitted
+        fitted_angle_deg = math.degrees(math.atan2(y_end - y_start, x_end - x_start)) % 180.0
+        expected_angle_deg = 0.0 if vertical_search else 90.0
+        angle_deviation_deg = abs(fitted_angle_deg - expected_angle_deg)
+        angle_deviation_deg = min(angle_deviation_deg, 180.0 - angle_deviation_deg)
+        if angle_deviation_deg > FIRST_EDGE_MAX_AXIS_DEVIATION_DEG:
+            continue
+        contrast_score = min(1.0, float(np.median(strengths)) / max(threshold * 2.0, 1.0))
+        result.append(
+            VisionLine(
+                x1=x_start,
+                y1=y_start,
+                x2=x_end,
+                y2=y_end,
+                score=max(0.0, min(1.0, inlier_fraction * contrast_score)),
+                label=f"first-edge rake {direction}",
+            )
+        )
+    return result
+
+
+def roi_bounds(
+    roi: VisionROI,
+    scale: int,
+    image_width: int,
+    image_height: int,
+) -> tuple[int, int, int, int]:
+    normalized = roi.normalized
+    x1 = max(0, min(image_width, int(math.floor(normalized.x1 / scale))))
+    y1 = max(0, min(image_height, int(math.floor(normalized.y1 / scale))))
+    x2 = max(0, min(image_width, int(math.ceil(normalized.x2 / scale))))
+    y2 = max(0, min(image_height, int(math.ceil(normalized.y2 / scale))))
+    return x1, y1, x2, y2
+
+
+def _first_edge_role_direction(feature_role: str | None) -> str:
+    """Map role names that explicitly identify a rectangle side to NI directions."""
+
+    return {
+        "laser_top_long_edge_topview": "down",
+        "laser_bottom_long_edge_topview": "up",
+        "laser_lasing_edge_sideview": "down",
+        "laser_air_edge_sideview": "up",
+        "trench_side_left": "right",
+        "trench_side_right": "left",
+        "laser_short_edge_sideview": "left",
+    }.get(str(feature_role or ""), "")
+
+
+def _first_edge_rake_direction(crop: np.ndarray, orientation: str) -> str:
+    """Resolve legacy ROI direction from shape and bright-background evidence."""
+
+    height, width = crop.shape
+    normalized = orientation if orientation in {"left", "right", "up", "down"} else ""
+    if width >= 1.5 * height:
+        if normalized in {"up", "down"}:
+            return normalized
+        band = max(1, height // 5)
+        return "down" if float(np.median(crop[:band])) >= float(np.median(crop[-band:])) else "up"
+    if height >= 1.5 * width:
+        if normalized in {"left", "right"}:
+            return normalized
+        band = max(1, width // 5)
+        return "right" if float(np.median(crop[:, :band])) >= float(np.median(crop[:, -band:])) else "left"
+    return normalized or "right"
+
+
+def _first_edge_strength_threshold(gradients: np.ndarray, sensitivity: float) -> float:
+    values = np.asarray(gradients, dtype=np.float32).ravel()
+    noise = float(np.median(values))
+    strong = float(np.quantile(values, 0.90))
+    # Higher UI sensitivity accepts a weaker first physical transition.  The
+    # floor remains above the median profile noise instead of being repeatedly
+    # lowered for defocus, as required by the supplied plan.
+    fraction = 0.55 - 0.35 * clamp_geometry_sensitivity(sensitivity)
+    return max(2.0, noise + max(0.0, strong - noise) * fraction)
+
+
+def _robust_first_edge_line(
+    points: list[tuple[float, float]],
+    *,
+    vertical_search: bool,
+) -> tuple[float, float, float, float, float] | None:
+    values = np.asarray(points, dtype=np.float32)
+    keep = np.ones(len(values), dtype=bool)
+    for _iteration in range(2):
+        selected = values[keep]
+        if len(selected) < 3:
+            return None
+        vx, vy, x0, y0 = (float(value) for value in cv2.fitLine(selected, cv2.DIST_L2, 0, 0.01, 0.01).ravel())
+        residual = np.abs((values[:, 0] - x0) * vy - (values[:, 1] - y0) * vx)
+        median = float(np.median(residual[keep]))
+        mad = float(np.median(np.abs(residual[keep] - median)))
+        limit = max(2.0, median + 2.5 * max(mad, 0.5))
+        keep = residual <= limit
+    selected = values[keep]
+    if len(selected) < 3:
+        return None
+    vx, vy, x0, y0 = (float(value) for value in cv2.fitLine(selected, cv2.DIST_L2, 0, 0.01, 0.01).ravel())
+    if vertical_search:
+        x_start = float(np.min(selected[:, 0]))
+        x_end = float(np.max(selected[:, 0]))
+        if abs(vx) < 1e-9:
+            return None
+        y_start = y0 + (x_start - x0) * vy / vx
+        y_end = y0 + (x_end - x0) * vy / vx
+    else:
+        y_start = float(np.min(selected[:, 1]))
+        y_end = float(np.max(selected[:, 1]))
+        if abs(vy) < 1e-9:
+            return None
+        x_start = x0 + (y_start - y0) * vx / vy
+        x_end = x0 + (y_end - y0) * vx / vy
+    return x_start, y_start, x_end, y_end, float(len(selected)) / float(len(values))
+
+
+def _first_edge_spoke_circles(
+    gray_image: np.ndarray,
+    rois: tuple[VisionROI, ...],
+    scale: int,
+    sensitivity: float,
+    *,
+    exclude_upper_left: bool,
+) -> list[VisionCircle]:
+    if not rois:
+        return []
+    smooth = cv2.medianBlur(grayscale_to_uint8(gray_image), FIRST_EDGE_MEDIAN_KERNEL).astype(np.float32)
+    result: list[VisionCircle] = []
+    for raw_roi in rois:
+        roi = raw_roi.normalized
+        center_x = (roi.x1 + roi.x2) / (2.0 * scale)
+        center_y = (roi.y1 + roi.y2) / (2.0 * scale)
+        if roi.expected_radius_px is None or not math.isfinite(roi.expected_radius_px):
+            continue
+        nominal_radius = float(roi.expected_radius_px) / scale
+        if nominal_radius < 3.0:
+            continue
+        radii = np.arange(
+            nominal_radius * FIRST_EDGE_RADIUS_MAX_FACTOR,
+            nominal_radius * FIRST_EDGE_RADIUS_MIN_FACTOR - 0.5,
+            -1.0,
+            dtype=np.float32,
+        )
+        angles = np.deg2rad(np.arange(0.0, 360.0, FIRST_EDGE_SPOKE_STEP_DEG, dtype=np.float32))
+        if exclude_upper_left:
+            angles = angles[~((np.sin(angles) < 0.0) & (np.cos(angles) < 0.0))]
+        map_x = center_x + np.cos(angles)[:, None] * radii[None, :]
+        map_y = center_y + np.sin(angles)[:, None] * radii[None, :]
+        profiles = cv2.remap(
+            smooth,
+            map_x.astype(np.float32),
+            map_y.astype(np.float32),
+            interpolation=cv2.INTER_LINEAR,
+            borderMode=cv2.BORDER_REPLICATE,
+        )
+        gradients = np.abs(np.diff(profiles, axis=1))
+        if gradients.size == 0:
+            continue
+        threshold = _first_edge_strength_threshold(gradients, sensitivity)
+        points: list[tuple[float, float]] = []
+        strengths: list[float] = []
+        for angle_index, gradient in enumerate(gradients):
+            hits = np.flatnonzero(gradient >= threshold)
+            if hits.size == 0:
+                continue
+            hit = int(hits[0])
+            radius = 0.5 * float(radii[hit] + radii[hit + 1])
+            angle = float(angles[angle_index])
+            points.append(
+                (
+                    (center_x + math.cos(angle) * radius) * scale,
+                    (center_y + math.sin(angle) * radius) * scale,
+                )
+            )
+            strengths.append(float(gradient[hit]))
+        minimum_points = max(12, math.ceil(len(angles) * FIRST_EDGE_MIN_POINT_FRACTION))
+        if len(points) < minimum_points:
+            continue
+        fitted = _robust_first_edge_circle(points)
+        if fitted is None:
+            continue
+        fitted_x, fitted_y, fitted_radius, inlier_fraction, roundness = fitted
+        nominal_scaled = nominal_radius * scale
+        if not (
+            nominal_scaled * FIRST_EDGE_RADIUS_MIN_FACTOR
+            <= fitted_radius
+            <= nominal_scaled * FIRST_EDGE_RADIUS_MAX_FACTOR
+        ):
+            continue
+        roundness_limit = max(2.0, fitted_radius * FIRST_EDGE_MAX_ROUNDNESS_FRACTION)
+        if roundness > roundness_limit:
+            continue
+        contrast_score = min(1.0, float(np.median(strengths)) / max(threshold * 2.0, 1.0))
+        score = inlier_fraction * contrast_score * max(0.0, 1.0 - roundness / roundness_limit)
+        result.append(
+            VisionCircle(
+                x=fitted_x,
+                y=fitted_y,
+                radius=fitted_radius,
+                score=max(0.0, min(1.0, score)),
+                label="outside-in first-edge spoke",
+            )
+        )
+    return result
+
+
+def _robust_first_edge_circle(
+    points: list[tuple[float, float]],
+) -> tuple[float, float, float, float, float] | None:
+    values = np.asarray(points, dtype=np.float64)
+    keep = np.ones(len(values), dtype=bool)
+    fitted: tuple[float, float, float] | None = None
+    for _iteration in range(3):
+        selected = values[keep]
+        if len(selected) < 3:
+            return None
+        matrix = np.column_stack((2.0 * selected[:, 0], 2.0 * selected[:, 1], np.ones(len(selected))))
+        target = selected[:, 0] ** 2 + selected[:, 1] ** 2
+        center_x, center_y, offset = np.linalg.lstsq(matrix, target, rcond=None)[0]
+        radius_squared = float(offset + center_x**2 + center_y**2)
+        if radius_squared <= 0.0:
+            return None
+        radius = math.sqrt(radius_squared)
+        fitted = (float(center_x), float(center_y), radius)
+        residual = np.abs(np.hypot(values[:, 0] - center_x, values[:, 1] - center_y) - radius)
+        median = float(np.median(residual[keep]))
+        mad = float(np.median(np.abs(residual[keep] - median)))
+        keep = residual <= max(2.0, median + 2.5 * max(mad, 0.5))
+    if fitted is None or int(np.count_nonzero(keep)) < 3:
+        return None
+    selected = values[keep]
+    matrix = np.column_stack((2.0 * selected[:, 0], 2.0 * selected[:, 1], np.ones(len(selected))))
+    target = selected[:, 0] ** 2 + selected[:, 1] ** 2
+    center_x, center_y, offset = np.linalg.lstsq(matrix, target, rcond=None)[0]
+    radius_squared = float(offset + center_x**2 + center_y**2)
+    if radius_squared <= 0.0:
+        return None
+    radius = math.sqrt(radius_squared)
+    residual = np.abs(np.hypot(values[keep, 0] - center_x, values[keep, 1] - center_y) - radius)
+    return (
+        float(center_x),
+        float(center_y),
+        radius,
+        float(np.count_nonzero(keep)) / float(len(values)),
+        float(np.std(residual)),
     )
 
 
@@ -1269,9 +1552,7 @@ def roi_mask_for_shape(
             continue
         if normalized.kind == "circle":
             mask |= circle_roi_mask(full_x, full_y, normalized)
-        elif normalized.kind == "semicircle":
-            mask |= circle_roi_mask(full_x, full_y, normalized)
-        else:
+        elif normalized.kind == "edges":
             mask |= (
                 (full_x >= normalized.x1)
                 & (full_x <= normalized.x2)
@@ -1285,270 +1566,16 @@ def point_in_roi(x: float, y: float, roi: VisionROI) -> bool:
     normalized = roi.normalized
     if normalized.kind == "circle":
         return bool(circle_roi_mask(np.asarray([[x]]), np.asarray([[y]]), normalized)[0, 0])
-    if normalized.kind == "semicircle":
-        return bool(circle_roi_mask(np.asarray([[x]]), np.asarray([[y]]), normalized)[0, 0])
-    return normalized.x1 <= x <= normalized.x2 and normalized.y1 <= y <= normalized.y2
-
-
-def parse_short_edge_length_um(value: Any) -> float:
-    try:
-        length_um = float(str(value).strip())
-    except (TypeError, ValueError) as exc:
-        raise ValueError("Short edge um must be a positive finite number.") from exc
-    if length_um <= 0.0 or not math.isfinite(length_um):
-        raise ValueError("Short edge um must be a positive finite number.")
-    return length_um
-
-
-def rectangle_measurement_corners(rectangle: VisionRectangle) -> tuple[tuple[float, float], ...]:
-    if len(rectangle.corners) == 4:
-        return tuple((float(x), float(y)) for x, y in rectangle.corners)
-    return (
-        (float(rectangle.x1), float(rectangle.y1)),
-        (float(rectangle.x2), float(rectangle.y1)),
-        (float(rectangle.x2), float(rectangle.y2)),
-        (float(rectangle.x1), float(rectangle.y2)),
-    )
-
-
-def selected_rectangle_short_edge(
-    rectangle: VisionRectangle,
-    circle_x: float,
-    circle_y: float,
-) -> VisionRectangleShortEdge:
-    corners = rectangle_measurement_corners(rectangle)
-    edges: list[VisionRectangleShortEdge] = []
-    for index, start in enumerate(corners):
-        end = corners[(index + 1) % len(corners)]
-        midpoint = (0.5 * (start[0] + end[0]), 0.5 * (start[1] + end[1]))
-        length_px = math.hypot(end[0] - start[0], end[1] - start[1])
-        if length_px > 0.0:
-            edges.append(
-                VisionRectangleShortEdge(
-                    start=start,
-                    end=end,
-                    midpoint=midpoint,
-                    length_px=float(length_px),
-                )
-            )
-    if not edges:
-        raise ValueError("Rectangle has no measurable edge.")
-    short_edges = sorted(edges, key=lambda edge: edge.length_px)[:2]
-    return min(
-        short_edges,
-        key=lambda edge: math.hypot(edge.midpoint[0] - circle_x, edge.midpoint[1] - circle_y),
-    )
-
-
-def rectangle_circle_measurement(
-    rectangle: VisionRectangle,
-    circle: VisionCircleReference,
-    short_edge_length_um: float,
-) -> VisionRectangleCircleMeasurement:
-    length_um = parse_short_edge_length_um(short_edge_length_um)
-    short_edge = selected_rectangle_short_edge(rectangle, circle.x, circle.y)
-    if short_edge.length_px <= 0.0 or not math.isfinite(short_edge.length_px):
-        raise ValueError("Rectangle short edge must have a positive finite pixel length.")
-    um_per_pixel = length_um / short_edge.length_px
-    dx_px = short_edge.midpoint[0] - circle.x
-    dy_px = short_edge.midpoint[1] - circle.y
-    distance_px = math.hypot(dx_px, dy_px)
-    return VisionRectangleCircleMeasurement(
-        short_edge_length_um=float(length_um),
-        um_per_pixel=float(um_per_pixel),
-        short_edge=short_edge,
-        circle=circle,
-        dx_px=float(dx_px),
-        dy_px=float(dy_px),
-        distance_px=float(distance_px),
-        dx_um=float(dx_px * um_per_pixel),
-        dy_um=float(dy_px * um_per_pixel),
-        distance_um=float(distance_px * um_per_pixel),
-    )
-
-
-def _axis_delta_payload(
-    *,
-    x: float,
-    y: float,
-    origin_x: float,
-    origin_y: float,
-    um_per_pixel: float,
-) -> dict[str, Any]:
-    dx_px = float(x - origin_x)
-    dy_px = float(y - origin_y)
-    distance_px = float(math.hypot(dx_px, dy_px))
-    return {
-        "px": {
-            "dx": dx_px,
-            "dy": dy_px,
-            "distance": distance_px,
-        },
-        "um": {
-            "x": float(dx_px * um_per_pixel),
-            "y": float(dy_px * um_per_pixel),
-            "dx": float(dx_px * um_per_pixel),
-            "dy": float(dy_px * um_per_pixel),
-            "distance": float(distance_px * um_per_pixel),
-        },
-    }
-
-
-def relative_measurement_payload_from_measurements(
-    measurements: Sequence[dict[str, Any]],
-) -> dict[str, Any] | None:
-    if not measurements:
-        return None
-    origin_measurement = measurements[0]
-    try:
-        um_per_pixel = float(origin_measurement["um_per_pixel"])
-        origin_center = origin_measurement["circle_center"]
-        origin_x = float(origin_center["x"])
-        origin_y = float(origin_center["y"])
-        short_edge = origin_measurement["short_edge"]
-        midpoint = short_edge["midpoint"]
-        midpoint_x = float(midpoint["x"])
-        midpoint_y = float(midpoint["y"])
-    except (KeyError, TypeError, ValueError) as exc:
-        raise ValueError("Measurement payload is missing required relative-position fields.") from exc
-
-    if um_per_pixel <= 0.0 or not math.isfinite(um_per_pixel):
-        raise ValueError("Measurement payload has invalid um/px conversion.")
-
-    edge_delta = _axis_delta_payload(
-        x=midpoint_x,
-        y=midpoint_y,
-        origin_x=origin_x,
-        origin_y=origin_y,
-        um_per_pixel=um_per_pixel,
-    )
-    circle_payloads: list[dict[str, Any]] = []
-    for index, measurement in enumerate(measurements, start=1):
-        try:
-            circle_center = measurement["circle_center"]
-            circle_x = float(circle_center["x"])
-            circle_y = float(circle_center["y"])
-            radius = circle_center.get("radius")
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Measurement payload is missing a circle center.") from exc
-        circle_delta = _axis_delta_payload(
-            x=circle_x,
-            y=circle_y,
-            origin_x=origin_x,
-            origin_y=origin_y,
-            um_per_pixel=um_per_pixel,
-        )
-        relative_um = circle_delta["um"]
-        circle_payloads.append(
-            {
-                "selection_index": index,
-                "roi_index": measurement.get("circle_roi_index"),
-                "source": measurement.get("circle_source"),
-                "feature_role": measurement.get("circle_feature_role") or "ball_candidate",
-                "center_px": {
-                    "x": circle_x,
-                    "y": circle_y,
-                    "radius": radius,
-                },
-                "relative_px": circle_delta["px"],
-                "relative_um": relative_um,
-                "x_um": relative_um["x"],
-                "y_um": relative_um["y"],
-                "distance_um": relative_um["distance"],
-            }
-        )
-
-    edge_relative_um = edge_delta["um"]
-    return {
-        "origin": "first_selected_circle_center",
-        "coordinate_system": {
-            "origin": "first_selected_circle_center",
-            "x_axis": "image +x",
-            "y_axis": "image +y",
-            "units": "um",
-        },
-        "short_edge_length_um": origin_measurement.get("short_edge_length_um"),
-        "um_per_pixel": um_per_pixel,
-        "rectangle_roi_index": origin_measurement.get("rectangle_roi_index"),
-        "rectangle_roi": origin_measurement.get("rectangle_roi"),
-        "origin_circle": circle_payloads[0],
-        "measure_edge": {
-            "start_px": short_edge.get("start"),
-            "end_px": short_edge.get("end"),
-            "midpoint_px": {
-                "x": midpoint_x,
-                "y": midpoint_y,
-            },
-            "length_px": short_edge.get("length_px"),
-            "midpoint_relative_px": edge_delta["px"],
-            "midpoint_relative_um": edge_relative_um,
-            "x_um": edge_relative_um["x"],
-            "y_um": edge_relative_um["y"],
-            "distance_um": edge_relative_um["distance"],
-        },
-        "edge_midpoint_relative_um": edge_relative_um,
-        "circles": circle_payloads,
-        "circle_positions_relative_um": [
-            {
-                "selection_index": circle["selection_index"],
-                "roi_index": circle["roi_index"],
-                "source": circle["source"],
-                "feature_role": circle.get("feature_role"),
-                "x_um": circle["x_um"],
-                "y_um": circle["y_um"],
-                "dx": circle["relative_um"]["dx"],
-                "dy": circle["relative_um"]["dy"],
-                "distance": circle["distance_um"],
-            }
-            for circle in circle_payloads
-        ],
-    }
-
-
-def format_relative_measurement_for_yase(
-    relative_measurement: dict[str, Any] | None,
-    fallback_status: str,
-) -> str:
-    if relative_measurement is None:
-        return fallback_status
-    origin = relative_measurement["origin_circle"]
-    edge_um = relative_measurement["edge_midpoint_relative_um"]
-    parts = [
-        (
-            "Vision relative measurement: "
-            f"origin circle ROI {origin.get('roi_index')} = (0.000, 0.000) um; "
-            f"edge midpoint x={edge_um['x']:.3f} um, y={edge_um['y']:.3f} um, "
-            f"dist={edge_um['distance']:.3f} um"
-        )
-    ]
-    other_circles = relative_measurement["circles"][1:]
-    if other_circles:
-        circle_text = "; ".join(
-            (
-                f"circle ROI {circle.get('roi_index')} "
-                f"x={circle['x_um']:.3f} um, y={circle['y_um']:.3f} um, "
-                f"dist={circle['distance_um']:.3f} um"
-            )
-            for circle in other_circles
-        )
-        parts.append(f"other circles vs origin: {circle_text}")
-    return " | ".join(parts)
+    if normalized.kind == "edges":
+        return normalized.x1 <= x <= normalized.x2 and normalized.y1 <= y <= normalized.y2
+    return False
 
 
 def default_feature_role_for_selection(shape_kind: str, source: str) -> str:
-    """Return a conservative canonical role implied by a recognition item."""
+    """Avoid inventing a cleanroom role when no capture contract is known."""
 
-    normalized_kind = str(shape_kind or "").strip()
-    normalized_source = str(source or "").strip()
-    if normalized_kind == "line" or normalized_source == "side_reference_line":
-        return "laser_air_edge_sideview"
-    if normalized_kind == "circle" or normalized_source == "silhouette_circle":
-        return "ball_candidate"
-    if normalized_kind == "silhouette":
-        return "object_candidate"
-    if normalized_kind == "intersection":
-        return "fiducial_candidate"
-    return "unknown"
+    del shape_kind, source
+    return "ignore"
 
 
 def initial_selected_recognition_items(session: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1569,20 +1596,9 @@ def recognition_payload_center(item: dict[str, Any]) -> tuple[float, float] | No
         return None
     kind = str(item.get("shape_kind") or "")
     try:
-        if kind in {"circle", "intersection", "semicircle", "silhouette"}:
+        if kind == "circle":
             return float(shape["x"]), float(shape["y"])
         if kind == "line":
-            return (
-                0.5 * (float(shape["x1"]) + float(shape["x2"])),
-                0.5 * (float(shape["y1"]) + float(shape["y2"])),
-            )
-        if kind == "rectangle":
-            corners = shape.get("corners")
-            if isinstance(corners, list) and len(corners) == 4:
-                return (
-                    sum(float(corner["x"]) for corner in corners) / 4.0,
-                    sum(float(corner["y"]) for corner in corners) / 4.0,
-                )
             return (
                 0.5 * (float(shape["x1"]) + float(shape["x2"])),
                 0.5 * (float(shape["y1"]) + float(shape["y2"])),
@@ -1612,6 +1628,8 @@ def expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
         "8.1.3": "trench_side_left",
         "8.1.4": "ball_2_top_ball",
     }
+    if capture_key in {"8.1.1", "8.1.2"} and shape_kind == "circle":
+        return "ball_2_top_ball"
     if capture_key in {"3.1.1", "3.1.2", "7.1.1", "7.1.2"} and shape_kind == "line":
         return "laser_air_edge_sideview"
     return roles.get(capture_key, default_feature_role_for_selection(shape_kind, shape_kind))
@@ -1624,22 +1642,6 @@ def circle_roi_mask(full_x: np.ndarray, full_y: np.ndarray, roi: VisionROI) -> n
     return (full_x - center_x) ** 2 + (full_y - center_y) ** 2 <= radius**2
 
 
-def semicircle_mask(full_x: np.ndarray, full_y: np.ndarray, roi: VisionROI) -> np.ndarray:
-    center_x = 0.5 * (roi.x1 + roi.x2)
-    center_y = 0.5 * (roi.y1 + roi.y2)
-    radius = 0.5 * max(roi.width, roi.height)
-    disk = (full_x - center_x) ** 2 + (full_y - center_y) ** 2 <= radius**2
-    if roi.orientation == "left":
-        return disk & (full_x <= center_x)
-    if roi.orientation == "right":
-        return disk & (full_x >= center_x)
-    if roi.orientation == "up":
-        return disk & (full_y <= center_y)
-    if roi.orientation == "down":
-        return disk & (full_y >= center_y)
-    return disk
-
-
 def recognition_mask(
     gray_image: np.ndarray,
     recognizer: VisionRecognizer,
@@ -1649,35 +1651,7 @@ def recognition_mask(
     if not gray_image.size:
         return np.zeros_like(gray_image, dtype=bool)
 
-    if recognizer.mode == "bright":
-        threshold = float(np.quantile(gray_image, recognizer.quantile))
-        mask = gray_image > threshold
-        if not mask.any():
-            mask = gray_image >= float(gray_image.max())
-    elif recognizer.mode == "dark":
-        threshold = float(np.quantile(gray_image, recognizer.quantile))
-        mask = gray_image < threshold
-        if not mask.any():
-            mask = gray_image <= float(gray_image.min())
-    elif recognizer.mode == "gradient":
-        gradient = gradient_magnitude(gray_image)
-        threshold = float(np.quantile(gradient, recognizer.quantile))
-        mask = gradient > threshold
-        if not mask.any():
-            mask = gradient >= float(gradient.max())
-    elif recognizer.mode == "dark_adaptive":
-        feature = np.maximum(local_mean(gray_image, radius=9) - gray_image, 0.0)
-        mask = high_feature_mask(feature, recognizer.quantile)
-    elif recognizer.mode == "opencv_adaptive_dark":
-        mask = opencv_adaptive_dark_mask(gray_image)
-        if not mask.any():
-            feature = np.maximum(local_mean(gray_image, radius=17) - gray_image, 0.0)
-            mask = high_feature_mask(feature, recognizer.quantile)
-    elif recognizer.mode in {"opencv_hough", "opencv_hough_sized"}:
-        mask = opencv_canny_mask(gray_image, sensitivity=sensitivity)
-        if not mask.any():
-            mask = high_feature_mask(gradient_magnitude(gray_image), recognizer.quantile)
-    elif recognizer.mode in {"skimage_hough", "skimage_hough_sized"}:
+    if recognizer.mode == "skimage_hough_sized":
         mask = skimage_canny_mask(gray_image, sensitivity=sensitivity)
         if not mask.any():
             mask = high_feature_mask(gradient_magnitude(gray_image), recognizer.quantile)
@@ -1689,32 +1663,6 @@ def recognition_mask(
         mask = large_transition_line_mask(gray_image, sensitivity=sensitivity)
         if not mask.any():
             mask = blur_tolerant_canny_mask(gray_image, sensitivity=sensitivity)
-    elif recognizer.mode == "background_dark":
-        feature = np.maximum(local_mean(gray_image, radius=23) - gray_image, 0.0)
-        mask = high_feature_mask(feature, recognizer.quantile)
-    elif recognizer.mode == "dark_rim":
-        dark_feature = np.maximum(local_mean(gray_image, radius=11) - gray_image, 0.0)
-        feature = gradient_magnitude(gray_image) * dark_feature
-        mask = high_feature_mask(feature, recognizer.quantile)
-    elif recognizer.mode == "dark_multiscale":
-        feature = np.maximum.reduce(
-            (
-                np.maximum(local_mean(gray_image, radius=5) - gray_image, 0.0),
-                np.maximum(local_mean(gray_image, radius=13) - gray_image, 0.0),
-                np.maximum(local_mean(gray_image, radius=27) - gray_image, 0.0),
-            )
-        )
-        mask = high_feature_mask(feature, recognizer.quantile)
-    elif recognizer.mode == "dark_silhouette":
-        quantile = recognizer.quantile if sensitivity is None else clamp_silhouette_sensitivity(sensitivity)
-        threshold_cap = 0.18 if sensitivity is None else 0.04 + 0.47 * quantile
-        threshold = min(threshold_cap, float(np.quantile(gray_image, quantile)))
-        mask = gray_image < threshold
-        if not mask.any():
-            mask = gray_image <= float(gray_image.min())
-    elif recognizer.mode == "adaptive_contrast":
-        feature = np.abs(gray_image - local_mean(gray_image, radius=9))
-        mask = high_feature_mask(feature, recognizer.quantile)
     else:
         raise ValueError(f"unknown recognizer mode: {recognizer.mode}")
 
@@ -1733,27 +1681,25 @@ def recognition_mask_for_rois(
     """Evaluate a recognizer only inside ROIs and place crops in a full-size mask."""
 
     result = np.zeros_like(gray_image, dtype=bool)
+    height, width = gray_image.shape
+    context = max(1, int(math.ceil(32 / max(scale, 1))))
     for bounds, _roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
         x1, y1, x2, y2 = bounds
+        crop_x1 = max(0, x1 - context)
+        crop_y1 = max(0, y1 - context)
+        crop_x2 = min(width, x2 + context)
+        crop_y2 = min(height, y2 + context)
         crop_mask = recognition_mask(
-            gray_image[y1:y2, x1:x2],
+            gray_image[crop_y1:crop_y2, crop_x1:crop_x2],
             recognizer,
             sensitivity=sensitivity,
         )
-        result[y1:y2, x1:x2] |= crop_mask
+        result[crop_y1:crop_y2, crop_x1:crop_x2] |= crop_mask
     return result
-
-
-def clamp_silhouette_sensitivity(value: float) -> float:
-    return min(MAX_SILHOUETTE_SENSITIVITY, max(MIN_SILHOUETTE_SENSITIVITY, float(value)))
 
 
 def clamp_geometry_sensitivity(value: float) -> float:
     return min(MAX_GEOMETRY_SENSITIVITY, max(MIN_GEOMETRY_SENSITIVITY, float(value)))
-
-
-def clamp_bright_rectangle_sensitivity(value: float) -> float:
-    return min(MAX_BRIGHT_RECTANGLE_SENSITIVITY, max(MIN_BRIGHT_RECTANGLE_SENSITIVITY, float(value)))
 
 
 def sensitivity_from_scale_x(x: float, width: float, minimum: float, maximum: float) -> float:
@@ -1774,28 +1720,6 @@ def geometry_sensitivity_from_scale_x(x: float, width: float) -> float:
     )
 
 
-def bright_rectangle_sensitivity_from_scale_x(x: float, width: float) -> float:
-    return clamp_bright_rectangle_sensitivity(
-        sensitivity_from_scale_x(
-            x,
-            width,
-            MIN_BRIGHT_RECTANGLE_SENSITIVITY,
-            MAX_BRIGHT_RECTANGLE_SENSITIVITY,
-        )
-    )
-
-
-def silhouette_sensitivity_from_scale_x(x: float, width: float) -> float:
-    return clamp_silhouette_sensitivity(
-        sensitivity_from_scale_x(
-            x,
-            width,
-            MIN_SILHOUETTE_SENSITIVITY,
-            MAX_SILHOUETTE_SENSITIVITY,
-        )
-    )
-
-
 def high_feature_mask(feature: np.ndarray, quantile: float) -> np.ndarray:
     feature = np.nan_to_num(feature.astype(float, copy=False), nan=0.0, posinf=0.0, neginf=0.0)
     if not feature.size or float(feature.max()) <= 1e-12:
@@ -1808,38 +1732,16 @@ def high_feature_mask(feature: np.ndarray, quantile: float) -> np.ndarray:
 
 
 def grayscale_to_uint8(gray_image: np.ndarray) -> np.ndarray:
-    return np.rint(np.clip(gray_image, 0.0, 1.0) * 255.0).astype(np.uint8)
-
-
-def opencv_adaptive_dark_mask(gray_image: np.ndarray) -> np.ndarray:
-    gray_u8 = grayscale_to_uint8(gray_image)
-    min_dimension = max(3, min(gray_u8.shape))
-    block_size = max(15, min(151, int(min_dimension // 30) | 1))
-    if block_size >= min_dimension:
-        block_size = max(3, (min_dimension - 1) | 1)
-    thresholded = cv2.adaptiveThreshold(
-        gray_u8,
-        255,
-        cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
-        cv2.THRESH_BINARY_INV,
-        block_size,
-        3,
-    )
-    return thresholded > 0
-
-
-def opencv_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
-    sensitivity_value = (
-        DEFAULT_GEOMETRY_SENSITIVITY
-        if sensitivity is None
-        else clamp_geometry_sensitivity(sensitivity)
-    )
-    gray_u8 = grayscale_to_uint8(gray_image)
-    blurred = cv2.medianBlur(gray_u8, 5) if min(gray_u8.shape) >= 5 else gray_u8
-    low_threshold = int(round(85.0 - 60.0 * sensitivity_value))
-    high_threshold = int(round(190.0 - 105.0 * sensitivity_value))
-    edges = cv2.Canny(blurred, max(10, low_threshold), max(30, high_threshold))
-    return edges > 0
+    values = np.asarray(gray_image)
+    if values.dtype == np.uint8:
+        return values
+    if np.issubdtype(values.dtype, np.integer):
+        maximum = float(np.iinfo(values.dtype).max)
+        return np.rint(np.clip(values.astype(np.float64), 0.0, maximum) * (255.0 / maximum)).astype(np.uint8)
+    finite = np.nan_to_num(values.astype(np.float64), nan=0.0, posinf=1.0, neginf=0.0)
+    if finite.size and float(np.max(finite)) > 1.0:
+        return np.rint(np.clip(finite, 0.0, 255.0)).astype(np.uint8)
+    return np.rint(np.clip(finite, 0.0, 1.0) * 255.0).astype(np.uint8)
 
 
 def skimage_canny_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
@@ -1950,20 +1852,6 @@ def gradient_magnitude(gray_image: np.ndarray) -> np.ndarray:
     return np.hypot(gx, gy)
 
 
-def local_mean(image: np.ndarray, radius: int = 9) -> np.ndarray:
-    pad = int(max(radius, 1))
-    padded = np.pad(image, pad, mode="edge")
-    integral = np.pad(padded, ((1, 0), (1, 0)), mode="constant").cumsum(axis=0).cumsum(axis=1)
-    size = 2 * pad + 1
-    total = (
-        integral[size:, size:]
-        - integral[:-size, size:]
-        - integral[size:, :-size]
-        + integral[:-size, :-size]
-    )
-    return total / float(size * size)
-
-
 def clean_binary_mask(mask: np.ndarray) -> np.ndarray:
     if mask.size == 0:
         return mask.astype(bool)
@@ -1980,61 +1868,6 @@ def clean_binary_mask(mask: np.ndarray) -> np.ndarray:
         + padded[2:, 2:]
     )
     return mask & (neighbors >= 2)
-
-
-def dilate_binary_mask(mask: np.ndarray, iterations: int = 1) -> np.ndarray:
-    result = mask.astype(bool, copy=False)
-    for _ in range(max(0, iterations)):
-        padded = np.pad(result, 1)
-        result = (
-            padded[:-2, :-2]
-            | padded[:-2, 1:-1]
-            | padded[:-2, 2:]
-            | padded[1:-1, :-2]
-            | padded[1:-1, 1:-1]
-            | padded[1:-1, 2:]
-            | padded[2:, :-2]
-            | padded[2:, 1:-1]
-            | padded[2:, 2:]
-        )
-    return result
-
-
-def fill_binary_holes(mask: np.ndarray) -> np.ndarray:
-    if mask.size == 0:
-        return mask.astype(bool)
-    result = mask.astype(bool, copy=True)
-    background = ~result
-    height, width = result.shape
-    visited = np.zeros(result.shape, dtype=bool)
-    stack: list[tuple[int, int]] = []
-
-    for x in range(width):
-        if background[0, x]:
-            stack.append((0, x))
-        if height > 1 and background[height - 1, x]:
-            stack.append((height - 1, x))
-    for y in range(1, max(height - 1, 1)):
-        if background[y, 0]:
-            stack.append((y, 0))
-        if width > 1 and background[y, width - 1]:
-            stack.append((y, width - 1))
-
-    while stack:
-        y, x = stack.pop()
-        if visited[y, x] or not background[y, x]:
-            continue
-        visited[y, x] = True
-        if y > 0:
-            stack.append((y - 1, x))
-        if y + 1 < height:
-            stack.append((y + 1, x))
-        if x > 0:
-            stack.append((y, x - 1))
-        if x + 1 < width:
-            stack.append((y, x + 1))
-
-    return result | (background & ~visited)
 
 
 def _projection_lines(mask: np.ndarray, scale: int) -> list[VisionLine]:
@@ -2313,9 +2146,7 @@ def _library_hough_lines(
     recognizer: VisionRecognizer,
     sensitivity: float,
 ) -> list[VisionLine]:
-    if recognizer.mode in {"opencv_hough", "opencv_hough_sized"}:
-        return _opencv_hough_lines(mask, rois, scale, sensitivity)
-    if recognizer.mode in {"skimage_hough", "skimage_hough_sized", "blur_tolerant_hough"}:
+    if recognizer.mode in {"skimage_hough_sized", "blur_tolerant_hough"}:
         return _skimage_hough_lines(mask, rois, scale, sensitivity)
     if recognizer.mode == "large_transition_hough":
         return _large_transition_hough_lines(mask, rois, scale, sensitivity)
@@ -2332,64 +2163,11 @@ def _library_hough_circles(
 ) -> list[VisionCircle]:
     if not rois:
         return []
-    if recognizer.mode == "opencv_hough":
-        return _opencv_hough_circles(gray_image, rois, scale, sensitivity)
-    if recognizer.mode == "opencv_hough_sized":
-        return _opencv_hough_circles(gray_image, rois, scale, sensitivity, prefer_roi_radius=True)
-    if recognizer.mode == "skimage_hough":
-        return _skimage_hough_circles(mask, rois, scale, sensitivity)
     if recognizer.mode == "skimage_hough_sized":
-        return _skimage_hough_circles(mask, rois, scale, sensitivity, prefer_roi_radius=True)
+        return _skimage_hough_circles(mask, rois, scale, sensitivity)
     if recognizer.mode == "blur_tolerant_hough":
         return _blur_tolerant_hough_circles(gray_image, rois, scale, sensitivity)
     return []
-
-
-def _opencv_hough_lines(
-    mask: np.ndarray,
-    rois: tuple[VisionROI, ...],
-    scale: int,
-    sensitivity: float,
-) -> list[VisionLine]:
-    sensitivity = clamp_geometry_sensitivity(sensitivity)
-    lines: list[VisionLine] = []
-    for bounds, roi in _rectangular_search_bounds(mask.shape, rois, scale):
-        x1, y1, x2, y2 = bounds
-        crop = (mask[y1:y2, x1:x2].astype(np.uint8)) * 255
-        if crop.size == 0 or not crop.any():
-            continue
-        crop_height, crop_width = crop.shape
-        max_dimension = max(crop_width, crop_height)
-        min_dimension = min(crop_width, crop_height)
-        min_length = max(8, int((0.28 - 0.18 * sensitivity) * max_dimension))
-        threshold = max(8, int((0.13 - 0.09 * sensitivity) * min_dimension))
-        max_line_gap = max(4, int((0.015 + 0.095 * sensitivity) * max_dimension))
-        raw_lines = cv2.HoughLinesP(
-            crop,
-            rho=1,
-            theta=np.pi / 180.0,
-            threshold=threshold,
-            minLineLength=min_length,
-            maxLineGap=max_line_gap,
-        )
-        if raw_lines is None:
-            continue
-        crop_lines: list[VisionLine] = []
-        for raw_line in raw_lines[:30]:
-            local_x1, local_y1, local_x2, local_y2 = (float(value) for value in raw_line[0])
-            length = math.hypot(local_x2 - local_x1, local_y2 - local_y1)
-            crop_lines.append(
-                VisionLine(
-                    x1=(x1 + local_x1) * scale,
-                    y1=(y1 + local_y1) * scale,
-                    x2=(x1 + local_x2) * scale,
-                    y2=(y1 + local_y2) * scale,
-                    score=min(1.0, length / max(crop_width, crop_height, 1)),
-                    label="opencv hough",
-                )
-            )
-        lines.extend(_merge_axis_aligned_hough_lines(crop_lines, roi, max_line_gap * scale))
-    return lines
 
 
 def _skimage_hough_lines(
@@ -2509,85 +2287,11 @@ def _line_mask_support(
     return float(supported.mean())
 
 
-def _opencv_hough_circles(
-    gray_image: np.ndarray,
-    rois: tuple[VisionROI, ...],
-    scale: int,
-    sensitivity: float,
-    *,
-    prefer_roi_radius: bool = False,
-) -> list[VisionCircle]:
-    sensitivity = clamp_geometry_sensitivity(sensitivity)
-    circles: list[VisionCircle] = []
-    for bounds, roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
-        x1, y1, x2, y2 = bounds
-        crop = grayscale_to_uint8(gray_image[y1:y2, x1:x2])
-        if crop.size == 0:
-            continue
-        crop = cv2.medianBlur(crop, 5) if min(crop.shape) >= 5 else crop
-        roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
-        if prefer_roi_radius:
-            min_radius = max(4, int(0.70 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.30 * roi_radius))
-            min_distance = max(8.0, 0.45 * roi_radius)
-        else:
-            min_radius = max(4, int(0.35 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.08 * roi_radius))
-            min_distance = max(12.0, 0.75 * roi_radius)
-        raw_circles = cv2.HoughCircles(
-            crop,
-            cv2.HOUGH_GRADIENT,
-            dp=1.2,
-            minDist=min_distance,
-            param1=max(35, int(round(120.0 - 70.0 * sensitivity))),
-            param2=max(8, int(round(28.0 - 16.0 * sensitivity))),
-            minRadius=min_radius,
-            maxRadius=max_radius,
-        )
-        if raw_circles is None:
-            continue
-        crop_circles: list[VisionCircle] = []
-        for local_x, local_y, radius in np.round(raw_circles[0, :8]).astype(float):
-            circle_x = (x1 + local_x) * scale
-            circle_y = (y1 + local_y) * scale
-            circle_radius = radius * scale
-            if not point_in_roi(circle_x, circle_y, roi):
-                continue
-            if prefer_roi_radius:
-                score = _circle_roi_prior_score(
-                    circle_x,
-                    circle_y,
-                    circle_radius,
-                    roi,
-                    roi_radius,
-                    scale,
-                    base_score=1.0,
-                )
-                label = "opencv hough size-prior"
-            else:
-                score = 0.90
-                label = "opencv hough"
-            crop_circles.append(
-                VisionCircle(
-                    x=float(circle_x),
-                    y=float(circle_y),
-                    radius=float(circle_radius),
-                    score=float(score),
-                    label=label,
-                )
-            )
-        crop_circles.sort(key=lambda circle: circle.score, reverse=True)
-        circles.extend(crop_circles)
-    return circles
-
-
 def _skimage_hough_circles(
     mask: np.ndarray,
     rois: tuple[VisionROI, ...],
     scale: int,
     sensitivity: float,
-    *,
-    prefer_roi_radius: bool = False,
 ) -> list[VisionCircle]:
     sensitivity = clamp_geometry_sensitivity(sensitivity)
     circles: list[VisionCircle] = []
@@ -2597,16 +2301,9 @@ def _skimage_hough_circles(
         if crop.size == 0 or not crop.any():
             continue
         roi_radius = max(5.0, 0.5 * min(roi.width, roi.height) / max(scale, 1))
-        if prefer_roi_radius:
-            min_radius = max(4, int(0.70 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.30 * roi_radius))
-            min_distance = max(4, int(0.45 * roi_radius))
-            total_peaks = 8
-        else:
-            min_radius = max(4, int(0.35 * roi_radius))
-            max_radius = max(min_radius + 2, int(1.08 * roi_radius))
-            min_distance = max(4, int(0.5 * roi_radius))
-            total_peaks = 5
+        min_radius = max(4, int(0.70 * roi_radius))
+        max_radius = max(min_radius + 2, int(1.30 * roi_radius))
+        min_distance = max(4, int(0.45 * roi_radius))
         radius_step = max(1, int((max_radius - min_radius) / 24))
         hough_radii = np.arange(min_radius, max_radius + 1, radius_step)
         if hough_radii.size == 0:
@@ -2615,7 +2312,7 @@ def _skimage_hough_circles(
         accums, centers_x, centers_y, radii = hough_circle_peaks(
             hough_res,
             hough_radii,
-            total_num_peaks=total_peaks,
+            total_num_peaks=8,
             min_xdistance=min_distance,
             min_ydistance=min_distance,
             threshold=0.08 + 0.18 * (1.0 - sensitivity),
@@ -2627,27 +2324,22 @@ def _skimage_hough_circles(
             circle_radius = float(radius) * scale
             if not point_in_roi(circle_x, circle_y, roi):
                 continue
-            if prefer_roi_radius:
-                score = _circle_roi_prior_score(
-                    circle_x,
-                    circle_y,
-                    circle_radius,
-                    roi,
-                    roi_radius,
-                    scale,
-                    base_score=min(1.0, float(accum)),
-                )
-                label = "skimage hough size-prior"
-            else:
-                score = min(1.0, float(accum))
-                label = "skimage hough"
+            score = _circle_roi_prior_score(
+                circle_x,
+                circle_y,
+                circle_radius,
+                roi,
+                roi_radius,
+                scale,
+                base_score=min(1.0, float(accum)),
+            )
             crop_circles.append(
                 VisionCircle(
                     x=float(circle_x),
                     y=float(circle_y),
                     radius=float(circle_radius),
                     score=float(score),
-                    label=label,
+                    label="skimage hough size-prior",
                 )
             )
         crop_circles.sort(key=lambda circle: circle.score, reverse=True)
@@ -2835,9 +2527,7 @@ def _rectangular_search_bounds(
 ) -> list[tuple[tuple[int, int, int, int], VisionROI]]:
     height, width = image_shape
     if not rois:
-        if height * width > 1_000_000:
-            return []
-        rois = (VisionROI("box", 0, 0, width * scale, height * scale),)
+        return []
     bounds: list[tuple[tuple[int, int, int, int], VisionROI]] = []
     for roi in rois:
         normalized = roi.normalized
@@ -2849,876 +2539,6 @@ def _rectangular_search_bounds(
             continue
         bounds.append(((x1, y1, x2, y2), normalized))
     return bounds
-
-
-def _roi_bright_rectangles(
-    gray_image: np.ndarray,
-    rois: tuple[VisionROI, ...],
-    scale: int,
-    sensitivity: float,
-) -> list[VisionRectangle]:
-    rectangles: list[VisionRectangle] = []
-    if not rois:
-        return rectangles
-    sensitivity = clamp_bright_rectangle_sensitivity(sensitivity)
-    for bounds, _roi in _rectangular_search_bounds(gray_image.shape, rois, scale):
-        x1, y1, x2, y2 = bounds
-        crop = gray_image[y1:y2, x1:x2]
-        if crop.size == 0:
-            continue
-        mask = bright_silhouette_mask(crop, sensitivity=sensitivity)
-        crop_height, crop_width = crop.shape
-        min_pixels = max(24, int(0.025 * crop_width * crop_height))
-        for component_xs, component_ys in _connected_components(mask, min_pixels=min_pixels):
-            rectangle = _bright_rectangle_from_component(
-                component_xs,
-                component_ys,
-                crop_width,
-                crop_height,
-                x1,
-                y1,
-                scale,
-            )
-            if rectangle is not None:
-                rectangles.append(rectangle)
-    return _dedupe_rectangles(rectangles)
-
-
-def bright_silhouette_mask(gray_image: np.ndarray, *, sensitivity: float | None = None) -> np.ndarray:
-    if gray_image.size == 0:
-        return np.zeros_like(gray_image, dtype=bool)
-    sensitivity_value = (
-        DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY
-        if sensitivity is None
-        else clamp_bright_rectangle_sensitivity(sensitivity)
-    )
-    gray = np.nan_to_num(gray_image.astype(float, copy=False), nan=0.0, posinf=1.0, neginf=0.0)
-    dynamic_range = float(gray.max() - gray.min())
-    if dynamic_range <= 1e-6:
-        return np.zeros_like(gray, dtype=bool)
-    threshold = _otsu_threshold(gray)
-    threshold -= (sensitivity_value - DEFAULT_GEOMETRY_SENSITIVITY) * 0.08 * dynamic_range
-    threshold = min(float(gray.max()) - 1e-6, max(float(gray.min()) + 1e-6, threshold))
-    mask = gray > threshold
-    mask = clean_binary_mask(mask)
-    mask = fill_binary_holes(mask)
-    return mask if mask.any() else gray >= float(gray.max())
-
-
-def _otsu_threshold(gray_image: np.ndarray) -> float:
-    gray_u8 = grayscale_to_uint8(gray_image)
-    threshold, _thresholded = cv2.threshold(
-        gray_u8,
-        0,
-        255,
-        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
-    )
-    return float(threshold) / 255.0
-
-
-def _bright_rectangle_from_component(
-    xs: np.ndarray,
-    ys: np.ndarray,
-    crop_width: int,
-    crop_height: int,
-    offset_x: int,
-    offset_y: int,
-    scale: int,
-) -> VisionRectangle | None:
-    if xs.size == 0:
-        return None
-    x_min = int(xs.min())
-    x_max = int(xs.max())
-    y_min = int(ys.min())
-    y_max = int(ys.max())
-    width = float(x_max - x_min + 1)
-    height = float(y_max - y_min + 1)
-    if width < max(12.0, 0.20 * crop_width) or height < max(12.0, 0.20 * crop_height):
-        return None
-    area = float(xs.size)
-    bbox_area = max(width * height, 1.0)
-    crop_area = max(float(crop_width * crop_height), 1.0)
-    fill_ratio = area / bbox_area
-    crop_coverage = area / crop_area
-    # If the bright component is effectively the whole ROI, the ROI probably does not contain darker background.
-    if crop_coverage > 0.88 or (width > 0.96 * crop_width and height > 0.96 * crop_height):
-        return None
-    if fill_ratio < 0.35:
-        return None
-    if xs.size >= 5:
-        points = np.column_stack((xs.astype(np.float32), ys.astype(np.float32)))
-        rect = cv2.minAreaRect(points)
-        rect_width, rect_height = (float(value) for value in rect[1])
-        min_side = min(rect_width, rect_height)
-        max_side = max(rect_width, rect_height)
-        if min_side >= max(8.0, 0.14 * min(crop_width, crop_height)) and max_side >= max(
-            12.0,
-            0.20 * max(crop_width, crop_height),
-        ):
-            rect_area = max(rect_width * rect_height, 1.0)
-            rotated_fill_ratio = min(1.0, area / rect_area)
-            if rotated_fill_ratio >= 0.42:
-                local_corners = _order_rectangle_corners(cv2.boxPoints(rect))
-                global_corners = tuple(
-                    (
-                        float((offset_x + corner_x) * scale),
-                        float((offset_y + corner_y) * scale),
-                    )
-                    for corner_x, corner_y in local_corners
-                )
-                return _vision_rectangle_from_corners(
-                    global_corners,
-                    missing_side=None,
-                    score=min(1.0, 0.55 + 0.35 * rotated_fill_ratio + 0.10 * min(1.0, crop_coverage / 0.65)),
-                    label="bright silhouette",
-                )
-    corners = (
-        (float((offset_x + x_min) * scale), float((offset_y + y_min) * scale)),
-        (float((offset_x + x_max) * scale), float((offset_y + y_min) * scale)),
-        (float((offset_x + x_max) * scale), float((offset_y + y_max) * scale)),
-        (float((offset_x + x_min) * scale), float((offset_y + y_max) * scale)),
-    )
-    return _vision_rectangle_from_corners(
-        corners,
-        missing_side=None,
-        score=min(1.0, 0.55 + 0.35 * fill_ratio + 0.10 * min(1.0, crop_coverage / 0.65)),
-        label="bright silhouette",
-    )
-
-
-def _roi_rectangles(lines: list[VisionLine], rois: tuple[VisionROI, ...]) -> list[VisionRectangle]:
-    rectangles: list[VisionRectangle] = []
-    if not rois:
-        return rectangles
-    for roi in rois:
-        normalized = roi.normalized
-        roi_lines = [
-            line
-            for line in lines
-            if point_in_roi(0.5 * (line.x1 + line.x2), 0.5 * (line.y1 + line.y2), normalized)
-        ]
-        rectangle = _rectangle_from_lines(roi_lines, normalized)
-        if rectangle is not None:
-            rectangles.append(rectangle)
-    return _dedupe_rectangles(rectangles)
-
-
-def _rectangle_from_lines(lines: list[VisionLine], roi: VisionROI) -> VisionRectangle | None:
-    candidates = [
-        candidate
-        for candidate in (
-            _axis_aligned_rectangle_from_lines(lines, roi),
-            _rotated_rectangle_from_lines(lines, roi),
-        )
-        if candidate is not None
-    ]
-    if not candidates:
-        return None
-    return max(candidates, key=lambda rectangle: rectangle.score)
-
-
-def _axis_aligned_rectangle_from_lines(lines: list[VisionLine], roi: VisionROI) -> VisionRectangle | None:
-    horizontal: list[AxisLineCandidate] = []
-    vertical: list[AxisLineCandidate] = []
-    for line in lines:
-        candidate = _axis_line_candidate(line)
-        if candidate is None:
-            continue
-        if candidate.axis == "horizontal":
-            horizontal.append(candidate)
-        elif candidate.axis == "vertical":
-            vertical.append(candidate)
-    if len(horizontal) < 2 or not vertical:
-        return None
-
-    min_width = max(12.0, 0.15 * roi.width)
-    min_height = max(12.0, 0.15 * roi.height)
-    tolerance = max(8.0, 0.045 * max(roi.width, roi.height))
-    endpoint_tolerance = max(10.0, 0.065 * max(roi.width, roi.height))
-    best: VisionRectangle | None = None
-    best_score = -1.0
-
-    for first_index, first in enumerate(horizontal):
-        for second in horizontal[first_index + 1 :]:
-            top, bottom = (first, second) if first.coord <= second.coord else (second, first)
-            height = bottom.coord - top.coord
-            if height < min_height:
-                continue
-            if abs(top.start - bottom.start) > endpoint_tolerance:
-                continue
-            if abs(top.end - bottom.end) > endpoint_tolerance:
-                continue
-            left_x = 0.5 * (top.start + bottom.start)
-            right_x = 0.5 * (top.end + bottom.end)
-            width = right_x - left_x
-            if width < min_width:
-                continue
-
-            left_side = _matching_rectangle_side(vertical, left_x, top.coord, bottom.coord, tolerance)
-            right_side = _matching_rectangle_side(vertical, right_x, top.coord, bottom.coord, tolerance)
-            if left_side is None and right_side is None:
-                continue
-
-            missing_side = None
-            if left_side is None:
-                missing_side = "left"
-                side = right_side
-            elif right_side is None:
-                missing_side = "right"
-                side = left_side
-            else:
-                side = max((left_side, right_side), key=lambda item: item.score)
-
-            side_coverage = 0.0 if side is None else min(1.0, side.length / max(height, 1.0))
-            edge_alignment = 1.0 - min(
-                1.0,
-                (abs(top.start - bottom.start) + abs(top.end - bottom.end)) / max(2.0 * endpoint_tolerance, 1.0),
-            )
-            horizontal_coverage = min(1.0, (top.length + bottom.length) / max(2.0 * width, 1.0))
-            score = 0.35 * horizontal_coverage + 0.35 * side_coverage + 0.30 * edge_alignment
-            if missing_side is not None:
-                score *= 0.88
-            if score > best_score:
-                best_score = score
-                best = VisionRectangle(
-                    x1=float(left_x),
-                    y1=float(top.coord),
-                    x2=float(right_x),
-                    y2=float(bottom.coord),
-                    missing_side=missing_side,
-                    score=float(score),
-                    label="rectangle",
-                    corners=(
-                        (float(left_x), float(top.coord)),
-                        (float(right_x), float(top.coord)),
-                        (float(right_x), float(bottom.coord)),
-                        (float(left_x), float(bottom.coord)),
-                    ),
-                )
-
-    return best
-
-
-def _rotated_rectangle_from_lines(lines: list[VisionLine], roi: VisionROI) -> VisionRectangle | None:
-    candidates = [
-        candidate
-        for candidate in (_segment_line_candidate(line) for line in lines)
-        if candidate is not None and candidate.length >= 10.0
-    ]
-    if len(candidates) < 3:
-        return None
-
-    min_width = max(12.0, 0.15 * max(roi.width, roi.height))
-    min_height = max(10.0, 0.10 * min(roi.width, roi.height))
-    line_tolerance = max(8.0, 0.055 * max(roi.width, roi.height))
-    endpoint_tolerance = max(12.0, 0.080 * max(roi.width, roi.height))
-    best: VisionRectangle | None = None
-    best_score = -1.0
-
-    for first_index, first in enumerate(candidates):
-        for second in candidates[first_index + 1 :]:
-            if _angle_delta_mod_pi(first.angle, second.angle) > 0.20:
-                continue
-            u = np.asarray((first.ux, first.uy), dtype=float)
-            n = np.asarray((first.nx, first.ny), dtype=float)
-            second_offset = _line_midpoint_offset(second, n)
-            height = abs(second_offset - first.offset)
-            if height < min_height:
-                continue
-            first_start, first_end = first.start, first.end
-            second_start, second_end = _project_segment_interval(second, u)
-            if abs(first_start - second_start) > endpoint_tolerance:
-                continue
-            if abs(first_end - second_end) > endpoint_tolerance:
-                continue
-            start = 0.5 * (first_start + second_start)
-            end = 0.5 * (first_end + second_end)
-            width = end - start
-            if width < min_width:
-                continue
-            d1, d2 = sorted((first.offset, second_offset))
-            start_side = _matching_rotated_rectangle_side(candidates, u, n, start, d1, d2, line_tolerance)
-            end_side = _matching_rotated_rectangle_side(candidates, u, n, end, d1, d2, line_tolerance)
-            if start_side is None and end_side is None:
-                continue
-            missing_side = None
-            if start_side is None:
-                missing_side = "left"
-                side = end_side
-            elif end_side is None:
-                missing_side = "right"
-                side = start_side
-            else:
-                side = max((start_side, end_side), key=lambda item: item.score)
-
-            corners = tuple(
-                _point_from_axes(u, n, axis_position, offset)
-                for axis_position, offset in (
-                    (start, d1),
-                    (end, d1),
-                    (end, d2),
-                    (start, d2),
-                )
-            )
-            if not all(point_in_roi(x, y, roi) for x, y in corners):
-                continue
-            side_coverage = 0.0 if side is None else min(1.0, side.length / max(height, 1.0))
-            endpoint_alignment = 1.0 - min(
-                1.0,
-                (abs(first_start - second_start) + abs(first_end - second_end))
-                / max(2.0 * endpoint_tolerance, 1.0),
-            )
-            parallel_coverage = min(1.0, (first.length + second.length) / max(2.0 * width, 1.0))
-            score = 0.35 * parallel_coverage + 0.35 * side_coverage + 0.30 * endpoint_alignment
-            if missing_side is not None:
-                score *= 0.88
-            if score > best_score:
-                best_score = score
-                best = _vision_rectangle_from_corners(
-                    corners,
-                    missing_side=missing_side,
-                    score=float(score),
-                    label="rectangle",
-                )
-    return best
-
-
-def _axis_line_candidate(line: VisionLine) -> AxisLineCandidate | None:
-    dx = line.x2 - line.x1
-    dy = line.y2 - line.y1
-    length = math.hypot(dx, dy)
-    if length < 8.0:
-        return None
-    angle = math.atan2(dy, dx)
-    horizontal_delta = min(abs(angle), abs(math.pi - abs(angle)))
-    vertical_delta = abs(abs(angle) - math.pi / 2.0)
-    angle_tolerance = 0.20
-    if horizontal_delta <= angle_tolerance:
-        return AxisLineCandidate(
-            axis="horizontal",
-            coord=0.5 * (line.y1 + line.y2),
-            start=min(line.x1, line.x2),
-            end=max(line.x1, line.x2),
-            length=length,
-            score=line.score,
-        )
-    if vertical_delta <= angle_tolerance:
-        return AxisLineCandidate(
-            axis="vertical",
-            coord=0.5 * (line.x1 + line.x2),
-            start=min(line.y1, line.y2),
-            end=max(line.y1, line.y2),
-            length=length,
-            score=line.score,
-        )
-    return None
-
-
-def _segment_line_candidate(line: VisionLine) -> SegmentLineCandidate | None:
-    dx = line.x2 - line.x1
-    dy = line.y2 - line.y1
-    length = math.hypot(dx, dy)
-    if length < 8.0:
-        return None
-    ux = dx / length
-    uy = dy / length
-    if ux < -1e-9 or (abs(ux) <= 1e-9 and uy < 0.0):
-        ux = -ux
-        uy = -uy
-    nx = -uy
-    ny = ux
-    angle = math.atan2(uy, ux)
-    if angle < 0.0:
-        angle += math.pi
-    start, end = sorted((line.x1 * ux + line.y1 * uy, line.x2 * ux + line.y2 * uy))
-    offset = 0.5 * (line.x1 * nx + line.y1 * ny + line.x2 * nx + line.y2 * ny)
-    return SegmentLineCandidate(
-        x1=line.x1,
-        y1=line.y1,
-        x2=line.x2,
-        y2=line.y2,
-        ux=float(ux),
-        uy=float(uy),
-        nx=float(nx),
-        ny=float(ny),
-        angle=float(angle),
-        offset=float(offset),
-        start=float(start),
-        end=float(end),
-        length=float(length),
-        score=line.score,
-    )
-
-
-def _angle_delta_mod_pi(first: float, second: float) -> float:
-    delta = abs(math.atan2(math.sin(first - second), math.cos(first - second)))
-    return min(delta, abs(math.pi - delta))
-
-
-def _line_midpoint_offset(line: SegmentLineCandidate, normal: np.ndarray) -> float:
-    return 0.5 * (
-        line.x1 * float(normal[0])
-        + line.y1 * float(normal[1])
-        + line.x2 * float(normal[0])
-        + line.y2 * float(normal[1])
-    )
-
-
-def _project_segment_interval(line: SegmentLineCandidate, axis: np.ndarray) -> tuple[float, float]:
-    first = line.x1 * float(axis[0]) + line.y1 * float(axis[1])
-    second = line.x2 * float(axis[0]) + line.y2 * float(axis[1])
-    return (float(min(first, second)), float(max(first, second)))
-
-
-def _matching_rotated_rectangle_side(
-    lines: list[SegmentLineCandidate],
-    axis: np.ndarray,
-    normal: np.ndarray,
-    target_axis_position: float,
-    first_offset: float,
-    second_offset: float,
-    tolerance: float,
-) -> SegmentLineCandidate | None:
-    offset_span = second_offset - first_offset
-    if offset_span <= 0.0:
-        return None
-    side_angle = math.atan2(float(normal[1]), float(normal[0]))
-    matches: list[tuple[float, SegmentLineCandidate]] = []
-    for line in lines:
-        if min(_angle_delta_mod_pi(line.angle, side_angle), abs(_angle_delta_mod_pi(line.angle, side_angle) - math.pi)) > 0.22:
-            continue
-        axis_start, axis_end = _project_segment_interval(line, axis)
-        line_axis_position = 0.5 * (axis_start + axis_end)
-        if abs(line_axis_position - target_axis_position) > tolerance:
-            continue
-        offset_start, offset_end = _project_segment_interval(line, normal)
-        overlap = max(0.0, min(offset_end, second_offset) - max(offset_start, first_offset))
-        coverage = overlap / max(offset_span, 1.0)
-        if coverage < 0.55:
-            continue
-        connect_score = 1.0 - min(1.0, abs(line_axis_position - target_axis_position) / max(tolerance, 1.0))
-        matches.append((0.7 * coverage + 0.3 * connect_score, line))
-    if not matches:
-        return None
-    return max(matches, key=lambda item: item[0])[1]
-
-
-def _point_from_axes(axis: np.ndarray, normal: np.ndarray, axis_position: float, offset: float) -> tuple[float, float]:
-    point = axis * float(axis_position) + normal * float(offset)
-    return float(point[0]), float(point[1])
-
-
-def _order_rectangle_corners(corners: np.ndarray) -> tuple[tuple[float, float], ...]:
-    points = np.asarray(corners, dtype=float).reshape(-1, 2)
-    if points.shape[0] != 4:
-        return tuple((float(x), float(y)) for x, y in points)
-    center = points.mean(axis=0)
-    order = np.argsort(np.arctan2(points[:, 1] - center[1], points[:, 0] - center[0]))
-    ordered = points[order]
-    start_index = int(np.argmin(ordered[:, 0] + ordered[:, 1]))
-    ordered = np.roll(ordered, -start_index, axis=0)
-    return tuple((float(x), float(y)) for x, y in ordered)
-
-
-def _vision_rectangle_from_corners(
-    corners: tuple[tuple[float, float], ...],
-    *,
-    missing_side: str | None,
-    score: float,
-    label: str,
-) -> VisionRectangle:
-    xs = [corner[0] for corner in corners]
-    ys = [corner[1] for corner in corners]
-    return VisionRectangle(
-        x1=float(min(xs)),
-        y1=float(min(ys)),
-        x2=float(max(xs)),
-        y2=float(max(ys)),
-        missing_side=missing_side,
-        score=float(score),
-        label=label,
-        corners=tuple((float(x), float(y)) for x, y in corners),
-    )
-
-
-def _matching_rectangle_side(
-    vertical_lines: list[AxisLineCandidate],
-    x: float,
-    top_y: float,
-    bottom_y: float,
-    tolerance: float,
-) -> AxisLineCandidate | None:
-    height = bottom_y - top_y
-    if height <= 0.0:
-        return None
-    matches: list[tuple[float, AxisLineCandidate]] = []
-    for line in vertical_lines:
-        if abs(line.coord - x) > tolerance:
-            continue
-        if line.start > top_y + tolerance or line.end < bottom_y - tolerance:
-            continue
-        overlap = max(0.0, min(line.end, bottom_y) - max(line.start, top_y))
-        coverage = overlap / max(height, 1.0)
-        if coverage < 0.65:
-            continue
-        connect_score = 1.0 - min(1.0, abs(line.coord - x) / max(tolerance, 1.0))
-        matches.append((0.7 * coverage + 0.3 * connect_score, line))
-    if not matches:
-        return None
-    return max(matches, key=lambda item: item[0])[1]
-
-
-def _dedupe_rectangles(rectangles: list[VisionRectangle]) -> list[VisionRectangle]:
-    result: list[VisionRectangle] = []
-    for rectangle in sorted(
-        rectangles,
-        key=lambda item: (item.label == "bright silhouette", item.score),
-        reverse=True,
-    ):
-        center_x = 0.5 * (rectangle.x1 + rectangle.x2)
-        center_y = 0.5 * (rectangle.y1 + rectangle.y2)
-        duplicate = False
-        for existing in result:
-            existing_center_x = 0.5 * (existing.x1 + existing.x2)
-            existing_center_y = 0.5 * (existing.y1 + existing.y2)
-            center_delta = math.hypot(center_x - existing_center_x, center_y - existing_center_y)
-            size_delta = abs((rectangle.x2 - rectangle.x1) - (existing.x2 - existing.x1)) + abs(
-                (rectangle.y2 - rectangle.y1) - (existing.y2 - existing.y1)
-            )
-            if center_delta < 10.0 and size_delta < 18.0:
-                duplicate = True
-                break
-        if not duplicate:
-            result.append(rectangle)
-    return result[:20]
-
-
-def _roi_semicircles(mask: np.ndarray, rois: tuple[VisionROI, ...], scale: int) -> list[VisionSemicircle]:
-    semicircles: list[VisionSemicircle] = []
-    if not rois:
-        return semicircles
-    height, width = mask.shape
-    yy, xx = np.ogrid[:height, :width]
-    full_x = xx * scale
-    full_y = yy * scale
-    for roi in rois:
-        normalized = roi.normalized
-        roi_radius = 0.5 * max(normalized.width, normalized.height)
-        if roi_radius < 5.0:
-            continue
-        search_mask = mask & circle_roi_mask(full_x, full_y, normalized)
-        component_mask = dilate_binary_mask(search_mask, iterations=2)
-        for xs, ys in _connected_components(component_mask, min_pixels=18):
-            x1 = max(0, int(xs.min()) - 2)
-            x2 = min(width - 1, int(xs.max()) + 2)
-            y1 = max(0, int(ys.min()) - 2)
-            y2 = min(height - 1, int(ys.max()) + 2)
-            local_points = np.argwhere(search_mask[y1 : y2 + 1, x1 : x2 + 1])
-            if local_points.shape[0] < 8:
-                continue
-            component_ys = local_points[:, 0] + y1
-            component_xs = local_points[:, 1] + x1
-            semicircle = _component_semicircle(component_xs, component_ys, scale)
-            if semicircle is None:
-                continue
-            if not point_in_roi(semicircle.x, semicircle.y, normalized):
-                continue
-            semicircles.append(semicircle)
-    return _dedupe_semicircles(semicircles)[:20]
-
-
-def _component_silhouettes(mask: np.ndarray, scale: int) -> list[VisionSilhouette]:
-    silhouettes: list[VisionSilhouette] = []
-    for xs, ys in _connected_components(mask, min_pixels=80):
-        width = float(xs.max() - xs.min() + 1)
-        height = float(ys.max() - ys.min() + 1)
-        if width < 12.0 or height < 12.0:
-            continue
-        area_pixels = float(xs.size)
-        fill_ratio = area_pixels / max(width * height, 1.0)
-        if fill_ratio < 0.08:
-            continue
-        boundary_xs, boundary_ys, contour_segments = _component_contour(xs, ys, scale)
-        circle = _fit_silhouette_circle(boundary_xs, boundary_ys, xs, ys, scale)
-        circle_x, circle_y, circle_radius = circle if circle is not None else (None, None, None)
-        circle_contour_segments = (
-            _silhouette_circle_contour(xs, ys, circle_x, circle_y, circle_radius, scale)
-            if circle is not None
-            else ()
-        )
-        silhouettes.append(
-            VisionSilhouette(
-                x=float(xs.mean() * scale),
-                y=float(ys.mean() * scale),
-                x1=float(xs.min() * scale),
-                y1=float(ys.min() * scale),
-                x2=float(xs.max() * scale),
-                y2=float(ys.max() * scale),
-                area=float(area_pixels * scale * scale),
-                score=min(1.0, fill_ratio * 1.8),
-                label="dark silhouette",
-                contour_segments=contour_segments,
-                circle_contour_segments=circle_contour_segments,
-                circle_x=circle_x,
-                circle_y=circle_y,
-                circle_radius=circle_radius,
-            )
-        )
-    silhouettes.sort(key=lambda silhouette: silhouette.area, reverse=True)
-    return silhouettes[:20]
-
-
-def _component_contour(
-    xs: np.ndarray,
-    ys: np.ndarray,
-    scale: int,
-) -> tuple[np.ndarray, np.ndarray, tuple[tuple[float, float, float, float], ...]]:
-    component_pixels = set(zip(xs.tolist(), ys.tolist()))
-    boundary_xs: list[int] = []
-    boundary_ys: list[int] = []
-    segments: list[tuple[float, float, float, float]] = []
-    for raw_x, raw_y in zip(xs, ys):
-        x = int(raw_x)
-        y = int(raw_y)
-        is_boundary = False
-        left = float(x * scale)
-        top = float(y * scale)
-        right = float((x + 1) * scale)
-        bottom = float((y + 1) * scale)
-        if (x, y - 1) not in component_pixels:
-            segments.append((left, top, right, top))
-            is_boundary = True
-        if (x + 1, y) not in component_pixels:
-            segments.append((right, top, right, bottom))
-            is_boundary = True
-        if (x, y + 1) not in component_pixels:
-            segments.append((left, bottom, right, bottom))
-            is_boundary = True
-        if (x - 1, y) not in component_pixels:
-            segments.append((left, top, left, bottom))
-            is_boundary = True
-        if is_boundary:
-            boundary_xs.append(x)
-            boundary_ys.append(y)
-
-    if len(segments) > MAX_SILHOUETTE_CONTOUR_SEGMENTS:
-        step = len(segments) / MAX_SILHOUETTE_CONTOUR_SEGMENTS
-        segments = [segments[int(index * step)] for index in range(MAX_SILHOUETTE_CONTOUR_SEGMENTS)]
-
-    return (
-        np.asarray(boundary_xs, dtype=float),
-        np.asarray(boundary_ys, dtype=float),
-        tuple(segments),
-    )
-
-
-def _fit_silhouette_circle(
-    boundary_xs: np.ndarray,
-    boundary_ys: np.ndarray,
-    component_xs: np.ndarray,
-    component_ys: np.ndarray,
-    scale: int,
-) -> tuple[float, float, float] | None:
-    if boundary_xs.size < 24:
-        return None
-
-    min_x = float(component_xs.min())
-    max_x = float(component_xs.max())
-    min_y = float(component_ys.min())
-    max_y = float(component_ys.max())
-    width = max(max_x - min_x + 1.0, 1.0)
-    height = max(max_y - min_y + 1.0, 1.0)
-    min_radius = max(5.0, min(width, height) * 0.18)
-    max_radius = max(width, height) * 1.25
-
-    candidates: list[tuple[float, float, float, float]] = []
-    candidate_masks = [np.ones(boundary_xs.shape, dtype=bool)]
-    y_span = max_y - min_y
-    for fraction in (0.35, 0.40, 0.45, 0.50, 0.55, 0.60):
-        candidate_masks.append(boundary_ys >= min_y + fraction * y_span)
-
-    for candidate_mask in candidate_masks:
-        if int(candidate_mask.sum()) < 24:
-            continue
-        fitted = _fit_circle_to_points(boundary_xs[candidate_mask], boundary_ys[candidate_mask])
-        if fitted is None:
-            continue
-        center_x, center_y, radius, median_error = fitted
-        if radius < min_radius or radius > max_radius:
-            continue
-        margin = max(radius * 0.35, 4.0)
-        if not (min_x - margin <= center_x <= max_x + margin and min_y - margin <= center_y <= max_y + margin):
-            continue
-        radial_score = max(0.0, 1.0 - median_error / max(0.20 * radius, 1.0))
-        coverage = float(candidate_mask.sum()) / max(2.0 * math.pi * radius, 1.0)
-        coverage_score = min(1.0, coverage / 0.45)
-        score = 0.76 * radial_score + 0.24 * coverage_score
-        candidates.append((score, center_x, center_y, radius))
-
-    if not candidates:
-        return None
-    _, center_x, center_y, radius = max(candidates, key=lambda candidate: candidate[0])
-    return float(center_x * scale), float(center_y * scale), float(radius * scale)
-
-
-def _silhouette_circle_contour(
-    component_xs: np.ndarray,
-    component_ys: np.ndarray,
-    circle_x: float,
-    circle_y: float,
-    circle_radius: float,
-    scale: int,
-) -> tuple[tuple[float, float, float, float], ...]:
-    center_x = circle_x / scale
-    center_y = circle_y / scale
-    radius = circle_radius / scale
-    tolerance = max(1.5, 0.025 * radius)
-    selected = (component_xs.astype(float) - center_x) ** 2 + (
-        component_ys.astype(float) - center_y
-    ) ** 2 <= (radius + tolerance) ** 2
-    if int(selected.sum()) < 24:
-        return ()
-
-    selected_xs = component_xs[selected]
-    selected_ys = component_ys[selected]
-    x1 = int(max(0, math.floor(center_x - radius - tolerance - 2)))
-    x2 = int(math.ceil(center_x + radius + tolerance + 2))
-    y1 = int(max(0, math.floor(center_y - radius - tolerance - 2)))
-    y2 = int(math.ceil(center_y + radius + tolerance + 2))
-    local = np.zeros((y2 - y1 + 1, x2 - x1 + 1), dtype=bool)
-    local[selected_ys - y1, selected_xs - x1] = True
-
-    yy, xx = np.ogrid[y1 : y2 + 1, x1 : x2 + 1]
-    disk = (xx.astype(float) - center_x) ** 2 + (yy.astype(float) - center_y) ** 2 <= (
-        radius + tolerance
-    ) ** 2
-    local = fill_binary_holes(local) & disk
-    if int(local.sum()) < 24:
-        return ()
-
-    ys, xs = np.nonzero(local)
-    _, _, contour_segments = _component_contour(xs + x1, ys + y1, scale)
-    return contour_segments
-
-
-def _fit_circle_to_points(
-    xs: np.ndarray,
-    ys: np.ndarray,
-) -> tuple[float, float, float, float] | None:
-    if xs.size < 3:
-        return None
-    matrix = np.column_stack((2.0 * xs, 2.0 * ys, np.ones_like(xs)))
-    if np.linalg.matrix_rank(matrix) < 3:
-        return None
-    target = xs * xs + ys * ys
-    try:
-        center_x, center_y, offset = np.linalg.lstsq(matrix, target, rcond=None)[0]
-    except np.linalg.LinAlgError:
-        return None
-    radius_squared = float(center_x * center_x + center_y * center_y + offset)
-    if radius_squared <= 0.0 or not math.isfinite(radius_squared):
-        return None
-    radius = math.sqrt(radius_squared)
-    distances = np.hypot(xs - center_x, ys - center_y)
-    median_error = float(np.median(np.abs(distances - radius)))
-    return float(center_x), float(center_y), float(radius), median_error
-
-
-def _component_semicircle(xs: np.ndarray, ys: np.ndarray, scale: int) -> VisionSemicircle | None:
-    width = float(xs.max() - xs.min() + 1)
-    height = float(ys.max() - ys.min() + 1)
-    if max(width, height) < 10.0:
-        return None
-
-    x_min = float(xs.min())
-    x_max = float(xs.max())
-    y_min = float(ys.min())
-    y_max = float(ys.max())
-    mid_x = 0.5 * (x_min + x_max)
-    mid_y = 0.5 * (y_min + y_max)
-    candidates = (
-        _semicircle_candidate(xs, ys, x_min, mid_y, 0.5 * height, "right"),
-        _semicircle_candidate(xs, ys, x_max, mid_y, 0.5 * height, "left"),
-        _semicircle_candidate(xs, ys, mid_x, y_max, 0.5 * width, "up"),
-        _semicircle_candidate(xs, ys, mid_x, y_min, 0.5 * width, "down"),
-    )
-    best = max(candidates, key=lambda candidate: candidate["score"])
-    if float(best["score"]) < 0.52:
-        return None
-    return VisionSemicircle(
-        x=float(best["center_x"]) * scale,
-        y=float(best["center_y"]) * scale,
-        radius=float(best["radius"]) * scale,
-        orientation=str(best["orientation"]),
-        score=float(best["score"]),
-        label="component arc",
-    )
-
-
-def _semicircle_candidate(
-    xs: np.ndarray,
-    ys: np.ndarray,
-    center_x: float,
-    center_y: float,
-    radius: float,
-    orientation: str,
-) -> dict[str, float | str]:
-    if radius < 5.0:
-        return {
-            "score": 0.0,
-            "center_x": center_x,
-            "center_y": center_y,
-            "radius": radius,
-            "orientation": orientation,
-        }
-
-    distances = np.hypot(xs.astype(float) - center_x, ys.astype(float) - center_y)
-    radial_error = np.abs(distances - radius)
-    tolerance = max(2.0, 0.18 * radius)
-    radial_fraction = float((radial_error <= tolerance).sum() / max(xs.size, 1))
-    radial_score = max(0.0, 1.0 - float(np.median(radial_error)) / tolerance)
-
-    width = float(xs.max() - xs.min() + 1)
-    height = float(ys.max() - ys.min() + 1)
-    if orientation in {"right", "left"}:
-        span_ratio = height / max(2.0 * radius, 1.0)
-        depth_ratio = width / max(radius, 1.0)
-    else:
-        span_ratio = width / max(2.0 * radius, 1.0)
-        depth_ratio = height / max(radius, 1.0)
-
-    if span_ratio < 0.58 or depth_ratio < 0.42 or depth_ratio > 1.38:
-        score = 0.0
-    else:
-        span_score = min(span_ratio, 1.0)
-        depth_score = max(0.0, 1.0 - abs(depth_ratio - 1.0) / 0.62)
-        score = (
-            0.42 * radial_fraction
-            + 0.28 * radial_score
-            + 0.20 * span_score
-            + 0.10 * depth_score
-        )
-    return {
-        "score": min(1.0, score),
-        "center_x": center_x,
-        "center_y": center_y,
-        "radius": radius,
-        "orientation": orientation,
-    }
-
-
-def _dedupe_semicircles(semicircles: list[VisionSemicircle]) -> list[VisionSemicircle]:
-    result: list[VisionSemicircle] = []
-    for semicircle in sorted(semicircles, key=lambda item: item.score, reverse=True):
-        if any(
-            math.hypot(semicircle.x - existing.x, semicircle.y - existing.y)
-            < max(8.0, 0.25 * max(semicircle.radius, existing.radius))
-            and abs(semicircle.radius - existing.radius) < max(6.0, 0.25 * existing.radius)
-            for existing in result
-        ):
-            continue
-        result.append(semicircle)
-    return result
 
 
 def _dedupe_circles(circles: list[VisionCircle]) -> list[VisionCircle]:
@@ -3773,50 +2593,6 @@ def _connected_components(mask: np.ndarray, min_pixels: int) -> list[tuple[np.nd
     return components
 
 
-def _line_intersections(
-    lines: tuple[VisionLine, ...] | list[VisionLine],
-    image_width: float,
-    image_height: float,
-) -> list[VisionIntersection]:
-    intersections: list[VisionIntersection] = []
-    for index, first in enumerate(lines):
-        for second in lines[index + 1 :]:
-            point = _segment_intersection(first, second)
-            if point is None:
-                continue
-            x, y = point
-            if 0.0 <= x <= image_width and 0.0 <= y <= image_height:
-                intersections.append(
-                    VisionIntersection(
-                        x=x,
-                        y=y,
-                        score=min(first.score, second.score),
-                        label=f"{first.label} x {second.label}",
-                    )
-                )
-    return _dedupe_intersections(intersections)[:30]
-
-
-def _segment_intersection(first: VisionLine, second: VisionLine) -> tuple[float, float] | None:
-    x1, y1, x2, y2 = first.x1, first.y1, first.x2, first.y2
-    x3, y3, x4, y4 = second.x1, second.y1, second.x2, second.y2
-    denominator = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
-    if abs(denominator) < 1e-9:
-        return None
-    px = ((x1 * y2 - y1 * x2) * (x3 - x4) - (x1 - x2) * (x3 * y4 - y3 * x4)) / denominator
-    py = ((x1 * y2 - y1 * x2) * (y3 - y4) - (y1 - y2) * (x3 * y4 - y3 * x4)) / denominator
-    if not (_within_segment(px, py, first) and _within_segment(px, py, second)):
-        return None
-    return px, py
-
-
-def _within_segment(x: float, y: float, line: VisionLine, tolerance: float = 3.0) -> bool:
-    return (
-        min(line.x1, line.x2) - tolerance <= x <= max(line.x1, line.x2) + tolerance
-        and min(line.y1, line.y2) - tolerance <= y <= max(line.y1, line.y2) + tolerance
-    )
-
-
 def _consecutive_groups(values: np.ndarray) -> list[list[int]]:
     if values.size == 0:
         return []
@@ -3854,34 +2630,8 @@ def _dedupe_lines(lines: list[VisionLine]) -> list[VisionLine]:
     return result
 
 
-def _dedupe_intersections(intersections: list[VisionIntersection]) -> list[VisionIntersection]:
-    result: list[VisionIntersection] = []
-    for intersection in sorted(intersections, key=lambda item: item.score, reverse=True):
-        if any(math.hypot(intersection.x - existing.x, intersection.y - existing.y) < 8.0 for existing in result):
-            continue
-        result.append(intersection)
-    return result
-
-
-def semicircle_orientation(start_x: float, start_y: float, end_x: float, end_y: float) -> str:
-    dx = end_x - start_x
-    dy = end_y - start_y
-    if abs(dx) >= abs(dy):
-        return "right" if dx >= 0.0 else "left"
-    return "down" if dy >= 0.0 else "up"
-
-
-def semicircle_arc_start(orientation: str) -> int:
-    return {
-        "right": -90,
-        "left": 90,
-        "up": 0,
-        "down": 180,
-    }.get(orientation, -90)
-
-
 class VisionRecognitionLab(tk.Toplevel):
-    """UI shell for choosing standard-position images and future vision shapes."""
+    """Cleanroom-only UI for current capture pictures, ROIs, and recognizers."""
 
     def __init__(
         self,
@@ -3907,12 +2657,12 @@ class VisionRecognitionLab(tk.Toplevel):
         self._session_saved = False
         self._session_cancelled = False
         self._session_skipped = False
+        self._loaded_run_directory: Path | None = None
         self.library = VisionPositionLibrary(positions=(), images=())
         self._position_display_to_id: dict[str, str] = {}
         self._image_item_to_image: dict[str, VisionPositionImage] = {}
         self._current_images: tuple[VisionPositionImage, ...] = ()
         self._selected_image: VisionPositionImage | None = None
-        self._last_v5_sequence_memory_path: Path | None = None
         self._source_gray_image: np.ndarray | None = None
         self._source_photo_image: tk.PhotoImage | None = None
         self._photo_image: tk.PhotoImage | None = None
@@ -3925,24 +2675,24 @@ class VisionRecognitionLab(tk.Toplevel):
         self._roi_preview_item: int | None = None
         self._pending_recognition_after_id: str | None = None
         self._geometry_recognizer_display_to_name = {
-            recognizer.display_name: recognizer.name
-            for recognizer in RECOGNIZERS
-            if recognizer.name in GEOMETRY_RECOGNIZER_NAMES
+            CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL: "",
+            **{
+                recognizer.display_name: recognizer.name
+                for recognizer in RECOGNIZERS
+                if recognizer.name in GEOMETRY_RECOGNIZER_NAMES
+            },
         }
         self._recognizer_display_to_name = self._geometry_recognizer_display_to_name
-        self._silhouette_recognizer_display_to_name = {
-            SILHOUETTE_RECOGNIZER_OFF_LABEL: "",
-            RECOGNIZER_BY_NAME[DEFAULT_SILHOUETTE_RECOGNIZER_NAME].display_name: DEFAULT_SILHOUETTE_RECOGNIZER_NAME,
-        }
         self._recognition_result: VisionRecognitionResult | None = None
         self._recognition_tree_items: dict[str, VisionRecognitionTreeItem] = {}
+        # Keep production helpers for the initial cleanroom view. Once the
+        # operator chooses a dropdown recognizer, run that recognizer alone so
+        # its result is not replaced or mixed with legacy detections.
+        self._recognizer_explicitly_selected = False
         self._recognition_item_role_overrides: dict[str, str] = {}
         self._selected_recognition_item_ids: set[str] = set()
         self._selected_recognition_item_order: list[str] = []
         self._active_recognition_item_ids: set[str] = set()
-        self._selected_measurement: VisionRectangleCircleMeasurement | None = None
-        self._selected_measurements: tuple[VisionSelectedMeasurement, ...] = ()
-        self._recognition_legend_visible = False
 
         review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
         self.title(
@@ -3968,7 +2718,7 @@ class VisionRecognitionLab(tk.Toplevel):
         top.grid(row=0, column=0, sticky="ew")
         top.columnconfigure(1, weight=1)
 
-        ttk.Label(top, text="Position").grid(row=0, column=0, padx=(0, 6), sticky="w")
+        ttk.Label(top, text="Cleanroom capture").grid(row=0, column=0, padx=(0, 6), sticky="w")
         self.position_var = tk.StringVar(value="")
         self.position_combobox = ttk.Combobox(
             top,
@@ -3980,6 +2730,10 @@ class VisionRecognitionLab(tk.Toplevel):
         self.position_combobox.bind("<<ComboboxSelected>>", self._on_position_selected)
         self.refresh_button = ttk.Button(top, text="Refresh", command=self.reload_library)
         self.refresh_button.grid(row=0, column=2, sticky="e")
+        self.reference_button = ttk.Button(top, text="References", command=self._show_reference_pictures)
+        self.reference_button.grid(row=0, column=3, sticky="e", padx=(6, 0))
+        self.load_run_button = ttk.Button(top, text="Load saved run...", command=self._choose_saved_run)
+        self.load_run_button.grid(row=0, column=4, sticky="e", padx=(6, 0))
 
         self.position_summary_var = tk.StringVar(value="")
         ttk.Label(top, textvariable=self.position_summary_var, anchor="w").grid(
@@ -3997,7 +2751,7 @@ class VisionRecognitionLab(tk.Toplevel):
         sidebar.columnconfigure(0, weight=1)
         main.add(sidebar, weight=1)
 
-        ttk.Label(sidebar, text="Images").grid(row=0, column=0, sticky="w")
+        ttk.Label(sidebar, text="Reference and saved-run images").grid(row=0, column=0, sticky="w")
         tree_frame = ttk.Frame(sidebar)
         tree_frame.grid(row=1, column=0, sticky="nsew", pady=(2, 8))
         tree_frame.rowconfigure(0, weight=1)
@@ -4011,9 +2765,9 @@ class VisionRecognitionLab(tk.Toplevel):
             selectmode="browse",
             height=12,
         )
-        self.image_tree.heading("batch", text="Batch")
-        self.image_tree.heading("file", text="File")
-        self.image_tree.column("batch", width=64, stretch=False)
+        self.image_tree.heading("batch", text="Run / source")
+        self.image_tree.heading("file", text="Revision / image")
+        self.image_tree.column("batch", width=130, stretch=False)
         self.image_tree.column("file", width=190, stretch=True)
         self.image_tree.grid(row=0, column=0, sticky="nsew")
         image_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.image_tree.yview)
@@ -4024,9 +2778,9 @@ class VisionRecognitionLab(tk.Toplevel):
         algorithm = ttk.LabelFrame(sidebar, text="Recognizers", padding=(6, 4))
         algorithm.grid(row=2, column=0, sticky="ew", pady=(0, 8))
         algorithm.columnconfigure(1, weight=1)
-        default_recognizer = RECOGNIZER_BY_NAME[DEFAULT_GEOMETRY_RECOGNIZER_NAME].display_name
+        default_recognizer = CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL
         self.recognizer_var = tk.StringVar(value=default_recognizer)
-        self.geometry_recognizer_label = ttk.Label(algorithm, text="Geometry ROIs")
+        self.geometry_recognizer_label = ttk.Label(algorithm, text="Detection")
         self.geometry_recognizer_label.grid(row=0, column=0, sticky="w", padx=(0, 6))
         self.recognizer_combobox = ttk.Combobox(
             algorithm,
@@ -4039,7 +2793,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self.recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
         self.geometry_sensitivity_var = tk.DoubleVar(value=DEFAULT_GEOMETRY_SENSITIVITY)
         self.geometry_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_GEOMETRY_SENSITIVITY:.2f}")
-        self.geometry_sensitivity_label = ttk.Label(algorithm, text="Hough sens.")
+        self.geometry_sensitivity_label = ttk.Label(algorithm, text="Sensitivity")
         self.geometry_sensitivity_label.grid(row=1, column=0, sticky="w", padx=(0, 6))
         self.geometry_sensitivity_frame = ttk.Frame(algorithm)
         self.geometry_sensitivity_frame.grid(row=1, column=1, sticky="ew", pady=(0, 4))
@@ -4065,94 +2819,14 @@ class VisionRecognitionLab(tk.Toplevel):
         self.geometry_sensitivity_entry.bind("<Return>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<KP_Enter>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<FocusOut>", self._on_geometry_sensitivity_entry_commit)
-        self.bright_rectangle_sensitivity_var = tk.DoubleVar(value=DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY)
-        self.bright_rectangle_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY:.2f}")
-        self.bright_rectangle_sensitivity_label = ttk.Label(algorithm, text="Rect bright sens.")
-        self.bright_rectangle_sensitivity_label.grid(row=2, column=0, sticky="w", padx=(0, 6))
-        self.bright_rectangle_sensitivity_frame = ttk.Frame(algorithm)
-        self.bright_rectangle_sensitivity_frame.grid(row=2, column=1, sticky="ew", pady=(0, 4))
-        self.bright_rectangle_sensitivity_frame.columnconfigure(0, weight=1)
-        self.bright_rectangle_sensitivity_scale = ttk.Scale(
-            self.bright_rectangle_sensitivity_frame,
-            from_=MIN_BRIGHT_RECTANGLE_SENSITIVITY,
-            to=MAX_BRIGHT_RECTANGLE_SENSITIVITY,
-            orient=tk.HORIZONTAL,
-            variable=self.bright_rectangle_sensitivity_var,
-            command=self._on_bright_rectangle_sensitivity_changed,
-        )
-        self.bright_rectangle_sensitivity_scale.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-        self.bright_rectangle_sensitivity_scale.bind("<Button-1>", self._on_bright_rectangle_sensitivity_scale_mouse)
-        self.bright_rectangle_sensitivity_scale.bind("<B1-Motion>", self._on_bright_rectangle_sensitivity_scale_mouse)
-        self.bright_rectangle_sensitivity_entry = ttk.Entry(
-            self.bright_rectangle_sensitivity_frame,
-            textvariable=self.bright_rectangle_sensitivity_text_var,
-            width=6,
-            justify="right",
-        )
-        self.bright_rectangle_sensitivity_entry.grid(row=0, column=1, sticky="e")
-        self.bright_rectangle_sensitivity_entry.bind("<Return>", self._on_bright_rectangle_sensitivity_entry_commit)
-        self.bright_rectangle_sensitivity_entry.bind("<KP_Enter>", self._on_bright_rectangle_sensitivity_entry_commit)
-        self.bright_rectangle_sensitivity_entry.bind("<FocusOut>", self._on_bright_rectangle_sensitivity_entry_commit)
-        default_silhouette_recognizer = RECOGNIZER_BY_NAME[DEFAULT_SILHOUETTE_RECOGNIZER_NAME].display_name
-        self.silhouette_recognizer_var = tk.StringVar(value=default_silhouette_recognizer)
-        self.silhouette_recognizer_label = ttk.Label(algorithm, text="Silhouette ROI")
-        self.silhouette_recognizer_label.grid(row=3, column=0, sticky="w", padx=(0, 6))
-        self.silhouette_recognizer_combobox = ttk.Combobox(
-            algorithm,
-            textvariable=self.silhouette_recognizer_var,
-            values=tuple(self._silhouette_recognizer_display_to_name),
-            state="readonly",
-            width=28,
-        )
-        self.silhouette_recognizer_combobox.grid(row=3, column=1, sticky="ew", pady=(0, 4))
-        self.silhouette_recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
-        self.silhouette_sensitivity_var = tk.DoubleVar(value=DEFAULT_SILHOUETTE_SENSITIVITY)
-        self.silhouette_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_SILHOUETTE_SENSITIVITY:.2f}")
-        self.silhouette_sensitivity_label = ttk.Label(algorithm, text="Dark sil. sens.")
-        self.silhouette_sensitivity_label.grid(row=4, column=0, sticky="w", padx=(0, 6))
-        self.silhouette_sensitivity_frame = ttk.Frame(algorithm)
-        self.silhouette_sensitivity_frame.grid(row=4, column=1, sticky="ew", pady=(0, 4))
-        self.silhouette_sensitivity_frame.columnconfigure(0, weight=1)
-        self.silhouette_sensitivity_scale = ttk.Scale(
-            self.silhouette_sensitivity_frame,
-            from_=MIN_SILHOUETTE_SENSITIVITY,
-            to=MAX_SILHOUETTE_SENSITIVITY,
-            orient=tk.HORIZONTAL,
-            variable=self.silhouette_sensitivity_var,
-            command=self._on_silhouette_sensitivity_changed,
-        )
-        self.silhouette_sensitivity_scale.grid(row=0, column=0, sticky="ew", padx=(0, 6))
-        self.silhouette_sensitivity_scale.bind("<Button-1>", self._on_silhouette_sensitivity_scale_mouse)
-        self.silhouette_sensitivity_scale.bind("<B1-Motion>", self._on_silhouette_sensitivity_scale_mouse)
-        self.silhouette_sensitivity_entry = ttk.Entry(
-            self.silhouette_sensitivity_frame,
-            textvariable=self.silhouette_sensitivity_text_var,
-            width=6,
-            justify="right",
-        )
-        self.silhouette_sensitivity_entry.grid(
-            row=0,
-            column=1,
-            sticky="e",
-        )
-        self.silhouette_sensitivity_entry.bind("<Return>", self._on_silhouette_sensitivity_entry_commit)
-        self.silhouette_sensitivity_entry.bind("<KP_Enter>", self._on_silhouette_sensitivity_entry_commit)
-        self.silhouette_sensitivity_entry.bind("<FocusOut>", self._on_silhouette_sensitivity_entry_commit)
-        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=5, column=0, sticky="ew", padx=(0, 4))
-        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=5, column=1, sticky="ew")
+        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=2, column=0, sticky="ew", padx=(0, 4))
+        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=2, column=1, sticky="ew")
 
-        tools = ttk.LabelFrame(sidebar, text="Shape design", padding=(6, 4))
+        tools = ttk.LabelFrame(sidebar, text="Cleanroom ROI", padding=(6, 4))
         tools.grid(row=3, column=0, sticky="ew", pady=(0, 8))
         tools.columnconfigure(0, weight=1)
-        self.shape_tool_var = tk.StringVar(value="silhouette")
-        for row, (label, value) in enumerate(
-            (
-                ("Silhouette ROI", "silhouette"),
-                ("Edges ROI", "edges"),
-                ("Rectangle ROI", "rectangle"),
-                ("Circle ROI", "circle"),
-            )
-        ):
+        self.shape_tool_var = tk.StringVar(value="edges")
+        for row, (label, value) in enumerate(CLEANROOM_UI_ROI_CHOICES):
             ttk.Radiobutton(
                 tools,
                 text=label,
@@ -4161,7 +2835,7 @@ class VisionRecognitionLab(tk.Toplevel):
                 command=self._on_tool_selected,
             ).grid(row=row, column=0, sticky="w", pady=1)
         roi_buttons = ttk.Frame(tools)
-        roi_buttons.grid(row=5, column=0, sticky="ew", pady=(4, 0))
+        roi_buttons.grid(row=2, column=0, sticky="ew", pady=(4, 0))
         roi_buttons.columnconfigure(0, weight=1)
         roi_buttons.columnconfigure(1, weight=1)
         ttk.Button(roi_buttons, text="Clear ROIs", command=self.clear_rois).grid(
@@ -4201,7 +2875,7 @@ class VisionRecognitionLab(tk.Toplevel):
                     pady=(4, 0),
                 )
 
-        result_frame = ttk.LabelFrame(sidebar, text="Detected shapes", padding=(6, 4))
+        result_frame = ttk.LabelFrame(sidebar, text="Detected edges and circles", padding=(6, 4))
         result_frame.grid(row=4, column=0, sticky="nsew", pady=(0, 8))
         result_frame.rowconfigure(0, weight=1)
         result_frame.columnconfigure(0, weight=1)
@@ -4237,10 +2911,7 @@ class VisionRecognitionLab(tk.Toplevel):
         recognition_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(4, 0))
         recognition_actions.columnconfigure(0, weight=1)
         recognition_actions.columnconfigure(1, weight=1)
-        recognition_actions.columnconfigure(2, weight=1)
-        recognition_actions.columnconfigure(3, weight=1)
-        recognition_actions.columnconfigure(4, weight=1)
-        recognition_actions.columnconfigure(5, weight=0)
+        recognition_actions.columnconfigure(2, weight=0)
         ttk.Button(recognition_actions, text="Use selected", command=self._use_selected_recognition_row).grid(
             row=0,
             column=0,
@@ -4253,56 +2924,8 @@ class VisionRecognitionLab(tk.Toplevel):
             sticky="ew",
             padx=(0, 4),
         )
-        self.save_official_button = ttk.Button(
-            recognition_actions,
-            text="Save official",
-            command=self._save_official_baseline_from_ui,
-        )
-        self.save_official_button.grid(
-            row=0,
-            column=2,
-            sticky="ew",
-            padx=(0, 4),
-        )
-        self.score_official_button = ttk.Button(
-            recognition_actions,
-            text="Score",
-            command=self._score_against_official_baseline_from_ui,
-        )
-        self.score_official_button.grid(
-            row=0,
-            column=3,
-            sticky="ew",
-            padx=(0, 4),
-        )
-        self.save_v5_memory_button = ttk.Button(
-            recognition_actions,
-            text="Save v5",
-            command=self._save_v5_sequence_memory_from_ui,
-        )
-        self.save_v5_memory_button.grid(
-            row=0,
-            column=4,
-            sticky="ew",
-            padx=(0, 4),
-        )
-        if self._captured_image_path is not None:
-            self.save_official_button.grid_remove()
-            self.score_official_button.grid_remove()
-            self.save_v5_memory_button.grid_remove()
-        self.recognition_legend_toggle_button = ttk.Button(
-            recognition_actions,
-            text="Legend",
-            command=self._toggle_recognition_legend,
-            width=7,
-        )
-        self.recognition_legend_toggle_button.grid(
-            row=0,
-            column=5,
-            sticky="e",
-        )
         review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
-        role_row = 1
+        role_row = 2
         self.feature_role_context_var = tk.StringVar(
             value=f"Review target: {review_context}" if review_context else ""
         )
@@ -4311,26 +2934,21 @@ class VisionRecognitionLab(tk.Toplevel):
             textvariable=self.feature_role_context_var,
             anchor="w",
         )
-        if review_context:
-            self.feature_role_context_label.grid(
-                row=1,
-                column=0,
-                columnspan=6,
-                sticky="ew",
-                pady=(4, 0),
-            )
-            role_row = 2
-        ttk.Label(recognition_actions, text="Feature role").grid(
+        self.feature_role_context_label.grid(
+            row=1,
+            column=0,
+            columnspan=5,
+            sticky="ew",
+            pady=(4, 0),
+        )
+        self.feature_role_label = ttk.Label(recognition_actions, text="Feature role")
+        self.feature_role_label.grid(
             row=role_row,
             column=0,
             sticky="w",
             pady=(4, 0),
         )
-        initial_role = (
-            "ball_candidate"
-            if not self._capture_id and "ball_candidate" in self._feature_role_keys
-            else self._feature_role_keys[0]
-        )
+        initial_role = self._feature_role_keys[0] if self._feature_role_keys else ""
         self.feature_role_var = tk.StringVar(
             value=feature_role_display_label(initial_role, self._capture_id)
         )
@@ -4338,45 +2956,30 @@ class VisionRecognitionLab(tk.Toplevel):
             recognition_actions,
             textvariable=self.feature_role_var,
             values=self._feature_role_display_values,
-            state="readonly",
+            state="readonly" if self._feature_role_keys else "disabled",
             width=34,
         )
         self.feature_role_combobox.grid(
             row=role_row,
             column=1,
-            columnspan=4,
+            columnspan=1,
             sticky="ew",
             pady=(4, 0),
             padx=(0, 4),
         )
-        ttk.Button(recognition_actions, text="Set role", command=self._set_selected_recognition_role).grid(
+        self.set_feature_role_button = ttk.Button(
+            recognition_actions,
+            text="Set role",
+            command=self._set_selected_recognition_role,
+        )
+        self.set_feature_role_button.grid(
             row=role_row,
-            column=5,
+            column=2,
             sticky="ew",
             pady=(4, 0),
         )
 
-        measurement = ttk.Frame(result_frame)
-        measurement.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        measurement.columnconfigure(1, weight=1)
-        ttk.Label(measurement, text="Short edge um").grid(row=0, column=0, sticky="w", padx=(0, 6))
-        self.short_edge_um_var = tk.StringVar(value=f"{FIXED_MEASUREMENT_SHORT_EDGE_LENGTH_UM:g}")
-        ttk.Label(measurement, textvariable=self.short_edge_um_var, anchor="e", width=8).grid(
-            row=0,
-            column=1,
-            sticky="w",
-        )
-        self.measurement_var = tk.StringVar(value="Measurement: select a rectangle and circle/blob")
-        ttk.Label(measurement, textvariable=self.measurement_var, anchor="w", wraplength=260).grid(
-            row=1,
-            column=0,
-            columnspan=2,
-            sticky="ew",
-            pady=(3, 0),
-        )
-        self._build_recognition_legend(result_frame)
-
-        self.tool_status_var = tk.StringVar(value="Drawing: UI only")
+        self.tool_status_var = tk.StringVar(value="Cleanroom image lab ready")
         ttk.Label(sidebar, textvariable=self.tool_status_var, anchor="w", wraplength=260).grid(
             row=6,
             column=0,
@@ -4421,65 +3024,59 @@ class VisionRecognitionLab(tk.Toplevel):
         self.image_canvas.configure(xscrollcommand=x_scroll.set, yscrollcommand=y_scroll.set)
         self._refresh_parameter_visibility()
 
-    def _build_recognition_legend(self, parent: tk.Widget) -> None:
-        legend = ttk.Frame(parent)
-        self.recognition_legend_frame = legend
-        legend.grid(row=3, column=0, columnspan=2, sticky="ew", pady=(4, 0))
-        legend.columnconfigure(1, weight=1)
+    def _apply_capture_context(self, capture_id: str | None) -> None:
+        """Apply one library image's cleanroom capture contract to the UI."""
 
-        ttk.Label(legend, text="Rectangle overlays").grid(row=0, column=0, columnspan=2, sticky="w")
-        self.edge_rectangle_legend_swatch = tk.Label(
-            legend,
-            background=EDGE_RECTANGLE_OVERLAY_COLOR,
-            width=2,
-            relief=tk.SOLID,
-            borderwidth=1,
+        normalized = normalize_standard_position_id(capture_id or "")
+        self._capture_id = normalized if normalized in CAPTURE_REVIEW_CONTEXT_LABELS else ""
+        self._feature_role_options = feature_role_options_for_capture(self._capture_id)
+        self._feature_role_keys = tuple(role for role, _label in self._feature_role_options)
+        self._feature_role_display_values = tuple(label for _role, label in self._feature_role_options)
+        review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
+        self.title(
+            f"{VISION_RECOGNITION_LAB_TITLE} - {self._capture_id} - {review_context}"
+            if review_context
+            else VISION_RECOGNITION_LAB_TITLE
         )
-        self.edge_rectangle_legend_swatch.grid(row=1, column=0, sticky="w", padx=(0, 6), pady=(2, 0))
-        ttk.Label(legend, text="Yellow = edge/line rectangle").grid(row=1, column=1, sticky="w", pady=(2, 0))
-
-        self.bright_rectangle_legend_swatch = tk.Label(
-            legend,
-            background=BRIGHT_RECTANGLE_OVERLAY_COLOR,
-            width=2,
-            relief=tk.SOLID,
-            borderwidth=1,
+        self.feature_role_context_var.set(
+            f"Review target: {review_context}"
+            if review_context
+            else "No current cleanroom capture context; role assignment is disabled"
         )
-        self.bright_rectangle_legend_swatch.grid(row=2, column=0, sticky="w", padx=(0, 6), pady=(2, 0))
-        ttk.Label(legend, text="Magenta = bright silhouette rectangle").grid(row=2, column=1, sticky="w", pady=(2, 0))
-        ttk.Label(legend, text="Dashed edge = inferred missing side").grid(
-            row=3,
-            column=0,
-            columnspan=2,
-            sticky="w",
-            pady=(2, 0),
+        self.feature_role_combobox.configure(
+            values=self._feature_role_display_values,
+            state="readonly" if self._feature_role_keys else "disabled",
         )
-        legend.grid_remove()
-
-    def _toggle_recognition_legend(self) -> None:
-        if self._recognition_legend_visible:
-            self.recognition_legend_frame.grid_remove()
-            self.recognition_legend_toggle_button.configure(text="Legend")
-            self._recognition_legend_visible = False
-            return
-        self.recognition_legend_frame.grid()
-        self.recognition_legend_toggle_button.configure(text="Hide")
-        self._recognition_legend_visible = True
+        if hasattr(self, "set_feature_role_button"):
+            self.set_feature_role_button.configure(state="normal" if self._feature_role_keys else "disabled")
+        initial_role = self._feature_role_keys[0] if self._feature_role_keys else ""
+        self.feature_role_var.set(feature_role_display_label(initial_role, self._capture_id))
+        self._recognition_item_role_overrides.clear()
 
     def reload_library(self) -> None:
         if self._captured_image_path is not None:
             self.load_captured_image(self._captured_image_path)
             return
-        self.library = load_standard_position_library(self.image_root)
+        if self._loaded_run_directory is None:
+            library = load_standard_position_library(self.image_root)
+        else:
+            try:
+                library = load_compatible_run_picture_library(self._loaded_run_directory)
+            except (FileNotFoundError, OSError, TypeError, ValueError) as exc:
+                self.position_summary_var.set(f"Saved run rejected: {exc}")
+                return
+        self._install_library(library)
+
+    def _install_library(self, library: VisionPositionLibrary) -> None:
+        self.library = library
         self._position_display_to_id = {
             position.display_name: position.id
             for position in self.library.positions
         }
         values = tuple(position.display_name for position in self.library.positions)
         # ttk may select the first value as soon as a readonly combobox's
-        # values are configured.  Capture the real prior selection first so a
-        # fresh window still chooses DEFAULT_START_POSITION_ID (1.1), rather
-        # than silently accepting metadata-only 1.0 with no image.
+        # values are configured. Capture the real prior selection first so a
+        # fresh window starts on the first active reviewed capture.
         current_id = self.selected_position_id()
         self.position_combobox.configure(values=values)
         if values:
@@ -4493,23 +3090,55 @@ class VisionRecognitionLab(tk.Toplevel):
         else:
             self.position_var.set("")
             self._populate_images(())
-            self.position_summary_var.set("No standard positions found")
+            self.position_summary_var.set("No current cleanroom capture images found")
+
+    def _show_reference_pictures(self) -> None:
+        self._loaded_run_directory = None
+        self.reload_library()
+
+    def _choose_saved_run(self) -> None:
+        selected = filedialog.askdirectory(
+            parent=self,
+            title="Choose a compatible cleanroom saved-run folder",
+            initialdir=str(DEFAULT_RUN_EVIDENCE_ROOT),
+            mustexist=True,
+        )
+        if not selected:
+            return
+        run_directory = Path(selected)
+        try:
+            library = load_compatible_run_picture_library(run_directory)
+        except (FileNotFoundError, OSError, TypeError, ValueError) as exc:
+            messagebox.showerror(
+                "Saved run rejected",
+                f"This folder is not a current compatible cleanroom run:\n\n{exc}",
+                parent=self,
+            )
+            return
+        self._loaded_run_directory = run_directory
+        self._install_library(library)
 
     def load_captured_image(self, image_path: str | Path) -> None:
         path = Path(image_path)
+        capture_id = self._capture_id or "captured"
+        pairs = load_role_default_rois(DEFAULT_ROLE_DEFAULTS_PATH).get(self._capture_id, ())
         image = VisionPositionImage(
-            position_id="captured",
+            position_id=capture_id,
             position_label="captured image",
             batch="capture",
             path=path,
+            default_rois=tuple(roi for _role, roi in pairs),
+            default_roi_roles=tuple(role for role, _roi in pairs),
         )
-        position = VisionPosition(id="captured", label="captured image", batches=("capture",))
+        position = VisionPosition(id=capture_id, label="captured image", batches=("capture",))
         self.library = VisionPositionLibrary(positions=(position,), images=(image,))
         self._position_display_to_id = {position.display_name: position.id}
         self.position_combobox.configure(values=(position.display_name,), state="disabled")
         self.refresh_button.configure(state="disabled")
+        self.reference_button.configure(state="disabled")
+        self.load_run_button.configure(state="disabled")
         self.position_var.set(position.display_name)
-        self.position_summary_var.set(f"Captured image | {path}")
+        self.position_summary_var.set(f"Cleanroom capture {capture_id} | {path}")
         self._populate_images((image,))
 
     def preload_review_session(self, session: dict[str, Any]) -> None:
@@ -4522,18 +3151,26 @@ class VisionRecognitionLab(tk.Toplevel):
         for raw_roi in raw_rois:
             if not isinstance(raw_roi, dict):
                 continue
+            roi_kind = str(raw_roi.get("kind") or "").strip()
+            if roi_kind not in CLEANROOM_UI_ROI_KINDS:
+                continue
             try:
                 roi = VisionROI(
-                    kind=str(raw_roi.get("kind") or "box"),
+                    kind=roi_kind,
                     x1=float(raw_roi["x1"]),
                     y1=float(raw_roi["y1"]),
                     x2=float(raw_roi["x2"]),
                     y2=float(raw_roi["y2"]),
                     orientation=str(raw_roi.get("orientation") or "right"),
+                    expected_radius_px=(
+                        float(raw_roi["expected_radius_px"])
+                        if raw_roi.get("expected_radius_px") is not None
+                        else None
+                    ),
                 ).normalized
             except (KeyError, TypeError, ValueError):
                 continue
-            if roi.width >= 3.0 and roi.height >= 3.0:
+            if roi.kind in CLEANROOM_UI_ROI_KINDS and roi.width >= 3.0 and roi.height >= 3.0:
                 self._rois.append(roi)
         self._update_roi_count()
         self._refresh_parameter_visibility()
@@ -4584,7 +3221,6 @@ class VisionRecognitionLab(tk.Toplevel):
             if role in self._feature_role_keys:
                 self._recognition_item_role_overrides[item_id] = role
         self._update_recognition_tree_selection_marks()
-        self._update_selected_measurement()
         self._render_current_image()
 
     def selected_position_id(self) -> str:
@@ -4620,6 +3256,10 @@ class VisionRecognitionLab(tk.Toplevel):
 
     def add_roi(self, roi: VisionROI) -> None:
         normalized = roi.normalized
+        if normalized.kind not in CLEANROOM_UI_ROI_KINDS:
+            if hasattr(self, "tool_status_var"):
+                self.tool_status_var.set("Only edge and ball-circle ROIs are available in the cleanroom UI")
+            return
         if normalized.width < 3.0 or normalized.height < 3.0:
             return
         had_result = self._recognition_result is not None
@@ -4647,21 +3287,8 @@ class VisionRecognitionLab(tk.Toplevel):
         display_name = self.recognizer_var.get().strip()
         return self._geometry_recognizer_display_to_name.get(display_name, DEFAULT_GEOMETRY_RECOGNIZER_NAME)
 
-    def selected_silhouette_recognizer_name(self) -> str | None:
-        display_name = self.silhouette_recognizer_var.get().strip()
-        return self._silhouette_recognizer_display_to_name.get(display_name) or None
-
     def selected_geometry_sensitivity(self) -> float:
         return clamp_geometry_sensitivity(self.geometry_sensitivity_var.get())
-
-    def selected_bright_rectangle_sensitivity(self) -> float:
-        return clamp_bright_rectangle_sensitivity(self.bright_rectangle_sensitivity_var.get())
-
-    def selected_silhouette_sensitivity(self) -> float:
-        return clamp_silhouette_sensitivity(self.silhouette_sensitivity_var.get())
-
-    def selected_short_edge_length_um(self) -> float:
-        return FIXED_MEASUREMENT_SHORT_EDGE_LENGTH_UM
 
     def selected_recognition_payload(self) -> dict[str, Any]:
         payload: dict[str, Any] = {}
@@ -4678,22 +3305,6 @@ class VisionRecognitionLab(tk.Toplevel):
             )
         return payload
 
-    def selected_measurement_payload(self) -> dict[str, Any] | None:
-        if self._selected_measurement is None:
-            return None
-        if not self._selected_measurements:
-            return None
-        return self._selected_measurement_to_dict(self._selected_measurements[0])
-
-    def selected_measurements_payload(self) -> list[dict[str, Any]]:
-        return [self._selected_measurement_to_dict(selected) for selected in self._selected_measurements]
-
-    def selected_relative_measurement_payload(self) -> dict[str, Any] | None:
-        return relative_measurement_payload_from_measurements(self.selected_measurements_payload())
-
-    def selected_yase_display_status(self, fallback_status: str) -> str:
-        return format_relative_measurement_for_yase(self.selected_relative_measurement_payload(), fallback_status)
-
     def current_session_payload(self, status: str) -> dict[str, Any]:
         if self._selected_image is None:
             raise ValueError("No image is loaded.")
@@ -4709,270 +3320,10 @@ class VisionRecognitionLab(tk.Toplevel):
             result=self._recognition_result,
             status=status,
             selected_recognition=self.selected_recognition_payload(),
-            measurement=self.selected_measurement_payload(),
-            measurements=self.selected_measurements_payload(),
-            relative_measurement=self.selected_relative_measurement_payload(),
-            yase_display=self.selected_yase_display_status(status),
             capture_id=self._capture_id or None,
             mirror_roi=self.reviewed_mirror_roi_payload(),
             image_dimensions_px=dimensions,
         )
-
-    def official_baseline_path(self) -> Path:
-        if self._selected_image is None:
-            raise ValueError("No image is loaded.")
-        return self._official_baseline_dir(self._selected_image) / f"{self._selected_image.path.stem}.json"
-
-    def official_score_path(self) -> Path:
-        if self._selected_image is None:
-            raise ValueError("No image is loaded.")
-        return self._official_score_dir(self._selected_image) / f"{self._selected_image.path.stem}_score.json"
-
-    def v5_sequence_memory_path(self) -> Path:
-        if self._selected_image is None:
-            raise ValueError("No image is loaded.")
-        image = self._selected_image
-        if image.batch and image.batch != "capture":
-            return self.image_root / image.batch / V5_SEQUENCE_MEMORY_FOLDER_NAME / V5_SEQUENCE_MEMORY_FILE_NAME
-        return image.path.parent / V5_SEQUENCE_MEMORY_FOLDER_NAME / V5_SEQUENCE_MEMORY_FILE_NAME
-
-    def save_v5_sequence_memory(
-        self,
-        # This legacy standalone-lab action is not part of the cleanroom review
-        # runtime. The cleanroom package deliberately does not ship its obsolete
-        # sequence-memory subsystem.
-        *,
-        official_baseline: bool = False,
-        session_payload: dict[str, Any] | None = None,
-    ) -> Path:
-        if self._selected_image is None:
-            raise ValueError("No image is loaded.")
-        capture_id = self._selected_image.path.stem
-        session = deepcopy(
-            session_payload
-            if session_payload is not None
-            else self.current_session_payload(f"V5 sequence memory saved for {capture_id}")
-        )
-        if not isinstance(session.get("selected_recognition"), dict) or not session["selected_recognition"]:
-            raise ValueError("Select at least one detected shape with Use selected before saving v5 memory.")
-
-        initialize_sequence_memory, run_sequence_memory_workflow = _v5_sequence_memory_api()
-        memory_path = self.v5_sequence_memory_path()
-        if memory_path.is_file():
-            memory_source: dict[str, Any] = {"memory_path": str(memory_path)}
-        else:
-            init_payload: dict[str, Any] = {
-                "schema_version": 1,
-                "command": "init",
-                "auto_detect_gross_sessions": False,
-                "auto_detect_missing_sessions": False,
-                "auto_detect_side_references": False,
-            }
-            standard_positions_path = self._standard_positions_path_for_image(self._selected_image)
-            if standard_positions_path is not None:
-                init_payload["standard_positions_path"] = str(standard_positions_path)
-            memory_source = {"memory": initialize_sequence_memory(init_payload)}
-
-        record_payload: dict[str, Any] = {
-            "schema_version": 1,
-            "command": "record",
-            **memory_source,
-            "capture_id": capture_id,
-            "position_id": self._selected_image.position_id,
-            "label": self._selected_image.position_label,
-            "image_path": str(self._selected_image.path),
-            "review_status": "official_baseline" if official_baseline else "reviewed",
-            "session": session,
-            "official_baseline": bool(official_baseline),
-            "output_path": str(memory_path),
-        }
-        if self._selected_image.machine_positions_um is not None:
-            record_payload["machine_positions_um"] = deepcopy(self._selected_image.machine_positions_um)
-
-        result = run_sequence_memory_workflow(record_payload)
-        if result.get("ok") is not True:
-            raise ValueError(str(result.get("status") or "v5 sequence memory save failed"))
-        self._last_v5_sequence_memory_path = memory_path
-        return memory_path
-
-    def save_official_baseline(self, *, confirm_replace: bool = False) -> Path | None:
-        if self._selected_image is None:
-            raise ValueError("No image is loaded.")
-        capture_id = self._selected_image.path.stem
-        payload = self.current_session_payload(f"Official vision measurement saved for {capture_id}")
-        selected_recognition = payload["selected_recognition"]
-        if not selected_recognition:
-            raise ValueError("Select at least one detected shape with Use selected before saving.")
-        output_path = self.official_baseline_path()
-        if output_path.exists() and confirm_replace:
-            replace = messagebox.askyesno(
-                "Replace official measurement?",
-                f"Replace the existing official measurement for {capture_id}?",
-                parent=self,
-            )
-            if not replace:
-                return None
-        payload["standard_capture_id"] = capture_id
-        payload["standard_position_id"] = self._selected_image.position_id
-        payload["standard_image_rel_path"] = self._selected_image_rel_path(self._selected_image)
-        payload["official_baseline"] = {
-            "schema_version": 1,
-            "capture_id": capture_id,
-            "position_id": self._selected_image.position_id,
-            "image_rel_path": self._selected_image_rel_path(self._selected_image),
-            "baseline_path": str(output_path),
-        }
-        _write_json(output_path, payload)
-        return output_path
-
-    def _save_official_baseline_from_ui(self) -> None:
-        try:
-            output_path = self.save_official_baseline(confirm_replace=True)
-        except (OSError, ValueError) as exc:
-            self.tool_status_var.set(f"Official save failed: {exc}")
-            messagebox.showerror("Official save failed", str(exc), parent=self)
-            return
-        if output_path is None:
-            self.tool_status_var.set("Official save cancelled")
-            return
-        v5_path: Path | None = None
-        try:
-            v5_path = self.save_v5_sequence_memory(official_baseline=True)
-        except (ImportError, OSError, ValueError, json.JSONDecodeError) as exc:
-            self.tool_status_var.set(f"Official saved; v5 memory sync failed: {exc}")
-            messagebox.showwarning(
-                "Official saved",
-                f"Saved official measurement:\n{output_path}\n\nV5 memory sync failed:\n{exc}",
-                parent=self,
-            )
-            return
-        self.tool_status_var.set(f"Official saved: {output_path} | v5 memory: {v5_path}")
-        messagebox.showinfo(
-            "Official saved",
-            f"Saved official measurement:\n{output_path}\n\nSaved v5 memory:\n{v5_path}",
-            parent=self,
-        )
-
-    def _save_v5_sequence_memory_from_ui(self) -> None:
-        try:
-            output_path = self.save_v5_sequence_memory()
-        except (ImportError, OSError, ValueError, json.JSONDecodeError) as exc:
-            self.tool_status_var.set(f"V5 memory save failed: {exc}")
-            messagebox.showerror("V5 memory save failed", str(exc), parent=self)
-            return
-        self.tool_status_var.set(f"V5 memory saved: {output_path}")
-        messagebox.showinfo("V5 memory saved", f"Saved v5 sequence memory:\n{output_path}", parent=self)
-
-    def score_against_official_baseline(self) -> tuple[Path, dict[str, Any]]:
-        raise ValueError(
-            "Legacy baseline scoring is not part of the cleanroom runtime. "
-            "Use the cleanroom review and role-setting tools instead."
-        )
-
-    def _score_against_official_baseline_from_ui(self) -> None:
-        try:
-            output_path, score = self.score_against_official_baseline()
-        except (OSError, ValueError, json.JSONDecodeError) as exc:
-            self.tool_status_var.set(f"Official score failed: {exc}")
-            messagebox.showerror("Official score failed", str(exc), parent=self)
-            return
-        status = "Score passed" if score.get("passed") is True else "Score failed"
-        self.tool_status_var.set(f"{status}: {score.get('status')}")
-        messagebox.showinfo(
-            "Official score",
-            self._format_official_score_message(score, output_path),
-            parent=self,
-        )
-
-    def _official_baseline_dir(self, image: VisionPositionImage) -> Path:
-        if image.batch and image.batch != "capture":
-            return self.image_root / image.batch / OFFICIAL_BASELINE_FOLDER_NAME
-        return image.path.parent / OFFICIAL_BASELINE_FOLDER_NAME
-
-    def _official_score_dir(self, image: VisionPositionImage) -> Path:
-        if image.batch and image.batch != "capture":
-            return self.image_root / image.batch / VISION_SCORE_FOLDER_NAME
-        return image.path.parent / VISION_SCORE_FOLDER_NAME
-
-    def _standard_positions_path_for_image(self, image: VisionPositionImage) -> Path | None:
-        if image.standard_positions_path is not None and image.standard_positions_path.is_file():
-            return image.standard_positions_path
-        if image.batch and image.batch != "capture":
-            metadata_path = self.image_root / image.batch / "standard_positions.json"
-            if metadata_path.is_file():
-                return metadata_path
-        return None
-
-    def _format_official_score_message(self, score: dict[str, Any], output_path: Path) -> str:
-        lines = [
-            f"{'PASS' if score.get('passed') is True else 'FAIL'}: {score.get('status')}",
-        ]
-        metrics = score.get("metrics") if isinstance(score.get("metrics"), dict) else {}
-        if metrics.get("max_shape_error_px") is not None:
-            lines.append(f"Max shape error: {float(metrics['max_shape_error_px']):.3f} px")
-        if metrics.get("max_ball_center_error_px") is not None:
-            lines.append(f"Max ball center error: {float(metrics['max_ball_center_error_px']):.3f} px")
-        if metrics.get("max_rectangle_center_error_px") is not None:
-            lines.append(f"Max rectangle center error: {float(metrics['max_rectangle_center_error_px']):.3f} px")
-        if metrics.get("max_abs_xy_error_um") is not None:
-            lines.append(f"Max relative XY error: {float(metrics['max_abs_xy_error_um']):.3f} um")
-        if metrics.get("max_distance_error_um") is not None:
-            lines.append(f"Max distance error: {float(metrics['max_distance_error_um']):.3f} um")
-        lines.append(f"Score JSON: {output_path}")
-        return "\n".join(lines)
-
-    def _selected_image_rel_path(self, image: VisionPositionImage) -> str:
-        if image.batch and image.batch != "capture":
-            try:
-                return image.path.relative_to(self.image_root / image.batch).as_posix()
-            except ValueError:
-                pass
-        try:
-            return image.path.relative_to(self.image_root).as_posix()
-        except ValueError:
-            return image.path.name
-
-    def _selected_measurement_to_dict(self, selected: VisionSelectedMeasurement) -> dict[str, Any]:
-        measurement = selected.measurement
-        rectangle_selection = selected.rectangle_selection
-        circle_selection = selected.circle_selection
-        rectangle_feature_role = self._feature_role_for_item_id(rectangle_selection.item_id)
-        circle_feature_role = self._feature_role_for_item_id(circle_selection.item_id)
-        return {
-            "short_edge_length_um": measurement.short_edge_length_um,
-            "um_per_pixel": measurement.um_per_pixel,
-            "rectangle_roi_index": rectangle_selection.roi_index,
-            "rectangle_roi": vision_roi_to_dict(self._rois[rectangle_selection.roi_index - 1]),
-            "rectangle_feature_role": rectangle_feature_role,
-            "circle_roi_index": circle_selection.roi_index,
-            "circle_roi": vision_roi_to_dict(self._rois[circle_selection.roi_index - 1]),
-            "circle_source": measurement.circle.source,
-            "circle_feature_role": circle_feature_role,
-            "short_edge": {
-                "start": {"x": measurement.short_edge.start[0], "y": measurement.short_edge.start[1]},
-                "end": {"x": measurement.short_edge.end[0], "y": measurement.short_edge.end[1]},
-                "midpoint": {
-                    "x": measurement.short_edge.midpoint[0],
-                    "y": measurement.short_edge.midpoint[1],
-                },
-                "length_px": measurement.short_edge.length_px,
-            },
-            "circle_center": {
-                "x": measurement.circle.x,
-                "y": measurement.circle.y,
-                "radius": measurement.circle.radius,
-            },
-            "delta_px": {
-                "dx": measurement.dx_px,
-                "dy": measurement.dy_px,
-                "distance": measurement.distance_px,
-            },
-            "delta_um": {
-                "dx": measurement.dx_um,
-                "dy": measurement.dy_um,
-                "distance": measurement.distance_um,
-            },
-        }
 
     def run_recognition(self, *, preserve_view: bool = False) -> VisionRecognitionResult | None:
         if self._source_gray_image is None:
@@ -4988,11 +3339,22 @@ class VisionRecognitionLab(tk.Toplevel):
                 self._restore_canvas_view_state(view_state)
             self.tool_status_var.set(ROI_REQUIRED_MESSAGE)
             return None
-        if self._capture_id in COARSE_TOP_CAPTURE_IDS:
-            result = recognize_coarse_top_ball(
+        default_side_ball_role = next(
+            (
+                role
+                for role in getattr(self._selected_image, "default_roi_roles", ())
+                if role.endswith("_side_ball")
+            ),
+            None,
+        )
+        use_cleanroom_defaults = not getattr(self, "_recognizer_explicitly_selected", False)
+        if use_cleanroom_defaults:
+            result = recognize_cleanroom_defaults(
                 self._source_gray_image,
                 tuple(self._rois),
                 self._capture_id,
+                geometry_sensitivity=self.selected_geometry_sensitivity(),
+                feature_role=default_side_ball_role,
             )
         else:
             result = recognize_shapes(
@@ -5000,33 +3362,17 @@ class VisionRecognitionLab(tk.Toplevel):
                 self.selected_recognizer_name(),
                 tuple(self._rois),
                 geometry_sensitivity=self.selected_geometry_sensitivity(),
-                bright_rectangle_sensitivity=self.selected_bright_rectangle_sensitivity(),
-                silhouette_algorithm_name=self.selected_silhouette_recognizer_name(),
-                silhouette_sensitivity=self.selected_silhouette_sensitivity(),
+                feature_role=default_side_ball_role,
             )
-        if self._capture_id in {"2.1.1", "3.1.1", "3.1.2", "6.1.1", "7.1.1", "7.1.2"}:
-            trench_lines = detect_side_trench_ruler_lines(self._source_gray_image, tuple(self._rois))
-            if trench_lines:
-                result = VisionRecognitionResult(
-                    algorithm_name=f"{result.algorithm_name}+two_line_trench_ruler",
-                    display_name=f"{result.display_name} + two-line trench ruler",
-                    lines=tuple(trench_lines) + result.lines,
-                    intersections=result.intersections,
-                    circles=result.circles,
-                    rectangles=result.rectangles,
-                    semicircles=result.semicircles,
-                    silhouettes=result.silhouettes,
-                    message=(
-                        f"{result.message}; proposed physical trench floor and top lines "
-                        "for the reviewed 300 um mirror ruler"
-                    ),
-                )
         self._recognition_result = result
         self._populate_recognition_tree(result)
         self._render_current_image()
         if view_state is not None:
             self._restore_canvas_view_state(view_state)
-        self.tool_status_var.set(result.message)
+        self.tool_status_var.set(
+            f"{result.display_name}: {len(result.lines)} edge lines, "
+            f"{len(result.circles)} circles inside {len(self._rois)} ROI(s)"
+        )
         return result
 
     def clear_recognition(self) -> None:
@@ -5047,7 +3393,7 @@ class VisionRecognitionLab(tk.Toplevel):
 
     def _skip_coarse_session(self) -> None:
         if self._capture_id not in COARSE_TOP_CAPTURE_IDS:
-            self.tool_status_var.set("Skip is available only for V10 coarse top captures")
+            self.tool_status_var.set("Skip is available only for cleanroom coarse top captures")
             return
         self._session_saved = True
         self._session_cancelled = False
@@ -5077,9 +3423,10 @@ class VisionRecognitionLab(tk.Toplevel):
         if position is None:
             self.position_summary_var.set("")
             return
-        batch_text = ", ".join(position.batches) if position.batches else "no batches"
+        batch_text = ", ".join(position.batches) if position.batches else "no image sources"
         self.position_summary_var.set(
-            f"{position.id} - {position.label or 'unlabelled'} | batches: {batch_text} | images: {len(images)}"
+            f"Capture {position.id} - {position.label or CAPTURE_REVIEW_CONTEXT_LABELS.get(position.id, 'cleanroom')} "
+            f"| sources: {batch_text} | images: {len(images)}"
         )
 
     def _populate_images(self, images: tuple[VisionPositionImage, ...]) -> None:
@@ -5100,6 +3447,8 @@ class VisionRecognitionLab(tk.Toplevel):
             self._clear_image("No captured image for this position")
 
     def _image_tree_file_label(self, image: VisionPositionImage) -> str:
+        if image.batch.startswith(RUN_EVIDENCE_BATCH_PREFIX):
+            return f"{image.path.parent.name}/{image.path.name}"
         if image.batch and image.batch != "capture":
             try:
                 return image.path.relative_to(self.image_root / image.batch).as_posix()
@@ -5119,6 +3468,8 @@ class VisionRecognitionLab(tk.Toplevel):
         self._cancel_pending_recognition()
         self.image_canvas.delete("all")
         self._selected_image = image
+        capture_context = self._capture_id if image.batch == "capture" and self._capture_id else image.position_id
+        self._apply_capture_context(capture_context)
         self._source_photo_image = None
         self._source_gray_image = None
         self._photo_image = None
@@ -5145,6 +3496,15 @@ class VisionRecognitionLab(tk.Toplevel):
         self._render_current_image()
         if recognition_error:
             self.tool_status_var.set(recognition_error)
+        elif image.default_rois:
+            self._rois = list(image.default_rois)
+            self._update_roi_count()
+            self._refresh_parameter_visibility()
+            self.run_recognition()
+            self.tool_status_var.set(
+                f"Loaded and ran {len(image.default_rois)} saved default ROI(s) for "
+                f"{', '.join(image.default_roi_roles)}"
+            )
 
     def _render_current_image(
         self,
@@ -5280,9 +3640,12 @@ class VisionRecognitionLab(tk.Toplevel):
         self.image_status_var.set(message)
 
     def _on_recognizer_selected(self, _event: tk.Event | None = None) -> None:
+        self._recognizer_explicitly_selected = (
+            bool(self.selected_recognizer_name()) if hasattr(self, "recognizer_var") else True
+        )
         self._refresh_parameter_visibility()
         self._clear_stale_recognition(
-            "Recognizer changed; press Run to update the current ROIs"
+            "Detection mode changed; press Run to update the current ROIs"
         )
 
     def _on_geometry_sensitivity_changed(self, value: str | None = None) -> None:
@@ -5309,54 +3672,6 @@ class VisionRecognitionLab(tk.Toplevel):
         self._on_geometry_sensitivity_changed(str(sensitivity))
         return "break"
 
-    def _on_bright_rectangle_sensitivity_changed(self, value: str | None = None) -> None:
-        sensitivity = clamp_bright_rectangle_sensitivity(
-            float(value) if value is not None else self.bright_rectangle_sensitivity_var.get()
-        )
-        self.bright_rectangle_sensitivity_text_var.set(f"{sensitivity:.2f}")
-        if self._recognition_result is not None:
-            self._schedule_recognition_rerun()
-
-    def _on_bright_rectangle_sensitivity_entry_commit(self, _event: tk.Event | None = None) -> str:
-        try:
-            sensitivity = clamp_bright_rectangle_sensitivity(float(self.bright_rectangle_sensitivity_text_var.get()))
-        except ValueError:
-            sensitivity = self.selected_bright_rectangle_sensitivity()
-        self.bright_rectangle_sensitivity_var.set(sensitivity)
-        self._on_bright_rectangle_sensitivity_changed(str(sensitivity))
-        return "break"
-
-    def _on_bright_rectangle_sensitivity_scale_mouse(self, event: tk.Event) -> str:
-        width = max(self.bright_rectangle_sensitivity_scale.winfo_width(), 1)
-        sensitivity = bright_rectangle_sensitivity_from_scale_x(float(event.x), float(width))
-        self.bright_rectangle_sensitivity_var.set(sensitivity)
-        self._on_bright_rectangle_sensitivity_changed(str(sensitivity))
-        return "break"
-
-    def _on_silhouette_sensitivity_changed(self, value: str | None = None) -> None:
-        sensitivity = clamp_silhouette_sensitivity(
-            float(value) if value is not None else self.silhouette_sensitivity_var.get()
-        )
-        self.silhouette_sensitivity_text_var.set(f"{sensitivity:.2f}")
-        if self._recognition_result is not None:
-            self._schedule_recognition_rerun()
-
-    def _on_silhouette_sensitivity_entry_commit(self, _event: tk.Event | None = None) -> str:
-        try:
-            sensitivity = clamp_silhouette_sensitivity(float(self.silhouette_sensitivity_text_var.get()))
-        except ValueError:
-            sensitivity = self.selected_silhouette_sensitivity()
-        self.silhouette_sensitivity_var.set(sensitivity)
-        self._on_silhouette_sensitivity_changed(str(sensitivity))
-        return "break"
-
-    def _on_silhouette_sensitivity_scale_mouse(self, event: tk.Event) -> str:
-        width = max(self.silhouette_sensitivity_scale.winfo_width(), 1)
-        sensitivity = silhouette_sensitivity_from_scale_x(float(event.x), float(width))
-        self.silhouette_sensitivity_var.set(sensitivity)
-        self._on_silhouette_sensitivity_changed(str(sensitivity))
-        return "break"
-
     def _clear_stale_recognition(self, message: str) -> None:
         self._cancel_pending_recognition()
         if self._recognition_result is not None:
@@ -5371,32 +3686,19 @@ class VisionRecognitionLab(tk.Toplevel):
         if not hasattr(self, "geometry_sensitivity_label"):
             return
         selected_tool = self.shape_tool_var.get() if hasattr(self, "shape_tool_var") else ""
-        geometry_visible = selected_tool in GEOMETRY_ROI_KINDS or any(
-            roi.kind in GEOMETRY_ROI_KINDS for roi in self._rois
+        geometry_visible = selected_tool in CLEANROOM_UI_ROI_KINDS or any(
+            roi.kind in CLEANROOM_UI_ROI_KINDS for roi in self._rois
         )
-        has_rectangle_roi = any(roi.kind == "rectangle" for roi in self._rois)
-        has_silhouette_roi = any(roi.kind == "silhouette" for roi in self._rois)
 
         self._set_parameter_row_visible(
             (self.geometry_recognizer_label, self.recognizer_combobox),
             geometry_visible,
         )
+        selected_recognizer = self.selected_recognizer_name()
         self._set_parameter_row_visible(
             (self.geometry_sensitivity_label, self.geometry_sensitivity_frame),
-            geometry_visible and self.selected_recognizer_name() in HOUGH_GEOMETRY_RECOGNIZER_NAMES,
-        )
-        self._set_parameter_row_visible(
-            (self.bright_rectangle_sensitivity_label, self.bright_rectangle_sensitivity_frame),
-            selected_tool == "rectangle" or has_rectangle_roi,
-        )
-        silhouette_visible = selected_tool == "silhouette" or has_silhouette_roi
-        self._set_parameter_row_visible(
-            (self.silhouette_recognizer_label, self.silhouette_recognizer_combobox),
-            silhouette_visible,
-        )
-        self._set_parameter_row_visible(
-            (self.silhouette_sensitivity_label, self.silhouette_sensitivity_frame),
-            silhouette_visible,
+            geometry_visible
+            and (not selected_recognizer or selected_recognizer in HOUGH_GEOMETRY_RECOGNIZER_NAMES),
         )
 
     @staticmethod
@@ -5437,7 +3739,7 @@ class VisionRecognitionLab(tk.Toplevel):
         canvas_y = self.image_canvas.canvasy(event.y)
         image_x, image_y = self._canvas_to_image_point(canvas_x, canvas_y)
         tool = self.shape_tool_var.get()
-        if tool in {"edges", "rectangle", "circle", "semicircle", "silhouette"} and self._source_photo_image is not None:
+        if tool in CLEANROOM_UI_ROI_KINDS and self._source_photo_image is not None:
             self._roi_drag = {
                 "kind": tool,
                 "start_x": image_x,
@@ -5492,30 +3794,19 @@ class VisionRecognitionLab(tk.Toplevel):
         canvas_y = self.image_canvas.canvasy(event.y)
         image_x, image_y = self._canvas_to_image_point(canvas_x, canvas_y)
         kind = str(self._roi_drag["kind"])
+        if kind not in CLEANROOM_UI_ROI_KINDS:
+            self._roi_drag = None
+            self.image_canvas.delete("roi_preview")
+            self._roi_preview_item = None
+            self.tool_status_var.set("Only edge and ball-circle ROIs are available in the cleanroom UI")
+            return
         start_x = float(self._roi_drag["start_x"])
         start_y = float(self._roi_drag["start_y"])
         if kind == "circle":
             radius = max(abs(image_x - start_x), abs(image_y - start_y))
             roi = VisionROI("circle", start_x - radius, start_y - radius, start_x + radius, start_y + radius)
-        elif kind == "semicircle":
-            radius = max(abs(image_x - start_x), abs(image_y - start_y))
-            orientation = semicircle_orientation(start_x, start_y, image_x, image_y)
-            roi = VisionROI(
-                "semicircle",
-                start_x - radius,
-                start_y - radius,
-                start_x + radius,
-                start_y + radius,
-                orientation=orientation,
-            )
-        elif kind == "silhouette":
-            roi = VisionROI("silhouette", start_x, start_y, image_x, image_y)
-        elif kind == "edges":
-            roi = VisionROI("edges", start_x, start_y, image_x, image_y)
-        elif kind == "rectangle":
-            roi = VisionROI("rectangle", start_x, start_y, image_x, image_y)
         else:
-            roi = VisionROI("box", start_x, start_y, image_x, image_y)
+            roi = VisionROI("edges", start_x, start_y, image_x, image_y)
         self._roi_drag = None
         self.image_canvas.delete("roi_preview")
         self._roi_preview_item = None
@@ -5556,41 +3847,6 @@ class VisionRecognitionLab(tk.Toplevel):
             )
             drawn += 1
 
-        for rectangle in result.rectangles[:MAX_OVERLAY_ITEMS]:
-            self._draw_rectangle_overlay(rectangle)
-            drawn += 1
-
-        for semicircle in result.semicircles[:MAX_OVERLAY_ITEMS]:
-            self._draw_semicircle_overlay(semicircle)
-            drawn += 1
-
-        for silhouette in result.silhouettes[:MAX_OVERLAY_ITEMS]:
-            self._draw_silhouette_overlay(silhouette)
-            drawn += 1
-
-        for intersection in result.intersections[:MAX_OVERLAY_ITEMS]:
-            x, y = self._image_to_canvas_point(intersection.x, intersection.y)
-            size = 6
-            self.image_canvas.create_line(
-                x - size,
-                y,
-                x + size,
-                y,
-                fill="#ffd23f",
-                width=2,
-                tags=("recognition_overlay", "intersection"),
-            )
-            self.image_canvas.create_line(
-                x,
-                y - size,
-                x,
-                y + size,
-                fill="#ffd23f",
-                width=2,
-                tags=("recognition_overlay", "intersection"),
-            )
-            drawn += 1
-
         drawn += self._draw_active_recognition_overlay()
         drawn += self._draw_selected_recognition_overlay()
         if drawn:
@@ -5625,47 +3881,7 @@ class VisionRecognitionLab(tk.Toplevel):
                 color="#ff2a6d",
                 width=3,
                 tags=("recognition_overlay", "selected_recognition"),
-                corner_points=item.shape_kind == "rectangle",
             )
-
-        for selected in self._selected_measurements:
-            measurement = selected.measurement
-            edge = measurement.short_edge
-            x1, y1 = self._image_to_canvas_point(edge.start[0], edge.start[1])
-            x2, y2 = self._image_to_canvas_point(edge.end[0], edge.end[1])
-            midpoint_x, midpoint_y = self._image_to_canvas_point(edge.midpoint[0], edge.midpoint[1])
-            circle_x, circle_y = self._image_to_canvas_point(measurement.circle.x, measurement.circle.y)
-            self.image_canvas.create_line(
-                x1,
-                y1,
-                x2,
-                y2,
-                fill="#ff2a6d",
-                width=4,
-                tags=("recognition_overlay", "selected_recognition", "selected_short_edge"),
-            )
-            self.image_canvas.create_line(
-                circle_x,
-                circle_y,
-                midpoint_x,
-                midpoint_y,
-                fill="#ffffff",
-                width=2,
-                dash=(5, 3),
-                tags=("recognition_overlay", "selected_recognition", "measurement_delta"),
-            )
-            midpoint_size = 4
-            self.image_canvas.create_oval(
-                midpoint_x - midpoint_size,
-                midpoint_y - midpoint_size,
-                midpoint_x + midpoint_size,
-                midpoint_y + midpoint_size,
-                outline="#ff2a6d",
-                fill="#ff2a6d",
-                width=1,
-                tags=("recognition_overlay", "selected_recognition", "selected_short_edge_midpoint"),
-            )
-            drawn += 3
         return drawn
 
     def _draw_recognition_item_highlight(
@@ -5675,7 +3891,6 @@ class VisionRecognitionLab(tk.Toplevel):
         color: str,
         width: int,
         tags: tuple[str, ...],
-        corner_points: bool = False,
     ) -> int:
         if item.shape_kind == "line":
             shape = item.shape
@@ -5683,118 +3898,13 @@ class VisionRecognitionLab(tk.Toplevel):
             x2, y2 = self._image_to_canvas_point(shape.x2, shape.y2)
             self.image_canvas.create_line(x1, y1, x2, y2, fill=color, width=width, tags=tags)
             return 1
-        if item.shape_kind == "rectangle":
-            return self._draw_highlight_rectangle(
-                item.shape,
-                color=color,
-                width=width,
-                tags=tags,
-                corner_points=corner_points,
-            )
         if item.shape_kind == "circle":
-            return self._draw_highlight_circle(
-                VisionCircleReference(
-                    source="circle",
-                    x=float(item.shape.x),
-                    y=float(item.shape.y),
-                    radius=float(item.shape.radius),
-                    label=item.shape.label,
-                    score=float(item.shape.score),
-                ),
-                color=color,
-                width=width,
-                tags=tags,
-            )
-        if item.shape_kind == "semicircle":
-            shape = item.shape
-            circle = VisionCircleReference(
-                source="semicircle",
-                x=float(shape.x),
-                y=float(shape.y),
-                radius=float(shape.radius),
-                label=shape.label,
-                score=float(shape.score),
-            )
-            return self._draw_highlight_circle(circle, color=color, width=width, tags=tags)
-        if item.shape_kind == "silhouette":
-            try:
-                return self._draw_highlight_circle(
-                    self._circle_reference_from_item(item),
-                    color=color,
-                    width=width,
-                    tags=tags,
-                )
-            except ValueError:
-                shape = item.shape
-                rectangle = VisionRectangle(
-                    x1=shape.x1,
-                    y1=shape.y1,
-                    x2=shape.x2,
-                    y2=shape.y2,
-                    missing_side=None,
-                    score=shape.score,
-                    label=shape.label,
-                )
-                return self._draw_highlight_rectangle(
-                    rectangle,
-                    color=color,
-                    width=width,
-                    tags=tags,
-                    corner_points=corner_points,
-                )
-        if item.shape_kind == "intersection":
-            shape = item.shape
-            x, y = self._image_to_canvas_point(shape.x, shape.y)
-            size = 8
-            self.image_canvas.create_line(x - size, y, x + size, y, fill=color, width=width, tags=tags)
-            self.image_canvas.create_line(x, y - size, x, y + size, fill=color, width=width, tags=tags)
-            return 2
+            return self._draw_highlight_circle(item.shape, color=color, width=width, tags=tags)
         return 0
-
-    def _draw_highlight_rectangle(
-        self,
-        rectangle: VisionRectangle,
-        *,
-        color: str,
-        width: int,
-        tags: tuple[str, ...],
-        corner_points: bool = False,
-    ) -> int:
-        corners = rectangle_measurement_corners(rectangle)
-        canvas_corners = [self._image_to_canvas_point(x, y) for x, y in corners]
-        drawn = 0
-        for index, start in enumerate(canvas_corners):
-            end = canvas_corners[(index + 1) % len(canvas_corners)]
-            self.image_canvas.create_line(
-                start[0],
-                start[1],
-                end[0],
-                end[1],
-                fill=color,
-                width=width,
-                tags=tags,
-            )
-            drawn += 1
-        if corner_points:
-            marker_radius = 5
-            marker_tags = (*tags, "rectangle_corner")
-            for x, y in canvas_corners:
-                self.image_canvas.create_oval(
-                    x - marker_radius,
-                    y - marker_radius,
-                    x + marker_radius,
-                    y + marker_radius,
-                    outline="#ffffff",
-                    fill=color,
-                    width=1,
-                    tags=marker_tags,
-                )
-                drawn += 1
-        return drawn
 
     def _draw_highlight_circle(
         self,
-        circle: VisionCircleReference,
+        circle: VisionCircle,
         *,
         color: str,
         width: int,
@@ -5850,28 +3960,8 @@ class VisionRecognitionLab(tk.Toplevel):
             shape_payload = vision_line_to_dict(shape)
         elif item.shape_kind == "circle":
             shape_payload = vision_circle_to_dict(shape)
-        elif item.shape_kind == "rectangle":
-            shape_payload = vision_rectangle_to_dict(shape)
-        elif item.shape_kind == "semicircle":
-            shape_payload = {
-                "x": shape.x,
-                "y": shape.y,
-                "radius": shape.radius,
-                "orientation": shape.orientation,
-                "score": shape.score,
-                "label": shape.label,
-            }
-        elif item.shape_kind == "silhouette":
-            shape_payload = vision_silhouette_to_dict(shape)
-        elif item.shape_kind == "intersection":
-            shape_payload = {
-                "x": shape.x,
-                "y": shape.y,
-                "score": shape.score,
-                "label": shape.label,
-            }
         else:
-            shape_payload = {}
+            raise ValueError(f"unsupported cleanroom shape kind: {item.shape_kind}")
         payload = {
             "roi_index": item.roi_index,
             "roi": vision_roi_to_dict(self._rois[item.roi_index - 1]),
@@ -5887,27 +3977,15 @@ class VisionRecognitionLab(tk.Toplevel):
     def _shape_center(self, shape_kind: str, shape: Any) -> tuple[float, float]:
         if shape_kind == "line":
             return 0.5 * (shape.x1 + shape.x2), 0.5 * (shape.y1 + shape.y2)
-        if shape_kind in {"circle", "semicircle", "silhouette", "intersection"}:
+        if shape_kind == "circle":
             return float(shape.x), float(shape.y)
-        if shape_kind == "rectangle":
-            corners = rectangle_measurement_corners(shape)
-            return (
-                sum(x for x, _y in corners) / len(corners),
-                sum(y for _x, y in corners) / len(corners),
-            )
         raise ValueError(f"unsupported shape kind: {shape_kind}")
 
     def _compatible_roi_kinds(self, shape_kind: str) -> frozenset[str]:
-        if shape_kind in {"line", "intersection"}:
-            return frozenset({"box", "edges"})
-        if shape_kind == "rectangle":
-            return frozenset({"rectangle"})
+        if shape_kind == "line":
+            return frozenset({"edges"})
         if shape_kind == "circle":
             return frozenset({"circle"})
-        if shape_kind == "semicircle":
-            return frozenset({"semicircle"})
-        if shape_kind == "silhouette":
-            return frozenset({"silhouette"})
         return frozenset()
 
     def _roi_indexes_for_shape(self, shape_kind: str, shape: Any) -> tuple[int, ...]:
@@ -6017,7 +4095,6 @@ class VisionRecognitionLab(tk.Toplevel):
                 self._selected_recognition_item_order.append(item_id)
         self._active_recognition_item_ids = set(item_ids)
         self._update_recognition_tree_selection_marks()
-        self._update_selected_measurement()
         self._render_current_image()
         return "break"
 
@@ -6040,7 +4117,6 @@ class VisionRecognitionLab(tk.Toplevel):
                 else:
                     self._recognition_item_role_overrides[item_id] = role
         self._update_recognition_tree_selection_marks()
-        self._update_selected_measurement()
         self._render_current_image()
         self.tool_status_var.set(
             f"Role: {feature_role_display_label(role, self._capture_id)}"
@@ -6059,7 +4135,6 @@ class VisionRecognitionLab(tk.Toplevel):
             self._selected_recognition_item_order.clear()
             self.tool_status_var.set("Deselected all detections")
         self._update_recognition_tree_selection_marks()
-        self._update_selected_measurement()
         self._render_current_image()
 
     def _update_recognition_tree_selection_marks(self) -> None:
@@ -6074,121 +4149,6 @@ class VisionRecognitionLab(tk.Toplevel):
             )
             self.recognition_tree.item(item_id, values=tuple(values))
 
-    def _selected_measurement_items(
-        self,
-    ) -> tuple[VisionRecognitionTreeItem | None, tuple[VisionRecognitionTreeItem, ...]]:
-        selected_items = [
-            self._recognition_tree_items[item_id]
-            for item_id in self._ordered_selected_recognition_item_ids()
-            if item_id in self._recognition_tree_items
-        ]
-        rectangles = [item for item in selected_items if item.shape_kind == "rectangle"]
-        circle_like = [
-            item
-            for item in selected_items
-            if item.shape_kind == "circle" or item.source == "silhouette_circle"
-        ]
-        if len(rectangles) != 1:
-            return None, tuple(circle_like)
-        return rectangles[0], tuple(circle_like)
-
-    def _circle_reference_from_item(self, item: VisionRecognitionTreeItem) -> VisionCircleReference:
-        shape = item.shape
-        if item.shape_kind == "circle":
-            return VisionCircleReference(
-                source="circle",
-                x=float(shape.x),
-                y=float(shape.y),
-                radius=float(shape.radius),
-                label=shape.label,
-                score=float(shape.score),
-            )
-        if (
-            item.shape_kind == "silhouette"
-            and shape.circle_x is not None
-            and shape.circle_y is not None
-            and shape.circle_radius is not None
-        ):
-            return VisionCircleReference(
-                source="silhouette_circle",
-                x=float(shape.circle_x),
-                y=float(shape.circle_y),
-                radius=float(shape.circle_radius),
-                label=shape.label,
-                score=float(shape.score),
-            )
-        raise ValueError("Selected circle/blob has no fitted circle center.")
-
-    def _update_selected_measurement(self) -> None:
-        self._selected_measurement = None
-        self._selected_measurements = ()
-        rectangle_selection, circle_selections = self._selected_measurement_items()
-        if rectangle_selection is None or not circle_selections:
-            self._update_measurement_display()
-            return
-        selected_measurements: list[VisionSelectedMeasurement] = []
-        try:
-            short_edge_length_um = self.selected_short_edge_length_um()
-            for circle_selection in circle_selections:
-                circle = self._circle_reference_from_item(circle_selection)
-                selected_measurements.append(
-                    VisionSelectedMeasurement(
-                        rectangle_selection=rectangle_selection,
-                        circle_selection=circle_selection,
-                        measurement=rectangle_circle_measurement(
-                            rectangle_selection.shape,
-                            circle,
-                            short_edge_length_um,
-                        ),
-                    )
-                )
-            self._selected_measurements = tuple(selected_measurements)
-            self._selected_measurement = self._selected_measurements[0].measurement if self._selected_measurements else None
-            self._update_measurement_display()
-        except ValueError as exc:
-            self._update_measurement_display(str(exc))
-
-    def _on_short_edge_um_entry_commit(self, _event: tk.Event | None = None) -> str:
-        self.short_edge_um_var.set(f"{FIXED_MEASUREMENT_SHORT_EDGE_LENGTH_UM:g}")
-        self._update_selected_measurement()
-        self._render_current_image()
-        return "break"
-
-    def _update_measurement_display(self, error: str | None = None) -> None:
-        if not hasattr(self, "measurement_var"):
-            return
-        if error:
-            self.measurement_var.set(f"Measurement: {error}")
-            return
-        if self._selected_measurement is None:
-            selected_items = [
-                self._recognition_tree_items[item_id]
-                for item_id in self._selected_recognition_item_ids
-                if item_id in self._recognition_tree_items
-            ]
-            rectangle_count = sum(1 for item in selected_items if item.shape_kind == "rectangle")
-            circle_count = sum(
-                1 for item in selected_items if item.shape_kind == "circle" or item.source == "silhouette_circle"
-            )
-            if rectangle_count != 1:
-                self.measurement_var.set("Measurement: use exactly one rectangle/edge ROI")
-            elif circle_count < 1:
-                self.measurement_var.set("Measurement: use at least one circle/blob ROI")
-            else:
-                self.measurement_var.set("Measurement: select a rectangle and circle/blob")
-            return
-        measurement_count = len(self._selected_measurements)
-        measurement = self._selected_measurements[0].measurement
-        prefix = "Measurement" if measurement_count == 1 else f"Measurements: {measurement_count} targets"
-        self.measurement_var.set(
-            f"{prefix}: "
-            f"edge {measurement.short_edge.length_px:.2f} px, "
-            f"{measurement.um_per_pixel:.6g} um/px | "
-            f"dx {measurement.dx_px:.2f} px ({measurement.dx_um:.2f} um), "
-            f"dy {measurement.dy_px:.2f} px ({measurement.dy_um:.2f} um), "
-            f"dist {measurement.distance_px:.2f} px ({measurement.distance_um:.2f} um)"
-        )
-
     def _draw_roi_preview(self) -> None:
         if self._roi_drag is None:
             return
@@ -6196,6 +4156,8 @@ class VisionRecognitionLab(tk.Toplevel):
             self.image_canvas.delete("roi_preview")
             self._roi_preview_item = None
         kind = str(self._roi_drag["kind"])
+        if kind not in CLEANROOM_UI_ROI_KINDS:
+            return
         start_x = float(self._roi_drag["start_x"])
         start_y = float(self._roi_drag["start_y"])
         current_x = float(self._roi_drag["current_x"])
@@ -6203,25 +4165,8 @@ class VisionRecognitionLab(tk.Toplevel):
         if kind == "circle":
             radius = max(abs(current_x - start_x), abs(current_y - start_y))
             roi = VisionROI("circle", start_x - radius, start_y - radius, start_x + radius, start_y + radius)
-        elif kind == "semicircle":
-            radius = max(abs(current_x - start_x), abs(current_y - start_y))
-            orientation = semicircle_orientation(start_x, start_y, current_x, current_y)
-            roi = VisionROI(
-                "semicircle",
-                start_x - radius,
-                start_y - radius,
-                start_x + radius,
-                start_y + radius,
-                orientation=orientation,
-            )
-        elif kind == "silhouette":
-            roi = VisionROI("silhouette", start_x, start_y, current_x, current_y)
-        elif kind == "edges":
-            roi = VisionROI("edges", start_x, start_y, current_x, current_y)
-        elif kind == "rectangle":
-            roi = VisionROI("rectangle", start_x, start_y, current_x, current_y)
         else:
-            roi = VisionROI("box", start_x, start_y, current_x, current_y)
+            roi = VisionROI("edges", start_x, start_y, current_x, current_y)
         self._roi_preview_item = self._draw_roi_shape(
             roi,
             tags=("roi_overlay", "roi_preview"),
@@ -6238,18 +4183,11 @@ class VisionRecognitionLab(tk.Toplevel):
         dash: tuple[int, int] | None = None,
     ) -> int:
         normalized = roi.normalized
+        if normalized.kind not in CLEANROOM_UI_ROI_KINDS:
+            raise ValueError(f"unsupported cleanroom UI ROI kind: {normalized.kind}")
         x1, y1 = self._image_to_canvas_point(normalized.x1, normalized.y1)
         x2, y2 = self._image_to_canvas_point(normalized.x2, normalized.y2)
-        if normalized.kind == "circle":
-            color = "#ff4fd8"
-        elif normalized.kind == "rectangle":
-            color = "#ffd23f"
-        elif normalized.kind == "semicircle":
-            color = "#9b5cff"
-        elif normalized.kind == "silhouette":
-            color = "#4dff73"
-        else:
-            color = "#ff9f1c"
+        color = "#ff4fd8" if normalized.kind == "circle" else "#ff9f1c"
         if normalized.kind == "circle":
             return self.image_canvas.create_oval(
                 x1,
@@ -6259,30 +4197,6 @@ class VisionRecognitionLab(tk.Toplevel):
                 outline=color,
                 width=width,
                 dash=dash,
-                tags=tags,
-            )
-        if normalized.kind == "semicircle":
-            boundary_dash = (2, 3) if dash is None else dash
-            self.image_canvas.create_oval(
-                x1,
-                y1,
-                x2,
-                y2,
-                outline=color,
-                width=max(1, width - 1),
-                dash=boundary_dash,
-                tags=tags,
-            )
-            return self.image_canvas.create_arc(
-                x1,
-                y1,
-                x2,
-                y2,
-                start=semicircle_arc_start(normalized.orientation),
-                extent=180,
-                style=tk.ARC,
-                outline=color,
-                width=width,
                 tags=tags,
             )
         return self.image_canvas.create_rectangle(
@@ -6306,9 +4220,6 @@ class VisionRecognitionLab(tk.Toplevel):
         self._selected_recognition_item_ids.clear()
         self._selected_recognition_item_order.clear()
         self._active_recognition_item_ids.clear()
-        self._selected_measurement = None
-        self._selected_measurements = ()
-        self._update_measurement_display()
         if result is None:
             return
         row = 0
@@ -6331,169 +4242,6 @@ class VisionRecognitionLab(tk.Toplevel):
                 target=f"({circle.x:.0f},{circle.y:.0f}) r={circle.radius:.0f}",
                 score=circle.score,
                 source="circle",
-            )
-        for rectangle in result.rectangles[:20]:
-            missing = rectangle.missing_side or "none"
-            row = self._insert_recognition_tree_rows(
-                row,
-                shape_kind="rectangle",
-                shape=rectangle,
-                type_label="Rect",
-                target=(
-                    f"{rectangle.label} ({rectangle.x1:.0f},{rectangle.y1:.0f})-"
-                    f"({rectangle.x2:.0f},{rectangle.y2:.0f}) missing={missing}"
-                ),
-                score=rectangle.score,
-                source="rectangle",
-            )
-        for semicircle in result.semicircles[:20]:
-            row = self._insert_recognition_tree_rows(
-                row,
-                shape_kind="semicircle",
-                shape=semicircle,
-                type_label="Semi",
-                target=f"{semicircle.orientation} ({semicircle.x:.0f},{semicircle.y:.0f}) r={semicircle.radius:.0f}",
-                score=semicircle.score,
-                source="semicircle",
-            )
-        for silhouette in result.silhouettes[:20]:
-            silhouette_detail = f"({silhouette.x:.0f},{silhouette.y:.0f}) area={silhouette.area:.0f}"
-            source = "silhouette"
-            if (
-                silhouette.circle_x is not None
-                and silhouette.circle_y is not None
-                and silhouette.circle_radius is not None
-            ):
-                source = "silhouette_circle"
-                silhouette_detail += (
-                    f" circle=({silhouette.circle_x:.0f},{silhouette.circle_y:.0f})"
-                    f" r={silhouette.circle_radius:.0f}"
-                )
-            row = self._insert_recognition_tree_rows(
-                row,
-                shape_kind="silhouette",
-                shape=silhouette,
-                type_label="Blob",
-                target=silhouette_detail,
-                score=silhouette.score,
-                source=source,
-            )
-        for intersection in result.intersections[:30]:
-            row = self._insert_recognition_tree_rows(
-                row,
-                shape_kind="intersection",
-                shape=intersection,
-                type_label="Cross",
-                target=f"({intersection.x:.0f},{intersection.y:.0f})",
-                score=intersection.score,
-                source="intersection",
-            )
-
-    def _draw_rectangle_overlay(self, rectangle: VisionRectangle) -> None:
-        color = BRIGHT_RECTANGLE_OVERLAY_COLOR if rectangle.label == "bright silhouette" else EDGE_RECTANGLE_OVERLAY_COLOR
-        source_tag = "bright_rectangle" if rectangle.label == "bright silhouette" else "edge_rectangle"
-        if len(rectangle.corners) == 4:
-            canvas_corners = [self._image_to_canvas_point(x, y) for x, y in rectangle.corners]
-            sides = {
-                "top": (*canvas_corners[0], *canvas_corners[1]),
-                "right": (*canvas_corners[1], *canvas_corners[2]),
-                "bottom": (*canvas_corners[2], *canvas_corners[3]),
-                "left": (*canvas_corners[3], *canvas_corners[0]),
-            }
-        else:
-            x1, y1 = self._image_to_canvas_point(rectangle.x1, rectangle.y1)
-            x2, y2 = self._image_to_canvas_point(rectangle.x2, rectangle.y2)
-            sides = {
-                "top": (x1, y1, x2, y1),
-                "right": (x2, y1, x2, y2),
-                "bottom": (x1, y2, x2, y2),
-                "left": (x1, y1, x1, y2),
-            }
-        for side, coordinates in sides.items():
-            options: dict[str, Any] = {
-                "fill": color,
-                "width": 2,
-                "tags": ("recognition_overlay", "rectangle", source_tag),
-            }
-            if rectangle.missing_side == side:
-                options["dash"] = (4, 4)
-            self.image_canvas.create_line(*coordinates, **options)
-
-    def _draw_semicircle_overlay(self, semicircle: VisionSemicircle) -> None:
-        x, y = self._image_to_canvas_point(semicircle.x, semicircle.y)
-        radius = semicircle.radius / self._display_subsample
-        self.image_canvas.create_oval(
-            x - radius,
-            y - radius,
-            x + radius,
-            y + radius,
-            outline="#b88cff",
-            width=2,
-            dash=(2, 3),
-            tags=("recognition_overlay", "semicircle_circle"),
-        )
-        self.image_canvas.create_arc(
-            x - radius,
-            y - radius,
-            x + radius,
-            y + radius,
-            start=semicircle_arc_start(semicircle.orientation),
-            extent=180,
-            style=tk.ARC,
-            outline="#d6a5ff",
-            width=3,
-            tags=("recognition_overlay", "semicircle"),
-        )
-
-    def _draw_silhouette_overlay(self, silhouette: VisionSilhouette) -> None:
-        for x1_image, y1_image, x2_image, y2_image in silhouette.circle_contour_segments:
-            x1, y1 = self._image_to_canvas_point(x1_image, y1_image)
-            x2, y2 = self._image_to_canvas_point(x2_image, y2_image)
-            self.image_canvas.create_line(
-                x1,
-                y1,
-                x2,
-                y2,
-                fill="#ffe866",
-                width=2,
-                tags=("recognition_overlay", "silhouette", "silhouette_circle_contour"),
-            )
-
-        if (
-            silhouette.circle_x is not None
-            and silhouette.circle_y is not None
-            and silhouette.circle_radius is not None
-            and silhouette.circle_radius > 0.0
-        ):
-            circle_x, circle_y = self._image_to_canvas_point(silhouette.circle_x, silhouette.circle_y)
-            circle_radius = silhouette.circle_radius / self._display_subsample
-            self.image_canvas.create_oval(
-                circle_x - circle_radius,
-                circle_y - circle_radius,
-                circle_x + circle_radius,
-                circle_y + circle_radius,
-                outline="#4dff73",
-                width=1,
-                tags=("recognition_overlay", "silhouette", "silhouette_circle"),
-            )
-            circle_center_size = 5
-            self.image_canvas.create_line(
-                circle_x - circle_center_size,
-                circle_y,
-                circle_x + circle_center_size,
-                circle_y,
-                fill="#4dff73",
-                width=1,
-                tags=("recognition_overlay", "silhouette", "silhouette_circle_center"),
-            )
-            self.image_canvas.create_line(
-                circle_x,
-                circle_y - circle_center_size,
-                circle_x,
-                circle_y + circle_center_size,
-                fill="#4dff73",
-                width=1,
-                tags=("recognition_overlay", "silhouette", "silhouette_circle_center"),
             )
 
     def _image_to_canvas_point(self, x: float, y: float) -> tuple[float, float]:
@@ -6520,7 +4268,7 @@ class VisionRecognitionLab(tk.Toplevel):
 
 def vision_roi_to_dict(roi: VisionROI) -> dict[str, Any]:
     normalized = roi.normalized
-    return {
+    payload = {
         "kind": normalized.kind,
         "x1": normalized.x1,
         "y1": normalized.y1,
@@ -6528,6 +4276,9 @@ def vision_roi_to_dict(roi: VisionROI) -> dict[str, Any]:
         "y2": normalized.y2,
         "orientation": normalized.orientation,
     }
+    if normalized.expected_radius_px is not None:
+        payload["expected_radius_px"] = normalized.expected_radius_px
+    return payload
 
 
 def vision_line_to_dict(line: VisionLine) -> dict[str, Any]:
@@ -6551,36 +4302,6 @@ def vision_circle_to_dict(circle: VisionCircle) -> dict[str, Any]:
     }
 
 
-def vision_rectangle_to_dict(rectangle: VisionRectangle) -> dict[str, Any]:
-    return {
-        "x1": rectangle.x1,
-        "y1": rectangle.y1,
-        "x2": rectangle.x2,
-        "y2": rectangle.y2,
-        "missing_side": rectangle.missing_side,
-        "score": rectangle.score,
-        "label": rectangle.label,
-        "corners": [{"x": x, "y": y} for x, y in rectangle.corners],
-    }
-
-
-def vision_silhouette_to_dict(silhouette: VisionSilhouette) -> dict[str, Any]:
-    return {
-        "x": silhouette.x,
-        "y": silhouette.y,
-        "x1": silhouette.x1,
-        "y1": silhouette.y1,
-        "x2": silhouette.x2,
-        "y2": silhouette.y2,
-        "area": silhouette.area,
-        "score": silhouette.score,
-        "label": silhouette.label,
-        "circle_x": silhouette.circle_x,
-        "circle_y": silhouette.circle_y,
-        "circle_radius": silhouette.circle_radius,
-    }
-
-
 def vision_result_to_dict(result: VisionRecognitionResult | None) -> dict[str, Any] | None:
     if result is None:
         return None
@@ -6589,24 +4310,7 @@ def vision_result_to_dict(result: VisionRecognitionResult | None) -> dict[str, A
         "display_name": result.display_name,
         "message": result.message,
         "lines": [vision_line_to_dict(line) for line in result.lines],
-        "intersections": [
-            {"x": intersection.x, "y": intersection.y, "score": intersection.score, "label": intersection.label}
-            for intersection in result.intersections
-        ],
         "circles": [vision_circle_to_dict(circle) for circle in result.circles],
-        "rectangles": [vision_rectangle_to_dict(rectangle) for rectangle in result.rectangles],
-        "semicircles": [
-            {
-                "x": semicircle.x,
-                "y": semicircle.y,
-                "radius": semicircle.radius,
-                "orientation": semicircle.orientation,
-                "score": semicircle.score,
-                "label": semicircle.label,
-            }
-            for semicircle in result.semicircles
-        ],
-        "silhouettes": [vision_silhouette_to_dict(silhouette) for silhouette in result.silhouettes],
     }
 
 
@@ -6617,10 +4321,6 @@ def _write_json(path: str | Path, payload: dict[str, Any]) -> str:
     return str(output_path)
 
 
-def _v5_sequence_memory_api() -> tuple[Callable[[dict[str, Any]], dict[str, Any]], Callable[[dict[str, Any]], dict[str, Any]]]:
-    raise ImportError("Legacy sequence-memory export is not part of the cleanroom runtime package")
-
-
 def vision_session_payload(
     *,
     image_path: str | Path,
@@ -6629,36 +4329,25 @@ def vision_session_payload(
     status: str,
     ok: bool = True,
     selected_recognition: dict[str, Any] | None = None,
-    measurement: dict[str, Any] | None = None,
-    measurements: Sequence[dict[str, Any]] | None = None,
-    relative_measurement: dict[str, Any] | None = None,
-    yase_display: str | None = None,
     capture_id: str | None = None,
     mirror_roi: dict[str, Any] | None = None,
     image_dimensions_px: dict[str, int] | None = None,
     action: str | None = None,
 ) -> dict[str, Any]:
     roi_payload = [vision_roi_to_dict(roi) for roi in rois]
-    measurement_payloads = list(measurements or ())
-    if relative_measurement is None:
-        relative_measurement = relative_measurement_payload_from_measurements(measurement_payloads)
-    display_status = yase_display or format_relative_measurement_for_yase(relative_measurement, status)
     payload = {
         "schema_version": 3,
         "ok": ok,
         "action": action or ("vision_lab_saved" if roi_payload else "vision_lab_closed_without_rois"),
-        "status": display_status,
+        "status": status,
         "session_status": status,
-        "yase_display": display_status,
+        "yase_display": status,
         "image_path": str(image_path),
         "roi_count": len(roi_payload),
         "ready_for_recognition": bool(roi_payload),
         "rois": roi_payload,
         "recognition_result": vision_result_to_dict(result),
         "selected_recognition": selected_recognition or {},
-        "measurement": measurement,
-        "measurements": measurement_payloads,
-        "relative_measurement": relative_measurement,
     }
     if capture_id:
         payload["capture_id"] = capture_id
@@ -6678,7 +4367,7 @@ def coarse_skip_session_payload(
     image_dimensions_px: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     if capture_id not in COARSE_TOP_CAPTURE_IDS:
-        raise ValueError("assume-aligned skip is allowed only for V10 coarse top captures")
+        raise ValueError("assume-aligned skip is allowed only for cleanroom coarse top captures")
     payload = vision_session_payload(
         image_path=image_path,
         rois=(),
@@ -6771,10 +4460,6 @@ def run_vision_recognition_lab_session(
             result=lab._recognition_result,  # pylint: disable=protected-access
             status=status,
             selected_recognition=lab.selected_recognition_payload(),
-            measurement=lab.selected_measurement_payload(),
-            measurements=lab.selected_measurements_payload(),
-            relative_measurement=lab.selected_relative_measurement_payload(),
-            yase_display=lab.selected_yase_display_status(status),
             capture_id=capture_id,
             mirror_roi=lab.reviewed_mirror_roi_payload(),
             image_dimensions_px=image_dimensions_px,
@@ -6842,14 +4527,13 @@ class VisionRecognitionLabStep(TMPythonStatementJ):
                 "status": f"VisionRecognitionLabStep failed: {exc}",
                 "session_status": f"VisionRecognitionLabStep failed: {exc}",
                 "yase_display": f"VisionRecognitionLabStep failed: {exc}",
-                "relative_measurement": None,
                 "traceback": traceback.format_exc(),
             }
 
 
 def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Open the vision recognition lab.")
-    parser.add_argument("--image", help="Open the lab on this captured image instead of the standard-position library.")
+    parser = argparse.ArgumentParser(description="Open the cleanroom vision recognition lab.")
+    parser.add_argument("--image", help="Open one cleanroom capture instead of the reference and saved-run library.")
     parser.add_argument(
         "--capture-id",
         help="Apply the matching capture role labels while reviewing --image.",

@@ -1,0 +1,121 @@
+{
+  "migration": "v18",
+  "audit_date": "2026-08-17",
+  "package_kind": "self_contained_schema3_intended_cleanroom_deployment",
+  "source_tree": "cleanroom code",
+  "source_git_head": "4483450e4def09c3385358cafac5d6655d634271",
+  "source_state": "Intended active working-tree snapshot. Package hashes identify the exact frozen bytes; the Git commit alone does not.",
+  "historical_policy": "No historical migration is a runtime or generation dependency. Trusted pose metadata, reviewed source images, and deployed statement prototypes are retained only as immutable provenance.",
+  "compatibility_policy": "Schema 3 current acquisition contract only for operational Load Run and Resume. Older accepted evidence remains vision-only and is not converted.",
+  "python_layout": "loose_modules_directly_under_python_env",
+  "tmpython": {
+    "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+    "parameter_names": ["ParamIn", "ParamOut"],
+    "gui_rule": "Every Tk GUI launched from TMPython runs in a subprocess created with sys.executable."
+  },
+  "expected_counts": {
+    "xseq": 18,
+    "workflow_xseq": 6,
+    "manual_xseq": 12,
+    "python_env_root_files": 19,
+    "runtime_python_modules": 16,
+    "tool_files_including_validator": 7,
+    "standard_capture_images": 12,
+    "reference_images": 13,
+    "promoted_role_defaults": 55,
+    "edge_role_defaults": 43,
+    "circle_role_defaults": 12,
+    "trusted_manual_metadata_files": 4,
+    "deployed_statement_prototype_snapshots": 1,
+    "archived_reviewed_coarse_source_images": 2
+  },
+  "runtime_python_env_files": [
+    "_cleanroom_autofocus_subprocess_runner.py",
+    "_cleanroom_manual_save_subprocess_runner.py",
+    "_cleanroom_replay_selector_subprocess_runner.py",
+    "cleanroom_autofocus.py",
+    "cleanroom_data.json",
+    "cleanroom_detection_support.py",
+    "cleanroom_focus_metrics.py",
+    "CLEANROOM_LIGHTING_REGIME.md",
+    "cleanroom_loaded_run_ui.py",
+    "cleanroom_manual_save.py",
+    "cleanroom_preflight_check.py",
+    "cleanroom_review_ui.py",
+    "cleanroom_run_replay.py",
+    "cleanroom_workflow.py",
+    "hill_climb.py",
+    "patch_tmpython_stdout.py",
+    "peak_scan.py",
+    "requirements.txt",
+    "vision_recognition_lab.py"
+  ],
+  "runtime_data": [
+    "python_env/cleanroom_data.json",
+    "reference_data/vision_role_defaults.json",
+    "measurement_plan.json"
+  ],
+  "preserved_v17_contract": {
+    "final_ball_1_machine_x_um": 339.0,
+    "final_ball_2_machine_x_um": 989.0,
+    "final_center_spacing_um": 650.0,
+    "final_ball_order": ["ball_2", "ball_1"],
+    "entry_clearance_um": 20000.0,
+    "manual_final_y_above_calibration_um": 5000.0,
+    "top_scale_um": 500.0,
+    "side_scale_um": 150.0,
+    "coordinate_conventions_unchanged": true
+  },
+  "v18_behavior_contract": {
+    "ball_2_entry_machine_y_bias_um": 400.0,
+    "capture_settings_settle_delay_ms": 200,
+    "camera_centering": "fixed laser-edge scale and reviewed ball/short-edge midpoint framing; no V17 40-pixel Ball 2 correction",
+    "ball_2_top_role_captures": ["8.1.1", "8.1.2"],
+    "removed_side_role": "trench_left_edge_sideview",
+    "recognizers": ["skimage_hough_sized", "blur_tolerant_hough", "large_transition_hough", "first_edge_rake_spoke"],
+    "production_edge_recognizer": "skimage_hough_sized",
+    "production_circle_recognizer": "blur_tolerant_hough",
+    "lighting_readback_policy": "record differences without introducing a tolerance, retry, acknowledgment, or fail-closed lighting branch",
+    "safe_position_relative_moves_um": [
+      ["Align_Y1", 20000.0],
+      ["Align_Y2", 20000.0],
+      ["Align_X1", -20000.0],
+      ["Align_Z1", 20000.0],
+      ["Align_X2", 20000.0],
+      ["Align_Z2", -20000.0]
+    ]
+  },
+  "role_default_policy": {
+    "schema_version": 3,
+    "source_run_id": "20260813T104310_local_p0200_86329307",
+    "source_revision": 1,
+    "promotion_rule": "Explicitly reviewed compatible roles only; ROI defaults are proposals and never pre-confirm a role.",
+    "backup_history_included": false
+  },
+  "trusted_provenance": {
+    "deployed_statement_prototypes_sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+    "manual_metadata_sha256": {
+      "1.1": "5549dc3ccd6ac51ab0c7181c226d6a769c58bff7e865b28389521c8d4d09b709",
+      "2.1.1": "122f049dc554a5ff8d635abbb4b011068813775f8c95f540b2e74c4cc1be29cb",
+      "3.1": "0bb80f037f044e3b386bed2b2175d5a20d70e0d0c40ded12fbabdb48c086792d",
+      "4.1.1": "cc5db65f8f2b56f008993bf1c85fcfa5fa9b66391c799ff5cd8757e2d4579949"
+    }
+  },
+  "excluded_non_deployment_content": [
+    "operational run evidence and real manual-save images",
+    "reference_data/role_default_backups",
+    "tools/role_setter_result.json",
+    "autofocus prototype and migration-back workspaces",
+    "old complaint DOCX artifacts and obsolete tool-local tests",
+    "__pycache__, pytest data, local virtual environments, and another migration"
+  ],
+  "known_machine_commissioning_gates": [
+    "no complete physical-hardware V18 route has been recorded",
+    "the machine venv must confirm testmaster-pyexec and the TMPython stdout patch",
+    "global Sequencer.ini JSON registration and the site axis-wait sequence must be checked",
+    "controller limits, interlocks, fiducials, velocities, signs, Camera-Y autofocus direction, Ball 2 +400 um entry bias, camera midpoint framing, lighting timing, and the first route require supervised verification"
+  ],
+  "deployment_root": "D:/TestMasterData/Process/Python_Automation",
+  "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
+  "validation_command": ".venv/Scripts/python.exe -B migrations/migration_v18/tools/validate_migration_v18.py"
+}

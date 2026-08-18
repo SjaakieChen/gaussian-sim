@@ -23,7 +23,6 @@ The retained bundles are:
 
 ```text
 ..\migrations\migration_v15\
-..\migrations\migration_v16\
 ..\migrations\migration_v17\
 ```
 

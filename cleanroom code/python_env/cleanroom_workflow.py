@@ -60,7 +60,7 @@ RISE_AND_CLEAR_X_CLEARANCE_UM = 50.0
 ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM = 20000.0
 BALL_2_ENTRY_MACHINE_Y_BIAS_UM = 400.0
 APPLIED_MOVE_POSITION_TOLERANCE_UM = 1.0
-CAPTURE_SETTINGS_SETTLE_DELAY_MS = 500
+CAPTURE_SETTINGS_SETTLE_DELAY_MS = 200
 LOADED_POSITION_CLEARANCE_UM = 20000.0
 
 TOP_VIEW_LINE_ROLES = (
@@ -173,7 +173,6 @@ ROLE_SPECS: dict[str, list[str]] = {
     "3.1.2": [
         "ball_1_side_ball",
         *SIDE_VIEW_LINE_ROLES,
-        "trench_left_edge_sideview",
     ],
     "4.1.1": [*TOP_VIEW_LINE_ROLES],
     "4.1.2": [*TOP_VIEW_LINE_ROLES],
@@ -193,10 +192,9 @@ ROLE_SPECS: dict[str, list[str]] = {
     "7.1.2": [
         "ball_2_side_ball",
         *SIDE_VIEW_LINE_ROLES,
-        "trench_left_edge_sideview",
     ],
-    "8.1.1": [*TOP_VIEW_LINE_ROLES],
-    "8.1.2": [*TOP_VIEW_LINE_ROLES],
+    "8.1.1": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
+    "8.1.2": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
     "8.1.3": [*TOP_VIEW_LINE_ROLES],
     "8.1.4": ["ball_2_top_ball"],
 }
@@ -363,35 +361,37 @@ def _camera_settings(
     }
 
 
-ACCEPTED_LIGHTING_REFERENCE_RUN_ID = "20260813T104310_local_p0200_86329307"
+CAPTURE_LIGHTING_PRESETS: dict[str, tuple[float, float, float, float]] = {
+    "2.1.1": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "2.2.1": (10990.0, 0.9, 0.9, 0.9),
+    "3.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.2": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.1": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.2": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.3": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.4": (75005.0, 0.9, 0.9, 0.9),
+    "6.1.1": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "6.2.1": (10990.0, 0.9, 0.9, 0.9),
+    "7.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.2": (200000.0, 0.2, 0.0, 0.0),
+    "8.1.1": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.2": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.3": (200000.0, 0.2, 0.9, 0.9),
+    "8.1.4": (75005.0, 0.9, 0.9, 0.9),
+}
 
 
-def _accepted_run_camera_settings(
-    *,
-    exposure: float,
-    zoom_um: float,
-    illu_coax: float,
-    illu_1: float,
-    illu_2: float,
-) -> JsonDict:
-    """Return command setpoints reconstructed from accepted saved-run readbacks.
-
-    The camera reports quantized values around the commanded setpoint (for
-    example 99995 for 100000 and -0.000214 for an illumination channel that is
-    off).  Store the intended command value while retaining the accepted run ID
-    as provenance.
-    """
-
+def _regime_camera_settings(capture_id: str, *, zoom_um: float) -> JsonDict:
+    exposure, illu_coax, illu_1, illu_2 = CAPTURE_LIGHTING_PRESETS[capture_id]
     return _camera_settings(
         exposure=exposure,
         zoom_um=zoom_um,
         illu_coax=illu_coax,
         illu_1=illu_1,
         illu_2=illu_2,
-        source=(
-            "normalized accepted actual readbacks from second-newest saved run "
-            f"{ACCEPTED_LIGHTING_REFERENCE_RUN_ID}"
-        ),
+        source="explicit active cleanroom lighting regime",
     )
 
 
@@ -494,72 +494,24 @@ DEFAULT_CLEANROOM_DATA: JsonDict = {
         "8.1.4": {"machine_y_um": -44196.75},
     },
     "capture_settings_overrides": {
-        "2.1.1": _camera_settings(
-            exposure=200000.0,
-            zoom_um=0.0,
-            illu_coax=0.05,
-            illu_1=0.0,
-            illu_2=0.0,
-            source="explicit first Ball 1 coarse-top settings",
-        ),
-        "2.1.2": _camera_settings(
-            exposure=200000.0,
-            zoom_um=0.0,
-            illu_coax=0.05,
-            illu_1=0.0,
-            illu_2=0.0,
-            source="inherited and verified from 2.1.1; not re-commanded",
-        ),
-        "2.2.1": _camera_settings(exposure=10990.0, zoom_um=0.0),
-        "3.1.1": _accepted_run_camera_settings(
-            exposure=200000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "3.1.2": _accepted_run_camera_settings(
-            exposure=200000.0, zoom_um=4500.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "4.1.1": _accepted_run_camera_settings(
-            exposure=100000.0, zoom_um=0.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "4.1.2": _accepted_run_camera_settings(
-            exposure=100000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "4.1.3": _accepted_run_camera_settings(
-            exposure=100000.0, zoom_um=4000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "4.1.4": _camera_settings(exposure=75005.0, zoom_um=4000.0),
-        "6.1.1": _camera_settings(
-            exposure=200000.0,
-            zoom_um=0.0,
-            illu_coax=0.05,
-            illu_1=0.0,
-            illu_2=0.0,
-            source="explicit first Ball 2 coarse-top settings",
-        ),
-        "6.1.2": _camera_settings(
-            exposure=200000.0,
-            zoom_um=0.0,
-            illu_coax=0.05,
-            illu_1=0.0,
-            illu_2=0.0,
-            source="inherited and verified from 6.1.1; not re-commanded",
-        ),
-        "6.2.1": _camera_settings(exposure=10990.0, zoom_um=0.0),
-        "7.1.1": _accepted_run_camera_settings(
-            exposure=200000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.9, illu_2=0.9
-        ),
-        "7.1.2": _accepted_run_camera_settings(
-            exposure=500000.0, zoom_um=4500.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "8.1.1": _accepted_run_camera_settings(
-            exposure=100000.0, zoom_um=0.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "8.1.2": _accepted_run_camera_settings(
-            exposure=100000.0, zoom_um=2000.0, illu_coax=0.2, illu_1=0.0, illu_2=0.0
-        ),
-        "8.1.3": _accepted_run_camera_settings(
-            exposure=200000.0, zoom_um=4000.0, illu_coax=0.2, illu_1=0.9, illu_2=0.9
-        ),
-        "8.1.4": _camera_settings(exposure=75005.0, zoom_um=4000.0),
+        "2.1.1": _regime_camera_settings("2.1.1", zoom_um=0.0),
+        "2.1.2": _regime_camera_settings("2.1.2", zoom_um=0.0),
+        "2.2.1": _regime_camera_settings("2.2.1", zoom_um=0.0),
+        "3.1.1": _regime_camera_settings("3.1.1", zoom_um=2000.0),
+        "3.1.2": _regime_camera_settings("3.1.2", zoom_um=4500.0),
+        "4.1.1": _regime_camera_settings("4.1.1", zoom_um=0.0),
+        "4.1.2": _regime_camera_settings("4.1.2", zoom_um=2000.0),
+        "4.1.3": _regime_camera_settings("4.1.3", zoom_um=4000.0),
+        "4.1.4": _regime_camera_settings("4.1.4", zoom_um=4000.0),
+        "6.1.1": _regime_camera_settings("6.1.1", zoom_um=0.0),
+        "6.1.2": _regime_camera_settings("6.1.2", zoom_um=0.0),
+        "6.2.1": _regime_camera_settings("6.2.1", zoom_um=0.0),
+        "7.1.1": _regime_camera_settings("7.1.1", zoom_um=2000.0),
+        "7.1.2": _regime_camera_settings("7.1.2", zoom_um=4500.0),
+        "8.1.1": _regime_camera_settings("8.1.1", zoom_um=0.0),
+        "8.1.2": _regime_camera_settings("8.1.2", zoom_um=2000.0),
+        "8.1.3": _regime_camera_settings("8.1.3", zoom_um=4000.0),
+        "8.1.4": _regime_camera_settings("8.1.4", zoom_um=4000.0),
     },
     "role_specs": copy.deepcopy(ROLE_SPECS),
     "role_defaults": {"capture_defaults": {}},
@@ -1016,6 +968,8 @@ def dispatch(params_in: JsonDict) -> JsonDict:
         return record_applied_move(params_in)
     if command == "validate_stage_readback":
         return validate_stage_readback(params_in)
+    if command == "validate_relative_stage_readback":
+        return validate_relative_stage_readback(params_in)
     if command == "validate_setting_readbacks":
         return validate_setting_readbacks(params_in)
     if command == "mark_workflow_ready":
@@ -1030,7 +984,7 @@ def dispatch(params_in: JsonDict) -> JsonDict:
         "complete_loaded_position_move, fork_loaded_run, "
         "record_calibration, require_calibration, next_entry_move, "
         "record_capture, next_camera_center_move, next_transition_move, record_applied_move, "
-        "validate_stage_readback, validate_setting_readbacks, "
+        "validate_stage_readback, validate_relative_stage_readback, validate_setting_readbacks, "
         "mark_workflow_ready, final_ball_to_laser, or review_final_inspection"
     )
 
@@ -1073,6 +1027,42 @@ def validate_stage_readback(params: JsonDict) -> JsonDict:
         "expected_target_um": expected,
         "readback_um": readback,
         "readback_error_um": error,
+        "tolerance_um": tolerance,
+    }
+
+
+def validate_relative_stage_readback(params: JsonDict) -> JsonDict:
+    """Validate the observed displacement after a literal relative YASE move."""
+
+    stage = required_text(params, "stage")
+    if stage not in AXIS_FOR_STAGE:
+        raise ValueError(f"stage {stage!r} is not in the cleanroom stage allowlist")
+    before = finite_float(params.get("before_um"), "before_um")
+    after = finite_float(params.get("after_um"), "after_um")
+    expected_delta = finite_float(params.get("expected_delta_um"), "expected_delta_um")
+    tolerance = positive_float(
+        params.get("tolerance_um", APPLIED_MOVE_POSITION_TOLERANCE_UM),
+        "tolerance_um",
+    )
+    observed_delta = after - before
+    error = observed_delta - expected_delta
+    if abs(error) > tolerance:
+        raise ValueError(
+            f"{stage} displacement {observed_delta:.6f} differs from requested relative move "
+            f"{expected_delta:.6f} by {error:.6f} um (allowed {tolerance:.6f} um)"
+        )
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "relative_stage_readback_validated",
+        "status": f"{stage} relative move readback validated",
+        "move_count": 0,
+        "stage": stage,
+        "before_um": before,
+        "after_um": after,
+        "expected_delta_um": expected_delta,
+        "observed_delta_um": observed_delta,
+        "position_error_um": error,
         "tolerance_um": tolerance,
     }
 
@@ -3760,7 +3750,7 @@ def top_line_frame(session: JsonDict) -> JsonDict:
 
 
 def side_geometry(session: JsonDict, ball_role: str = "") -> JsonDict:
-    """Resolve side air/lasing geometry and optional signed overhang ruler."""
+    """Resolve active side geometry and parse legacy overhang evidence if present."""
 
     lasing = line_for_role(session, "laser_lasing_edge_sideview")
     air = line_for_role(session, "laser_air_edge_sideview")
@@ -3946,10 +3936,11 @@ def camera_center_prediction(
     """Predict the raw-image point to center before a zoom capture.
 
     The split coarse-side captures use their preceding top capture for X and
-    their own labeled side view for Y to enter 3.1.1/7.1.1. Those intermediate side captures recenter on their own
-    detected side ball for 3.1.2/7.1.2. The 4.1.1/8.1.1 and 4.1.2/8.1.2 top
-    captures use only the accepted rectangle frame, so fine-top zoom cannot be
-    redirected to a side-ball measurement.
+    their own labeled side view for Y to enter 3.1.1/7.1.1. Those intermediate
+    side captures recenter on their own detected side ball for 3.1.2/7.1.2.
+    Ball 1 top captures use the accepted rectangle frame. Ball 2 top captures
+    center between the reviewed ball center and rectangle short-edge center so
+    both features remain visible through both zoom steps.
     """
 
     if capture_id not in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
@@ -4086,6 +4077,46 @@ def camera_center_prediction(
         raise ValueError(f"capture {capture_id} has no camera-centering prediction policy")
     frame = top_line_frame(session)
     top_scale = positive_float(frame["um_per_pixel"], "top_line_frame.um_per_pixel")
+    if target == "ball_2":
+        top_ball = circle_for_role(session, "ball_2_top_ball")
+        short_edge_center = deepcopy_json(as_dict(frame["center_px"]))
+        ball_center = {"x": float(top_ball.x), "y": float(top_ball.y)}
+        camera_center_target = {
+            "x": 0.5 * (ball_center["x"] + float(short_edge_center["x"])),
+            "y": 0.5 * (ball_center["y"] + float(short_edge_center["y"])),
+        }
+        return {
+            "source_capture_id": capture_id,
+            "destination_capture_id": CAMERA_CENTERING_DESTINATION_BY_SOURCE[capture_id],
+            "target": target,
+            "prediction_kind": "ball_2_top_ball_short_edge_midpoint",
+            "top_prediction_px": {
+                "x": camera_center_target["x"],
+                "y": camera_center_target["y"],
+                "radius": 18.0,
+                "kind": "camera_frame",
+                "label": "ball/rectangle short-edge midpoint in next camera frame",
+            },
+            "predicted_ball_center_px": deepcopy_json(camera_center_target),
+            "camera_center_target_px": deepcopy_json(camera_center_target),
+            "ball_center_px": ball_center,
+            "short_edge_center_px": short_edge_center,
+            "camera_axis_scale_um_per_pixel": {
+                "machine_x_um": float(top_scale),
+                "machine_z_um": float(top_scale),
+            },
+            "pixel_source_rule": (
+                "center the midpoint between the confirmed ball_2_top_ball center and the "
+                "P_top/P_bottom midpoint on the reviewed trench_side_left reference"
+            ),
+            "scale_provenance": {
+                "source_capture_id": capture_id,
+                "source_roles": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
+                "physical_reference_um": LASER_RECTANGLE_SHORT_EDGE_UM,
+                "pixel_length": frame["reference_span_px"],
+                "um_per_pixel": top_scale,
+            },
+        }
     target_x_um = -(DEFAULT_BALL_RADIUS_UM + RISE_AND_CLEAR_X_CLEARANCE_UM)
     if target == "ball_1":
         target_z_um = (
@@ -4155,7 +4186,10 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
         top_dimensions = as_dict(paired_top_record.get("image_dimensions_px"))
         x_center_px = positive_float(top_dimensions.get("image_width_px"), "paired top image_width_px") / 2.0
     image_center = {"x": x_center_px, "y": height_px / 2.0}
-    predicted = as_dict(prediction["predicted_ball_center_px"])
+    predicted = as_dict(
+        prediction.get("camera_center_target_px")
+        or prediction["predicted_ball_center_px"]
+    )
     scale = as_dict(prediction["camera_axis_scale_um_per_pixel"])
     predicted_x_px = finite_float(predicted.get("x"), "predicted_ball_center_px.x")
     predicted_y_px = finite_float(predicted.get("y"), "predicted_ball_center_px.y")
@@ -4170,13 +4204,6 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
     # uses (prediction-center), while Z uses (center-prediction).
     delta_camera_x_um = (predicted_x_px - image_center["x"]) * scale_x
     delta_camera_z_um = (image_center["y"] - predicted_y_px) * scale_z
-    ball_2_fine_top_extra_camera_z_um = 0.0
-    if destination_capture_id == "8.1.3":
-        # +Camera_Z shifts the scene down in this verified camera mapping.  The
-        # operator-requested camera-up correction is expressed as +40 image
-        # pixels first, then converted with the accepted 8.1.2 rectangle scale.
-        ball_2_fine_top_extra_camera_z_um = 40.0 * scale_z
-        delta_camera_z_um += ball_2_fine_top_extra_camera_z_um
     target_pose = {
         "machine_x_um": source_camera_x_um + delta_camera_x_um,
         "machine_z_um": source_camera_z_um + delta_camera_z_um,
@@ -4224,11 +4251,13 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
             "machine_x_um": delta_camera_x_um,
             "machine_z_um": delta_camera_z_um,
         },
-        "ball_2_fine_top_framing_correction": {
-            "applied": destination_capture_id == "8.1.3",
-            "image_pixels": 40.0 if destination_capture_id == "8.1.3" else 0.0,
-            "machine_z_um": ball_2_fine_top_extra_camera_z_um,
-            "image_effect": "shift scene downward so the rectangle top edge and ball region remain visible",
+        "ball_center_px": deepcopy_json(prediction.get("ball_center_px")),
+        "short_edge_center_px": deepcopy_json(prediction.get("short_edge_center_px")),
+        "camera_center_target_px": deepcopy_json(predicted),
+        "midpoint_framing_provenance": {
+            "applied": prediction.get("prediction_kind")
+            == "ball_2_top_ball_short_edge_midpoint",
+            "rule": prediction.get("pixel_source_rule"),
             "source_scale_provenance": deepcopy_json(prediction.get("scale_provenance")),
         },
         "target_camera_pose_um": target_pose,
@@ -5048,7 +5077,6 @@ def measurement_plan_snapshot() -> JsonDict:
             },
             "side_y_view": {
                 "side_y_down_um": "the calibration distance is P_lasing_short to P_air_short; the verified signed axis remains P_air_short to P_lasing_short so the 2.2.1/6.2.1 tower move maps downward correctly",
-                "overhang_inspection": "P_lasing_trench to P_lasing_short uses the operator overhang (default 50 um) for review only and never commands Align_Z",
                 "machine_y_um": "increases upward (confirmed against the real machine); opposite physical direction from side_y_down_um",
             },
         },
@@ -5106,10 +5134,10 @@ def measurement_plan_snapshot() -> JsonDict:
             "failure_rule": "warn the operator after operational memory is committed; do not stop the workflow",
         },
         "capture_timing_policy": {
-            "initial_capture_settings_settle_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
-            "delay_placement": "after initial movement/settings setup and immediately before the retake-loop label",
-            "retake_delay_ms": 0,
-            "scope": "ball-workflow review captures only; manual save, camera-only, and final placement are excluded",
+            "capture_settings_settle_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
+            "delay_placement": "after settings are re-commanded at every initial capture, Retake, and post-autofocus capture boundary",
+            "retake_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
+            "scope": "active capture, autofocus, resume/load, manual-entry, and replay setting paths",
         },
         "camera_centering_policy": {
             "source_to_zoom_capture": deepcopy_json(CAMERA_CENTERING_DESTINATION_BY_SOURCE),
@@ -5126,9 +5154,9 @@ def measurement_plan_snapshot() -> JsonDict:
             },
             "prediction_rule": (
                 "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; "
-                "3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; 4.1.1/8.1.1 and "
-                "4.1.2/8.1.2 use only the accepted top rectangle to reach the half/fine "
-                "top captures. Camera-only previews are frame markers, not tower targets."
+                "3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; Ball 1 fine-top sources use the accepted rectangle; "
+                "8.1.1/8.1.2 use the midpoint between ball_2_top_ball and the rectangle short-edge center. "
+                "Camera-only previews are frame markers, not tower targets."
             ),
             "target_rule": "absolute Camera_X/Camera_Z target is calculated and remembered when the source capture is accepted",
             "current_pose_rule": "fresh current pose is used only to report the pending absolute move delta; it never rebases the remembered target",
@@ -5138,14 +5166,13 @@ def measurement_plan_snapshot() -> JsonDict:
                 "use -44196.75 um"
             ),
             "zoom_rule": "3.1.1/7.1.1 and 4.1.2/8.1.2 use 2000 um; 3.1.2/7.1.2 use 4500 um; 4.1.3/4.1.4 and 8.1.3/8.1.4 use 4000 um; each fine-ball capture inherits the fine-rectangle lateral camera pose and Zoom",
-            "retake_rule": "no camera, zoom, tower, exposure, or illumination changes inside the retake loop",
+            "retake_rule": "Retake re-commands capture exposure and all illumination channels, waits 200 ms, then records non-blocking readbacks; it does not move camera, zoom, or tower axes",
         },
         "physical_constants_um": {
             "ball_diameter_um": DEFAULT_BALL_DIAMETER_UM,
             "ball_radius_um": DEFAULT_BALL_RADIUS_UM,
             "laser_rectangle_short_edge_um": LASER_RECTANGLE_SHORT_EDGE_UM,
             "laser_rectangle_side_height_um": LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
-            "default_overhang_um": DEFAULT_OVERHANG_UM,
             "trench_top_to_floor_um": TRENCH_TOP_TO_FLOOR_UM,
             "trench_side_surface_gap_um": TRENCH_SIDE_SURFACE_GAP_UM,
             "trench_coarse_floor_clearance_um": TRENCH_COARSE_FLOOR_CLEARANCE_UM,
@@ -5194,6 +5221,7 @@ def measurement_plan_snapshot() -> JsonDict:
             "next_transition_move",
             "record_applied_move",
             "validate_stage_readback",
+            "validate_relative_stage_readback",
             "validate_setting_readbacks",
             "inspect_loaded_run",
             "select_loaded_position_move",

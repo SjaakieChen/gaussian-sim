@@ -13,7 +13,8 @@ camera/illumination setting.
 
 Run-source values accepted by ``prepare``:
 
-* ``LATEST_COMPLETED`` (the default): resolve the run id recorded by
+* ``CHOOSE`` opens the read-only Tk run selector in its own subprocess;
+* ``LATEST_COMPLETED``: resolve the run id recorded by
   ``cleanroom_complete_run.json``;
 * a saved run id under ``cleanroom_run_evidence``;
 * a run-evidence directory;
@@ -38,8 +39,10 @@ import hashlib
 import json
 import math
 import os
-from pathlib import Path
+import subprocess
+import sys
 import tempfile
+from pathlib import Path
 from typing import Any, Iterable
 
 try:  # pragma: no cover - exercised only inside TMPython.
@@ -55,6 +58,7 @@ SCHEMA_VERSION = 1
 POSITION_TOLERANCE_UM = 1.0
 CONSECUTIVE_TARGET_DEDUP_TOLERANCE_UM = 0.001
 LATEST_COMPLETED = "LATEST_COMPLETED"
+CHOOSE = "CHOOSE"
 DEFAULT_EVIDENCE_ROOT = Path(__file__).resolve().parent / "log" / "cleanroom_run_evidence"
 DEFAULT_LIVE_LOG_DIR = Path(__file__).resolve().parent / "log"
 DEFAULT_STATE_PATH = DEFAULT_LIVE_LOG_DIR / "cleanroom_run_replay_state.json"
@@ -113,6 +117,8 @@ class CleanroomRunReplayStep(TMPythonStatementJ):
 def dispatch(params: JsonDict) -> JsonDict:
     require_schema(params)
     command = required_text(params, "command")
+    if command == "select_run":
+        return select_run(params)
     if command == "prepare":
         return prepare_replay(params)
     if command == "next_move":
@@ -129,6 +135,18 @@ def prepare_replay(params: JsonDict) -> JsonDict:
     run_source = required_text(params, "run_source")
     include_final = truthy(params.get("include_final_placement", True))
     max_moves = positive_int(params.get("max_moves", 500), "max_moves")
+
+    if run_source.upper() == CHOOSE:
+        selection = select_run(
+            {
+                **params,
+                "evidence_root": str(evidence_root),
+                "live_log_dir": str(live_log_dir),
+            }
+        )
+        if selection["action"] == "replay_selection_cancelled":
+            return selection
+        run_source = required_text(selection, "run_source")
 
     source = resolve_run_source(run_source, evidence_root, live_log_dir)
     plan = build_replay_plan(source, include_final_placement=include_final)
@@ -181,6 +199,220 @@ def prepare_replay(params: JsonDict) -> JsonDict:
         "final_placement_transition_ids": plan["final_placement_transition_ids"],
         "replay_state_path": str(state_path),
     }
+
+
+def select_run(params: JsonDict) -> JsonDict:
+    """Choose one validated saved run without creating replay state or motion."""
+
+    evidence_root = resolve_path(params.get("evidence_root"), DEFAULT_EVIDENCE_ROOT)
+    live_log_dir = resolve_path(params.get("live_log_dir"), DEFAULT_LIVE_LOG_DIR)
+    candidates = discover_validated_replay_runs(evidence_root)
+    if not candidates:
+        raise ValueError(f"no validated replay runs were found under {evidence_root}")
+
+    selection = params.get("selection_result")
+    if not isinstance(selection, dict):
+        selection = open_replay_run_selector(candidates, live_log_dir=live_log_dir)
+    if selection.get("cancelled") is True:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": True,
+            "action": "replay_selection_cancelled",
+            "status": "Saved-run replay selection was cancelled; no replay state was created and no motion was requested.",
+            "move_count": 0,
+            "cancelled": True,
+        }
+
+    selected_run_id = required_text(selection, "run_id")
+    candidate_by_id = {str(candidate["run_id"]): candidate for candidate in candidates}
+    selected = candidate_by_id.get(selected_run_id)
+    if selected is None:
+        raise ValueError(f"selected run {selected_run_id!r} is not in the validated candidate list")
+    if selection.get("confirmed") is not True:
+        raise ValueError("the selected replay run was not explicitly confirmed")
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "ok": True,
+        "action": "replay_run_selected",
+        "status": f"Selected and confirmed saved run {selected_run_id}; no motion has been requested.",
+        "move_count": 0,
+        "cancelled": False,
+        "run_id": selected_run_id,
+        "run_source": str(selected["path"]),
+        "selected_candidate": dict(selected),
+    }
+
+
+def discover_validated_replay_runs(evidence_root: Path) -> list[JsonDict]:
+    """Return replayable run directories newest-first, excluding invalid evidence."""
+
+    if not evidence_root.is_dir():
+        return []
+    candidates: list[JsonDict] = []
+    for run_dir in evidence_root.iterdir():
+        if not run_dir.is_dir():
+            continue
+        try:
+            plan = build_replay_plan(run_dir, include_final_placement=True)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        recorded_times = [
+            str(move.get("recorded_at_utc") or "")
+            for move in plan["moves"]
+            if str(move.get("recorded_at_utc") or "")
+            and not str(move.get("recorded_at_utc") or "").startswith("9999-")
+        ]
+        candidates.append(
+            {
+                "run_id": str(plan["run_id"]),
+                "path": str(run_dir.resolve()),
+                "modified_time_ns": int(run_dir.stat().st_mtime_ns),
+                "latest_recorded_at_utc": max(recorded_times, default=""),
+                "stage_move_count": int(plan["stage_move_count"]),
+                "camera_setting_operation_count": int(plan["camera_setting_operation_count"]),
+                "final_placement_complete": bool(plan["final_placement_complete"]),
+                "source_digest_sha256": str(plan["source_digest_sha256"]),
+            }
+        )
+    return sorted(
+        candidates,
+        key=lambda candidate: (
+            str(candidate["latest_recorded_at_utc"]),
+            int(candidate["modified_time_ns"]),
+            str(candidate["run_id"]),
+        ),
+        reverse=True,
+    )
+
+
+def open_replay_run_selector(candidates: list[JsonDict], *, live_log_dir: Path) -> JsonDict:
+    """Launch the Tk selector on a true GUI main thread in a subprocess."""
+
+    live_log_dir.mkdir(parents=True, exist_ok=True)
+    runner = Path(__file__).resolve().with_name("_cleanroom_replay_selector_subprocess_runner.py")
+    if not runner.is_file():
+        raise FileNotFoundError(f"replay selector subprocess runner is missing: {runner}")
+    with tempfile.TemporaryDirectory(prefix="cleanroom_replay_selector_", dir=str(live_log_dir)) as temp_dir:
+        request_path = Path(temp_dir) / "request.json"
+        result_path = Path(temp_dir) / "result.json"
+        write_json_atomic(request_path, {"candidates": candidates})
+        subprocess.run(
+            [sys.executable, str(runner), str(request_path), str(result_path)],
+            check=True,
+        )
+        envelope = load_json_object(result_path)
+    if envelope.get("ok") is not True:
+        raise RuntimeError(str(envelope.get("error") or "replay selector failed"))
+    result = envelope.get("result")
+    if not isinstance(result, dict):
+        raise ValueError("replay selector returned an invalid result")
+    return result
+
+
+def run_replay_selector_ui(request: JsonDict) -> JsonDict:
+    """Render the explicit newest-first selector; this function has no motion API."""
+
+    import tkinter as tk
+    from tkinter import messagebox, ttk
+
+    raw_candidates = request.get("candidates")
+    if not isinstance(raw_candidates, list) or not raw_candidates:
+        raise ValueError("the replay selector requires at least one validated candidate")
+    candidates = [dict(item) for item in raw_candidates if isinstance(item, dict)]
+    if not candidates:
+        raise ValueError("the replay selector candidate list is invalid")
+
+    root = tk.Tk()
+    root.title("Choose validated cleanroom run to replay - no motion")
+    root.geometry("980x520")
+    result: JsonDict = {"cancelled": True}
+
+    outer = ttk.Frame(root, padding=12)
+    outer.pack(fill="both", expand=True)
+    ttk.Label(
+        outer,
+        text=(
+            "Validated saved runs are listed newest first. Selecting a row is read-only. "
+            "Confirm selection only chooses replay evidence; YASE asks separately before the first move."
+        ),
+        wraplength=930,
+    ).pack(anchor="w", pady=(0, 10))
+    columns = ("run_id", "stage_moves", "settings", "final")
+    tree = ttk.Treeview(outer, columns=columns, show="headings", selectmode="browse")
+    tree.heading("run_id", text="Run ID (newest first)")
+    tree.heading("stage_moves", text="Stage moves")
+    tree.heading("settings", text="Setting operations")
+    tree.heading("final", text="Final placement")
+    tree.column("run_id", width=520, anchor="w")
+    tree.column("stage_moves", width=100, anchor="center")
+    tree.column("settings", width=120, anchor="center")
+    tree.column("final", width=120, anchor="center")
+    tree.pack(fill="both", expand=True)
+    candidate_by_item: dict[str, JsonDict] = {}
+    for index, candidate in enumerate(candidates):
+        item_id = tree.insert(
+            "",
+            "end",
+            values=(
+                candidate.get("run_id", ""),
+                candidate.get("stage_move_count", 0),
+                candidate.get("camera_setting_operation_count", 0),
+                "complete" if candidate.get("final_placement_complete") else "not recorded",
+            ),
+        )
+        candidate_by_item[item_id] = candidate
+
+    status = tk.StringVar(value="Select one validated run. Nothing is selected by default.")
+    ttk.Label(outer, textvariable=status, wraplength=930).pack(anchor="w", pady=8)
+    actions = ttk.Frame(outer)
+    actions.pack(fill="x")
+
+    confirm_button: ttk.Button
+
+    def selected_candidate() -> JsonDict | None:
+        selection = tree.selection()
+        return candidate_by_item.get(selection[0]) if len(selection) == 1 else None
+
+    def on_select(_event: Any = None) -> None:
+        candidate = selected_candidate()
+        confirm_button.configure(state="normal" if candidate else "disabled")
+        if candidate:
+            status.set(f"Selected {candidate['run_id']}. Press Confirm selection, then confirm once more.")
+
+    def confirm() -> None:
+        candidate = selected_candidate()
+        if candidate is None:
+            return
+        run_id = str(candidate["run_id"])
+        if not messagebox.askyesno(
+            "Confirm replay source",
+            f"Use validated saved run {run_id} as the replay source?\n\nThis selector does not move hardware.",
+            parent=root,
+            default=messagebox.NO,
+        ):
+            return
+        result.clear()
+        result.update({"cancelled": False, "confirmed": True, "run_id": run_id})
+        root.destroy()
+
+    def cancel() -> None:
+        result.clear()
+        result.update({"cancelled": True})
+        root.destroy()
+
+    confirm_button = ttk.Button(actions, text="Confirm selection", command=confirm, state="disabled")
+    confirm_button.pack(side="left", fill="x", expand=True)
+    ttk.Button(actions, text="Cancel - no motion", command=cancel).pack(
+        side="left", fill="x", expand=True, padx=(8, 0)
+    )
+    tree.bind("<<TreeviewSelect>>", on_select)
+    root.protocol("WM_DELETE_WINDOW", cancel)
+    root.bind("<Escape>", lambda _event: cancel())
+    root.lift()
+    root.attributes("-topmost", True)
+    root.after(200, lambda: root.attributes("-topmost", False))
+    root.mainloop()
+    return result
 
 
 def next_replay_move(params: JsonDict) -> JsonDict:
@@ -998,6 +1230,18 @@ def sha256_file(path: Path) -> str:
 
 
 def inspect_command(run_source: str, evidence_root: Path, live_log_dir: Path) -> int:
+    if run_source.upper() == CHOOSE:
+        selection = select_run(
+            {
+                "schema_version": SCHEMA_VERSION,
+                "evidence_root": str(evidence_root.resolve()),
+                "live_log_dir": str(live_log_dir.resolve()),
+            }
+        )
+        if selection["action"] == "replay_selection_cancelled":
+            print(selection["status"])
+            return 0
+        run_source = required_text(selection, "run_source")
     source = resolve_run_source(run_source, evidence_root.resolve(), live_log_dir.resolve())
     plan = build_replay_plan(source, include_final_placement=True)
     print(json.dumps(plan, indent=2, sort_keys=True))
@@ -1006,7 +1250,7 @@ def inspect_command(run_source: str, evidence_root: Path, live_log_dir: Path) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Inspect a saved cleanroom run replay plan without moving hardware.")
-    parser.add_argument("run_source", nargs="?", default=LATEST_COMPLETED)
+    parser.add_argument("run_source", nargs="?", default=CHOOSE)
     parser.add_argument("--evidence-root", type=Path, default=DEFAULT_EVIDENCE_ROOT)
     parser.add_argument("--live-log-dir", type=Path, default=DEFAULT_LIVE_LOG_DIR)
     args = parser.parse_args()

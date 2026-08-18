@@ -314,7 +314,7 @@ class LoadedRunChooser(tk.Tk):
             f"Required clearance: loaded Y {final_y:.3f} + 20000 = {required:.3f} um",
             f"Held elevation target: max(current {current_y:.3f}, required {required:.3f}) = {held:.3f} um",
             "Move order: active Y elevate/verify -> Camera_X -> Camera_Z -> Zoom -> Camera_Y -> active Z -> active X -> final active Y",
-            "Then: command recorded setting setpoints -> settle 500 ms -> verify complete pose and settings",
+            "Then: command recorded setting setpoints -> settle 200 ms -> verify complete pose and settings",
             "",
             "Exact route preview:",
             *[

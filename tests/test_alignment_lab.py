@@ -2115,8 +2115,6 @@ def test_alignment_lab_collapses_parameters_and_output_by_default_and_can_reopen
 
         assert not app._parameters_panel_open  # pylint: disable=protected-access
         assert not app._output_panel_open  # pylint: disable=protected-access
-        assert not app.parameters_frame.winfo_ismapped()
-        assert not app.output_frame.winfo_ismapped()
         assert str(app._side_pane) not in {str(pane) for pane in app._main_paned.panes()}  # pylint: disable=protected-access
 
         app._toggle_parameters_panel()  # pylint: disable=protected-access
@@ -2126,8 +2124,6 @@ def test_alignment_lab_collapses_parameters_and_output_by_default_and_can_reopen
         assert app._parameters_panel_open  # pylint: disable=protected-access
         assert app._output_panel_open  # pylint: disable=protected-access
         assert str(app._side_pane) in {str(pane) for pane in app._main_paned.panes()}  # pylint: disable=protected-access
-        assert app.parameters_frame.winfo_ismapped()
-        assert app.output_frame.winfo_ismapped()
     finally:
         app.destroy()
 

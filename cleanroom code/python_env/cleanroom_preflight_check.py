@@ -26,8 +26,8 @@ EXPECTED_WORKFLOW_FILES = {
     "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
 }
 # Manually-invoked utility sequences: autofocus, camera-only moves, manual
-# position save, and move-to-a-saved-standard-position -- kept apart from the
-# automatic vision workflow entry points above (see SUB_cleanroom_manual).
+# position save, guarded safe positioning, and saved-position/replay utilities
+# -- kept apart from the automatic vision workflow entry points above.
 EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomManualSavePosition_ReadOnly.xseq",
     "SUB_CleanroomMoveToPosition_1.0.xseq",
@@ -40,6 +40,7 @@ EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
     "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
     "SUB_CleanroomReplaySavedRun_Guarded.xseq",
+    "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
 }
 
 INTERPRETER = "Python_310_PYTHON_AUTOMATION_INTERPRETER"
@@ -265,18 +266,28 @@ BLACK_GEOMETRY_CAPTURE_IDS = {
     "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
     "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
 }
-ACCEPTED_LIGHTING_REFERENCE_RUN_ID = "20260813T104310_local_p0200_86329307"
 EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS = {
     "3.1.1": (200000.0, 0.2, 0.0, 0.0),
     "3.1.2": (200000.0, 0.2, 0.0, 0.0),
     "4.1.1": (100000.0, 0.2, 0.0, 0.0),
     "4.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.3": (100000.0, 0.2, 0.0, 0.0),
-    "7.1.1": (200000.0, 0.2, 0.9, 0.9),
-    "7.1.2": (500000.0, 0.2, 0.0, 0.0),
+    "4.1.3": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.2": (200000.0, 0.2, 0.0, 0.0),
     "8.1.1": (100000.0, 0.2, 0.0, 0.0),
     "8.1.2": (100000.0, 0.2, 0.0, 0.0),
     "8.1.3": (200000.0, 0.2, 0.9, 0.9),
+}
+EXPECTED_CAPTURE_LIGHTING_SETTINGS = {
+    "2.1.1": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "2.2.1": (10990.0, 0.9, 0.9, 0.9),
+    **EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS,
+    "4.1.4": (75005.0, 0.9, 0.9, 0.9),
+    "6.1.1": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "6.2.1": (10990.0, 0.9, 0.9, 0.9),
+    "8.1.4": (75005.0, 0.9, 0.9, 0.9),
 }
 REMOVED_ROLE_NAMES = {
     "laser_rectangle_sideview",
@@ -285,6 +296,7 @@ REMOVED_ROLE_NAMES = {
     "laser_side_top_edge",
     "laser_side_surface_edge",
     "laser_side_end_edge",
+    "trench_left_edge_sideview",
 }
 EXPECTED_TRUSTED_TOWER_POSES = {
     "1.1": ("tower_1", -26622.991842, 11199.999301, 50397.838237),
@@ -397,37 +409,7 @@ def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
             )
         )
     settings = data.get("capture_settings_overrides") if isinstance(data.get("capture_settings_overrides"), dict) else {}
-    expected_first = {
-        "exposure": 200000.0,
-        "Illu_Coax": 0.05,
-        "Illu_1": 0.0,
-        "Illu_2": 0.0,
-    }
-    for top_id, side_id in (("2.1.1", "2.1.2"), ("6.1.1", "6.1.2")):
-        top_settings = settings.get(top_id, {})
-        side_settings = settings.get(side_id, {})
-        if any(float(top_settings.get(key, -1.0)) != value for key, value in expected_first.items()):
-            results.append(
-                fail(
-                    f"canonical_data:first_capture_settings:{top_id}",
-                    "first coarse-top settings must be exposure=200000, Illu_Coax=0.05, Illu_1=0, Illu_2=0",
-                )
-            )
-        if any(float(side_settings.get(key, -1.0)) != value for key, value in expected_first.items()):
-            results.append(
-                fail(
-                    f"canonical_data:coarse_side_settings:{side_id}",
-                    "coarse-side settings must inherit the verified coarse-top values",
-                )
-            )
-        if "inherited" not in str(side_settings.get("source") or "").lower():
-            results.append(
-                fail(
-                    f"canonical_data:coarse_side_inheritance:{side_id}",
-                    "coarse-side settings source must explicitly document inheritance",
-                )
-            )
-    for capture_id in BLACK_GEOMETRY_CAPTURE_IDS:
+    for capture_id, expected in EXPECTED_CAPTURE_LIGHTING_SETTINGS.items():
         entry = settings.get(capture_id, {})
         try:
             actual = (
@@ -438,20 +420,19 @@ def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
             )
         except (TypeError, ValueError):
             actual = (-1.0, -1.0, -1.0, -1.0)
-        expected = EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS[capture_id]
         if actual != expected:
             results.append(
                 fail(
-                    f"canonical_data:black_settings:{capture_id}",
-                    "black-geometry capture does not match the accepted second-newest saved-run setpoints",
+                    f"canonical_data:lighting_regime:{capture_id}",
+                    "capture does not match the explicit active cleanroom lighting regime",
                     {"actual": actual, "expected": expected},
                 )
             )
-        if ACCEPTED_LIGHTING_REFERENCE_RUN_ID not in str(entry.get("source") or ""):
+        if str(entry.get("source") or "") != "explicit active cleanroom lighting regime":
             results.append(
                 fail(
-                    f"canonical_data:black_settings_source:{capture_id}",
-                    "black-geometry settings do not retain the accepted saved-run provenance",
+                    f"canonical_data:lighting_regime_source:{capture_id}",
+                    "capture settings do not identify the explicit active lighting regime",
                 )
             )
     for folder in (cleanroom_root / "reference_data" / "newhead", cleanroom_root / "data" / "standard_images" / "newhead"):
@@ -811,11 +792,21 @@ def check_stage_statement(
         )
     )
     if value_type == "Constant":
-        accepted_readback_command = '"command":"validate_stage_readback"'
+        move_mode = parameter_value(statement, "rel/abs")
+        accepted_readback_command = (
+            '"command":"validate_relative_stage_readback"'
+            if move_mode == "Relative"
+            else '"command":"validate_stage_readback"'
+        )
         if file_name == "SUB_CleanroomReplaySavedRun_Guarded.xseq":
             accepted_readback_command = '"command":"record_move"'
         if accepted_readback_command not in semantic_following:
-            results.append(fail(f"{file_name}:direct_move_readback", "direct MoveStage lacks validate_stage_readback"))
+            results.append(
+                fail(
+                    f"{file_name}:direct_move_readback",
+                    f"direct {move_mode or 'unknown-mode'} MoveStage lacks {accepted_readback_command}",
+                )
+            )
     elif (
         '"command":"record_applied_move"' not in semantic_following
         and '"command":"record_loaded_position_move"' not in semantic_following

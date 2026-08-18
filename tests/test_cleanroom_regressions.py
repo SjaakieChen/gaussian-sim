@@ -1,0 +1,353 @@
+"""Focused regressions for active cleanroom behavior."""
+
+from __future__ import annotations
+
+import dataclasses
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLEANROOM_ROOT = ROOT / "cleanroom code"
+PYTHON_ENV = CLEANROOM_ROOT / "python_env"
+TOOLS = CLEANROOM_ROOT / "tools"
+sys.path.insert(0, str(PYTHON_ENV))
+sys.path.insert(0, str(TOOLS))
+
+import cleanroom_autofocus as autofocus  # noqa: E402
+import cleanroom_manual_save as manual_save  # noqa: E402
+import cleanroom_review_ui as review_ui  # noqa: E402
+import cleanroom_workflow as workflow  # noqa: E402
+import generate_cleanroom_yase as generator  # noqa: E402
+from cleanroom_focus_metrics import BoxShape, box_shape_from_dict, box_shape_to_dict  # noqa: E402
+from peak_scan import BatchPoint, PeakScanController, analyze_batch  # noqa: E402
+
+
+def role_item(role: str, kind: str, shape: dict) -> dict:
+    return {
+        role: [
+            {
+                "feature_role": role,
+                "shape_kind": kind,
+                "shape": shape,
+                "source": "cleanroom-complaint-regression",
+            }
+        ]
+    }
+
+
+def session(capture_id: str, *items: dict) -> dict:
+    selected: dict = {}
+    for item in items:
+        selected.update(item)
+    return {
+        "action": "submitted",
+        "capture_id": capture_id,
+        "image_width_px": 2000,
+        "image_height_px": 1000,
+        "selected_recognition": selected,
+    }
+
+
+def coarse_top_session(target: str) -> dict:
+    number = "1" if target == "ball_1" else "2"
+    wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
+    wall_x = 500.0 if target == "ball_1" else 1500.0
+    return session(
+        "2.1.1" if target == "ball_1" else "6.1.1",
+        role_item(f"ball_{number}_gross_ball", "circle", {"x": 900.0, "y": 400.0, "radius": 250.0}),
+        role_item("laser_top_long_edge_topview", "line", {"x1": 500.0, "y1": 100.0, "x2": 1500.0, "y2": 100.0}),
+        role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
+        role_item("trench_side_left", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
+        *(
+            [role_item(wall_role, "line", {"x1": wall_x, "y1": 50.0, "x2": wall_x, "y2": 700.0})]
+            if wall_role != "trench_side_left"
+            else []
+        ),
+    )
+
+
+def coarse_side_session(target: str) -> dict:
+    number = "1" if target == "ball_1" else "2"
+    return session(
+        "2.1.2" if target == "ball_1" else "6.1.2",
+        role_item(f"ball_{number}_side_ball", "circle", {"x": 650.0, "y": 150.0, "radius": 250.0}),
+        role_item("laser_lasing_edge_sideview", "line", {"x1": 500.0, "y1": 100.0, "x2": 100.0, "y2": 100.0}),
+        role_item("laser_air_edge_sideview", "line", {"x1": 500.0, "y1": 250.0, "x2": 100.0, "y2": 250.0}),
+        role_item("laser_short_edge_sideview", "line", {"x1": 500.0, "y1": 100.0, "x2": 500.0, "y2": 250.0}),
+    )
+
+
+def pose() -> dict:
+    return {
+        "camera": {"machine_x_um": -39000.0, "machine_y_um": -45000.0, "machine_z_um": -97000.0},
+        "tower_1": {"machine_x_um": 1000.0, "machine_y_um": 2000.0, "machine_z_um": 3000.0},
+        "tower_2": {"machine_x_um": 4000.0, "machine_y_um": 5000.0, "machine_z_um": 6000.0},
+        "zoom": {"zoom_um": 0.0},
+    }
+
+
+def active_memory() -> dict:
+    memory = workflow.empty_memory()
+    memory["active_run"] = {
+        "run_id": "cleanroom-complaint-regression",
+        "status": "active",
+        "side_y_convention": workflow.SIDE_Y_CONVENTION,
+        "fine_xz_anchor_convention": workflow.FINE_XZ_ANCHOR_CONVENTION,
+        "final_x_target_convention": workflow.FINAL_X_TARGET_CONVENTION,
+        "top_x_coordinate_convention": workflow.TOP_X_COORDINATE_CONVENTION,
+    }
+    return memory
+
+
+def record(capture_id: str, target: str, selected_session: dict) -> dict:
+    return {
+        "run_id": "cleanroom-complaint-regression",
+        "capture_id": capture_id,
+        "target": target,
+        "revision": 1,
+        "session": selected_session,
+        "machine_positions_um": pose(),
+    }
+
+
+@pytest.mark.parametrize(
+    ("position_id", "calibration_id", "tower"),
+    (("1.0", "1.1", "tower_1"), ("5.0", "5.1", "tower_2")),
+)
+def test_manual_calibration_approaches_finish_5000_um_above_saved_y(
+    position_id: str, calibration_id: str, tower: str
+) -> None:
+    saved_y = workflow.DEFAULT_CLEANROOM_DATA["stored_positions"][calibration_id]["machine_positions_um"][tower]["machine_y_um"]
+    approach = generator.HARDCODED_MOVE_TO_POSITIONS[position_id]
+    assert approach["tower_y_um"] == pytest.approx(saved_y + 5000.0)
+    assert approach["clearance_y_um"] == pytest.approx(saved_y + 20000.0)
+
+
+def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> None:
+    assert workflow.SCHEMA_VERSION == autofocus.SCHEMA_VERSION == manual_save.SCHEMA_VERSION == 3
+    roots = (
+        PYTHON_ENV,
+        CLEANROOM_ROOT / "SUB_cleanroom_manual",
+        CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow",
+        CLEANROOM_ROOT / "reference_data",
+    )
+    patterns = (
+        re.compile(r'SCHEMA_VERSION\s*=\s*2\b'),
+        re.compile(r'"schema_version"\s*:\s*2\b'),
+        re.compile(r'&quot;schema_version&quot;\s*:\s*2\b'),
+    )
+    offenders: list[str] = []
+    for root in roots:
+        for path in root.rglob("*"):
+            if not path.is_file() or path.suffix.lower() not in {".py", ".json", ".xseq"}:
+                continue
+            if path.is_relative_to(PYTHON_ENV) and "log" in path.relative_to(PYTHON_ENV).parts:
+                continue
+            if path.name.startswith("validate_migration_v"):
+                continue
+            text = path.read_text(encoding="utf-8", errors="ignore")
+            if any(pattern.search(text) for pattern in patterns):
+                offenders.append(str(path.relative_to(CLEANROOM_ROOT)))
+    assert offenders == []
+
+
+def test_retake_returns_all_confirmed_roles_for_the_fresh_review() -> None:
+    app = object.__new__(review_ui.CleanroomReviewApp)
+    app.capture_id = "2.1.1"
+    app.confirmed = {
+        "ball_1_gross_ball": {
+            "shape_kind": "circle",
+            "shape": {"x": 100.0, "y": 120.0, "radius": 40.0},
+            "roi": {"kind": "rectangle", "x1": 50.0, "y1": 60.0, "x2": 150.0, "y2": 180.0},
+        }
+    }
+    app.destroy = lambda: None
+    review_ui.CleanroomReviewApp.retake(app)
+    assert app.result["action"] == "retake_requested"
+    assert app.result["retake_role_seeds"] == app.confirmed
+    source = Path(review_ui.__file__).read_text(encoding="utf-8")
+    assert 'self.confirmed[role] = {' in source
+    assert '"source": "retake_preserved_role"' in source
+
+
+def test_preview_timing_and_zoom_indication_match_the_next_operation() -> None:
+    assert {"4.1.4", "8.1.4"} <= review_ui.TOWER_MOVEMENT_PREVIEW_IDS
+    assert not ({"4.1.3", "8.1.3"} & review_ui.TOWER_MOVEMENT_PREVIEW_IDS)
+    assert {"4.1.3", "8.1.3"} <= review_ui.CAMERA_MOVEMENT_PREVIEW_IDS
+
+    app = object.__new__(review_ui.CleanroomReviewApp)
+    app.capture_id = "4.1.1"
+    app.data = workflow.DEFAULT_CLEANROOM_DATA
+    text = review_ui.CleanroomReviewApp.next_action_text(app)
+    assert "camera move" in text
+    assert "zoom to 2000 um" in text
+
+
+def test_scale_overlays_cover_coarse_top_and_side_measurements() -> None:
+    top_indicators = review_ui.measurement_scale_indicators("2.1.1", coarse_top_session("ball_1"))
+    side_indicators = review_ui.measurement_scale_indicators("2.1.2", coarse_side_session("ball_1"))
+    assert any(item.get("physical_distance_um") == 500.0 for item in top_indicators)
+    assert any(item.get("physical_distance_um") == 150.0 for item in side_indicators)
+    assert any(item.get("physical_distance_um") == 500.0 for item in side_indicators)
+
+
+def test_autofocus_box_and_multiple_peak_policy(monkeypatch: pytest.MonkeyPatch) -> None:
+    box = BoxShape(10.0, 20.0, 80.0, 90.0)
+    assert box_shape_from_dict(box_shape_to_dict(box)) == box
+
+    points = [
+        BatchPoint(float(index) * 400.0, score)
+        for index, score in enumerate((1.0, 7.0, 2.0, 5.0, 3.0, 10.0, 1.0))
+    ]
+    analysis = analyze_batch(points, step_um=400.0, center_um=1200.0)
+    assert analysis.peak_state == "multiple peaks"
+    assert analysis.peak_z_um == 2000.0
+    assert analysis.next_center_um == 2000.0
+    assert analysis.next_step_um == 200.0
+
+    controller = PeakScanController(initial_step_um=400.0)
+    controller.start(z_um=1200.0)
+    for point in points:
+        controller.record_step(z_um=point.z_um, score=point.score)
+    completed = controller.finish_batch()
+    state = {
+        "roi": box_shape_to_dict(box),
+        "controller": autofocus.serialize_controller(controller),
+        "pending_analysis": dataclasses.asdict(completed),
+        "windows": [
+            {
+                "window_index": 0,
+                "samples": [
+                    {
+                        "step_um": 400.0,
+                        "readback_camera_y_um": point.z_um,
+                        "focus_score": point.score,
+                        "image_path": "unused.bmp",
+                    }
+                    for point in points
+                ],
+            }
+        ],
+        "camera_y_moved": True,
+    }
+    calls: list[dict] = []
+    monkeypatch.setattr(autofocus, "load_autofocus_state", lambda _params: state)
+    monkeypatch.setattr(autofocus, "persist_autofocus_state", lambda *_args: None)
+    monkeypatch.setattr(
+        autofocus,
+        "open_autofocus_dialog",
+        lambda *_args, **kwargs: calls.append(kwargs) or {"decision": "continue", "cancelled": False},
+    )
+    result = autofocus.autofocus_window_review(
+        {"current_camera_y_um": completed.peak_z_um, "image_path": "unused.bmp"}
+    )
+    assert result["action"] == "continue"
+    assert calls and calls[0]["peak_state"] == "multiple peaks"
+
+
+def test_unique_50_um_peak_completes_without_continue_dialog(monkeypatch: pytest.MonkeyPatch) -> None:
+    controller = PeakScanController(initial_step_um=50.0)
+    controller.start(z_um=1000.0)
+    for target, score in zip(controller.targets_um(), (1.0, 3.0, 6.0, 10.0, 6.0, 3.0, 1.0), strict=True):
+        controller.record_step(z_um=target, score=score)
+    analysis = controller.finish_batch()
+    state = {
+        "roi": box_shape_to_dict(BoxShape(10.0, 20.0, 80.0, 90.0)),
+        "controller": autofocus.serialize_controller(controller),
+        "pending_analysis": dataclasses.asdict(analysis),
+        "windows": [
+            {
+                "window_index": 0,
+                "samples": [
+                    {
+                        "step_um": 50.0,
+                        "readback_camera_y_um": point.z_um,
+                        "focus_score": point.score,
+                        "image_path": "unused.bmp",
+                    }
+                    for point in controller.history
+                ],
+            }
+        ],
+        "camera_y_moved": True,
+    }
+    monkeypatch.setattr(autofocus, "load_autofocus_state", lambda _params: state)
+    monkeypatch.setattr(autofocus, "persist_autofocus_state", lambda *_args: None)
+    monkeypatch.setattr(
+        autofocus,
+        "open_autofocus_dialog",
+        lambda *_args, **_kwargs: pytest.fail("routine 50 um peak must not ask for Continue"),
+    )
+    result = autofocus.autofocus_window_review(
+        {"current_camera_y_um": analysis.peak_z_um, "image_path": "unused.bmp"}
+    )
+    assert result["action"] == "session_complete"
+    assert result["scan_step_um"] == 50.0
+
+
+@pytest.mark.parametrize("target", ("ball_1", "ball_2"))
+def test_coarse_machine_z_aligns_ball_center_to_laser_bottom_line(target: str) -> None:
+    top_capture = "2.1.1" if target == "ball_1" else "6.1.1"
+    side_capture = "2.1.2" if target == "ball_1" else "6.1.2"
+    top = coarse_top_session(target)
+    side = coarse_side_session(target)
+    memory = active_memory()
+    top_record = record(top_capture, target, top)
+    side_record = record(side_capture, target, side)
+    memory["capture_records"] = {top_capture: top_record, side_capture: side_record}
+    workflow.update_position_anchors_after_capture(memory, top_capture, top_record)
+    workflow.update_position_anchors_after_capture(memory, side_capture, side_record)
+    result = workflow.coarse_to_trench_deltas(
+        memory,
+        workflow.TRANSITION_SPECS["2.2.0" if target == "ball_1" else "6.2.0"],
+        pose(),
+    )
+    frame = workflow.top_line_frame(top)
+    assert result["measurement"]["machine_z_target_rule"] == "ball center aligned to laser rectangle bottom line"
+    assert result["measurement"]["target_relative_z_um"] == pytest.approx(frame["bottom_edge_z_um"])
+    assert "chip_reference" not in workflow.ROLE_SPECS[top_capture]
+
+
+def test_accept_detection_advances_role_and_final_pose_is_generated() -> None:
+    source = Path(review_ui.__file__).read_text(encoding="utf-8")
+    assert "self.after_idle(self.open_role_dropdown)" in source
+    assert workflow.FINAL_INSPECTION_CAMERA_POSE_UM == {
+        "machine_x_um": -37467.750,
+        "machine_y_um": -44196.750,
+        "machine_z_um": -97566.750,
+        "zoom_um": 1000.000,
+    }
+    xseq = (CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow" / "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq").read_text(
+        encoding="utf-8"
+    )
+    for value in ("-37467.75", "-44196.75", "-97566.75", "1000"):
+        assert value in xseq
+    assert "review_final_inspection" in xseq
+
+
+def test_manual_save_is_schema_3_and_supports_final_and_custom_names(tmp_path: Path) -> None:
+    labels = {choice["save_label"] for choice in manual_save.MANUAL_SAVE_CHOICES}
+    assert "9.0" in labels
+    image = tmp_path / "capture.bmp"
+    image.write_bytes(b"cleanroom-manual-save-image")
+    result = manual_save.save_position_image_archive(
+        {
+            "schema_version": 3,
+            "selected_save_label": "custom",
+            "custom_save_name": "operator_final_check",
+            "archive_root": str(tmp_path / "archive"),
+            "image_path": str(image),
+            "machine_positions_um": pose(),
+            "camera_settings": {"exposure": 10000.0, "Illu_Coax": 0.9, "Illu_1": 0.9, "Illu_2": 0.9},
+        }
+    )
+    metadata = json.loads(Path(result["saved_metadata_path"]).read_text(encoding="utf-8"))
+    assert result["schema_version"] == metadata["schema_version"] == 3
+    assert result["save_label"] == "operator_final_check"
+    assert metadata["position_label"] == "operator_final_check"
+    assert metadata["move_count"] == 0

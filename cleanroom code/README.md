@@ -1,6 +1,6 @@
-# Cleanroom V16 Ball Placement Workflow
+# Current Cleanroom Ball Placement Workflow
 
-This is the active V16 move-back implementation in the working
+This is the active move-back implementation in the working
 `cleanroom code/` tree. It is generated and validated from the sources in this
 folder. Historical migration folders are snapshots: this complaint-fix pass
 does not synchronize them. Active workflow, autofocus, role-default, manual
@@ -64,11 +64,21 @@ Manual utilities in `SUB_cleanroom_manual` are:
 8. `SUB_CleanroomAutofocus_Guarded.xseq`
 9. `SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq`
 10. `SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq`
+11. `SUB_CleanroomReplaySavedRun_Guarded.xseq`
+12. `SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq`
 
-All generated YASE paths are non-modal. Python review windows own review,
-retake, autofocus setup, and cancellation. YASE validates Python action and
-move-count outputs, checks the permitted stage names, performs movement, and
-queries the stage afterward.
+The safe-position utility first raises `Align_Y1` and `Align_Y2` by exactly
+`+20000 um`. It then separates Ball 1 with `Align_X1 -20000 um` and
+`Align_Z1 +20000 um`, followed by Ball 2 with `Align_X2 +20000 um` and
+`Align_Z2 -20000 um`. Every command is a literal relative move with an axis
+wait and a before/after displacement check. It is repository-validated but
+still requires normal machine-side limits, signs, interlocks, and supervised
+commissioning.
+
+All generated YASE paths are non-modal. Python review windows own the ordinary
+review, retake, autofocus setup, and cancellation. YASE validates Python action
+and move-count outputs, checks the permitted stage names, performs movement,
+and queries the stage afterward.
 
 ## Trusted coordinates and manual approach
 
@@ -87,8 +97,9 @@ The `1.0` and `5.0` utilities use the corresponding calibration save. They
 first move the active tower Y to saved calibration Y plus 20000 um and verify
 that clearance. While elevated they restore Camera X/Z, Zoom, Camera Y, then
 active tower Z/X, and finally descend to saved calibration Y plus 5000 um.
-They apply exposure `1E4` and `Illu_Coax = Illu_1 = Illu_2 = 0.9`, wait 500 ms,
-and verify exposure within 1 and each illumination readback within 0.001.
+They apply exposure `1E4` and `Illu_Coax = Illu_1 = Illu_2 = 0.9`,
+and record the actual readbacks. The active setting wait is 200 ms and finite
+lighting differences are evidence, not a rejection condition.
 
 ## Chip-entry clearance
 
@@ -109,8 +120,11 @@ target position; neither changes the 20000 um clearance or descent distance.
 
 ## Review UI
 
-- Detection runs only inside an operator-drawn feature ROI; there is no
-  full-image detection fallback.
+- Detection runs only inside the current feature ROI; there is no full-image
+  detection fallback. When a canonical saved default exists for the current
+  capture and role, the UI loads it and runs detection automatically. The
+  operator may adjust it before review. A missing default still requires an
+  operator-drawn ROI; the program never invents one.
 - A role is not current-session confirmed until reviewed. Saved defaults are
   grey, explicitly reviewed roles are yellow dotted, saved-position references
   are blue, camera-only frame previews are blue, and geometry is red.
@@ -128,9 +142,9 @@ target position; neither changes the 20000 um clearance or descent distance.
   or camera. Zoom is reported in the next-step text but does not create a
   movement marker by itself. The final-placement preview appears at `4.1.4` or
   `8.1.4`, after the fine ball is accepted.
-- The first top capture for each ball commands exposure `200000`, coax `0.05`,
-  and Illu 1/2 `0`. The matching coarse-side step inherits and verifies those
-  settings without re-commanding them.
+- Every capture boundary commands exposure, coax, Illu 1, and Illu 2, then
+  waits 200 ms. The exact table and non-blocking readback policy are documented
+  in `python_env/CLEANROOM_LIGHTING_REGIME.md`.
 
 ## Autofocus
 
@@ -161,29 +175,81 @@ autofocus evidence.
 
 ## Side-view geometry and physical signs
 
-Fine side review uses three laser lines and, where overhang is needed, one
-trench line:
+Fine side review uses three laser lines:
 
 - lasing edge;
 - air edge;
-- short edge;
-- trench left edge in the side view.
+- short edge.
 
-The short-edge intersection with the lasing edge is `P_lasing_short`; its
-intersection with the air edge is `P_air_short`; and the trench-edge
-intersection with the lasing line is `P_lasing_trench`. The accepted
-`P_lasing_short -> P_air_short` segment supplies the 150 um scale and the
-`P_lasing_trench -> P_lasing_short` segment supplies overhang. The detected
-ball is not used as the fine-side scale.
+The short-edge intersection with the lasing edge is `P_lasing_short` and its
+intersection with the air edge is `P_air_short`. The accepted
+`P_lasing_short -> P_air_short` segment supplies the 150 um scale. The detected
+ball is not used as the fine-side scale. Legacy saved sessions may still carry
+`trench_left_edge_sideview`; it is parsed only for inspection and is excluded
+from active review controls and motion calculations.
 
 ### ROI defaults
 
-The current role-default file starts clean. The role setter can promote one
-selected compatible role at a time from hash-verified current-contract run
-evidence. Promotion merges the selected role, preserves every unselected role,
-records provenance, and creates a timestamped before-image. Deletion is a
-separate explicitly confirmed action. Promoted defaults remain grey until
-reviewed in a future run.
+The current role-default file contains only explicitly promoted schema-3 roles
+from hash-verified current-contract run evidence. The role setter can promote
+one compatible role at a time. Promotion merges the selected role, preserves
+every unselected role, records provenance, and creates a timestamped
+before-image. Deletion is a separate explicitly confirmed action. Promoted
+defaults remain grey until reviewed in a future run. A promoted default is
+loaded and recognition is run when its role becomes current; this is only a
+starting ROI and does not confirm the role.
+
+To inspect or finish only absent defaults without opening unrelated captures:
+
+```powershell
+& .\.venv\Scripts\python.exe "cleanroom code/tools/cleanroom_role_setter.py" --list-missing
+& .\.venv\Scripts\python.exe "cleanroom code/tools/cleanroom_role_setter.py" --missing-only
+```
+
+`--missing-only` still requires the operator to draw or adjust each absent ROI;
+it never derives one from an old detection. Existing defaults are loaded and
+preserved. Offered images must match run ID, capture ID, revision, SHA-256, and
+all non-role fields of the stored capture contract. The only permitted contract
+drift is the `required_roles` list itself, which allows a newly added role to be
+authored on the same verified pixels without treating old review roles as
+current workflow evidence. Recorded lighting requests and actual readbacks stay
+as provenance and are not converted into a new acceptance or rejection gate.
+
+The cleanroom vision lab starts with only the 12 bundled current reference
+pictures. Saved-run images are loaded only after the operator clicks **Load
+saved run...** and chooses a run that passes the same schema-3, capture-contract,
+operational-use, path, and SHA-256 validation as the production Load Run flow.
+The lab never crawls old evidence folders into its startup library. An accepted
+run image carries the same canonical default ROIs and runs them when loaded.
+**Automatic (cleanroom defaults)** uses the production coarse-top detector where
+required, `blur_tolerant_hough` for circle ROIs, and `skimage_hough_sized` for
+edge ROIs. The authoring tools are limited to edge and ball-circle ROIs. The
+only explicit detector choices are the production `skimage_hough_sized` edge
+detector, the production `blur_tolerant_hough` circle detector, and the new
+`large_transition_hough` and `first_edge_rake_spoke` detectors. The active
+recognition result model, both vision UIs, and saved recognition results contain
+only edge lines and circles.
+
+Run the lab directly from the repository root with:
+
+```powershell
+& .\.venv\Scripts\python.exe "cleanroom code\python_env\vision_recognition_lab.py"
+```
+
+The
+`First edge rake + radial spoke` dropdown option is ROI-only: median kernel 5,
+3-pixel rake steps with at least 60 percent usable profiles, and 2-degree
+outside-in radial spokes in a +/-10 percent annulus. Explicit top/bottom,
+lasing/air, and left/right roles set their search direction; line fits more
+than 5 degrees from the axis implied by that direction are rejected. Line
+polarity remains all-edge until reviewed per-view polarity data exists. Every
+circle annulus requires an operator-reviewed `expected_radius_px`; the role setter's
+**Reviewed ball radius (px)** field adds it to an existing saved circle ROI
+without redrawing that ROI. An uncalibrated circle is reported and skipped—it
+is never assigned half the rough ROI size or an old Hough result. No gripper
+sector is masked until per-view sector metadata is reviewed. Internal
+reflections are rejected by taking the first qualified outside-in transition
+and robustly refitting the result.
 
 `side_y_down_um` is positive from `P_air` toward `P_lasing`. Machine Y is the
 opposite direction and increases upward. Therefore a ball center 700 um above
@@ -201,10 +267,11 @@ direction. Raw image up/down is never used to infer either sign.
 Fine top uses three reviewed lines: top long edge, bottom long edge, and left
 reference. The two long-edge intersections with the left line are the 500 um
 scale; the left reference is Machine X/source zero. Ball 2's
-`8.1.3` camera move adds Camera_Z equal to 40 pixels converted with the
-rectangle scale measured at `8.1.2`; Camera_X is unchanged by that extra
-correction. The resulting lateral camera pose and Zoom are preserved through
-`8.1.4`.
+`8.1.1` and `8.1.2` reviews also require `ball_2_top_ball`. For each following
+Ball 2 zoom transition, Camera X/Z center the midpoint between that ball center
+and the reviewed rectangle short-edge center; Camera X/Z move before Zoom. No
+fixed 40-pixel Camera-Z correction is applied. The resulting lateral camera
+pose and Zoom are preserved through `8.1.4`.
 
 Final placement requires current-run, latest-revision workflow-ready anchors
 for both balls. It places Ball 2 first, then Ball 1, using X/Z/Y order and fresh
@@ -244,6 +311,12 @@ checkpoint is immediately recaptured and reviewed with parent geometry shown
 as blue editable seeds; later workflow steps remain blocked until that fresh
 child-run review is accepted.
 
+Standalone saved-run replay defaults to `CHOOSE`. A Tk subprocess lists only
+validated replayable runs newest-first, requires an explicit selection and a
+second confirmation, and returns Cancel without creating replay state or
+requesting motion. Explicit run IDs/paths and `LATEST_COMPLETED` remain valid
+programmatic inputs. Replay uses each historical run's recorded settings.
+
 ## Offline production-UI demo
 
 Double-click `OPEN_CLEANROOM_DEMOS.cmd` in this folder. It opens the same
@@ -262,7 +335,7 @@ compact **Offline testing** group in the normal right-hand rail adds only:
 
 - saved-run and capture selectors;
 - a detection-algorithm selector;
-- **Run detection** for the current operator-drawn ROI;
+- **Run detection** for the current saved-default or operator-adjusted ROI;
 - **Advanced lab** for the full experimental vision window; and
 - **Load Run / saved positions** for current-compatible runs.
 
@@ -310,8 +383,8 @@ image, canonical camera/Zoom location, active-arm location, target settings,
 current-to-target deltas, the exact eight-stage elevation-first route,
 inactive-arm policy, and the separate resumable-child-run behavior. Grey dotted
 boxes are current configured ROI defaults; blue shapes are reviewed locations
-carried by the loaded run. The clean-schema root currently has no promoted ROI
-defaults, so the emulator states `Grey defaults: 0` until defaults are saved.
+carried by the loaded run. The emulator reports the actual number of promoted
+grey defaults available for the selected capture.
 Roles confirmed during the current demo session are passed into the loader as
 blue practice seeds so this behavior can still be inspected safely.
 
@@ -334,8 +407,8 @@ demo and machine-launched UI:
    returns the accepted result to YASE, which remains responsible for any
    guarded move.
 
-Changing a confirmed role or the overhang value invalidates a required
-movement preview and disables `Execute` until `Preview` is clicked again.
+Changing a confirmed role invalidates a required movement preview and disables
+`Execute` until `Preview` is clicked again.
 Automatic demo previews are orientation-only and never unlock submission.
 
 List all discovered runs and their captures with:

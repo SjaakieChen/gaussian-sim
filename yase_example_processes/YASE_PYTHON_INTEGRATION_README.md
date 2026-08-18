@@ -26,7 +26,6 @@ For current ready-to-copy Python statement files and per-algorithm JSON
 examples, see:
 
 - `..\migrations\migration_v15\`
-- `..\migrations\migration_v16\`
 - `..\migrations\migration_v17\`
 
 For machine-side venv, package, and `TMPython.ini` setup, see:
@@ -37,7 +36,6 @@ For the versioned migration bundles, see:
 
 - `../migrations/README.md`
 - `../migrations/migration_v15/`
-- `../migrations/migration_v16/`
 - `../migrations/migration_v17/`
 
 ## 1. Purpose

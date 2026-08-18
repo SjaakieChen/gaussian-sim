@@ -9,6 +9,7 @@ fresh machine coordinates.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import math
 import shutil
@@ -27,10 +28,8 @@ from cleanroom_workflow import (
     CAPTURE_FOCUS_POLICY,
     CAPTURE_SPECS,
     DEFAULT_BALL_RADIUS_UM,
-    DEFAULT_OVERHANG_UM,
     FINAL_TARGETS_UM,
     LASER_RECTANGLE_SHORT_EDGE_UM,
-    LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
     ROLE_SPECS,
     TRENCH_RAISED_TOP_CLEARANCE_UM,
     capture_settings,
@@ -56,10 +55,9 @@ NEXT_POSITION_COLOR = "#ff4fd8"
 CAMERA_FRAME_COLOR = "#2787ff"
 LOADED_SEED_COLOR = "#2f7df6"
 GEOMETRY_COLOR = "#ff3b30"
-USER_SCALE_COLOR = "#ff3b30"
 FIXED_SCALE_COLOR = "#00d4ff"
 CANVAS_BG = "#111111"
-ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f", "rectangle": "#ff4fd8"}
+ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f"}
 MAX_VIEW_SCALE = 2.0
 DETECTED_OVERLAY_WIDTH = 2
 SELECTED_OVERLAY_WIDTH = 5
@@ -94,7 +92,6 @@ NEXT_ZOOM_CAPTURE_BY_SOURCE = {
     "8.1.1": "8.1.2",
     "8.1.2": "8.1.3",
 }
-LOCAL_COARSE_TOP_CAPTURE_IDS = frozenset({"2.1.1", "6.1.1"})
 DEMO_CAPTURE_ORDER = (
     "2.1.1",
     "2.1.2",
@@ -123,7 +120,7 @@ DEMO_MOVE_LABELS = {
     "3.1.2": "Ball 1 refined side geometry; next tower move is 4.1.0",
     "4.1.1": "Ball 1 wide top framing",
     "4.1.2": "Ball 1 half-zoom top camera recenter",
-    "4.1.3": "Ball 1 fine top rectangle",
+    "4.1.3": "Ball 1 fine top laser edges",
     "4.1.4": "Ball 1 fine top ball",
     "6.1.1": "Ball 2 coarse TOP review; no tower move",
     "6.1.2": "Ball 2 coarse SIDE review at same pose; next tower move is 6.2.0",
@@ -132,44 +129,41 @@ DEMO_MOVE_LABELS = {
     "7.1.2": "Ball 2 refined side geometry; next tower move is 8.1.0",
     "8.1.1": "Ball 2 wide top framing",
     "8.1.2": "Ball 2 half-zoom top camera recenter",
-    "8.1.3": "Ball 2 fine top rectangle",
+    "8.1.3": "Ball 2 fine top laser edges",
     "8.1.4": "Ball 2 fine top ball",
 }
 
 DETECTION_IMPORT_ERROR: str | None = None
 try:
-    # vision_recognition_lab.py is deployed directly alongside this file in
-    # python_env, using the same convention as the other bare-module imports
-    # in this process. Root cleanroom operation has no archived-code import.
-    from vision_recognition_lab import (  # type: ignore
-        COARSE_TOP_CAPTURE_IDS,
-        DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY,
-        DEFAULT_CIRCLE_RECOGNIZER_NAME,
-        DEFAULT_GEOMETRY_RECOGNIZER_NAME,
-        DEFAULT_GEOMETRY_SENSITIVITY,
-        GEOMETRY_RECOGNIZER_NAMES,
-        RECOGNIZERS,
-        VisionRecognitionResult,
-        VisionROI,
-        clamp_bright_rectangle_sensitivity,
-        clamp_geometry_sensitivity,
-        detect_side_trench_ruler_lines,
-        read_grayscale_image,
-        recognize_coarse_top_ball,
-        recognize_shapes,
-        vision_circle_to_dict,
-        vision_line_to_dict,
-        vision_rectangle_to_dict,
-        vision_roi_to_dict,
-    )
+    # Load the deployed sibling by path. The repository also contains a
+    # development module with the same basename; reusing that cached module
+    # makes behavior depend on import order.
+    _vision_module_name = "_cleanroom_active_vision_recognition_lab"
+    _vision_module = sys.modules.get(_vision_module_name)
+    if _vision_module is None:
+        _vision_path = Path(__file__).resolve().with_name("vision_recognition_lab.py")
+        _vision_spec = importlib.util.spec_from_file_location(_vision_module_name, _vision_path)
+        if _vision_spec is None or _vision_spec.loader is None:
+            raise ImportError(f"cannot load active Vision Lab from {_vision_path}")
+        _vision_module = importlib.util.module_from_spec(_vision_spec)
+        sys.modules[_vision_module_name] = _vision_module
+        _vision_spec.loader.exec_module(_vision_module)
+
+    DEFAULT_GEOMETRY_SENSITIVITY = _vision_module.DEFAULT_GEOMETRY_SENSITIVITY
+    GEOMETRY_RECOGNIZER_NAMES = _vision_module.GEOMETRY_RECOGNIZER_NAMES
+    RECOGNIZERS = _vision_module.RECOGNIZERS
+    VisionROI = _vision_module.VisionROI
+    clamp_geometry_sensitivity = _vision_module.clamp_geometry_sensitivity
+    read_grayscale_image = _vision_module.read_grayscale_image
+    recognize_cleanroom_defaults = _vision_module.recognize_cleanroom_defaults
+    recognize_shapes = _vision_module.recognize_shapes
+    vision_circle_to_dict = _vision_module.vision_circle_to_dict
+    vision_line_to_dict = _vision_module.vision_line_to_dict
+    vision_roi_to_dict = _vision_module.vision_roi_to_dict
 except Exception as exc:  # pragma: no cover - depends on local CV stack.
     DETECTION_IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
-    COARSE_TOP_CAPTURE_IDS = LOCAL_COARSE_TOP_CAPTURE_IDS
-    DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY = 0.65
-    DEFAULT_GEOMETRY_RECOGNIZER_NAME = "skimage_hough_sized"
-    DEFAULT_CIRCLE_RECOGNIZER_NAME = "skimage_hough_sized"
     DEFAULT_GEOMETRY_SENSITIVITY = 0.65
-    GEOMETRY_RECOGNIZER_NAMES = (DEFAULT_GEOMETRY_RECOGNIZER_NAME,)
+    GEOMETRY_RECOGNIZER_NAMES = ()
     RECOGNIZERS = ()
     VisionROI = None  # type: ignore[assignment]
 
@@ -185,7 +179,6 @@ ROLE_SHAPE_KIND = {
     "laser_lasing_edge_sideview": "line",
     "laser_air_edge_sideview": "line",
     "laser_short_edge_sideview": "line",
-    "trench_left_edge_sideview": "line",
 }
 
 ROLE_DISPLAY_LABELS = {
@@ -202,10 +195,7 @@ ROLE_DISPLAY_LABELS = {
     "laser_lasing_edge_sideview": "Laser lasing edge - SIDE view",
     "laser_air_edge_sideview": "Laser air edge - SIDE view",
     "laser_short_edge_sideview": "Laser short edge - SIDE view",
-    "trench_left_edge_sideview": "Trench left edge - SIDE view",
 }
-
-OVERHANG_CAPTURE_IDS = frozenset({"3.1.2", "7.1.2"})
 
 
 def autofocus_ball_role(capture_id: str) -> str | None:
@@ -277,15 +267,9 @@ def settings_text(data: JsonDict, capture_id: str) -> str:
 def roi_kind_for_shape_kind(shape_kind: str) -> str:
     if shape_kind == "line":
         return "edges"
-    if shape_kind == "rectangle":
-        return "rectangle"
-    return "circle"
-
-
-def shape_kind_for_roi_kind(roi_kind: str) -> str:
-    if roi_kind == "edges":
-        return "line"
-    return roi_kind
+    if shape_kind == "circle":
+        return "circle"
+    raise ValueError(f"unsupported cleanroom shape kind: {shape_kind}")
 
 
 def roi_kind_for_role(role: str) -> str:
@@ -338,21 +322,6 @@ def line_shape_from_drag(start: tuple[float, float], end: tuple[float, float]) -
     }
 
 
-def rectangle_shape_from_corners(corners: list[tuple[float, float]]) -> JsonDict:
-    xs = [point[0] for point in corners]
-    ys = [point[1] for point in corners]
-    return {
-        "x1": float(min(xs)),
-        "y1": float(min(ys)),
-        "x2": float(max(xs)),
-        "y2": float(max(ys)),
-        "missing_side": None,
-        "score": 1.0,
-        "label": "hand-drawn rectangle",
-        "corners": [{"x": float(x), "y": float(y)} for x, y in corners],
-    }
-
-
 def box_roi_from_drag(kind: str, start: tuple[float, float], end: tuple[float, float]) -> JsonDict:
     left, right = sorted((float(start[0]), float(end[0])))
     top, bottom = sorted((float(start[1]), float(end[1])))
@@ -378,8 +347,6 @@ def selected_session_payload(
     capture_id: str,
     image_size: tuple[int, int],
     confirmed: dict[str, JsonDict],
-    *,
-    overhang_um: float | None = None,
 ) -> JsonDict:
     selected = {}
     for role, entry in confirmed.items():
@@ -400,8 +367,6 @@ def selected_session_payload(
         "confirmed_role_count": len(confirmed),
         "selected_recognition": selected,
     }
-    if overhang_um is not None:
-        result["overhang_um"] = float(overhang_um)
     return result
 
 
@@ -523,6 +488,23 @@ def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[Js
     if not isinstance(prediction, dict):
         prediction = camera_center_prediction(capture_id, session)
     indicators = []
+    if prediction.get("prediction_kind") == "ball_2_top_ball_short_edge_midpoint":
+        for key, label in (
+            ("ball_center_px", "Ball 2 center"),
+            ("short_edge_center_px", "Rectangle short-edge center"),
+        ):
+            point = prediction.get(key)
+            if isinstance(point, dict):
+                indicators.append(
+                    {
+                        "kind": "geometry_point",
+                        "view": "TOP",
+                        "label": label,
+                        "x": float(point["x"]),
+                        "y": float(point["y"]),
+                        "radius": 6.0,
+                    }
+                )
     top = prediction.get("top_prediction_px")
     if isinstance(top, dict):
         item = _next_indicator("TOP", str(top["label"]), float(top["x"]), float(top["y"]), float(top["radius"]))
@@ -534,6 +516,46 @@ def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[Js
         item["kind"] = "camera_frame"
         indicators.append(item)
     return indicators
+
+
+def ball_2_midpoint_camera_preview(
+    prediction: JsonDict,
+    request: JsonDict,
+    image_size: tuple[int, int],
+) -> JsonDict:
+    """Calculate the operator preview using the same verified camera signs."""
+
+    if prediction.get("prediction_kind") != "ball_2_top_ball_short_edge_midpoint":
+        return {}
+    target = prediction.get("camera_center_target_px")
+    scale = prediction.get("camera_axis_scale_um_per_pixel")
+    if not isinstance(target, dict) or not isinstance(scale, dict):
+        raise ValueError("Ball 2 midpoint preview is missing target pixels or scale")
+    source_x = request.get("after_camera_machine_x_um", request.get("camera_machine_x_um"))
+    source_z = request.get("after_camera_machine_z_um", request.get("camera_machine_z_um"))
+    if source_x is None or source_z is None:
+        raise ValueError("Ball 2 midpoint preview is missing Camera X/Z readbacks")
+    width_px, height_px = image_size
+    target_x_px = float(target["x"])
+    target_y_px = float(target["y"])
+    delta_x_um = (target_x_px - width_px / 2.0) * float(scale["machine_x_um"])
+    delta_z_um = (height_px / 2.0 - target_y_px) * float(scale["machine_z_um"])
+    return {
+        "source_camera_pose_um": {
+            "machine_x_um": float(source_x),
+            "machine_z_um": float(source_z),
+        },
+        "camera_delta_um": {
+            "machine_x_um": delta_x_um,
+            "machine_z_um": delta_z_um,
+        },
+        "target_camera_pose_um": {
+            "machine_x_um": float(source_x) + delta_x_um,
+            "machine_z_um": float(source_z) + delta_z_um,
+        },
+        "camera_center_target_px": json.loads(json.dumps(target)),
+        "sign_rule": "Camera X uses target-center; Camera Z uses center-target",
+    }
 
 
 def _rise_side_image_indicator(session: JsonDict, target: str) -> JsonDict:
@@ -668,7 +690,6 @@ def best_detection_index(
             candidates = in_preferred_roi
 
     semantic_text = {
-        "trench_left_edge_sideview": "trench left",
         "laser_lasing_edge_sideview": "laser lasing",
         "laser_air_edge_sideview": "laser air",
         "laser_short_edge_sideview": "laser short",
@@ -703,15 +724,15 @@ def best_detection_index(
 
 
 def _shape_payload(shape_kind: str, shape: Any) -> JsonDict:
+    if shape_kind not in {"circle", "line"}:
+        raise ValueError(f"unsupported shape kind: {shape_kind}")
     if isinstance(shape, dict):
         return dict(shape)
     if shape_kind == "circle":
         return vision_circle_to_dict(shape)
     if shape_kind == "line":
         return vision_line_to_dict(shape)
-    if shape_kind == "rectangle":
-        return vision_rectangle_to_dict(shape)
-    raise ValueError(f"unsupported shape kind: {shape_kind}")
+    raise TypeError(f"unsupported {shape_kind} payload: {type(shape).__name__}")
 
 
 def _shape_description(shape_kind: str, shape: JsonDict) -> str:
@@ -719,7 +740,7 @@ def _shape_description(shape_kind: str, shape: JsonDict) -> str:
         return f"({shape['x']:.1f}, {shape['y']:.1f}) r={shape['radius']:.1f}"
     if shape_kind == "line":
         return f"({shape['x1']:.1f}, {shape['y1']:.1f})-({shape['x2']:.1f}, {shape['y2']:.1f})"
-    return f"({shape['x1']:.1f}, {shape['y1']:.1f})-({shape['x2']:.1f}, {shape['y2']:.1f})"
+    raise ValueError(f"unsupported shape kind: {shape_kind}")
 
 
 def point_to_segment_distance(
@@ -751,46 +772,7 @@ def distance_to_shape_edge(shape_kind: str, shape: JsonDict, point: tuple[float,
             (float(shape["x1"]), float(shape["y1"])),
             (float(shape["x2"]), float(shape["y2"])),
         )
-    corners = shape.get("corners")
-    if isinstance(corners, list) and len(corners) >= 4:
-        points = [(float(corner["x"]), float(corner["y"])) for corner in corners[:4]]
-    else:
-        x1 = float(shape["x1"])
-        y1 = float(shape["y1"])
-        x2 = float(shape["x2"])
-        y2 = float(shape["y2"])
-        points = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
-    return min(
-        point_to_segment_distance(point, points[index], points[(index + 1) % len(points)])
-        for index in range(len(points))
-    )
-
-
-def _merge_recognition_results(*results: Any) -> Any:
-    present = [result for result in results if result is not None]
-    if not present:
-        return VisionRecognitionResult(
-            algorithm_name="none",
-            display_name="No detection",
-            lines=(),
-            intersections=(),
-            circles=(),
-            rectangles=(),
-            semicircles=(),
-            silhouettes=(),
-            message="No recognizer result was available.",
-        )
-    return VisionRecognitionResult(
-        algorithm_name="+".join(result.algorithm_name for result in present),
-        display_name=" + ".join(result.display_name for result in present),
-        lines=sum((result.lines for result in present), ()),
-        intersections=sum((result.intersections for result in present), ()),
-        circles=sum((result.circles for result in present), ()),
-        rectangles=sum((result.rectangles for result in present), ()),
-        semicircles=sum((result.semicircles for result in present), ()),
-        silhouettes=sum((result.silhouettes for result in present), ()),
-        message="; ".join(result.message for result in present),
-    )
+    raise ValueError(f"unsupported shape kind: {shape_kind}")
 
 
 class CleanroomReviewApp(tk.Tk):
@@ -811,6 +793,7 @@ class CleanroomReviewApp(tk.Tk):
         self.demo_mode = bool(request.get("demo_mode"))
         self.role_setter_mode = bool(request.get("role_setter_mode"))
         self.role_setter_session_mode = bool(request.get("role_setter_session_mode"))
+        self.role_setter_missing_only = bool(request.get("role_setter_missing_only"))
         self.role_setter_run_id = str(request.get("role_setter_run_id") or "")
         raw_capture_sources = request.get("role_setter_capture_sources")
         self.role_setter_capture_sources = (
@@ -864,13 +847,15 @@ class CleanroomReviewApp(tk.Tk):
             name: label for label, name in self.demo_algorithm_display_to_name.items()
         }
         self.role_setter_capture_ids = [
-            capture_id for capture_id in DEMO_CAPTURE_ORDER if capture_id in self.role_setter_capture_sources
+            capture_id
+            for capture_id in DEMO_CAPTURE_ORDER
+            if capture_id in self.role_setter_capture_sources and ROLE_SPECS.get(capture_id)
         ]
         self.role_setter_saved_capture_ids: list[str] = []
         self.role_setter_dirty = False
         self.defaults = (
             self.data.get("role_defaults", {}).get("capture_defaults", {}).get(self.capture_id, {})
-            if self.role_setter_mode and isinstance(self.data.get("role_defaults"), dict)
+            if isinstance(self.data.get("role_defaults"), dict)
             else {}
         )
         self.required_roles = ROLE_SPECS[self.capture_id]
@@ -970,7 +955,6 @@ class CleanroomReviewApp(tk.Tk):
         self.pan_start_canvas: tuple[float, float] | None = None
         self.pan_start_origin: tuple[float, float] | None = None
         self.pan_moved = False
-        self.hand_click_points: list[tuple[float, float]] = []
         self.last_mode = "roi"
         self.preview_items: list[int] = []
         self.scale = 1.0
@@ -1004,6 +988,8 @@ class CleanroomReviewApp(tk.Tk):
         self.load_image_once()
         self.update_status()
         self.render_image(force=True)
+        if self.required_roles and not self.role_setter_mode:
+            self.after_idle(self.activate_saved_default_roi_for_current_role)
         if self.demo_mode:
             self.after(
                 100,
@@ -1053,7 +1039,11 @@ class CleanroomReviewApp(tk.Tk):
         self.side_scroll_canvas.bind("<Configure>", self.on_side_canvas_configure)
 
         if self.role_setter_session_mode:
-            capture_frame = ttk.LabelFrame(side, text="Selected run captures", padding=6)
+            capture_frame = ttk.LabelFrame(
+                side,
+                text="Missing-default captures" if self.role_setter_missing_only else "Selected run captures",
+                padding=6,
+            )
             capture_frame.pack(fill="x", pady=(0, 8))
             ttk.Label(capture_frame, text=self.role_setter_run_id, wraplength=330).pack(anchor="w", pady=(0, 4))
             self.role_setter_capture_display_by_key = {
@@ -1217,16 +1207,31 @@ class CleanroomReviewApp(tk.Tk):
                 command=self.clear_role,
             ).pack(fill="x", pady=2)
             ttk.Button(default_actions, text="Clear ROIs/detections", command=self.clear_rois_and_detections).pack(fill="x", pady=2)
+            self.radius_calibration_frame: ttk.Frame | None = None
+            self.expected_radius_px_var: tk.StringVar | None = None
+            if self.role_setter_mode:
+                self.radius_calibration_frame = ttk.Frame(default_actions)
+                self.radius_calibration_frame.pack(fill="x", pady=(6, 2))
+                ttk.Label(
+                    self.radius_calibration_frame,
+                    text="Reviewed ball radius (px)",
+                ).pack(anchor="w")
+                radius_row = ttk.Frame(self.radius_calibration_frame)
+                radius_row.pack(fill="x", pady=(2, 0))
+                radius_row.columnconfigure(0, weight=1)
+                self.expected_radius_px_var = tk.StringVar(value="")
+                radius_entry = ttk.Entry(radius_row, textvariable=self.expected_radius_px_var, width=10)
+                radius_entry.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+                radius_entry.bind("<Return>", self.apply_reviewed_circle_radius)
+                radius_entry.bind("<KP_Enter>", self.apply_reviewed_circle_radius)
+                ttk.Button(
+                    radius_row,
+                    text="Apply",
+                    command=self.apply_reviewed_circle_radius,
+                ).grid(row=0, column=1, sticky="e")
+                self.refresh_reviewed_circle_radius_control()
         else:
             self.shape_label_var.set("No drawn measurement is required; visually inspect the fresh image before submitting.")
-
-        if self.capture_id in OVERHANG_CAPTURE_IDS and not self.role_setter_mode:
-            overhang_frame = ttk.LabelFrame(side, text="Side overhang calibration", padding=6)
-            overhang_frame.pack(fill="x", pady=(0, 6))
-            ttk.Label(overhang_frame, text="Overhang (um)").pack(side="left")
-            self.overhang_var = tk.StringVar(value="50")
-            ttk.Entry(overhang_frame, textvariable=self.overhang_var, width=10).pack(side="right")
-            self.overhang_var.trace_add("write", lambda *_args: self.clear_next_position_preview())
 
         detected_frame = ttk.LabelFrame(
             side,
@@ -1513,6 +1518,7 @@ class CleanroomReviewApp(tk.Tk):
             else {}
         )
         self.required_roles = ROLE_SPECS[self.capture_id]
+        self.has_required_roles = bool(self.required_roles)
         self.confirmed = {}
         self.role_rois = {}
         for role in self.required_roles:
@@ -1614,8 +1620,10 @@ class CleanroomReviewApp(tk.Tk):
         self.redraw_overlays()
         if self.rois:
             self.run_roi_detection()
+        elif self.activate_saved_default_roi_for_current_role():
+            return
         else:
-            self.status_var.set("Algorithm selected. Draw a feature ROI, then run detection.")
+            self.status_var.set("Algorithm selected. No saved default exists for this role; draw a feature ROI.")
 
     def rerun_demo_detection(self) -> None:
         if not self.required_roles:
@@ -1677,7 +1685,11 @@ class CleanroomReviewApp(tk.Tk):
         self.cancel_in_progress()
         self.capture_id = capture_id
         self.image_path = image_path
-        self.defaults = {}
+        self.defaults = (
+            self.data.get("role_defaults", {}).get("capture_defaults", {}).get(self.capture_id, {})
+            if isinstance(self.data.get("role_defaults"), dict)
+            else {}
+        )
         self.required_roles = ROLE_SPECS[self.capture_id]
         self.confirmed = json.loads(json.dumps(self.demo_review_cache.get(self.demo_cache_key(capture_id), {})))
         self.role_rois = {}
@@ -1710,6 +1722,8 @@ class CleanroomReviewApp(tk.Tk):
         self.load_image_once()
         self.update_status()
         self.render_image(force=True)
+        if self.required_roles:
+            self.after_idle(self.activate_saved_default_roi_for_current_role)
         if auto_preview:
             self.after(
                 50,
@@ -1803,6 +1817,42 @@ class CleanroomReviewApp(tk.Tk):
     def current_roi_kind(self) -> str:
         return roi_kind_for_shape_kind(self.current_shape_kind())
 
+    def saved_default_roi_for_role(self, role: str | None = None) -> JsonDict | None:
+        """Return a copy of the canonical saved ROI for one capture role."""
+
+        role_key = role or self.current_role()
+        entry = self.defaults.get(role_key) if isinstance(self.defaults, dict) else None
+        roi = entry.get("roi") if isinstance(entry, dict) else None
+        return json.loads(json.dumps(roi)) if isinstance(roi, dict) else None
+
+    def activate_saved_default_roi_for_current_role(self) -> bool:
+        """Load and autorun the current role's saved ROI without confirming it."""
+
+        if self.role_setter_mode or not self.required_roles:
+            return False
+        role = self.current_role()
+        payload = self.saved_default_roi_for_role(role)
+        if payload is None:
+            return False
+        try:
+            width, height = roi_width_height(payload)
+            if width < 3.0 or height < 3.0:
+                raise ValueError("saved ROI is too small")
+            if roi_covers_full_image(payload, self.image_size):
+                raise ValueError("saved ROI covers the full image")
+            self.rois = [self.make_vision_roi(payload)]
+        except Exception as exc:
+            self.rois = []
+            self.auto_items = []
+            self.selected_detection_index = None
+            self.populate_detection_tree()
+            self.redraw_overlays()
+            self.status_var.set(f"Saved default ROI for {role_display_label(role)} is invalid: {exc}")
+            return False
+        self.run_roi_detection(preferred_roi=payload)
+        self.redraw_overlays()
+        return True
+
     def on_role_changed(self, _event: tk.Event | None = None) -> None:
         if not self.required_roles:
             return
@@ -1813,12 +1863,66 @@ class CleanroomReviewApp(tk.Tk):
         self.update_status()
         self.populate_detection_tree()
         self.redraw_overlays()
+        self.refresh_reviewed_circle_radius_control()
+        if not self.role_setter_mode:
+            self.activate_saved_default_roi_for_current_role()
+
+    def refresh_reviewed_circle_radius_control(self) -> None:
+        """Show the saved spoke-radius calibration only for a circle role."""
+
+        frame = getattr(self, "radius_calibration_frame", None)
+        variable = getattr(self, "expected_radius_px_var", None)
+        if frame is None or variable is None or not getattr(self, "required_roles", ()):
+            return
+        role = self.current_role()
+        if role_shape_kind(role) != "circle":
+            frame.pack_forget()
+            variable.set("")
+            return
+        frame.pack(fill="x", pady=(6, 2))
+        roi = self.role_rois.get(role)
+        radius = roi.get("expected_radius_px") if isinstance(roi, dict) else None
+        variable.set("" if radius is None else f"{float(radius):.6g}")
+
+    def apply_reviewed_circle_radius(self, _event: tk.Event | None = None) -> str:
+        """Attach an explicit operator-reviewed radius to the current saved ROI."""
+
+        variable = getattr(self, "expected_radius_px_var", None)
+        if variable is None or not getattr(self, "role_setter_mode", False):
+            return "break"
+        role = self.current_role()
+        if role_shape_kind(role) != "circle":
+            self.status_var.set("A reviewed radius applies only to a ball circle role.")
+            return "break"
+        roi = self.role_rois.get(role)
+        if not isinstance(roi, dict):
+            self.status_var.set("Draw or load the circle ROI before entering its reviewed radius.")
+            return "break"
+        try:
+            radius = float(variable.get())
+        except (TypeError, ValueError):
+            self.status_var.set("Reviewed ball radius must be a number in raw-image pixels.")
+            return "break"
+        if not math.isfinite(radius) or radius < 3.0:
+            self.status_var.set("Reviewed ball radius must be finite and at least 3 pixels.")
+            return "break"
+        roi["expected_radius_px"] = radius
+        self.role_setter_dirty = True
+        self.rois = [self.make_vision_roi(roi)]
+        if DETECTION_IMPORT_ERROR is None:
+            self.run_roi_detection(preferred_roi=roi)
+        self.refresh_confirmed_tree()
+        self.redraw_overlays()
+        self.status_var.set(
+            f"Saved reviewed radius {radius:.3f} px for {role_display_label(role)}; "
+            "save this capture's ROIs to persist it."
+        )
+        return "break"
 
     def on_mode_changed(self) -> None:
         new_mode = self.mode_var.get()
         # Tk calls this command even when an already-selected radio button is
-        # clicked again.  Preserve incomplete line/rectangle points unless the
-        # mode actually changed.
+        # clicked again. Preserve an in-progress drag unless the mode changed.
         if new_mode != self.last_mode:
             self.cancel_in_progress()
             self.last_mode = new_mode
@@ -1858,8 +1962,6 @@ class CleanroomReviewApp(tk.Tk):
             self.shape_label_var.set(f"Hand-draw {role_label}: press at the circle center, drag to the edge, release.")
         elif shape_kind == "line":
             self.shape_label_var.set(f"Hand-draw {role_label}: drag from one line endpoint to the other.")
-        else:
-            self.shape_label_var.set(f"Hand-draw {role_label}: click the four rectangle corners in order.")
         self.status_var.set(role_count_status(self.capture_id, set(self.confirmed)))
         self.refresh_confirmed_tree()
         if (
@@ -2072,7 +2174,6 @@ class CleanroomReviewApp(tk.Tk):
         self.draw_rois()
         self.draw_auto_items()
         self.draw_confirmed()
-        self.draw_hand_rectangle_preview()
         self.draw_next_position_indicators()
 
     def draw_defaults(self) -> None:
@@ -2181,20 +2282,6 @@ class CleanroomReviewApp(tk.Tk):
                 x2, y2 = self.image_to_canvas(float(shape["x2"]), float(shape["y2"]))
                 self.canvas.create_line(x1, y1, x2, y2, fill=color, dash=dash, width=width, tags=tags)
                 self.canvas.create_text((x1 + x2) / 2.0, (y1 + y2) / 2.0 - 10, text=label, fill=color, font=("", 8), tags=tags)
-            elif kind == "rectangle":
-                corners = shape.get("corners")
-                if isinstance(corners, list) and len(corners) >= 4:
-                    coords = []
-                    for corner in corners[:4]:
-                        x, y = self.image_to_canvas(float(corner["x"]), float(corner["y"]))
-                        coords.extend((x, y))
-                    self.canvas.create_polygon(*coords, outline=color, fill="", dash=dash, width=width, tags=tags)
-                    self.canvas.create_text(sum(coords[0::2]) / 4.0, min(coords[1::2]) - 10, text=label, fill=color, font=("", 8), tags=tags)
-                else:
-                    x1, y1 = self.image_to_canvas(float(shape["x1"]), float(shape["y1"]))
-                    x2, y2 = self.image_to_canvas(float(shape["x2"]), float(shape["y2"]))
-                    self.canvas.create_rectangle(x1, y1, x2, y2, outline=color, dash=dash, width=width, tags=tags)
-                    self.canvas.create_text((x1 + x2) / 2.0, min(y1, y2) - 10, text=label, fill=color, font=("", 8), tags=tags)
         except Exception:
             return
 
@@ -2219,29 +2306,6 @@ class CleanroomReviewApp(tk.Tk):
             x1, y1 = self.image_to_canvas(float(shape["x1"]), float(shape["y1"]))
             x2, y2 = self.image_to_canvas(float(shape["x2"]), float(shape["y2"]))
             self.canvas.create_line(x1, y1, x2, y2, fill="", width=max(1, int(DETECTION_HIT_WIDTH_PX)), tags=tags)
-        elif kind == "rectangle":
-            corners = shape.get("corners")
-            if isinstance(corners, list) and len(corners) >= 4:
-                coords = []
-                for corner in corners[:4]:
-                    x, y = self.image_to_canvas(float(corner["x"]), float(corner["y"]))
-                    coords.extend((x, y))
-                self.canvas.create_polygon(*coords, outline="", fill="", width=max(1, int(DETECTION_HIT_WIDTH_PX)), tags=tags)
-            else:
-                x1, y1 = self.image_to_canvas(float(shape["x1"]), float(shape["y1"]))
-                x2, y2 = self.image_to_canvas(float(shape["x2"]), float(shape["y2"]))
-                self.canvas.create_rectangle(x1, y1, x2, y2, outline="", width=max(1, int(DETECTION_HIT_WIDTH_PX)), tags=tags)
-
-    def draw_hand_rectangle_preview(self) -> None:
-        if not self.hand_click_points:
-            return
-        color = ROI_COLORS["rectangle"]
-        canvas_points = [self.image_to_canvas(x, y) for x, y in self.hand_click_points]
-        for x, y in canvas_points:
-            self.canvas.create_oval(x - 4, y - 4, x + 4, y + 4, outline=color, width=2, tags=("overlay",))
-        if len(canvas_points) >= 2:
-            coords = [coordinate for point in canvas_points for coordinate in point]
-            self.canvas.create_line(*coords, fill=color, dash=(2, 2), width=2, tags=("overlay",))
 
     def draw_next_position_indicators(self) -> None:
         for indicator in self.next_position_indicators:
@@ -2381,7 +2445,6 @@ class CleanroomReviewApp(tk.Tk):
     def cancel_in_progress(self) -> None:
         self.clear_preview_items()
         self.drag_start = None
-        self.hand_click_points = []
         self.redraw_overlays()
 
     def on_press(self, event: tk.Event) -> None:
@@ -2394,13 +2457,6 @@ class CleanroomReviewApp(tk.Tk):
         clicked_detection = self.detection_index_at_image_point(image_point)
         if clicked_detection is not None:
             self.select_detection_index(clicked_detection)
-            return
-        if self.mode_var.get() == "hand" and self.current_shape_kind() == "rectangle":
-            self.hand_click_points.append(image_point)
-            if len(self.hand_click_points) >= 4:
-                self.confirm_hand_rectangle()
-            else:
-                self.redraw_overlays()
             return
         self.drag_start = image_point
         self.preview_items.append(self.create_drag_preview(canvas_x, canvas_y, canvas_x, canvas_y))
@@ -2493,9 +2549,17 @@ class CleanroomReviewApp(tk.Tk):
             return
         if self.role_setter_mode:
             role = self.current_role()
+            existing = self.role_rois.get(role)
+            if (
+                roi_kind == "circle"
+                and isinstance(existing, dict)
+                and existing.get("expected_radius_px") is not None
+            ):
+                payload["expected_radius_px"] = existing["expected_radius_px"]
             self.role_rois[role] = json.loads(json.dumps(payload))
             self.role_setter_dirty = True
             self.refresh_role_selector(preserve_role=role)
+            self.refresh_reviewed_circle_radius_control()
             self.update_status()
         if DETECTION_IMPORT_ERROR is not None:
             self.rois = [payload]
@@ -2527,26 +2591,6 @@ class CleanroomReviewApp(tk.Tk):
             return
         self.clear_next_position_preview()
         self.confirmed[role] = {"shape_kind": kind, "shape": shape, "roi": roi, "source": "hand_drawn"}
-        self.refresh_role_selector(preserve_role=role)
-        self.update_status()
-        self.redraw_overlays()
-
-    def confirm_hand_rectangle(self) -> None:
-        role = self.current_role()
-        corners = list(self.hand_click_points[:4])
-        self.hand_click_points = []
-        shape = rectangle_shape_from_corners(corners)
-        margin = 10.0
-        roi = {
-            "kind": "rectangle",
-            "x1": shape["x1"] - margin,
-            "y1": shape["y1"] - margin,
-            "x2": shape["x2"] + margin,
-            "y2": shape["y2"] + margin,
-            "orientation": "right",
-        }
-        self.clear_next_position_preview()
-        self.confirmed[role] = {"shape_kind": "rectangle", "shape": shape, "roi": roi, "source": "hand_drawn"}
         self.refresh_role_selector(preserve_role=role)
         self.update_status()
         self.redraw_overlays()
@@ -2584,13 +2628,21 @@ class CleanroomReviewApp(tk.Tk):
     def make_vision_roi(self, payload: JsonDict) -> Any:
         if VisionROI is None:
             raise RuntimeError("ROI detection is unavailable")
+        roi_kind = str(payload.get("kind") or "").strip()
+        if roi_kind not in ROI_COLORS:
+            raise ValueError(f"unsupported cleanroom ROI kind: {roi_kind or '<missing>'}")
         return VisionROI(
-            kind=str(payload.get("kind") or "circle"),
+            kind=roi_kind,
             x1=float(payload["x1"]),
             y1=float(payload["y1"]),
             x2=float(payload["x2"]),
             y2=float(payload["y2"]),
             orientation=str(payload.get("orientation") or "right"),
+            expected_radius_px=(
+                float(payload["expected_radius_px"])
+                if payload.get("expected_radius_px") is not None
+                else None
+            ),
         ).normalized
 
     def roi_payload(self, roi: Any) -> JsonDict:
@@ -2651,83 +2703,33 @@ class CleanroomReviewApp(tk.Tk):
                     f"{role_display_label(self.current_role())}; review it, then confirm."
                 )
         else:
-            self.status_var.set(result.message)
+            self.status_var.set(
+                f"{result.display_name}: {len(result.lines)} edge lines, "
+                f"{len(result.circles)} circles inside {len(self.rois)} ROI(s)"
+            )
 
     def recognize_current_rois(self, gray: Any) -> Any:
         rois = tuple(self.rois)
         testing_algorithm = self.selected_demo_algorithm_name()
-        geometry_algorithm = testing_algorithm or DEFAULT_GEOMETRY_RECOGNIZER_NAME
-        circle_algorithm = testing_algorithm or DEFAULT_CIRCLE_RECOGNIZER_NAME
-        if self.capture_id in COARSE_TOP_CAPTURE_IDS:
-            circle_rois = tuple(roi for roi in rois if roi.kind == "circle")
-            other_rois = tuple(roi for roi in rois if roi.kind != "circle")
-            coarse_result = recognize_coarse_top_ball(gray, circle_rois, self.capture_id) if circle_rois else None
-            generic_result = (
-                recognize_shapes(
-                    gray,
-                    geometry_algorithm,
-                    other_rois,
-                    geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
-                    bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),
-                    silhouette_algorithm_name=None,
-                    silhouette_sensitivity=None,
-                )
-                if other_rois
-                else None
+        if testing_algorithm:
+            return recognize_shapes(
+                gray,
+                testing_algorithm,
+                rois,
+                geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
+                feature_role=self.current_role(),
             )
-            result = _merge_recognition_results(coarse_result, generic_result)
-        else:
-            circle_rois = tuple(roi for roi in rois if roi.kind == "circle")
-            other_rois = tuple(roi for roi in rois if roi.kind != "circle")
-            circle_result = (
-                recognize_shapes(
-                    gray,
-                    circle_algorithm,
-                    circle_rois,
-                    geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
-                    bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),
-                    silhouette_algorithm_name=None,
-                    silhouette_sensitivity=None,
-                )
-                if circle_rois
-                else None
-            )
-            other_result = (
-                recognize_shapes(
-                    gray,
-                    geometry_algorithm,
-                    other_rois,
-                    geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
-                    bright_rectangle_sensitivity=clamp_bright_rectangle_sensitivity(DEFAULT_BRIGHT_RECTANGLE_SENSITIVITY),
-                    silhouette_algorithm_name=None,
-                    silhouette_sensitivity=None,
-                )
-                if other_rois
-                else None
-            )
-            result = _merge_recognition_results(circle_result, other_result)
-        if self.capture_id in SIDE_VIEW_CAPTURE_IDS:
-            edges_rois = tuple(roi for roi in rois if roi.kind in {"edges", "box"})
-            trench_lines = detect_side_trench_ruler_lines(gray, edges_rois)
-            if trench_lines:
-                result = VisionRecognitionResult(
-                    algorithm_name=f"{result.algorithm_name}+two_line_trench_ruler",
-                    display_name=f"{result.display_name} + two-line trench ruler",
-                    lines=tuple(trench_lines) + result.lines,
-                    intersections=result.intersections,
-                    circles=result.circles,
-                    rectangles=result.rectangles,
-                    semicircles=result.semicircles,
-                    silhouettes=result.silhouettes,
-                    message=f"{result.message}; proposed side-view trench top/floor lines",
-                )
-        return result
-
+        return recognize_cleanroom_defaults(
+            gray,
+            rois,
+            self.capture_id,
+            geometry_sensitivity=clamp_geometry_sensitivity(DEFAULT_GEOMETRY_SENSITIVITY),
+            feature_role=self.current_role(),
+        )
     def auto_items_from_result(self, result: Any) -> list[JsonDict]:
         raw_items = (
             [("circle", shape) for shape in result.circles]
             + [("line", shape) for shape in result.lines]
-            + [("rectangle", shape) for shape in result.rectangles]
         )
         items: list[JsonDict] = []
         for shape_kind, shape in raw_items:
@@ -2746,7 +2748,7 @@ class CleanroomReviewApp(tk.Tk):
         return items
 
     def roi_for_shape(self, shape_kind: str, shape: Any) -> Any | None:
-        wanted = {"edges", "box"} if shape_kind == "line" else {roi_kind_for_shape_kind(shape_kind)}
+        wanted = {"edges"} if shape_kind == "line" else {roi_kind_for_shape_kind(shape_kind)}
         if shape_kind == "circle":
             point_x = float(shape.x)
             point_y = float(shape.y)
@@ -2768,6 +2770,8 @@ class CleanroomReviewApp(tk.Tk):
 
     def populate_detection_tree(self) -> None:
         self.detected_tree.delete(*self.detected_tree.get_children())
+        if not self.required_roles:
+            return
         expected = self.current_shape_kind()
         for index, item in enumerate(self.auto_items):
             if item["shape_kind"] != expected:
@@ -2822,7 +2826,12 @@ class CleanroomReviewApp(tk.Tk):
         )
         self.refresh_role_selector(preserve_role=next_role)
         if next_role != role:
+            # Reuse the normal role-change path so the confirmed role's ROI and
+            # candidates cannot leak into the next role.  That path also loads
+            # and runs the next canonical default ROI automatically.
+            self.on_role_changed()
             self.after_idle(self.open_role_dropdown)
+            return
         self.update_status()
         self.redraw_overlays()
 
@@ -2882,23 +2891,11 @@ class CleanroomReviewApp(tk.Tk):
             missing.append(role)
         return entries, defaulted, missing
 
-    def entered_overhang_um(self) -> float | None:
-        if self.capture_id not in OVERHANG_CAPTURE_IDS:
-            return None
-        try:
-            value = float(self.overhang_var.get())
-        except (TypeError, ValueError) as exc:
-            raise ValueError("Overhang (um) must be a finite number greater than zero") from exc
-        if not math.isfinite(value) or value <= 0.0:
-            raise ValueError("Overhang (um) must be a finite number greater than zero")
-        return value
-
     def selected_session(self, entries: dict[str, JsonDict]) -> JsonDict:
         session = selected_session_payload(
             self.capture_id,
             self.image_size,
             entries,
-            overhang_um=self.entered_overhang_um(),
         )
         session["source_image_sha256"] = sha256_path(self.image_path)
         if self.loaded_seed_provenance:
@@ -2928,7 +2925,6 @@ class CleanroomReviewApp(tk.Tk):
     def side_geometry_review_indicators(geometry: JsonDict) -> list[JsonDict]:
         points = []
         for key, label in (
-            ("P_lasing_trench_px", "P_lasing_trench"),
             ("P_lasing_short_px", "P_lasing_short"),
             ("P_air_short_px", "P_air_short"),
         ):
@@ -2944,30 +2940,8 @@ class CleanroomReviewApp(tk.Tk):
                     "label": label,
                 }
             )
-        trench = geometry.get("P_lasing_trench_px")
         lasing_short = geometry.get("P_lasing_short_px")
         air_short = geometry.get("P_air_short_px")
-        if isinstance(trench, dict) and isinstance(lasing_short, dict):
-            entered_overhang_um = float(geometry["overhang_um"])
-            points.append(
-                {
-                    "kind": "geometry_line",
-                    "x1": float(trench["x"]),
-                    "y1": float(trench["y"]),
-                    "x2": float(lasing_short["x"]),
-                    "y2": float(lasing_short["y"]),
-                    "color": USER_SCALE_COLOR,
-                    "label": (
-                        f"USER INPUT scale: overhang = {entered_overhang_um:g} um "
-                        f"(default {DEFAULT_OVERHANG_UM:g} um)"
-                    ),
-                    "label_dx": 0.0,
-                    "label_dy": -26.0,
-                    "label_anchor": "center",
-                    "scale_source": "user_input",
-                    "physical_distance_um": entered_overhang_um,
-                }
-            )
         if isinstance(lasing_short, dict) and isinstance(air_short, dict):
             fixed_height_um = float(geometry["height_um"])
             points.append(
@@ -3021,12 +2995,16 @@ class CleanroomReviewApp(tk.Tk):
                     session,
                     paired_top_session=paired_top_session,
                 )
+                midpoint_preview = ball_2_midpoint_camera_preview(
+                    session["camera_center_prediction"],
+                    self.request,
+                    self.image_size,
+                )
+                if midpoint_preview:
+                    session["camera_center_preview"] = midpoint_preview
             indicators = measurement_scale_indicators(self.capture_id, session)
             if self.capture_id in MOVEMENT_PREVIEW_IDS:
                 indicators.extend(next_position_indicators(self.capture_id, session))
-            if self.capture_id in OVERHANG_CAPTURE_IDS:
-                geometry = side_geometry(session, autofocus_ball_role(self.capture_id) or "")
-                session["accepted_side_geometry"] = json.loads(json.dumps(geometry))
         except Exception as exc:
             self.next_position_indicators = []
             self.redraw_overlays()
@@ -3080,9 +3058,28 @@ class CleanroomReviewApp(tk.Tk):
                 "All required roles are confirmed. No movement preview is needed; Execute is enabled."
             )
             return
-        self.status_var.set(
-            "Preview activated from confirmed roles. Review the marker/geometry, then click Execute; blue is camera-only and red is intersection geometry."
-        )
+        midpoint_preview = session.get("camera_center_preview")
+        prediction = session.get("camera_center_prediction")
+        if isinstance(midpoint_preview, dict) and isinstance(prediction, dict):
+            ball = prediction["ball_center_px"]
+            edge = prediction["short_edge_center_px"]
+            midpoint = prediction["camera_center_target_px"]
+            target_pose = midpoint_preview["target_camera_pose_um"]
+            next_capture_id = NEXT_ZOOM_CAPTURE_BY_SOURCE.get(self.capture_id)
+            next_zoom = capture_settings(self.data, next_capture_id).get("zoom_um") if next_capture_id else None
+            self.status_var.set(
+                "Ball 2 framing preview: "
+                f"ball ({float(ball['x']):.1f}, {float(ball['y']):.1f}) px; "
+                f"short edge ({float(edge['x']):.1f}, {float(edge['y']):.1f}) px; "
+                f"midpoint ({float(midpoint['x']):.1f}, {float(midpoint['y']):.1f}) px; "
+                f"Camera X {float(target_pose['machine_x_um']):.3f} um, "
+                f"Camera Z {float(target_pose['machine_z_um']):.3f} um, "
+                f"then Zoom {float(next_zoom):g} um."
+            )
+        else:
+            self.status_var.set(
+                "Preview activated from confirmed roles. Review the marker/geometry, then click Execute; blue is camera-only and red is intersection geometry."
+            )
 
     def submit_role_setter_roles(self, selected_roles: list[str]) -> None:
         selected_roles = list(dict.fromkeys(selected_roles))

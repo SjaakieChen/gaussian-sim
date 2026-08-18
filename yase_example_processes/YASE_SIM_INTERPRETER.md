@@ -399,20 +399,9 @@ The repository calls product modules whose behavior is not defined in `.xseq`:
 
 To simulate these correctly, we need either their implementation details or a simplified mathematical model of their inputs, outputs, and side effects.
 
-## Batch Test Policy
+## Current Test Coverage
 
-Production `.xseq` files use tiered expectations:
-
-- **Tier A** (`tests/xseq_simulatable.json`) — must run with zero warnings.
-- **Tier B** (`tests/xseq_expected_failures.json`) — must emit an unmodeled warning naming the first missing call.
-- **Tier C** — all other production files; reported by `tools/run_all_xseq.py` but not required to pass.
-
-Tests live in:
-
-- `tests/test_all_xseq.py` — tier A clean runs + tier B expected failures
-- `tests/xseq_batch.py` — discovery and runner helpers
-- `tests/xseq_expectations.json` — optional behavioral assertions
-- `tools/run_all_xseq.py` — CLI report generator with tier column
+The former tiered batch runner and expectation files are not part of the current checkout. Optional integration coverage lives in the repository-level `tests/test_yase_integration.py`; pytest skips it when the external `yase_sim` package is unavailable. That integration test does not constitute a production-wide `.xseq` compatibility report.
 
 ## SEQ:: Resolution
 
@@ -422,7 +411,7 @@ When the interpreter hits `SEQ::Callee`:
 2. **Repo subprocess** if `{Callee}.xseq` exists in this repository (library path + `rglob` fallback, including `SUB_Positioning/` for `system\POSITIONING` calls).
 3. **Error** otherwise — warning `Unmodeled sequence call: ...` and `ErrorType=1` on sequence error outputs. No silent `Error=0`.
 
-`tools/extract_yase_machine_inventory.py` emits `sequence_call_resolution` listing each callee as `repo_subprocess` or `machine_only`.
+The retained `YASE_MACHINE_INTERFACE_INVENTORY.json` includes a point-in-time `sequence_call_resolution` classification. Re-audit it after process-file changes because its original extractor is no longer present.
 
 ## UI / IO (simulated, not errors)
 

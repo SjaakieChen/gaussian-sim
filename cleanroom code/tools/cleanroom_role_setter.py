@@ -46,6 +46,64 @@ CAPTURE_ORDER = tuple(
     for capture_id in CAPTURE_ORDER_BY_TARGET[target]
 )
 
+# These directions are part of the reviewed outside-to-inside first-edge
+# contract.  Do not inherit the drawing tool's generic ``right`` default for
+# roles whose physical side is already identified by the role name.
+FIRST_EDGE_DIRECTION_BY_ROLE = {
+    "laser_top_long_edge_topview": "down",
+    "laser_bottom_long_edge_topview": "up",
+    "laser_lasing_edge_sideview": "down",
+    "laser_air_edge_sideview": "up",
+    "trench_side_left": "right",
+    "trench_side_right": "left",
+    "laser_short_edge_sideview": "left",
+}
+
+
+def role_authoring_sources(sources: dict[str, JsonDict]) -> dict[str, JsonDict]:
+    """Keep only captures that define canonical roles for ROI authoring."""
+
+    return {
+        capture_id: source
+        for capture_id, source in sources.items()
+        if ROLE_SPECS.get(capture_id)
+    }
+
+
+def missing_role_defaults(defaults_path: Path = DEFAULTS_PATH) -> dict[str, list[str]]:
+    """Report required roles that have no finite, feature-sized canonical ROI."""
+
+    defaults = read_json_object(defaults_path) if defaults_path.is_file() else {}
+    capture_defaults = defaults.get("capture_defaults")
+    capture_defaults = capture_defaults if isinstance(capture_defaults, dict) else {}
+    missing: dict[str, list[str]] = {}
+    for capture_id in CAPTURE_ORDER:
+        required_roles = ROLE_SPECS.get(capture_id, [])
+        existing = capture_defaults.get(capture_id)
+        existing = existing if isinstance(existing, dict) else {}
+        absent: list[str] = []
+        for role in required_roles:
+            entry = existing.get(role)
+            roi = entry.get("roi") if isinstance(entry, dict) else None
+            expected_kind = "circle" if "ball" in role else "edges"
+            try:
+                coordinates = tuple(float(roi[name]) for name in ("x1", "y1", "x2", "y2"))
+            except (KeyError, TypeError, ValueError):
+                coordinates = ()
+            usable = (
+                isinstance(roi, dict)
+                and str(roi.get("kind") or "") == expected_kind
+                and len(coordinates) == 4
+                and all(math.isfinite(value) for value in coordinates)
+                and abs(coordinates[2] - coordinates[0]) >= 3.0
+                and abs(coordinates[3] - coordinates[1]) >= 3.0
+            )
+            if not usable:
+                absent.append(role)
+        if absent:
+            missing[capture_id] = absent
+    return missing
+
 
 def read_json_object(path: Path) -> JsonDict:
     payload = json.loads(path.read_text(encoding="utf-8"))
@@ -101,6 +159,31 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def role_authoring_contract_compatibility(
+    recorded_contract: Any,
+    current_contract: Any,
+) -> str | None:
+    """Allow ROI authoring when only the required-role list has changed."""
+
+    if not isinstance(recorded_contract, dict) or not isinstance(current_contract, dict):
+        return None
+    if recorded_contract == current_contract:
+        return "exact_current_contract"
+    recorded_acquisition = {
+        key: value for key, value in recorded_contract.items() if key != "required_roles"
+    }
+    current_acquisition = {
+        key: value for key, value in current_contract.items() if key != "required_roles"
+    }
+    if recorded_acquisition != current_acquisition:
+        return None
+    if not isinstance(recorded_contract.get("required_roles"), list):
+        return None
+    if not isinstance(current_contract.get("required_roles"), list):
+        return None
+    return "required_roles_only"
 
 
 def discover_evidence_runs(evidence_root: Path) -> list[JsonDict]:
@@ -218,13 +301,18 @@ def resolve_latest_capture_source(
     if int(review.get("revision") or 0) != revision:
         raise ValueError(f"review metadata for {capture_id} has the wrong revision")
     expected_contract = capture_contract_payload(capture_id)
-    if entry.get("capture_contract") != expected_contract:
+    recorded_contract = entry.get("capture_contract")
+    if review.get("capture_contract") != recorded_contract:
         raise ValueError(
-            f"manifest entry for {capture_id} has no current root capture contract"
+            f"manifest and review capture contracts disagree for {capture_id}"
         )
-    if review.get("capture_contract") != expected_contract:
+    contract_compatibility = role_authoring_contract_compatibility(
+        recorded_contract,
+        expected_contract,
+    )
+    if contract_compatibility is None:
         raise ValueError(
-            f"review metadata for {capture_id} has no current root capture contract"
+            f"capture {capture_id} differs from the current acquisition contract beyond required_roles"
         )
     expected_hash = str(review.get("saved_raw_image_sha256") or "").lower()
     if len(expected_hash) != 64 or any(ch not in "0123456789abcdef" for ch in expected_hash):
@@ -243,6 +331,9 @@ def resolve_latest_capture_source(
         "image_path": raw_image_path,
         "review_path": review_path,
         "raw_image_sha256": expected_hash,
+        "capture_contract_compatibility": contract_compatibility,
+        "recorded_required_roles": list(recorded_contract.get("required_roles") or []),
+        "current_required_roles": list(expected_contract.get("required_roles") or []),
     }
 
 
@@ -326,6 +417,9 @@ def defaults_from_review_result(
             "source_capture_id": capture_id,
             "source_revision": revision,
             "source_raw_image_sha256": raw_hash,
+            "source_capture_contract_compatibility": str(
+                provenance.get("capture_contract_compatibility") or "exact_current_contract"
+            ),
         }
 
     raw_selected_roles = result.get("selected_roles")
@@ -361,8 +455,22 @@ def defaults_from_review_result(
             raise ValueError(f"ROI for {role} has non-finite coordinates")
         if abs(x2 - x1) < 3.0 or abs(y2 - y1) < 3.0:
             raise ValueError(f"ROI for {role} is too small")
+        canonical_roi = dict(roi)
+        if expected_kind == "circle" and canonical_roi.get("expected_radius_px") is not None:
+            try:
+                expected_radius_px = float(canonical_roi["expected_radius_px"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"ROI for {role} has an invalid expected_radius_px") from exc
+            if not math.isfinite(expected_radius_px) or expected_radius_px < 3.0:
+                raise ValueError(f"ROI for {role} expected_radius_px must be finite and at least 3 pixels")
+            canonical_roi["expected_radius_px"] = expected_radius_px
+        elif expected_kind != "circle":
+            canonical_roi.pop("expected_radius_px", None)
+        direction = FIRST_EDGE_DIRECTION_BY_ROLE.get(role)
+        if direction:
+            canonical_roi["orientation"] = direction
         entry = {
-            "roi": dict(roi),
+            "roi": canonical_roi,
             "source": "cleanroom_role_setter_run_evidence" if provenance else "cleanroom_role_setter_roi",
         }
         if provenance_fields:
@@ -517,6 +625,7 @@ def run_evidence_role_setter(
     sources: dict[str, JsonDict],
     *,
     initial_capture_id: str,
+    missing_only: bool,
     data_path: Path,
     defaults_path: Path,
     result_path: Path,
@@ -549,6 +658,7 @@ def run_evidence_role_setter(
             "capture_id": capture_id,
             "revision": provenance["revision"],
             "raw_image_sha256": provenance["raw_image_sha256"],
+            "capture_contract_compatibility": provenance["capture_contract_compatibility"],
         }
         atomic_write_json(result_path, result_with_provenance)
         return saved
@@ -581,6 +691,7 @@ def run_evidence_role_setter(
         "role_setter_session_mode": True,
         "role_setter_run_id": run["run_id"],
         "role_setter_capture_sources": request_sources,
+        "role_setter_missing_only": missing_only,
         "demo_mode": False,
     }
     app = CleanroomReviewApp(
@@ -612,11 +723,28 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--data-path", type=Path, default=DATA_PATH)
     parser.add_argument("--result-path", type=Path, default=RESULT_PATH)
     parser.add_argument("--list", action="store_true", help="List discovered evidence runs and captures.")
+    parser.add_argument(
+        "--list-missing",
+        action="store_true",
+        help="List required role defaults that are absent or malformed, without opening Tk.",
+    )
+    parser.add_argument(
+        "--missing-only",
+        action="store_true",
+        help="Open only validated captures that still have missing or malformed canonical role ROIs.",
+    )
     return parser.parse_args(argv)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
+    missing = missing_role_defaults(args.defaults_path)
+    if args.list_missing:
+        for capture_id, roles in missing.items():
+            print(f"{capture_id}: {len(roles)} missing - {', '.join(roles)}")
+        if not missing:
+            print("All required canonical role ROI defaults are present and usable.")
+        return 0
     if args.list:
         if args.image_root is not None:
             for capture_id in CAPTURE_ORDER:
@@ -636,6 +764,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.image_path is not None or args.image_root is not None:
         capture_id = str(args.capture_id or "2.1.1")
+        if not ROLE_SPECS.get(capture_id):
+            raise SystemExit(
+                f"Capture {capture_id} defines no authorable roles; choose a capture that requires ROIs."
+            )
         image_path = args.image_path or image_path_for_capture(capture_id, args.image_root)
         return run_single_image_role_setter(
             capture_id,
@@ -658,19 +790,42 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("Role setter cancelled before a run was selected; no defaults were changed.")
             return 1
 
-    sources, errors = load_validated_capture_sources(selected_run)
+    validated_sources, errors = load_validated_capture_sources(selected_run)
     for capture_id, error in errors.items():
         print(f"Unavailable {capture_id}: {error}", file=sys.stderr)
+    sources = role_authoring_sources(validated_sources)
+    if args.missing_only:
+        unavailable_missing = sorted(set(missing) - set(sources))
+        sources = {
+            capture_id: source
+            for capture_id, source in sources.items()
+            if capture_id in missing
+        }
+        if not sources:
+            if missing:
+                raise SystemExit(
+                    "Missing defaults exist, but the selected run has no compatible, hash-verified "
+                    "source captures for: " + ", ".join(unavailable_missing or sorted(missing))
+                )
+            print("All required canonical role ROI defaults are present and usable; no UI was opened.")
+            return 0
     if not sources:
-        raise SystemExit(f"Run {selected_run['run_id']} has no readable, hash-verified raw captures")
+        raise SystemExit(
+            f"Run {selected_run['run_id']} has no readable, hash-verified captures with authorable roles"
+        )
     initial_capture_id = str(args.capture_id or next(iter(sources)))
     if initial_capture_id not in sources:
-        detail = errors.get(initial_capture_id, "capture is absent from the selected run")
+        detail = (
+            "capture defines no authorable roles"
+            if initial_capture_id in validated_sources and not ROLE_SPECS.get(initial_capture_id)
+            else errors.get(initial_capture_id, "capture is absent from the selected run")
+        )
         raise SystemExit(f"Cannot open {initial_capture_id} from run {selected_run['run_id']}: {detail}")
     return run_evidence_role_setter(
         selected_run,
         sources,
         initial_capture_id=initial_capture_id,
+        missing_only=bool(args.missing_only),
         data_path=args.data_path,
         defaults_path=args.defaults_path,
         result_path=args.result_path,
