@@ -121,5 +121,6 @@ def test_integrated_request_uses_real_review_ui_and_absolute_saved_image(tmp_pat
     assert request["demo_runs"]["20260813T120000Z_current"]["current_compatible"] is True
     archived = request["demo_runs"]["20260812T120000Z_archived"]
     assert archived["current_compatible"] is False
-    assert archived["loaded_run_request"] is None
+    # Load Run was retired; the demo catalog no longer carries a loaded-run model.
+    assert "loaded_run_request" not in archived
     assert archived["capture_sources"]["2.1.1"]["source_kind"] == "run_evidence_archive"

@@ -22,7 +22,7 @@ These tests load `cleanroom code/` and the generated YASE contracts.
 
 | File | Why keep |
 |---|---|
-| `tests/test_cleanroom_workflow.py` | Capture IDs, clearance, review/preview/submit, load-run, role-setter, generated `.xseq` contracts |
+| `tests/test_cleanroom_workflow.py` | Capture IDs, clearance, review/preview/submit, side-Y origin, role-setter, generated `.xseq` contracts |
 | `tests/test_cleanroom_capture_settings_and_detection.py` | Lighting, role-default ROIs, run-log image load, dropdown dispatch, generated workflow XML. Loads `cleanroom code/python_env/vision_recognition_lab.py`, the machine copy |
 | `tests/test_cleanroom_autofocus.py` | Live 7-sample Camera_Y peak-scan and TMPython fail-closed path |
 | `tests/test_autofocus_logic.py` | Peak-scan / review-seed policy used by the review UI |
@@ -56,10 +56,8 @@ Parked files are listed in `DEFERRED_TEST_FILES` in `conftest.py`.
 | File | Marker | Notes |
 |---|---|---|
 | `tests/test_yase_integration.py` | `integration` | Optional `yase_sim`. Not physical YASE. |
-| `tests/test_migration_v15_package.py` | `migration_v15` | Frozen package validator. |
-| `tests/test_migration_v16_snapshot.py` | `migration_v16` | Snapshot hashes only. |
-| `tests/test_migration_v17_package.py` | `migration_v17` | Frozen package validator. |
 | `tests/test_migration_v18_package.py` | `migration_v18` | Frozen package validator. |
+| `tests/test_migration_v19_package.py` | `migration_v19` | Frozen package validator. |
 
 Local green on the keep-list still does not prove TestMaster/YASE/TMPython
 registration or physical motion. See `TESTING.md` and `MACHINE_CONFIGURATION.md`.

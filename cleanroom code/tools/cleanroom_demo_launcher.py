@@ -18,7 +18,12 @@ from typing import Any, Sequence
 
 
 CLEANROOM = Path(__file__).resolve().parents[1]
-WORKSPACE = CLEANROOM.parent
+_parent = CLEANROOM.parent
+WORKSPACE = (
+    _parent.parent
+    if CLEANROOM.name.startswith("migration_v") and _parent.name == "migrations"
+    else _parent
+)
 TOOLS_DIR = CLEANROOM / "tools"
 PYTHON_ENV = CLEANROOM / "python_env"
 ACTIVE_EVIDENCE_ROOT = PYTHON_ENV / "log" / "cleanroom_run_evidence"
@@ -268,15 +273,6 @@ def integrated_demo_catalog(runs: Sequence[JsonDict]) -> dict[str, JsonDict]:
         capture_ids = [capture_id for capture_id in review_demo.CAPTURE_ORDER if capture_id in sources]
         if not capture_ids:
             continue
-        loaded_request = (
-            review_demo.demo_loaded_run_request(
-                sources,
-                data_path=review_demo.DATA_PATH,
-                start_capture_id=capture_ids[0],
-            )
-            if run.get("current_compatible")
-            else None
-        )
         catalog[str(run["run_id"])] = {
             "run_id": str(run["run_id"]),
             "label": compact_run_label(run),
@@ -286,7 +282,6 @@ def integrated_demo_catalog(runs: Sequence[JsonDict]) -> dict[str, JsonDict]:
                 capture_id: review_demo.json_source(source)
                 for capture_id, source in sources.items()
             },
-            "loaded_run_request": loaded_request,
         }
     return catalog
 
@@ -320,7 +315,6 @@ def integrated_review_request(
         extra={
             "demo_runs": catalog,
             "selected_demo_run_id": run_id,
-            "demo_loaded_run_request": run.get("loaded_run_request"),
             "vision_lab_path": str(VISION_LAB.resolve()),
             "offline_session_dir": str(SESSION_ROOT.resolve()),
         },

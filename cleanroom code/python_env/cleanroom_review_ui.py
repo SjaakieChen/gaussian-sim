@@ -30,8 +30,8 @@ from cleanroom_workflow import (
     DEFAULT_BALL_RADIUS_UM,
     FINAL_TARGETS_UM,
     LASER_RECTANGLE_SHORT_EDGE_UM,
+    RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM,
     ROLE_SPECS,
-    TRENCH_RAISED_TOP_CLEARANCE_UM,
     capture_settings,
     circle_for_role,
     camera_center_prediction,
@@ -563,7 +563,7 @@ def _rise_side_image_indicator(session: JsonDict, target: str) -> JsonDict:
     side_ball = circle_for_role(session, side_ball_role)
     side = side_geometry(session, side_ball_role)
     measured = side_center_y_down_um(session, side_ball_role)
-    target_side_y_down_um = -(TRENCH_RAISED_TOP_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM)
+    target_side_y_down_um = RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM
     delta_px = (
         target_side_y_down_um - float(measured["side_y_down_um"])
     ) / float(side["height_um_per_pixel"])
@@ -634,19 +634,10 @@ def measurement_scale_indicators(capture_id: str, session: JsonDict) -> list[Jso
     if set(("laser_lasing_edge_sideview", "laser_air_edge_sideview", "laser_short_edge_sideview")).issubset(roles):
         geometry = side_geometry(session, side_role or "")
         indicators.extend(CleanroomReviewApp.side_geometry_review_indicators(geometry))
-    if side_role and side_role in roles:
-        ball = circle_for_role(session, side_role)
-        indicators.append(
-            {
-                "kind": "geometry_line",
-                "x1": ball.x - ball.radius, "y1": ball.y,
-                "x2": ball.x + ball.radius, "y2": ball.y,
-                "color": FIXED_SCALE_COLOR,
-                "label": "FIXED scale: ball diameter = 500 um",
-                "scale_source": "fixed_workflow_constant",
-                "physical_distance_um": 500.0,
-            }
-        )
+    # The detected ball supplies a center, never a scale. Top view scales on the
+    # reviewed 500 um laser rectangle short edge and the side view on the
+    # reviewed 150 um lasing-to-air short edge; the ball diameter calibrates
+    # nothing and must not be drawn or labelled as if it did.
     return indicators
 
 
@@ -871,11 +862,6 @@ class CleanroomReviewApp(tk.Tk):
         self.role_key_by_display = {role_selector_label(role, set()): role for role in self.required_roles}
         self.role_display_values = [role_selector_label(role, set()) for role in self.required_roles]
         self.confirmed: dict[str, JsonDict] = {}
-        self.loaded_seed_provenance = (
-            dict(request.get("loaded_seed_provenance"))
-            if isinstance(request.get("loaded_seed_provenance"), dict)
-            else {}
-        )
         self.paired_top_session = (
             json.loads(json.dumps(request.get("paired_top_session")))
             if isinstance(request.get("paired_top_session"), dict)
@@ -898,7 +884,7 @@ class CleanroomReviewApp(tk.Tk):
         )
         self.loaded_seeds: dict[str, JsonDict] = {}
         retake_seeds_supplied = isinstance(request.get("retake_role_seeds"), dict)
-        raw_loaded_seeds = request.get("loaded_role_seeds") or request.get("retake_role_seeds")
+        raw_loaded_seeds = request.get("retake_role_seeds")
         if isinstance(raw_loaded_seeds, dict):
             for role in self.required_roles:
                 values = raw_loaded_seeds.get(role)
@@ -1131,12 +1117,6 @@ class CleanroomReviewApp(tk.Tk):
                 text="Advanced lab",
                 command=self.open_advanced_vision_lab,
             ).pack(side="left", fill="x", expand=True, padx=(4, 0))
-            self.demo_load_run_button = ttk.Button(
-                demo_frame,
-                text="Load Run / saved positions",
-                command=self.open_loaded_run_demo,
-            )
-            self.demo_load_run_button.pack(fill="x", pady=(5, 0))
             ttk.Label(demo_frame, textvariable=self.demo_move_var, wraplength=330).pack(
                 anchor="w", pady=(5, 0)
             )
@@ -1149,8 +1129,7 @@ class CleanroomReviewApp(tk.Tk):
             )
             self.demo_source_label.pack(fill="x", pady=(5, 0))
             self.refresh_demo_source_label()
-            self.refresh_demo_testing_controls()
-
+    
         ttk.Label(side, textvariable=self.capture_title_var, font=("", 12, "bold")).pack(anchor="w")
         ttk.Label(side, textvariable=self.settings_var, wraplength=330).pack(anchor="w", pady=(2, 10))
 
@@ -1458,17 +1437,6 @@ class CleanroomReviewApp(tk.Tk):
     def demo_cache_key(self, capture_id: str | None = None) -> str:
         return f"{self.demo_run_id}|{capture_id or self.capture_id}"
 
-    def refresh_demo_testing_controls(self) -> None:
-        if not self.demo_mode:
-            return
-        run = self.demo_runs.get(self.demo_run_id, {})
-        can_load = bool(run.get("current_compatible")) and isinstance(
-            self.request.get("demo_loaded_run_request"), dict
-        )
-        button = getattr(self, "demo_load_run_button", None)
-        if button is not None:
-            button.configure(state="normal" if can_load else "disabled")
-
     def role_setter_capture_label(self, capture_id: str) -> str:
         source = self.role_setter_capture_sources[capture_id]
         revision = int(source.get("revision") or 0)
@@ -1596,7 +1564,6 @@ class CleanroomReviewApp(tk.Tk):
         self.demo_capture_key_by_display = {
             label: capture_id for capture_id, label in self.demo_capture_display_by_key.items()
         }
-        self.request["demo_loaded_run_request"] = run.get("loaded_run_request")
         self.demo_run_var.set(self.demo_run_display_by_key.get(run_id, run_id))
         self.demo_capture_box.configure(
             values=[
@@ -1605,7 +1572,6 @@ class CleanroomReviewApp(tk.Tk):
             ]
         )
         capture_id = self.capture_id if self.capture_id in self.demo_capture_ids else self.demo_capture_ids[0]
-        self.refresh_demo_testing_controls()
         self.switch_demo_capture(capture_id, auto_preview=False)
 
     def selected_demo_algorithm_name(self) -> str:
@@ -1713,7 +1679,6 @@ class CleanroomReviewApp(tk.Tk):
         self.settings_var.set(settings_text(self.data, self.capture_id))
         self.demo_move_var.set(DEMO_MOVE_LABELS.get(self.capture_id, "review capture"))
         self.refresh_demo_source_label()
-        self.refresh_demo_testing_controls()
         if hasattr(self, "demo_capture_var"):
             self.demo_capture_var.set(self.demo_capture_display_by_key.get(self.capture_id, demo_capture_label(self.capture_id)))
         self.refresh_role_selector(preserve_role=self.required_roles[0] if self.required_roles else None)
@@ -1751,56 +1716,6 @@ class CleanroomReviewApp(tk.Tk):
     def next_demo_capture(self) -> None:
         index = (self.current_demo_capture_index() + 1) % len(self.demo_capture_ids)
         self.switch_demo_capture(self.demo_capture_ids[index])
-
-    def open_loaded_run_demo(self) -> None:
-        raw_request = self.request.get("demo_loaded_run_request")
-        loaded_ui_path = Path(str(self.request.get("loaded_run_ui_path") or ""))
-        if not isinstance(raw_request, dict) or not loaded_ui_path.is_file():
-            messagebox.showerror(
-                "Load Run demo unavailable",
-                "The launcher did not supply the offline loaded-run model or UI path.",
-            )
-            return
-        if self.confirmed:
-            self.demo_review_cache[self.demo_cache_key()] = json.loads(json.dumps(self.confirmed))
-        payload = json.loads(json.dumps(raw_request))
-        payload["start_capture_id"] = self.capture_id
-        records = payload.get("demo_records")
-        if isinstance(records, dict):
-            prefix = f"{self.demo_run_id}|"
-            for cache_key, confirmed in self.demo_review_cache.items():
-                if not cache_key.startswith(prefix):
-                    continue
-                capture_id = cache_key[len(prefix) :]
-                record = records.get(capture_id)
-                if isinstance(record, dict):
-                    record["loaded_role_seeds"] = json.loads(json.dumps(confirmed))
-        temp_root = Path(tempfile.mkdtemp(prefix="cleanroom_loaded_run_demo_"))
-        request_path = temp_root / "request.json"
-        result_path = temp_root / "result.json"
-        request_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        try:
-            process = subprocess.Popen(
-                [sys.executable, str(loaded_ui_path), str(request_path), str(result_path)],
-                cwd=str(loaded_ui_path.parent),
-            )
-        except OSError as exc:
-            shutil.rmtree(temp_root, ignore_errors=True)
-            messagebox.showerror("Load Run demo unavailable", str(exc))
-            return
-        self.demo_child_processes.append((process, temp_root))
-        self.after(250, self.poll_loaded_run_demo_processes)
-
-    def poll_loaded_run_demo_processes(self) -> None:
-        running: list[tuple[subprocess.Popen[Any], Path]] = []
-        for process, temp_root in self.demo_child_processes:
-            if process.poll() is None:
-                running.append((process, temp_root))
-            else:
-                shutil.rmtree(temp_root, ignore_errors=True)
-        self.demo_child_processes = running
-        if running:
-            self.after(250, self.poll_loaded_run_demo_processes)
 
     def current_role(self) -> str:
         if not self.required_roles:
@@ -2898,8 +2813,6 @@ class CleanroomReviewApp(tk.Tk):
             entries,
         )
         session["source_image_sha256"] = sha256_path(self.image_path)
-        if self.loaded_seed_provenance:
-            session["loaded_seed_provenance"] = json.loads(json.dumps(self.loaded_seed_provenance))
         if self.paired_top_provenance:
             session["paired_top_provenance"] = json.loads(json.dumps(self.paired_top_provenance))
         session["preview_binding"] = {

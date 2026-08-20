@@ -193,7 +193,10 @@ def test_scale_overlays_cover_coarse_top_and_side_measurements() -> None:
     side_indicators = review_ui.measurement_scale_indicators("2.1.2", coarse_side_session("ball_1"))
     assert any(item.get("physical_distance_um") == 500.0 for item in top_indicators)
     assert any(item.get("physical_distance_um") == 150.0 for item in side_indicators)
-    assert any(item.get("physical_distance_um") == 500.0 for item in side_indicators)
+    # The side view scales on the 150 um lasing-to-air edge only. The ball
+    # diameter is not a calibration object and must not appear as one.
+    assert not any(item.get("physical_distance_um") == 500.0 for item in side_indicators)
+    assert not any("ball" in str(item.get("label", "")).lower() for item in side_indicators)
 
 
 def test_autofocus_box_and_multiple_peak_policy(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -316,17 +319,28 @@ def test_coarse_machine_z_aligns_ball_center_to_laser_bottom_line(target: str) -
 def test_accept_detection_advances_role_and_final_pose_is_generated() -> None:
     source = Path(review_ui.__file__).read_text(encoding="utf-8")
     assert "self.after_idle(self.open_role_dropdown)" in source
+    # Taken verbatim from the operator's 2026-08-18 manual save
+    # "final placement top view grating side coarse".
     assert workflow.FINAL_INSPECTION_CAMERA_POSE_UM == {
-        "machine_x_um": -37467.750,
-        "machine_y_um": -44196.750,
-        "machine_z_um": -97566.750,
-        "zoom_um": 1000.000,
+        "machine_x_um": -36967.500,
+        "machine_y_um": -45371.250,
+        "machine_z_um": -96066.750,
+        "zoom_um": 5000.000,
     }
+    assert workflow.FINAL_INSPECTION_SETTINGS == {
+        "exposure": 24955.0,
+        "Illu_Coax": 0.3,
+        "Illu_1": 0.9,
+        "Illu_2": 0.9,
+    }
+    assert workflow.FINAL_INSPECTION_POSE_PROVENANCE["saved_at_utc"] == "2026-08-18T10:04:55Z"
     xseq = (CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow" / "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq").read_text(
         encoding="utf-8"
     )
-    for value in ("-37467.75", "-44196.75", "-97566.75", "1000"):
+    for value in ("-36967.5", "-45371.25", "-96066.75", "5000", "24955"):
         assert value in xseq
+    for retired in ("-37467.75", "-44196.75", "-97566.75"):
+        assert retired not in xseq
     assert "review_final_inspection" in xseq
 
 

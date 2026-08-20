@@ -3529,7 +3529,7 @@
       <Parameter Name="success" Description="" Type="Boolean" Direction="Output" ValueType="Variable" VariableName="b_FinalResultWritten" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Final inspection camera preview: Camera X -37467.750, Camera Y -44196.750, Camera Z -97566.750, Zoom 1000.000 um." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Final inspection camera preview: Camera X -36967.500, Camera Y -45371.250, Camera Z -96066.750, Zoom 5000.000 um." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_FinalInspectionPose" />
    </Statement>
@@ -3539,7 +3539,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_X" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Camera_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-37467.75" StringValue="-37467.75" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-36967.5" StringValue="-36967.5" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -3561,7 +3561,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_X&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-37467.75" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_X&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-36967.5" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -3628,7 +3628,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Z" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Camera_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-97566.75" StringValue="-97566.75" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-96066.75" StringValue="-96066.75" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -3650,7 +3650,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_Z&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-97566.75" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_Z&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-96066.75" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -3717,7 +3717,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Zoom" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Zoom" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="1000" StringValue="1000" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="5000" StringValue="5000" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -3739,7 +3739,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Zoom&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:1000.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Zoom&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:5000.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -3806,7 +3806,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Camera_Y" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Camera_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-44196.75" StringValue="-44196.75" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-45371.25" StringValue="-45371.25" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
    </Statement>
@@ -3828,7 +3828,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_Y&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-44196.75" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Camera_Y&quot;,&quot;tolerance_um&quot;:1.0,&quot;expected_target_um&quot;:-45371.25" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -3951,6 +3951,49 @@
       <Parameter Name="Query" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Absolute" />
       <Parameter Name="Position [um]" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_CurrentZoomUm" />
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="24955" StringValue="24955" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.3" StringValue="0.3" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.9" StringValue="0.9" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_SetAnalogLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Delay" Library="XSEQFlowControl">
+      <Parameter Name="Wait time [ms]" Description="" Type="U32" Direction="Input" ValueType="Constant" NumericValue="200" StringValue="200" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="GetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="cam_12_ExpTime" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualExposure" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualExposureLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="GetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_Coax" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIlluCoax" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIlluCoaxLastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="GetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_1" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIllu1" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIllu1LastChangeTime" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="GetAnalogOut" Library="IO">
+      <Parameter Name="Analog Line" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Illu_2" />
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIllu2" />
+      <Parameter Name="LastChangeTime" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ActualIllu2LastChangeTime" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="Grab" Library="AdvancedIMAQ">
       <Parameter Name="Camera" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="CAM_12" />

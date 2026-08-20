@@ -93,7 +93,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y1&quot;,&quot;expected_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y1&quot;,&quot;requested_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -199,7 +199,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y2&quot;,&quot;expected_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Y2&quot;,&quot;requested_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -283,7 +283,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_X1" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-20000" StringValue="-20000" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-40000" StringValue="-40000" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Relative" />
    </Statement>
@@ -305,7 +305,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_X1&quot;,&quot;expected_delta_um&quot;:-20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_X1&quot;,&quot;requested_delta_um&quot;:-40000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -389,7 +389,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Z1" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="20000" StringValue="20000" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="40000" StringValue="40000" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Relative" />
    </Statement>
@@ -411,7 +411,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Z1&quot;,&quot;expected_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Z1&quot;,&quot;requested_delta_um&quot;:40000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -495,7 +495,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_X2" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="20000" StringValue="20000" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="40000" StringValue="40000" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Relative" />
    </Statement>
@@ -517,7 +517,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_X2&quot;,&quot;expected_delta_um&quot;:20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_X2&quot;,&quot;requested_delta_um&quot;:40000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>
@@ -601,7 +601,7 @@
    <Statement Label="" Editable="FALSE" Name="MoveStage" Library="Stage">
       <Parameter Name="Stage" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Align_Z2" />
       <Parameter Name="Velocity [um/s]" Description="" Type="DBL" Direction="Input" ValueType="Variable" VariableName="d_Vel_Align_Medium" />
-      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-20000" StringValue="-20000" />
+      <Parameter Name="Distance [um]" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="-40000" StringValue="-40000" />
       <Parameter Name="Sync" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="No sync" />
       <Parameter Name="rel/abs" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Relative" />
    </Statement>
@@ -623,7 +623,7 @@
       <Parameter Name="Message" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_QueryStageMessage" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_relative_stage_readback&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Z2&quot;,&quot;expected_delta_um&quot;:-20000.0,&quot;tolerance_um&quot;:1.0" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;validate_safe_position_relative_move&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;stage&quot;:&quot;Align_Z2&quot;,&quot;requested_delta_um&quot;:-40000.0,&quot;tolerance_um&quot;:1.0" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_Json00" />
    </Statement>

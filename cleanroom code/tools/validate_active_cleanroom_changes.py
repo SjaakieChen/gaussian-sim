@@ -46,12 +46,17 @@ def validate_capture_lighting_boundaries() -> None:
         settings = workflow.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][capture_id]
         assert tuple(float(settings[key]) for key in SETTING_KEYS) == expected
         statements = parsed_block(capture_id)
-        start_label = f"L_Capture_{generator.safe_id(capture_id)}_Start"
-        start_index = next(
-            index for index, statement in enumerate(statements)
-            if statement.attrib.get("Label") == start_label
-        )
-        boundary = statements[start_index + 1 : start_index + 6]
+        safe = generator.safe_id(capture_id)
+
+        def label_index(label_name: str) -> int:
+            return next(
+                index for index, statement in enumerate(statements)
+                if statement.attrib.get("Label") == label_name
+            )
+
+        # The preset block runs once, on the way into the first image only.
+        preset_index = label_index(f"L_Capture_{safe}_Preset")
+        boundary = statements[preset_index + 1 : preset_index + 6]
         assert [statement.attrib.get("Name") for statement in boundary] == [
             "SetAnalogOut", "SetAnalogOut", "SetAnalogOut", "SetAnalogOut", "Delay"
         ]
@@ -65,6 +70,23 @@ def validate_capture_lighting_boundaries() -> None:
             float(parameter_value(statement, "Wait time [ms]")) == 200.0
             for statement in statements if statement.attrib.get("Name") == "Delay"
         )
+
+        # Retake, post-autofocus recapture, and the autofocus-failure retake all
+        # re-enter at the acquire label. Nothing there may command lighting, or
+        # the operator's own adjustment would be discarded.
+        acquire_index = label_index(f"L_Capture_{safe}_Acquire")
+        grab_index = next(
+            index for index, statement in enumerate(statements)
+            if index > acquire_index and statement.attrib.get("Name") == "Grab"
+        )
+        assert not any(
+            statement.attrib.get("Name") == "SetAnalogOut"
+            for statement in statements[acquire_index:grab_index]
+        )
+        # Exactly one preset block exists per capture, and it is the one above.
+        assert sum(
+            1 for statement in statements if statement.attrib.get("Name") == "SetAnalogOut"
+        ) == 4
 
     mismatched = workflow.validate_setting_readbacks(
         {

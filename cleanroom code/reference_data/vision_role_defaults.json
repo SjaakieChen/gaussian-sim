@@ -871,6 +871,6 @@
     }
   },
   "capture_id_scheme": "cleanroom_root_split_top_side_v1",
-  "description": "V17 clean schema-3 defaults. Promote reviewed roles from a compatible schema-3 run; older defaults are intentionally not converted.",
+  "description": "V19 clean schema-3 defaults promoted from explicitly reviewed compatible run evidence; older defaults are intentionally not converted.",
   "schema_version": 3
 }

@@ -39,7 +39,6 @@ is not used as a logic baseline.
 | coarse trench `2.2.0` / `6.2.0` | X, Z, Y | use accepted coarse top/side measurement |
 | rise and laser clear `4.1.0` / `8.1.0` | Y, X, Z | raise before lateral clearance |
 | final `9.1.0` / `9.2.0` | X, Z, Y | Ball 2 first, then Ball 1 |
-| loaded recorded position | active Y, Camera X, Camera Z, Zoom, Camera Y, active Z, active X, active Y | clearance is max(current Y, loaded final Y + 20000 um); inactive arm untouched |
 
 Each chip-entry plan uses the active tower's fresh arbitrary current pose and
 is accepted only once per ball per run. All listed targets are absolute. A
@@ -50,7 +49,7 @@ readback into the active anchor.
 
 | Ball 1 | Ball 2 | Function |
 | --- | --- | --- |
-| `2.1.1` | `6.1.1` | coarse top capture; first-step settings exposure 200000, coax 0.05, Illu 1/2 0 |
+| `2.1.1` | `6.1.1` | coarse top capture; initial preset exposure 200000, coax 0.05, Illu 1/2 0 |
 | `2.1.2` | `6.1.2` | coarse side capture at the same live pose; explicitly re-commands all four capture settings; no new tower/Camera X/Z/Zoom move |
 | `2.2.1` | `6.2.1` | wide side capture |
 | `3.1.1` | `7.1.1` | intermediate fine-side capture, Zoom 2000 |
@@ -105,17 +104,30 @@ parallel, missing, degenerate, non-finite, implausible, or wrong-side
 constructions fail closed. A legacy `trench_left_edge_sideview` record may be
 parsed for inspection only and never contributes to an active move.
 
+**`side_y_down_um` is measured from `P_lasing_short`.** That point is the final
+placement `Y = 0`: the ball centre is aligned to the lasing edge, not the air
+edge. The `P_lasing -> P_air` segment supplies the 150 um scale and nothing
+else; it is not an origin. The two earlier routes are stated against the same
+zero via `TRENCH_TOP_SIDE_Y_DOWN_UM = -150 um`, so restating the origin left
+their commanded motion unchanged. An anchor whose `side_y_convention` is not
+`p_lasing_short_origin_air_to_lasing_signed_axis_v3` fails closed and requires
+a fresh side capture, so no anchor measured against the retired air-edge origin
+can be inherited.
+
 The fine-side ball circle supplies its center only. It is never used as the
 scale; the fixed ball diameter is used only by explicitly coarse calculations.
 
 ## Height targets and sign
 
-Ball radius is 250 um.
+Ball radius is 250 um. The trench top sits at `side_y_down_um = -150 um`
+(`TRENCH_TOP_SIDE_Y_DOWN_UM`), one 150 um side height above the lasing-edge
+zero, so trench-relative targets carry that offset.
 
 - A center 700 um above the trench surface is 950 um opposite the labeled
-  down direction: `side_y_down_um = -(700 + 250) = -950 um`.
+  down direction from the trench top: `-150 - (700 + 250) = -1100 um`.
+- A center 100 um above the trench floor: `-150 + (300 - (100 + 250)) = -200 um`.
 - A center with a 150 um Ball 2 surface gap is 400 um along the labeled down
-  direction: `150 + 250 = +400 um`.
+  direction from the trench top: `150 + 250 = +400 um`.
 
 Since machine Y increases upward, conversion from side-down displacement to
 machine-Y displacement reverses the sign. The signed transform stored with
@@ -137,9 +149,15 @@ the left line is Machine X/source zero. Ball 2 is placed first at X = 989 um
 and Ball 1 second at X = 339 um relative to that line, for 650 um center spacing. Both latest workflow-ready snapshots must
 belong to the active run and match their accepted capture revisions.
 
+Final ball-centre `Y = 0` is the lasing-edge/short-edge intersection, so the
+ball centre is aligned to the lasing edge rather than the air edge.
+
 After both final tower placements, the final sequence moves Camera X/Y/Z to
-`-37467.750/-44196.750/-97566.750 um` and Zoom to `1000.000 um`, then takes a
-fresh inspection image and shows it with the post-move readbacks.
+`-36967.500/-45371.250/-96066.750 um` and Zoom to `5000.000 um`, commands the
+final-inspection lighting preset (exposure 24955, coax 0.3, Illu 1/2 0.9), then
+takes a fresh inspection image and shows it with the post-move readbacks. Both
+the pose and that preset are copied from the operator's manual save
+`final placement top view grating side coarse`, saved `2026-08-18T10:04:55Z`.
 
 ## Autofocus movement
 
@@ -165,23 +183,13 @@ for a Continue click. At 50 um spacing a unique peak completes automatically;
 a multiple-peak window asks again. `Autofocus+Retake` then captures a fresh
 same-ID frame and invalidates the earlier review frame.
 
-## Loaded positions and resumable child runs
+## Saved runs
 
-Loading a run and selecting one of its recorded capture positions are read-only.
-Only a separate operator-confirmed request can produce the eight-move route in
-the table above. Python validates the schema-3 evidence, hashes, recorded pose,
-command setpoints, actual setting readbacks, and prerequisite closure; YASE
-independently gates the exact stages, performs every move/wait/query, records
-each readback, restores the recorded command settings, and verifies the final
-pose/settings. Camera/Zoom and the selected record's active arm move; the
-inactive arm is never restored from history.
-
-Resume requires that verified loaded state and a completed accepted-capture
-checkpoint. It rejects a pending transition or stale revision/hash, creates a
-new child run ID with immutable parent references, and imports only prerequisite
-evidence. The selected capture is then grabbed again without setup motion and
-reviewed with parent geometry as blue editable seeds. Continuation stays blocked
-until that fresh child-run capture is accepted.
+Guarded Replay is the only saved-run operator path. The separate Load Run /
+Move To Loaded Position and Resume From Loaded Checkpoint sequences were retired
+because they presented redundant entry points for recovery behaviour Replay
+already covers. The vision lab's read-only loading of saved run images is
+unaffected: it is a recognition tool, not a motion path.
 
 Standalone replay defaults to `CHOOSE`. Its Tk subprocess validates candidate
 runs, lists them newest-first, and requires selection plus confirmation. Cancel
@@ -192,13 +200,16 @@ run's recorded settings.
 ## Settings and evidence
 
 The exact table is documented in `python_env/CLEANROOM_LIGHTING_REGIME.md`.
-Every capture boundary, including live-pose capture, Retake, and the fresh
-pre-Autofocus path, commands exposure plus all three illumination channels and
-waits 200 ms. Captured evidence records requested settings and actual illumination,
-exposure, Zoom, camera, and tower readbacks. Finite requested/actual lighting
-differences are recorded and never block capture, Retake, Autofocus, Resume,
-Load Run, or replay. Final accepted submissions archive
-raw and annotated images, review JSON, hashes, revision, and run identity.
+Each capture commands exposure plus all three illumination channels once, on the
+way into its first image, and waits 200 ms. Retake, the post-autofocus
+recapture, and the autofocus-failure retake re-enter after that preset block and
+command no lighting, so an operator adjustment made after seeing the first image
+survives. Captured evidence records the initial requested preset, the actual
+illumination/exposure/Zoom/camera/tower readbacks at the grab, and whether this
+particular acquisition commanded settings at all. Finite requested/actual
+lighting differences are recorded and never block capture, Retake, Autofocus, or
+replay. Final accepted submissions archive raw and annotated images, review
+JSON, hashes, revision, and run identity.
 
 New accepted run evidence and capture-labelled manual saves also record the
 current root capture contract: canonical ID scheme, capture ID, position,

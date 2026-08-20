@@ -41,36 +41,23 @@ Run a parked domain only when you are editing that area. Clear default
 
 ## Retained migration packages
 
-V15, V17, and V18 are retained as self-contained packages. V15 is the frozen
-audited predecessor, V17 is the complaint-fixed predecessor, and V18 is the
-latest intended cleanroom package. Each package has a self-contained validator:
+V18 is the current cleanroom package and the rollback target, alongside the
+`migrations/move back/` recovery package that captured the deployed machine
+state. V18 is the only one with a pytest wrapper in the everyday tree:
 
 ```powershell
-.\.venv\Scripts\python.exe -B migrations\migration_v15\tools\validate_migration_v15.py
-.\.venv\Scripts\python.exe -B migrations\migration_v17\tools\validate_migration_v17.py
 .\.venv\Scripts\python.exe -B migrations\migration_v18\tools\validate_migration_v18.py
-```
-
-Their pytest wrappers are excluded from the everyday suite and can be run
-explicitly:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q tests\test_migration_v15_package.py -m "migration_v15 and not manual and not machine" --basetemp .pytest\tmp\migration-v15
-.\.venv\Scripts\python.exe -m pytest -q tests\test_migration_v16_snapshot.py -m "migration_v16 and not manual and not machine" --basetemp .pytest\tmp\migration-v16-snapshot
-.\.venv\Scripts\python.exe -m pytest -q tests\test_migration_v17_package.py -m "migration_v17 and not manual and not machine" --basetemp .pytest\tmp\migration-v17
 .\.venv\Scripts\python.exe -m pytest -q tests\test_migration_v18_package.py -m "migration_v18 and not manual and not machine" --basetemp .pytest\tmp\migration-v18
 ```
 
-V16 is retained only as `migrations/migration_v16_good_deployment_snapshot`,
-the 76-file deployed source snapshot from commit `39f4e78`. It is recovery
-material rather than a current deployment package; its integrity test checks
-the retained source hashes and the separately preserved original machine-byte
-hash evidence.
+V15, the V16 deployed-source snapshot, and V17 remain on disk as frozen
+archives. Each still carries its own self-contained validator under
+`migrations/<package>/tools/`, which can be run directly if a rollback or
+audit needs it. Their pytest wrappers were removed: they only re-verified
+packages that never change, and V18 supersedes them.
 
-All `tests/test_migration_vN_*.py` files are marked automatically as
-`migration`, `migration_vN`, and one migration-purpose category. Historical
-V1-V14 bundles and the superseded V16 staging package were removed from the
-working tree; Git history remains the archive.
+Historical V1-V14 bundles and the superseded V16 staging package were removed
+from the working tree; Git history remains the archive.
 
 ## Full local audit
 

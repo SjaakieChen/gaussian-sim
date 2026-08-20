@@ -37,8 +37,8 @@ EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomCameraOnly_To_5.1.xseq",
     "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
-    "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
-    "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
+    # Guarded Replay is the only saved-run operator path. Load Run and Resume
+    # From Loaded Checkpoint were retired as redundant entry points.
     "SUB_CleanroomReplaySavedRun_Guarded.xseq",
     "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
 }
@@ -267,12 +267,12 @@ BLACK_GEOMETRY_CAPTURE_IDS = {
     "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
 }
 EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS = {
-    "3.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.1": (100000.0, 0.2, 0.0, 0.0),
     "3.1.2": (200000.0, 0.2, 0.0, 0.0),
     "4.1.1": (100000.0, 0.2, 0.0, 0.0),
     "4.1.2": (100000.0, 0.2, 0.0, 0.0),
     "4.1.3": (200000.0, 0.2, 0.0, 0.0),
-    "7.1.1": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.1": (100000.0, 0.2, 0.0, 0.0),
     "7.1.2": (200000.0, 0.2, 0.0, 0.0),
     "8.1.1": (100000.0, 0.2, 0.0, 0.0),
     "8.1.2": (100000.0, 0.2, 0.0, 0.0),
@@ -283,11 +283,11 @@ EXPECTED_CAPTURE_LIGHTING_SETTINGS = {
     "2.1.2": (200000.0, 0.05, 0.0, 0.0),
     "2.2.1": (10990.0, 0.9, 0.9, 0.9),
     **EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS,
-    "4.1.4": (75005.0, 0.9, 0.9, 0.9),
+    "4.1.4": (75005.0, 0.9, 0.0, 0.0),
     "6.1.1": (200000.0, 0.05, 0.0, 0.0),
     "6.1.2": (200000.0, 0.05, 0.0, 0.0),
     "6.2.1": (10990.0, 0.9, 0.9, 0.9),
-    "8.1.4": (75005.0, 0.9, 0.9, 0.9),
+    "8.1.4": (75005.0, 0.9, 0.0, 0.0),
 }
 REMOVED_ROLE_NAMES = {
     "laser_rectangle_sideview",
@@ -740,33 +740,11 @@ def check_stage_statement(
             and parameter_value(candidate, "String1") == stage_var
             and parameter_value(candidate, "Comp") == "="
         }
-        if file_name == "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq":
-            allowed_loaded_sets = (
-                {"Camera_X"},
-                {"Camera_Y"},
-                {"Camera_Z"},
-                {"Zoom"},
-                {"Align_X1", "Align_X2"},
-                {"Align_Y1", "Align_Y2"},
-                {"Align_Z1", "Align_Z2"},
-            )
-            target_guards = {
-                parameter_value(candidate, "String2")
-                for candidate in preceding
-                if candidate.attrib.get("Name") == "ifstring"
-                and parameter_value(candidate, "String1") == "s_LoadedTarget"
-                and parameter_value(candidate, "Comp") == "="
-            }
-            loaded_guard_ok = comparison_stages in allowed_loaded_sets and (
-                not any(stage.startswith("Align_") for stage in comparison_stages)
-                or target_guards == {"ball_1", "ball_2"}
-            )
-        else:
-            loaded_guard_ok = comparison_stages in (
-                {"Align_X1", "Align_Y1", "Align_Z1"},
-                {"Align_X2", "Align_Y2", "Align_Z2"},
-            )
-        if not loaded_guard_ok:
+        stage_guard_ok = comparison_stages in (
+            {"Align_X1", "Align_Y1", "Align_Z1"},
+            {"Align_X2", "Align_Y2", "Align_Z2"},
+        )
+        if not stage_guard_ok:
             results.append(
                 fail(
                     f"{file_name}:returned_stage_allowlist",
@@ -794,7 +772,7 @@ def check_stage_statement(
     if value_type == "Constant":
         move_mode = parameter_value(statement, "rel/abs")
         accepted_readback_command = (
-            '"command":"validate_relative_stage_readback"'
+            '"command":"validate_safe_position_relative_move"'
             if move_mode == "Relative"
             else '"command":"validate_stage_readback"'
         )
@@ -873,22 +851,6 @@ def check_move_count_contract(file_name: str, statements: list[ET.Element]) -> l
             continue
         if value_variable != "d_MoveCount":
             results.append(fail(f"{file_name}:move_count_variable", f"unreviewed move_count output variable {value_variable!r}"))
-            continue
-        if file_name == "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq":
-            loaded_gates = {
-                (parameter_value(candidate, "Comp"), parameter_value(candidate, "Num2"))
-                for candidate in statements[index + 1:index + 8]
-                if candidate.attrib.get("Name") == "ifnum"
-                and parameter_value(candidate, "Num1") == "d_MoveCount"
-            }
-            if ("<>", "8.0") not in loaded_gates:
-                results.append(
-                    fail(
-                        f"{file_name}:loaded_move_count_contract",
-                        "loaded-position route must reject every move_count other than exactly 8",
-                        {"found": sorted(loaded_gates)},
-                    )
-                )
             continue
         gated_counts = {
             parameter_value(candidate, "Num2")

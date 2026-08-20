@@ -20,7 +20,6 @@ sys.path.insert(0, str(CLEANROOM_PYTHON))
 sys.path.insert(0, str(CLEANROOM_TOOLS))
 
 import cleanroom_manual_save as manual_save  # noqa: E402
-import cleanroom_loaded_run_ui as loaded_ui  # noqa: E402
 import cleanroom_review_ui as review_ui  # noqa: E402
 import cleanroom_workflow as cw  # noqa: E402
 import cleanroom_role_setter as role_setter  # noqa: E402
@@ -324,10 +323,10 @@ def test_manual_safe_position_sequence_lifts_both_arms_before_exact_relative_sep
     expected = [
         ("Align_Y1", 20000.0),
         ("Align_Y2", 20000.0),
-        ("Align_X1", -20000.0),
-        ("Align_Z1", 20000.0),
-        ("Align_X2", 20000.0),
-        ("Align_Z2", -20000.0),
+        ("Align_X1", -40000.0),
+        ("Align_Z1", 40000.0),
+        ("Align_X2", 40000.0),
+        ("Align_Z2", -40000.0),
     ]
     assert list(generator.SAFE_POSITION_RELATIVE_MOVES) == expected
     xml = generator.safe_position_sequence()
@@ -343,7 +342,7 @@ def test_manual_safe_position_sequence_lifts_both_arms_before_exact_relative_sep
             )
         )
     assert moves == [(stage, delta, "Relative") for stage, delta in expected]
-    assert xml.count("validate_relative_stage_readback") == 6
+    assert xml.count("validate_safe_position_relative_move") == 6
     assert xml.count('Name="SEQ::SUB_SYS_AxisWaitFinishList"') == 6
     for invented_policy_term in (
         "plan_manual_safe_position",
@@ -359,25 +358,48 @@ def test_manual_safe_position_sequence_lifts_both_arms_before_exact_relative_sep
     assert "SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq" in generator.MANUAL_ENTRY_POINT_FILES
 
 
-def test_relative_stage_readback_validation_checks_allowlist_and_exact_displacement():
-    result = cw.validate_relative_stage_readback(
+def test_safe_position_move_accepts_whatever_the_axis_did_and_continues():
+    """The machine owns the limits; every observed result is accepted."""
+
+    full = cw.validate_safe_position_relative_move(
         {
             "stage": "Align_X1",
             "before_um": 1000.0,
-            "after_um": -19000.5,
-            "expected_delta_um": -20000.0,
+            "after_um": -39000.5,
+            "requested_delta_um": -40000.0,
             "tolerance_um": 1.0,
         }
     )
-    assert result["action"] == "relative_stage_readback_validated"
-    assert result["observed_delta_um"] == pytest.approx(-20000.5)
+    assert full["action"] == "safe_position_relative_move_validated"
+    assert full["observed_delta_um"] == pytest.approx(-40000.5)
+    assert full["clamped_by_controller_limit"] is False
+
+    # The reported Align_Y1 case: already at the configured maximum, so it
+    # barely moved. Previously an error; now accepted so the run continues.
+    already_there = cw.validate_safe_position_relative_move(
+        {
+            "stage": "Align_Y1",
+            "before_um": 39999.0,
+            "after_um": 39998.983,
+            "requested_delta_um": 20000.0,
+            "tolerance_um": 1.0,
+        }
+    )
+    assert already_there["ok"] is True
+    assert already_there["clamped_by_controller_limit"] is True
+    assert already_there["shortfall_um"] == pytest.approx(20000.017, abs=1e-3)
+
+    for case in (
+        {"before_um": 0.0, "after_um": 12345.0, "requested_delta_um": 40000.0},   # partial
+        {"before_um": 0.0, "after_um": 500.0, "requested_delta_um": -40000.0},    # opposite
+        {"before_um": 0.0, "after_um": -40500.0, "requested_delta_um": -40000.0}, # past it
+    ):
+        result = cw.validate_safe_position_relative_move({"stage": "Align_Z1", **case})
+        assert result["ok"] is True
+
     with pytest.raises(ValueError, match="allowlist"):
-        cw.validate_relative_stage_readback(
-            {"stage": "Imaginary_Axis", "before_um": 0.0, "after_um": 1.0, "expected_delta_um": 1.0}
-        )
-    with pytest.raises(ValueError, match="differs from requested relative move"):
-        cw.validate_relative_stage_readback(
-            {"stage": "Align_X1", "before_um": 0.0, "after_um": -19998.0, "expected_delta_um": -20000.0}
+        cw.validate_safe_position_relative_move(
+            {"stage": "Imaginary_Axis", "before_um": 0.0, "after_um": 1.0, "requested_delta_um": 1.0}
         )
 
 
@@ -587,7 +609,11 @@ def test_side_geometry_uses_three_rectangle_lines_and_overhang_line():
     assert geometry["height_um_per_pixel"] == pytest.approx(1.0)
     assert geometry["side_y_down_image_unit"] == pytest.approx({"x": 0.0, "y": -1.0})
     assert geometry["overhang_um_per_pixel"] == pytest.approx(0.5)
-    assert cw.side_center_y_down_um(session, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(100.0)
+    # side_y_down zero is P_lasing_short, so the ball 50 px below it reads -50.
+    measured = cw.side_center_y_down_um(session, "ball_1_side_ball")
+    assert measured["side_y_down_um"] == pytest.approx(-50.0)
+    assert measured["origin_role"] == "P_lasing_short"
+    assert measured["origin_px"] == pytest.approx(geometry["P_lasing_px"])
     assert geometry["scale_provenance"]["source_roles"] == [
         "laser_lasing_edge_sideview", "laser_air_edge_sideview", "laser_short_edge_sideview"
     ]
@@ -606,7 +632,90 @@ def test_side_geometry_uses_three_rectangle_lines_and_overhang_line():
 def test_side_geometry_is_rotation_mirror_and_skew_safe(transform):
     session = side_session(transform=transform)
     y = cw.side_center_y_down_um(session, "ball_1_side_ball")
-    assert y["side_y_down_um"] == pytest.approx(100.0, abs=1e-6)
+    assert y["side_y_down_um"] == pytest.approx(-50.0, abs=1e-6)
+
+
+def test_final_side_y_zero_is_the_lasing_edge_and_scale_stays_150_um():
+    """Complaint 6: final placement Y=0 must sit on the lasing/short intersection."""
+
+    session = side_session()
+    geometry = cw.side_geometry(session, "ball_1_side_ball")
+    lasing = geometry["P_lasing_px"]
+    air = geometry["P_air_px"]
+
+    # A ball centred exactly on P_lasing is at Y=0 by definition.
+    on_lasing = side_session()
+    for item in on_lasing["selected_recognition"]["ball_1_side_ball"]:
+        item["shape"].update({"x": lasing["x"], "y": lasing["y"]})
+    assert cw.side_center_y_down_um(on_lasing, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(0.0)
+
+    # The lasing-to-air segment still supplies exactly the 150 um scale.
+    separation_px = math.hypot(lasing["x"] - air["x"], lasing["y"] - air["y"])
+    assert separation_px * geometry["height_um_per_pixel"] == pytest.approx(150.0)
+    assert geometry["height_um"] == pytest.approx(cw.LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM)
+
+    # No air-edge origin survives anywhere.
+    assert "air_y_px" not in geometry
+    assert cw.SIDE_Y_CONVENTION == "p_lasing_short_origin_air_to_lasing_signed_axis_v3"
+    assert cw.TRENCH_TOP_SIDE_Y_DOWN_UM == pytest.approx(-150.0)
+
+
+def test_anchor_measured_against_the_retired_air_origin_fails_closed():
+    """A 150 um placement error must be impossible to inherit from stale state."""
+
+    records = {"3.1.2": record("3.1.2", "ball_1", side_session())}
+    memory = active_memory(records)
+    cw.update_position_anchors_after_capture(memory, "3.1.2", records["3.1.2"])
+    entry = memory["y_position_tracking"]["ball_1"]
+    for anchor in [entry, *entry.get("anchors", {}).values()]:
+        anchor["side_y_convention"] = "p_air_short_to_p_lasing_short_signed_axis_v2"
+    with pytest.raises(ValueError, match="incompatible side-Y convention"):
+        cw.y_position_anchor(memory, "ball_1", required_precision="refined")
+
+
+@pytest.mark.parametrize(
+    ("target", "coarse_id", "coarse_side_id", "refined_id"),
+    [
+        ("ball_1", "2.1.1", "2.1.2", "3.1.2"),
+        ("ball_2", "6.1.1", "6.1.2", "7.1.2"),
+    ],
+)
+def test_lasing_origin_leaves_the_two_earlier_routes_commanding_identical_motion(
+    target, coarse_id, coarse_side_id, refined_id
+):
+    """Only final placement may shift by 150 um.
+
+    coarse-to-trench has just 100 um of trench-floor clearance, so a silent
+    150 um shift there would risk contact. These numbers were captured from the
+    air-origin implementation and must not move when the origin is restated.
+    """
+
+    records = {
+        coarse_id: record(coarse_id, target, top_session(target)),
+        coarse_side_id: record(coarse_side_id, target, side_session(target, include_trench=False)),
+        refined_id: record(refined_id, target, side_session(target)),
+    }
+
+    coarse_memory = active_memory(records)
+    cw.update_position_anchors_after_capture(coarse_memory, coarse_id, records[coarse_id])
+    cw.update_position_anchors_after_capture(coarse_memory, coarse_side_id, records[coarse_side_id])
+    coarse = cw.coarse_to_trench_deltas(
+        coarse_memory, cw.TRANSITION_SPECS["2.2.0" if target == "ball_1" else "6.2.0"], pose()
+    )
+
+    rise_memory = active_memory(records)
+    cw.update_position_anchors_after_capture(rise_memory, coarse_id, records[coarse_id])
+    cw.update_position_anchors_after_capture(rise_memory, refined_id, records[refined_id])
+    rise = cw.rise_and_clear_deltas(
+        rise_memory, cw.TRANSITION_SPECS["4.1.0" if target == "ball_1" else "8.1.0"], pose()
+    )
+
+    assert coarse["machine_y_um"] == pytest.approx(150.0)
+    assert coarse["machine_z_um"] == pytest.approx(-200.0)
+    assert coarse["machine_x_um"] == pytest.approx(0.0 if target == "ball_1" else 200.0)
+    assert rise["machine_y_um"] == pytest.approx(1050.0)
+    assert rise["machine_x_um"] == pytest.approx(-700.0)
+    assert rise["machine_z_um"] == pytest.approx(600.0 if target == "ball_1" else -500.0)
 
 
 def test_side_geometry_rejects_a_transform_that_reverses_required_raw_pixel_order():
@@ -621,7 +730,7 @@ def test_overhang_input_changes_only_its_ruler_scale_and_ball_radius_is_not_fine
     changed_geometry = cw.side_geometry(changed, "ball_1_side_ball")
     assert changed_geometry["height_um_per_pixel"] == pytest.approx(base_geometry["height_um_per_pixel"])
     assert changed_geometry["overhang_um_per_pixel"] == pytest.approx(base_geometry["overhang_um_per_pixel"] * 1.6)
-    assert cw.side_center_y_down_um(changed, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(100.0)
+    assert cw.side_center_y_down_um(changed, "ball_1_side_ball")["side_y_down_um"] == pytest.approx(-50.0)
 
 
 def test_side_geometry_fails_closed_on_parallel_and_duplicate_rectangle_lines():
@@ -663,7 +772,9 @@ def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
         cw.update_position_anchors_after_capture(memory, coarse_id, records[coarse_id])
         cw.update_position_anchors_after_capture(memory, refined_id, records[refined_id])
         deltas = cw.rise_and_clear_deltas(memory, cw.TRANSITION_SPECS[transition_id], pose())
-        assert deltas["target_side_y_down_um"] == pytest.approx(-950.0)
+        # Restated against the lasing-edge zero (-950 under the old air-edge zero)
+        # so the commanded motion is unchanged.
+        assert deltas["target_side_y_down_um"] == pytest.approx(-1100.0)
         if target == "ball_2":
             assert deltas["measurement"]["target_laser_clear_z_um"] == pytest.approx(-550.0)
             assert deltas["measurement"]["machine_z_source"].startswith("coarse top")
@@ -1135,369 +1246,6 @@ def test_saved_run_evidence_records_current_capture_contract(tmp_path):
     assert manifest["latest_by_capture"]["2.2.1"]["capture_contract"] == expected
 
 
-def test_offline_loaded_run_demo_models_every_capture_pose_setting_and_default(tmp_path):
-    sources = demo_ui.resolve_demo_sources()
-    data = json.loads((CLEANROOM_PYTHON / "cleanroom_data.json").read_text(encoding="utf-8"))
-    data["role_defaults"]["capture_defaults"]["2.1.1"] = {
-        "ball_1_gross_ball": {
-            "roi": {"kind": "circle", "x1": 100.0, "y1": 120.0, "x2": 300.0, "y2": 320.0}
-        }
-    }
-    data_path = tmp_path / "cleanroom_data.json"
-    data_path.write_text(json.dumps(data), encoding="utf-8")
-
-    request = demo_ui.demo_loaded_run_request(
-        sources,
-        data_path=data_path,
-        start_capture_id="6.1.1",
-    )
-    assert request["demo_mode"] is True
-    assert request["demo_run_id"] == "OFFLINE_DEMO_CURRENT_ROOT"
-    assert request["start_capture_id"] == "6.1.1"
-    assert list(request["demo_records"]) == demo_ui.ordered_demo_capture_ids(sources)
-    assert len(request["demo_records"]) == 18
-    for record in request["demo_records"].values():
-        assert set(record["pose"]) == {"camera", "tower_1", "tower_2", "zoom"}
-        assert set(record["settings"]) == {"exposure", "Illu_Coax", "Illu_1", "Illu_2"}
-        assert record["checkpoint_complete"] is True
-    first = request["demo_records"]["2.1.1"]
-    assert first["settings"] == pytest.approx(
-        {"exposure": 200000.0, "Illu_Coax": 0.05, "Illu_1": 0.0, "Illu_2": 0.0}
-    )
-    assert "ball_1_gross_ball" in first["default_rois"]
-    assert "recorded vision-derived arm pose" in request["demo_records"]["3.1.1"]["pose_provenance"]
-
-
-def test_offline_loaded_run_route_preview_is_exact_and_never_includes_inactive_arm():
-    request = demo_ui.demo_loaded_run_request(demo_ui.resolve_demo_sources(), start_capture_id="6.1.1")
-    chooser = object.__new__(loaded_ui.LoadedRunChooser)
-    chooser.demo_mode = True
-    chooser.demo_records = request["demo_records"]
-    chooser.current = request["machine_positions_um"]
-    selected = loaded_ui.LoadedRunChooser.selected_record(chooser, "6.1.1")
-    rows = loaded_ui.LoadedRunChooser.preview_route_rows(chooser, selected)
-    assert [row["stage"] for row in rows] == [
-        "Align_Y2", "Camera_X", "Camera_Z", "Zoom", "Camera_Y", "Align_Z2", "Align_X2", "Align_Y2"
-    ]
-    target_y = selected["pose"]["tower_2"]["machine_y_um"]
-    current_y = request["machine_positions_um"]["tower_2"]["machine_y_um"]
-    assert rows[0]["target_um"] == pytest.approx(max(current_y, target_y + 20000.0))
-    assert rows[-1]["target_um"] == pytest.approx(target_y)
-    assert not any(row["stage"].startswith("Align_") and row["stage"].endswith("1") for row in rows)
-
-
-class _UiVarStub:
-    def __init__(self, value=""):
-        self.value = value
-
-    def get(self):
-        return self.value
-
-    def set(self, value):
-        self.value = value
-
-
-class _UiWidgetStub:
-    def __init__(self):
-        self.options = {}
-
-    def configure(self, **options):
-        self.options.update(options)
-
-
-def test_loaded_run_ui_run_change_invalidates_stale_move_selection():
-    chooser = object.__new__(loaded_ui.LoadedRunChooser)
-    chooser.loaded = {"run_id": "run-a"}
-    chooser.loaded_run_label = "run-a label"
-    chooser.run_var = _UiVarStub("run-b label")
-    chooser.capture_var = _UiVarStub("capture from run a")
-    chooser.capture_by_label = {"capture from run a": "2.2.1"}
-    chooser.selection_valid = True
-    chooser.busy = False
-    chooser.run_by_label = {"run-a label": Path("a"), "run-b label": Path("b")}
-    chooser.run_box = _UiWidgetStub()
-    chooser.load_button = _UiWidgetStub()
-    chooser.move_button = _UiWidgetStub()
-    chooser.capture_box = _UiWidgetStub()
-    chooser.preview_canvas = SimpleNamespace(delete=lambda *_args: None)
-    chooser.preview_legend_var = _UiVarStub()
-    chooser.load_status_var = _UiVarStub()
-    chooser.preview_photo = object()
-    details = []
-    chooser.set_details = details.append
-
-    loaded_ui.LoadedRunChooser.on_run_selected(chooser)
-
-    assert chooser.loaded == {}
-    assert chooser.capture_by_label == {}
-    assert chooser.capture_var.get() == ""
-    assert chooser.selection_valid is False
-    assert chooser.move_button.options["state"] == "disabled"
-    assert "Press Load Run" in chooser.load_status_var.get()
-    assert details == [chooser.load_status_var.get()]
-
-
-def test_loaded_run_ui_move_confirmation_is_parented_concise_and_defaults_to_no(monkeypatch):
-    chooser = object.__new__(loaded_ui.LoadedRunChooser)
-    chooser.demo_mode = False
-    chooser.loaded = {"run_id": "run-a", "run_directory": "run-a-dir"}
-    chooser.result = {"cancelled": True}
-    chooser.selection_matches_run = lambda: True
-    chooser.selected_capture_id = lambda: "2.2.1"
-    chooser.preview_text = lambda: "full details that remain in the main window"
-    chooser.selected_record = lambda _capture_id: {
-        "item": {"target": "ball_1", "revision": 7}
-    }
-    chooser.preview_route_rows = lambda _selected: [
-        {"stage": "Align_Y1", "target_um": 31000.0},
-        {"stage": "Align_Y1", "target_um": 11000.0},
-    ]
-    destroyed = []
-    chooser.destroy = lambda: destroyed.append(True)
-    calls = []
-
-    def reject_move(title, message, **options):
-        calls.append((title, message, options))
-        return False
-
-    monkeypatch.setattr(loaded_ui.messagebox, "askyesno", reject_move)
-
-    loaded_ui.LoadedRunChooser.confirm_move(chooser)
-
-    assert chooser.result == {"cancelled": True}
-    assert destroyed == []
-    assert len(calls) == 1
-    title, message, options = calls[0]
-    assert title == "Confirm guarded loaded-position move"
-    assert "Run: run-a" in message
-    assert "Capture: 2.2.1, revision 7" in message
-    assert "Clearance first" in message
-    assert "full details" not in message
-    assert options["parent"] is chooser
-    assert options["icon"] == loaded_ui.messagebox.WARNING
-    assert options["default"] == loaded_ui.messagebox.NO
-
-
-def test_loaded_run_machine_sequences_have_no_modal_yase_dialogs():
-    for filename in (
-        "SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq",
-        "SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq",
-    ):
-        root = ET.parse(CLEANROOM_ROOT / "SUB_cleanroom_manual" / filename).getroot()
-        names = [str(statement.attrib.get("Name") or "") for statement in root.findall("Statement")]
-        assert not any("dialog" in name.lower() for name in names)
-
-
-def _write_operational_checkpoint_run(tmp_path: Path, *, transition_status: str = "complete"):
-    run_id = "parent-load-run"
-    capture_id = "2.2.1"
-    source = CLEANROOM_ROOT / "data" / "standard_images" / "newhead" / "2.2.1.PNG"
-    source_hash = cw.sha256_file(source)
-    loaded_pose = pose(
-        camera={"machine_x_um": 101.0, "machine_y_um": 202.0, "machine_z_um": 303.0},
-        tower_1={"machine_x_um": 1001.0, "machine_y_um": 11000.0, "machine_z_um": 12003.0},
-        tower_2={"machine_x_um": 9001.0, "machine_y_um": 9002.0, "machine_z_um": 9003.0},
-        zoom={"zoom_um": 4000.0},
-    )
-    settings = {
-        "exposure": 10990.0,
-        "Illu_Coax": 0.9,
-        "Illu_1": 0.9,
-        "Illu_2": 0.9,
-        "actual_readbacks": {
-            "exposure": 10990.0,
-            "Illu_Coax": 0.9,
-            "Illu_1": 0.9,
-            "Illu_2": 0.9,
-        },
-    }
-    prerequisite_records = {
-        "2.1.1": {
-            "run_id": run_id,
-            "capture_id": "2.1.1",
-            "revision": 1,
-            "source_image_sha256": "1" * 64,
-        },
-        "2.1.2": {
-            "run_id": run_id,
-            "capture_id": "2.1.2",
-            "revision": 1,
-            "source_image_sha256": "2" * 64,
-        },
-    }
-    selected_record = {
-        "run_id": run_id,
-        "capture_id": capture_id,
-        "revision": 1,
-        "source_image_sha256": source_hash,
-        "machine_positions_after_grab_um": loaded_pose,
-        "camera_settings": settings,
-        "session": {"selected_recognition": {}},
-    }
-    memory = active_memory({**prerequisite_records, capture_id: selected_record})
-    memory["active_run"]["run_id"] = run_id
-    for item in memory["capture_records"].values():
-        item["run_id"] = run_id
-    memory["transitions"] = {
-        "1.2.0": {"run_id": run_id, "status": "complete"},
-        "2.2.0": {"run_id": run_id, "status": transition_status},
-    }
-    record_payload = {
-        **selected_record,
-        "recorded_at_utc": "2026-08-11T12:00:00Z",
-        "image_path": str(source),
-        "machine_positions_before_grab_um": loaded_pose,
-        "image_dimensions_px": {"image_width_px": 2000, "image_height_px": 1000},
-    }
-    evidence_root = tmp_path / "evidence"
-    result = cw.save_capture_evidence(
-        {"evidence_root_dir": str(evidence_root)},
-        record_payload,
-        memory=memory,
-    )
-    return evidence_root / run_id, loaded_pose, settings, result
-
-
-def _apply_loaded_move(pose_value: dict, stage: str, target_um: float) -> None:
-    stage_group, axis = cw.AXIS_FOR_STAGE[stage]
-    pose_value[stage_group][axis] = target_um
-
-
-def test_load_run_is_read_only_and_loaded_move_is_elevation_first_active_arm_only(tmp_path):
-    run_root, loaded_pose, settings, _result = _write_operational_checkpoint_run(tmp_path)
-    inspected = cw.inspect_loaded_run({"run_directory": str(run_root)})
-    assert inspected["action"] == "run_loaded_read_only"
-    assert inspected["move_count"] == 0
-    assert inspected["captures"][0]["checkpoint_complete"] is True
-
-    state_path = tmp_path / "loaded_state.json"
-    current = pose(
-        camera={"machine_x_um": -1.0, "machine_y_um": -2.0, "machine_z_um": -3.0},
-        tower_1={"machine_x_um": 1.0, "machine_y_um": 35000.0, "machine_z_um": 3.0},
-        tower_2={"machine_x_um": 777.0, "machine_y_um": 888.0, "machine_z_um": 999.0},
-        zoom={"zoom_um": 0.0},
-    )
-    plan = cw.plan_loaded_position_move(
-        {
-            "run_directory": str(run_root),
-            "capture_id": "2.2.1",
-            "loaded_run_state_path": str(state_path),
-            "machine_positions_um": current,
-        }
-    )
-    assert plan["move_count"] == 8
-    assert [plan[f"stage{index}"] for index in range(1, 9)] == [
-        "Align_Y1", "Camera_X", "Camera_Z", "Zoom", "Camera_Y", "Align_Z1", "Align_X1", "Align_Y1"
-    ]
-    assert plan["target1_um"] == pytest.approx(35000.0)
-    assert plan["required_clearance_y_um"] == pytest.approx(loaded_pose["tower_1"]["machine_y_um"] + 20000.0)
-    assert not any("2" in plan[f"stage{index}"] for index in range(1, 9))
-    assert plan["settings"] == pytest.approx({key: settings[key] for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2")})
-
-    moving_pose = json.loads(json.dumps(current))
-    for index in range(1, 9):
-        stage = plan[f"stage{index}"]
-        target_um = plan[f"target{index}_um"]
-        _apply_loaded_move(moving_pose, stage, target_um)
-        result = cw.record_loaded_position_move(
-            {
-                "loaded_run_state_path": str(state_path),
-                "plan_id": plan["plan_id"],
-                "stage": stage,
-                "machine_positions_um": moving_pose,
-            }
-        )
-        assert result["next_index"] == index
-    verified = cw.complete_loaded_position_move(
-        {
-            "loaded_run_state_path": str(state_path),
-            "plan_id": plan["plan_id"],
-            "machine_positions_um": moving_pose,
-            "actual_exposure": 10990.0,
-            "actual_Illu_Coax": 0.9,
-            "actual_Illu_1": 0.9,
-            "actual_Illu_2": 0.9,
-        }
-    )
-    assert verified["resume_enabled"] is True
-    assert moving_pose["tower_2"] == current["tower_2"]
-
-
-def test_verified_loaded_checkpoint_forks_new_child_and_requires_fresh_review(tmp_path):
-    run_root, _loaded_pose, _settings, evidence = _write_operational_checkpoint_run(tmp_path)
-    state_path = tmp_path / "loaded_state.json"
-    child_memory_path = tmp_path / "child_memory.json"
-    current = pose(tower_1={"machine_y_um": 35000.0})
-    plan = cw.plan_loaded_position_move(
-        {
-            "run_directory": str(run_root),
-            "capture_id": "2.2.1",
-            "loaded_run_state_path": str(state_path),
-            "machine_positions_um": current,
-        }
-    )
-    moving_pose = json.loads(json.dumps(current))
-    for index in range(1, 9):
-        _apply_loaded_move(moving_pose, plan[f"stage{index}"], plan[f"target{index}_um"])
-        cw.record_loaded_position_move(
-            {
-                "loaded_run_state_path": str(state_path),
-                "plan_id": plan["plan_id"],
-                "stage": plan[f"stage{index}"],
-                "machine_positions_um": moving_pose,
-            }
-        )
-    cw.complete_loaded_position_move(
-        {
-            "loaded_run_state_path": str(state_path),
-            "plan_id": plan["plan_id"],
-            "machine_positions_um": moving_pose,
-            "actual_exposure": 10990.0,
-            "actual_Illu_Coax": 0.9,
-            "actual_Illu_1": 0.9,
-            "actual_Illu_2": 0.9,
-        }
-    )
-    parent_review_hash = cw.sha256_file(Path(evidence["saved_review_path"]))
-    forked = cw.fork_loaded_run(
-        {
-            "loaded_run_state_path": str(state_path),
-            "memory_path": str(child_memory_path),
-        }
-    )
-    child = json.loads(child_memory_path.read_text(encoding="utf-8"))
-    assert forked["run_id"] != forked["parent_run_id"]
-    assert forked["fresh_checkpoint_review_required"] is True
-    assert child["active_run"]["parent_run_id"] == "parent-load-run"
-    assert child["active_run"]["resume_checkpoint_accepted"] is False
-    assert set(child["imported_parent_capture_records"]) == {"2.1.1", "2.1.2"}
-    assert cw.sha256_file(Path(evidence["saved_review_path"])) == parent_review_hash
-
-
-def test_resume_rejects_checkpoint_with_incomplete_transition(tmp_path):
-    run_root, _loaded_pose, _settings, _evidence = _write_operational_checkpoint_run(
-        tmp_path,
-        transition_status="pending",
-    )
-    state_path = tmp_path / "loaded_state.json"
-    loaded = cw.load_compatible_run_evidence(str(run_root))
-    state = {
-        "schema_version": cw.SCHEMA_VERSION,
-        "plan_id": "test-plan",
-        "status": "verified",
-        "source_run_id": loaded["run_id"],
-        "source_run_directory": str(run_root),
-        "source_capture_id": "2.2.1",
-        "source_capture_revision": 1,
-        "source_image_sha256": loaded["captures"]["2.2.1"]["raw_image_sha256"],
-    }
-    state_path.write_text(json.dumps(state), encoding="utf-8")
-    with pytest.raises(ValueError, match="incomplete transition"):
-        cw.fork_loaded_run(
-            {"loaded_run_state_path": str(state_path), "memory_path": str(tmp_path / "child.json")}
-        )
-
-
 def test_xseq_loader_accepts_utf8_and_yase_cp1252_but_rejects_malformed_bytes(tmp_path):
     utf_path = tmp_path / "utf8.xseq"
     cp_path = tmp_path / "cp1252.xseq"
@@ -1910,7 +1658,6 @@ def test_active_root_has_no_retired_capture_or_ball_2_entry_names():
     legacy_roi_provenance_files = {
         Path("python_env/cleanroom_data.json"),
         Path("reference_data/vision_role_defaults.json"),
-        Path("tools/vision_detection_benchmark.py"),
     }
     offenders = []
     for path in CLEANROOM_ROOT.rglob("*"):

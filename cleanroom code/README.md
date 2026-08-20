@@ -62,18 +62,25 @@ Manual utilities in `SUB_cleanroom_manual` are:
 6. `SUB_CleanroomCameraOnly_To_5.1.xseq`
 7. `SUB_CleanroomCameraOnly_To_6.1.xseq`
 8. `SUB_CleanroomAutofocus_Guarded.xseq`
-9. `SUB_CleanroomLoadRun_MoveToPosition_Guarded.xseq`
-10. `SUB_CleanroomResumeFromLoadedCheckpoint_Guarded.xseq`
-11. `SUB_CleanroomReplaySavedRun_Guarded.xseq`
-12. `SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq`
+9. `SUB_CleanroomReplaySavedRun_Guarded.xseq`
+10. `SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq`
 
-The safe-position utility first raises `Align_Y1` and `Align_Y2` by exactly
-`+20000 um`. It then separates Ball 1 with `Align_X1 -20000 um` and
-`Align_Z1 +20000 um`, followed by Ball 2 with `Align_X2 +20000 um` and
-`Align_Z2 -20000 um`. Every command is a literal relative move with an axis
-wait and a before/after displacement check. It is repository-validated but
-still requires normal machine-side limits, signs, interlocks, and supervised
-commissioning.
+Guarded Replay is the single saved-run operator path. The former Load Run /
+Move To Loaded Position and Resume From Loaded Checkpoint utilities were retired
+as redundant entry points.
+
+The safe-position utility first raises `Align_Y1` and `Align_Y2` by
+`+20000 um`. It then separates Ball 1 with `Align_X1 -40000 um` and
+`Align_Z1 +40000 um`, followed by Ball 2 with `Align_X2 +40000 um` and
+`Align_Z2 -40000 um`. Every command is a literal relative move with an axis
+wait and a fresh before/after readback.
+
+Those displacements are requests, not guarantees. The machine owns the real
+travel limits, so an axis that stops short has still reached its safe extreme.
+Every observed result is accepted: the readbacks are recorded with
+`clamped_by_controller_limit` and the sequence continues to the next axis. The
+utility relies on the machine's own limits, signs, and interlocks, and still
+requires supervised commissioning.
 
 All generated YASE paths are non-modal. Python review windows own the ordinary
 review, retake, autofocus setup, and cancellation. YASE validates Python action
@@ -142,9 +149,10 @@ target position; neither changes the 20000 um clearance or descent distance.
   or camera. Zoom is reported in the next-step text but does not create a
   movement marker by itself. The final-placement preview appears at `4.1.4` or
   `8.1.4`, after the fine ball is accepted.
-- Every capture boundary commands exposure, coax, Illu 1, and Illu 2, then
-  waits 200 ms. The exact table and non-blocking readback policy are documented
-  in `python_env/CLEANROOM_LIGHTING_REGIME.md`.
+- Each capture commands exposure, coax, Illu 1, and Illu 2 once, before its
+  first image, then waits 200 ms. Retake and Autofocus keep whatever the
+  operator has since selected. The exact table and non-blocking readback policy
+  are documented in `python_env/CLEANROOM_LIGHTING_REGIME.md`.
 
 ## Autofocus
 
@@ -183,8 +191,10 @@ Fine side review uses three laser lines:
 
 The short-edge intersection with the lasing edge is `P_lasing_short` and its
 intersection with the air edge is `P_air_short`. The accepted
-`P_lasing_short -> P_air_short` segment supplies the 150 um scale. The detected
-ball is not used as the fine-side scale. Legacy saved sessions may still carry
+`P_lasing_short -> P_air_short` segment supplies the 150 um scale, and nothing
+else: `P_lasing_short` alone is the `side_y_down_um` zero and the final
+placement `Y = 0`. The detected ball is not used as the fine-side scale, and its
+diameter is never drawn or described as one. Legacy saved sessions may still carry
 `trench_left_edge_sideview`; it is parsed only for inspection and is excluded
 from active review controls and motion calculations.
 
@@ -218,7 +228,7 @@ as provenance and are not converted into a new acceptance or rejection gate.
 The cleanroom vision lab starts with only the 12 bundled current reference
 pictures. Saved-run images are loaded only after the operator clicks **Load
 saved run...** and chooses a run that passes the same schema-3, capture-contract,
-operational-use, path, and SHA-256 validation as the production Load Run flow.
+operational-use, path, and SHA-256 validation as guarded Replay.
 The lab never crawls old evidence folders into its startup library. An accepted
 run image carries the same canonical default ROIs and runs them when loaded.
 **Automatic (cleanroom defaults)** uses the production coarse-top detector where
@@ -251,16 +261,18 @@ sector is masked until per-view sector metadata is reviewed. Internal
 reflections are rejected by taking the first qualified outside-in transition
 and robustly refitting the result.
 
-`side_y_down_um` is positive from `P_air` toward `P_lasing`. Machine Y is the
-opposite direction and increases upward. Therefore a ball center 700 um above
-the trench surface is:
+`side_y_down_um` is measured from `P_lasing_short` and is positive from `P_air`
+toward `P_lasing`. Machine Y is the opposite direction and increases upward.
+The trench top sits one 150 um side height from that zero, at
+`side_y_down = -150 um`, so trench-relative targets carry the offset. A ball
+center 700 um above the trench surface is:
 
-`side_y_down = -(700 + 250) = -950 um`.
+`side_y_down = -150 - (700 + 250) = -1100 um`.
 
-The minus sign means the center is 950 um opposite the down direction: 700 um
-surface clearance plus the 250 um ball radius. For Ball 2's 150 um fine-side
-surface gap, the center target is `150 + 250 = +400 um` in the labeled down
-direction. Raw image up/down is never used to infer either sign.
+That is 700 um surface clearance plus the 250 um ball radius, taken from the
+trench top. For Ball 2's 150 um fine-side surface gap, the center target is
+`150 + 250 = +400 um` in the labeled down direction from the trench top. Raw
+image up/down is never used to infer either sign.
 
 ## Fine top and final placement
 
@@ -276,10 +288,16 @@ pose and Zoom are preserved through `8.1.4`.
 Final placement requires current-run, latest-revision workflow-ready anchors
 for both balls. It places Ball 2 first, then Ball 1, using X/Z/Y order and fresh
 post-move readbacks. The final X targets are 989 um and 339 um from the laser
-source-zero line respectively, giving 650 um center spacing. After both ball
-moves, the final sequence moves to Camera X -37467.750, Camera Y -44196.750,
-Camera Z -97566.750, Zoom 1000.000 um, takes a fresh image, and presents that
-image with the fresh readbacks in the final inspection UI.
+source-zero line respectively, giving 650 um center spacing. Final ball-centre
+`Y = 0` is the lasing-edge/short-edge intersection, so the centre aligns to the
+lasing edge and not the air edge. After both ball moves, the final sequence
+moves to Camera X -36967.500, Camera Y -45371.250, Camera Z -96066.750,
+Zoom 5000.000 um, commands the final-inspection preset (exposure 24955, coax
+0.3, Illu 1/2 0.9), takes a fresh image, and presents that image with the fresh
+readbacks in the final inspection UI. That pose and preset are copied from the
+operator's manual save `final placement top view grating side coarse`
+(`2026-08-18T10:04:55Z`), with its archive path and image hash recorded in
+`FINAL_INSPECTION_POSE_PROVENANCE`.
 
 The coarse top-to-trench calculation aligns each ball center in Machine Z to
 the accepted laser-rectangle bottom line. It no longer asks for or uses a
@@ -293,23 +311,14 @@ position `9.0`. Choosing `custom` enables an operator-entered archive name.
 It stores the fresh pose, settings readbacks, image, hashes, and metadata but
 never returns a movement target or changes workflow memory.
 
-## Load Run and resume
+## Saved runs
 
-`Load Run` validates a schema-3 evidence manifest, capture contracts, revisions,
-raw hashes, checkpoints, pose, and setting evidence. Loading and selecting a
-position are read-only. A separate confirmed move restores Camera X/Z, Zoom,
-Camera Y, and only the selected ball's active arm. Its order is active-arm Y to
-`max(current Y, loaded final Y + 20000)`, Camera X, Camera Z, Zoom, Camera Y,
-active-arm Z, active-arm X, then final active-arm Y. The inactive arm is never
-moved. Recorded command setpoints are applied only after pose restoration and
-the complete final pose/settings are verified.
-
-Resume is separate again. It requires a fully completed capture checkpoint,
-rejects pending or ambiguous transitions, creates a new child run ID, leaves
-the parent immutable, and imports only prerequisite references. The selected
-checkpoint is immediately recaptured and reviewed with parent geometry shown
-as blue editable seeds; later workflow steps remain blocked until that fresh
-child-run review is accepted.
+Guarded Replay is the only saved-run operator path. The former `Load Run` /
+Move To Loaded Position and Resume From Loaded Checkpoint sequences, their
+Python support, and their offline UI were retired: they presented redundant
+entry points for recovery behaviour Replay already covers. The vision lab's
+read-only loading of saved run images is retained; it is a recognition tool,
+not a motion path.
 
 Standalone saved-run replay defaults to `CHOOSE`. A Tk subprocess lists only
 validated replayable runs newest-first, requires an explicit selection and a
@@ -335,12 +344,11 @@ compact **Offline testing** group in the normal right-hand rail adds only:
 
 - saved-run and capture selectors;
 - a detection-algorithm selector;
-- **Run detection** for the current saved-default or operator-adjusted ROI;
-- **Advanced lab** for the full experimental vision window; and
-- **Load Run / saved positions** for current-compatible runs.
+- **Run detection** for the current saved-default or operator-adjusted ROI; and
+- **Advanced lab** for the full experimental vision window.
 
 Current-compatible and older accepted runs are both listed. Older runs are
-clearly marked `vision-only`; their Load Run button is disabled. Every selected
+clearly marked `vision-only`. Every selected
 `raw_image.bmp` is hash-verified before it enters the UI. Advanced-lab ROI and
 result JSON are written to the ignored, writable folder
 `python_env/log/offline_vision_sessions`.
@@ -376,23 +384,12 @@ evidence. Once a matching real run/manual save exists it is selected
 automatically. Historical evidence lacking the current capture contract is
 rejected even if it reuses the same numeric capture ID.
 
-The right-hand **Offline testing** group contains **Load Run / saved
-positions**. It opens the loaded-run chooser in a separate process with an
-unmistakable `OFFLINE DEMO - NO MOTION` title. The emulator shows the selected
-image, canonical camera/Zoom location, active-arm location, target settings,
-current-to-target deltas, the exact eight-stage elevation-first route,
-inactive-arm policy, and the separate resumable-child-run behavior. Grey dotted
-boxes are current configured ROI defaults; blue shapes are reviewed locations
-carried by the loaded run. The emulator reports the actual number of promoted
-grey defaults available for the selected capture.
-Roles confirmed during the current demo session are passed into the loader as
-blue practice seeds so this behavior can still be inspected safely.
-
-For camera-only positions whose active-arm coordinates are determined from
-live vision rather than hardcoded data, the emulator labels its entry-pose arm
-coordinates as illustrative. A real compatible run supplies the exact recorded
-arm pose. The integrated button does not write operational run memory, connect
-to TestMaster, or execute a stage/settings command.
+The **Load Run / saved positions** emulator was removed together with the Load
+Run and Resume operator sequences. Grey dotted boxes remain the current
+configured ROI defaults and blue shapes remain reviewed locations carried into a
+Retake; the demo still reports how many promoted grey defaults exist for the
+selected capture. No demo control writes operational run memory, connects to
+TestMaster, or executes a stage/settings command.
 
 The review controls use an explicit movement-aware acceptance gate in both the
 demo and machine-launched UI:

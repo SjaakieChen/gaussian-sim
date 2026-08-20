@@ -112,7 +112,7 @@
       "Illu_1": 0.0,
       "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
+      "exposure": 100000.0,
       "source": "explicit active cleanroom lighting regime",
       "zoom_um": 2000.0
     },
@@ -149,8 +149,8 @@
       "zoom_um": 4000.0
     },
     "4.1.4": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.9,
       "exposure": 75005.0,
       "source": "explicit active cleanroom lighting regime",
@@ -184,7 +184,7 @@
       "Illu_1": 0.0,
       "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
+      "exposure": 100000.0,
       "source": "explicit active cleanroom lighting regime",
       "zoom_um": 2000.0
     },
@@ -221,15 +221,15 @@
       "zoom_um": 4000.0
     },
     "8.1.4": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.9,
       "exposure": 75005.0,
       "source": "explicit active cleanroom lighting regime",
       "zoom_um": 4000.0
     }
   },
-  "description": "Migration V17 canonical cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
+  "description": "Migration V19 canonical cleanroom source data. Position 1.1 and 5.1 are the operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 are the operator-trusted chip-entry coordinates. Historical workflow logic is not inherited.",
   "role_default_source": "reference_data/vision_role_defaults.json",
   "role_defaults": {
     "capture_defaults": {
