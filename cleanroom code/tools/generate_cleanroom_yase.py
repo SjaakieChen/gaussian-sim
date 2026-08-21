@@ -79,7 +79,7 @@ AUTOFOCUS_RESULT_PATH = f"{LOG_DIR}/cleanroom_autofocus_result.json"
 # measured on the rig -- a starting value, kept as a named constant so it is a
 # one-line change after supervised timing evidence is collected. The V18
 # 2026-08-13 hotfix uses the same conservative settle interval as captures.
-AUTOFOCUS_SETTLE_DELAY_MS = 200
+AUTOFOCUS_SETTLE_DELAY_MS = 50
 MANUAL_SAVE_ANALOG_READBACKS = (
     ("cam_12_ExpTime", "CameraExposure", "camera_exposure", "camera_exposure_last_change_time"),
     ("Illu_Coax", "IlluCoax", "illu_coax", "illu_coax_last_change_time"),
@@ -156,12 +156,19 @@ TOWER_AXIS_STAGES = {
 # continues to the next axis. X/Z need 40000 um to clear; Y needs 20000 um.
 SAFE_POSITION_RELATIVE_MOVES = (
     ("Align_Y1", 20000.0),
-    ("Align_Y2", 20000.0),
     ("Align_X1", -40000.0),
     ("Align_Z1", 40000.0),
+    ("Align_Y2", 20000.0),
     ("Align_X2", 40000.0),
     ("Align_Z2", -40000.0),
 )
+
+
+def safe_position_description() -> str:
+    operations = "; ".join(
+        f"{stage} {delta_um:+.0f} um" for stage, delta_um in SAFE_POSITION_RELATIVE_MOVES
+    )
+    return f"Safe position relative moves, in order: {operations}."
 
 ENTRY_POINT_FILES = [
     "SUB_CleanroomStartRun_ReadOnly.xseq",
@@ -323,7 +330,11 @@ def copy_standard_images() -> None:
 def start_run_sequence() -> str:
     sequence_name = "SUB_CleanroomStartRun_ReadOnly"
     statements = start(sequence_name)
-    statements.extend(call_python_no_move(base_payload("begin_run"), "CleanroomWorkflowStep", "L_Error_Python"))
+    payload = base_payload("begin_run", evidence_root_dir=EVIDENCE_ROOT)
+    statements.extend(build_json(payload, [], "s_PythonInputJson"))
+    statements.append(tmpython("CleanroomWorkflowStep"))
+    statements.append(display("s_PythonResultJson"))
+    statements.extend(parse_ok("L_Error_Python"))
     statements.append(
         write_file(
             f"{LOG_DIR}/cleanroom_start_run_result.json",
@@ -331,15 +342,22 @@ def start_run_sequence() -> str:
             "b_StartRunResultWritten",
         )
     )
-    statements.append(json_get("String", "run_id", "s_ActiveRunId"))
+    statements.append(json_get("String", "action", "s_NextAction"))
+    statements.append(ifstring("s_NextAction", "=", "run_started"))
+    statements.append(goto("L_RunStarted"))
+    statements.append(ifstring("s_NextAction", "=", "run_start_cancelled"))
+    statements.append(goto("L_RunCancelled"))
+    statements.append(goto("L_Error_Python"))
+    statements.append(json_get("String", "run_id", "s_ActiveRunId", label="L_RunStarted"))
     statements.append(display("s_ActiveRunId"))
-    statements.extend(success(sequence_name, "New cleanroom run started; the UUID was displayed and recorded."))
+    statements.extend(success(sequence_name, "New named cleanroom run started; its timestamped run ID was displayed and recorded.", label_name="L_RunStartedSuccess"))
+    statements.extend(success(sequence_name, "Start Run was cancelled; existing cleanroom memory was preserved.", label_name="L_RunCancelled"))
     statements.extend(python_error_label("L_Error_Python"))
     statements.extend(end())
     return document(
         sequence_name,
         statements,
-        "Create a new UUID-scoped cleanroom run while preserving calibration records; no stage motion is requested.",
+        "Prompt for an operator name and create one timestamp-and-name cleanroom run while preserving calibrations; no stage motion is requested.",
     )
 
 
@@ -552,7 +570,7 @@ def move_to_standard_position_sequence(position_id: str) -> str:
 
 
 def safe_position_sequence() -> str:
-    """Raise both arms first, then separate both balls by exact relative moves."""
+    """Move each ball to safety in the single reviewed axis order."""
 
     sequence_name = "SUB_CleanroomMoveBothBallsToSafePosition_Guarded"
     statements = [
@@ -560,9 +578,7 @@ def safe_position_sequence() -> str:
         *stage_check("L_Error_Fiducial"),
         *get_velocities("align"),
         *display_literal(
-            "Safe position: raise Align_Y1 and Align_Y2 by +20000 um first; then move ball 1 "
-            "Align_X1 -20000 um and Align_Z1 +20000 um; then move ball 2 Align_X2 +20000 um "
-            "and Align_Z2 -20000 um.",
+            safe_position_description(),
             "s_SafePositionStatus",
         ),
     ]
@@ -592,8 +608,8 @@ def safe_position_sequence() -> str:
     return document(
         sequence_name,
         statements,
-        "Guarded manual relative safe-position move. Both +Y arm lifts complete before ball 1 -X/+Z "
-        "and ball 2 +X/-Z lateral separation; every displacement receives a fresh readback check.",
+        "Guarded manual relative safe-position move in the displayed Y1/X1/Z1/Y2/X2/Z2 order; "
+        "every displacement receives a fresh readback check.",
     )
 
 
@@ -618,7 +634,7 @@ def query_camera_y(variable: str) -> str:
 
 
 def autofocus_sequence() -> str:
-    """Manual seven-position autofocus entry point."""
+    """Manual five-position autofocus entry point."""
 
     sequence_name = "SUB_CleanroomAutofocus_Guarded"
 
@@ -634,7 +650,7 @@ def autofocus_sequence() -> str:
         *stage_check("L_Error_Fiducial"),
         *get_velocities("camera"),
         *display_literal(
-            "Cleanroom autofocus: draw the scoring box, then scan seven Camera_Y "
+            "Cleanroom autofocus: draw the scoring box, then scan five Camera_Y "
             "positions per window with no prompt between samples.",
             "s_AutofocusStatus",
         ),
@@ -663,7 +679,7 @@ def autofocus_sequence() -> str:
     return document(
         sequence_name,
         statements,
-        "Guarded seven-position autofocus with measured-best repositioning and one Python review per complete window.",
+        "Guarded five-position autofocus with measured-best repositioning and review only for genuine uncertainty.",
     )
 
 
@@ -673,7 +689,7 @@ def autofocus_loop_statements(
     done_label: str,
     error_label: str,
 ) -> list[str]:
-    """Emit a complete seven-sample adaptive loop after autofocus_start succeeds."""
+    """Emit a complete five-sample adaptive loop after autofocus_start succeeds."""
 
     safe = safe_id(prefix)
     step_label = f"L_Autofocus_{safe}_Step"

@@ -30,11 +30,13 @@ from cleanroom_workflow import (
     DEFAULT_BALL_RADIUS_UM,
     FINAL_TARGETS_UM,
     LASER_RECTANGLE_SHORT_EDGE_UM,
+    OVERLAY_SNAPSHOT_SCHEMA_VERSION,
     RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM,
     ROLE_SPECS,
     capture_settings,
     circle_for_role,
     camera_center_prediction,
+    capture_camera_pose,
     load_cleanroom_data,
     SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS,
     side_center_y_down_um,
@@ -52,7 +54,7 @@ DETECTED_COLOR = "#39c96b"
 SELECTED_COLOR = "#ff2a6d"
 PREVIEW_COLOR = "#27a4ff"
 NEXT_POSITION_COLOR = "#ff4fd8"
-CAMERA_FRAME_COLOR = "#2787ff"
+CAMERA_TARGET_COLOR = "#2787ff"
 LOADED_SEED_COLOR = "#2f7df6"
 GEOMETRY_COLOR = "#ff3b30"
 FIXED_SCALE_COLOR = "#00d4ff"
@@ -91,6 +93,14 @@ NEXT_ZOOM_CAPTURE_BY_SOURCE = {
     "7.1.2": "8.1.1",
     "8.1.1": "8.1.2",
     "8.1.2": "8.1.3",
+}
+NEXT_CAPTURE_BY_SOURCE = {
+    capture_id: capture_ids[index + 1]
+    for capture_ids in (
+        ("2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4"),
+        ("6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4"),
+    )
+    for index, capture_id in enumerate(capture_ids[:-1])
 }
 DEMO_CAPTURE_ORDER = (
     "2.1.1",
@@ -425,7 +435,7 @@ def overlay_snapshot_payload(
             }
         )
     return {
-        "schema_version": 1,
+        "schema_version": OVERLAY_SNAPSHOT_SCHEMA_VERSION,
         "coordinate_frame": "raw_image_pixels_origin_top_left",
         "desktop_or_window_chrome_included": False,
         "colors": {
@@ -434,6 +444,8 @@ def overlay_snapshot_payload(
             "detected": DETECTED_COLOR,
             "selected": SELECTED_COLOR,
             "prediction": NEXT_POSITION_COLOR,
+            "camera_target": CAMERA_TARGET_COLOR,
+            "geometry": GEOMETRY_COLOR,
             "loaded_seed": LOADED_SEED_COLOR,
             "roi": clone(ROI_COLORS),
         },
@@ -487,54 +499,95 @@ def _camera_prediction_indicators(capture_id: str, session: JsonDict) -> list[Js
     prediction = session.get("camera_center_prediction")
     if not isinstance(prediction, dict):
         prediction = camera_center_prediction(capture_id, session)
-    indicators = []
-    if prediction.get("prediction_kind") == "ball_2_top_ball_short_edge_midpoint":
-        for key, label in (
-            ("ball_center_px", "Ball 2 center"),
-            ("short_edge_center_px", "Rectangle short-edge center"),
-        ):
-            point = prediction.get(key)
-            if isinstance(point, dict):
-                indicators.append(
-                    {
-                        "kind": "geometry_point",
-                        "view": "TOP",
-                        "label": label,
-                        "x": float(point["x"]),
-                        "y": float(point["y"]),
-                        "radius": 6.0,
-                    }
-                )
+    indicators: list[JsonDict] = []
+    ball = prediction.get("ball_center_px")
+    edge = prediction.get("short_edge_center_px")
+    target_point = prediction.get("camera_center_target_px")
+    if isinstance(ball, dict) and isinstance(edge, dict) and isinstance(target_point, dict):
+        target = str(prediction.get("target") or CAPTURE_SPECS[capture_id]["target"])
+        ball_label = target.replace("_", " ").title()
+        indicators.extend(
+            [
+                {
+                    "kind": "geometry_point",
+                    "view": "TOP",
+                    "label": f"{ball_label} center",
+                    "x": float(ball["x"]),
+                    "y": float(ball["y"]),
+                    "radius": 6.0,
+                },
+                {
+                    "kind": "geometry_point",
+                    "view": "TOP",
+                    "label": "Rectangle short-edge center",
+                    "x": float(edge["x"]),
+                    "y": float(edge["y"]),
+                    "radius": 6.0,
+                },
+                {
+                    "kind": "geometry_line",
+                    "view": "TOP",
+                    "label": "",
+                    "x1": float(ball["x"]),
+                    "y1": float(ball["y"]),
+                    "x2": float(edge["x"]),
+                    "y2": float(edge["y"]),
+                    "color": GEOMETRY_COLOR,
+                    "width": 2,
+                },
+                {
+                    "kind": "recenter_arrow",
+                    "view": "TOP",
+                    "label": "",
+                    "x1": float(session.get("image_width_px") or 0.0) / 2.0,
+                    "y1": float(session.get("image_height_px") or 0.0) / 2.0,
+                    "x2": float(target_point["x"]),
+                    "y2": float(target_point["y"]),
+                },
+                {
+                    "kind": "recenter_target",
+                    "view": "TOP",
+                    "label": f"{ball_label} midpoint moves to image center",
+                    "x": float(target_point["x"]),
+                    "y": float(target_point["y"]),
+                    "radius": 18.0,
+                },
+            ]
+        )
+        return indicators
     top = prediction.get("top_prediction_px")
     if isinstance(top, dict):
         item = _next_indicator("TOP", str(top["label"]), float(top["x"]), float(top["y"]), float(top["radius"]))
-        item["kind"] = "camera_frame"
+        item["kind"] = "recenter_target"
         indicators.append(item)
     side = prediction.get("side_prediction_px")
     if isinstance(side, dict):
         item = _next_indicator("SIDE", str(side["label"]), float(side["x"]), float(side["y"]), float(side["radius"]))
-        item["kind"] = "camera_frame"
+        item["kind"] = "recenter_target"
         indicators.append(item)
     return indicators
 
 
-def ball_2_midpoint_camera_preview(
+def midpoint_camera_preview(
     prediction: JsonDict,
     request: JsonDict,
     image_size: tuple[int, int],
 ) -> JsonDict:
     """Calculate the operator preview using the same verified camera signs."""
 
-    if prediction.get("prediction_kind") != "ball_2_top_ball_short_edge_midpoint":
+    if prediction.get("prediction_kind") not in {
+        "top_ball_short_edge_midpoint",
+        "ball_2_top_ball_short_edge_midpoint",
+    }:
         return {}
     target = prediction.get("camera_center_target_px")
     scale = prediction.get("camera_axis_scale_um_per_pixel")
     if not isinstance(target, dict) or not isinstance(scale, dict):
-        raise ValueError("Ball 2 midpoint preview is missing target pixels or scale")
+        raise ValueError("midpoint preview is missing target pixels or scale")
     source_x = request.get("after_camera_machine_x_um", request.get("camera_machine_x_um"))
     source_z = request.get("after_camera_machine_z_um", request.get("camera_machine_z_um"))
     if source_x is None or source_z is None:
-        raise ValueError("Ball 2 midpoint preview is missing Camera X/Z readbacks")
+        raise ValueError("midpoint preview is missing Camera X/Z readbacks")
     width_px, height_px = image_size
     target_x_px = float(target["x"])
     target_y_px = float(target["y"])
@@ -556,6 +609,16 @@ def ball_2_midpoint_camera_preview(
         "camera_center_target_px": json.loads(json.dumps(target)),
         "sign_rule": "Camera X uses target-center; Camera Z uses center-target",
     }
+
+
+def ball_2_midpoint_camera_preview(
+    prediction: JsonDict,
+    request: JsonDict,
+    image_size: tuple[int, int],
+) -> JsonDict:
+    """Compatibility alias for older tests and archived callers."""
+
+    return midpoint_camera_preview(prediction, request, image_size)
 
 
 def _rise_side_image_indicator(session: JsonDict, target: str) -> JsonDict:
@@ -602,11 +665,10 @@ def next_position_indicators(capture_id: str, session: JsonDict) -> list[JsonDic
             )
         ]
     if capture_id in CAMERA_MOVEMENT_PREVIEW_IDS:
-        width = float(session.get("image_width_px") or 0.0)
-        height = float(session.get("image_height_px") or 0.0)
-        item = _next_indicator("CAMERA", "next camera frame", width / 2.0, height / 2.0, 36.0)
-        item["kind"] = "camera_frame"
-        return [item]
+        # A Zoom/Camera_Y setpoint alone does not define a future field of view
+        # in current-image pixels. Keep the exact operation in status text and
+        # do not fabricate a centered crop/frame marker.
+        return []
     return []
 
 
@@ -916,6 +978,8 @@ class CleanroomReviewApp(tk.Tk):
         self.selected_detection_index: int | None = None
         self.next_position_indicators: list[JsonDict] = []
         self.pending_submit_result: JsonDict | None = None
+        self.preview_generation = 0
+        self.pending_submit_generation: int | None = None
         self.demo_image_dir = Path(str(request.get("demo_image_dir") or self.image_path.parent))
         requested_demo_ids = [
             str(capture_id)
@@ -1383,7 +1447,20 @@ class CleanroomReviewApp(tk.Tk):
         if self.capture_id in TOWER_MOVEMENT_PREVIEW_IDS:
             parts.append("tower move")
         if self.capture_id in CAMERA_MOVEMENT_PREVIEW_IDS:
-            parts.append("camera move")
+            destination = NEXT_CAPTURE_BY_SOURCE.get(self.capture_id)
+            try:
+                camera_y = (
+                    capture_camera_pose(self.data, destination).get("machine_y_um")
+                    if destination
+                    else None
+                )
+            except Exception:
+                camera_y = None
+            parts.append(
+                f"camera move with Camera_Y {float(camera_y):g} um"
+                if camera_y is not None
+                else "camera move"
+            )
         if next_capture_id:
             try:
                 next_zoom = capture_settings(self.data, next_capture_id).get("zoom_um")
@@ -1771,6 +1848,7 @@ class CleanroomReviewApp(tk.Tk):
     def on_role_changed(self, _event: tk.Event | None = None) -> None:
         if not self.required_roles:
             return
+        self.clear_next_position_preview()
         self.cancel_in_progress()
         self.rois = []
         self.auto_items = []
@@ -1839,6 +1917,7 @@ class CleanroomReviewApp(tk.Tk):
         # Tk calls this command even when an already-selected radio button is
         # clicked again. Preserve an in-progress drag unless the mode changed.
         if new_mode != self.last_mode:
+            self.clear_next_position_preview()
             self.cancel_in_progress()
             self.last_mode = new_mode
         self.selected_detection_index = None
@@ -2237,7 +2316,8 @@ class CleanroomReviewApp(tk.Tk):
                 except Exception:
                     continue
                 self.canvas.create_line(
-                    x1, y1, x2, y2, fill=color, width=4,
+                    x1, y1, x2, y2, fill=color,
+                    width=max(1, int(indicator.get("width") or 4)),
                     tags=("overlay", "review_geometry"),
                 )
                 if label:
@@ -2251,6 +2331,24 @@ class CleanroomReviewApp(tk.Tk):
                         font=("", 9, "bold"), anchor=label_anchor,
                         tags=("overlay", "review_geometry"),
                     )
+                continue
+            if kind == "recenter_arrow":
+                try:
+                    x1, y1 = self.image_to_canvas(float(indicator["x1"]), float(indicator["y1"]))
+                    x2, y2 = self.image_to_canvas(float(indicator["x2"]), float(indicator["y2"]))
+                except Exception:
+                    continue
+                self.canvas.create_line(
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    fill=CAMERA_TARGET_COLOR,
+                    width=3,
+                    arrow=tk.LAST,
+                    arrowshape=(12, 14, 6),
+                    tags=("overlay", "next_position"),
+                )
                 continue
             try:
                 x, y = self.image_to_canvas(float(indicator["x"]), float(indicator["y"]))
@@ -2271,19 +2369,18 @@ class CleanroomReviewApp(tk.Tk):
                     font=("", 9, "bold"), tags=tags,
                 )
                 continue
-            color = CAMERA_FRAME_COLOR if kind == "camera_frame" else NEXT_POSITION_COLOR
-            if kind == "camera_frame":
-                # A blue frame/corner marker is deliberately not ball-shaped:
-                # it communicates a camera-only recenter/zoom.
-                box = max(radius, 16.0)
-                corner = max(8.0, box * 0.35)
-                for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-                    cx, cy = x + sx * box, y + sy * box
-                    self.canvas.create_line(cx, cy, cx - sx * corner, cy, fill=color, width=3, tags=tags)
-                    self.canvas.create_line(cx, cy, cx, cy - sy * corner, fill=color, width=3, tags=tags)
-                self.canvas.create_line(x - arm, y, x + arm, y, fill=color, width=2, tags=tags)
-                self.canvas.create_line(x, y - arm, x, y + arm, fill=color, width=2, tags=tags)
-                self.canvas.create_text(x, y - box - 12, text=label, fill=color, font=("", 9, "bold"), tags=tags)
+            color = CAMERA_TARGET_COLOR if kind == "recenter_target" else NEXT_POSITION_COLOR
+            if kind == "recenter_target":
+                self.canvas.create_line(x - arm, y, x + arm, y, fill=color, width=3, tags=tags)
+                self.canvas.create_line(x, y - arm, x, y + arm, fill=color, width=3, tags=tags)
+                self.canvas.create_oval(
+                    x - 3, y - 3, x + 3, y + 3,
+                    outline=color, fill=color, tags=tags,
+                )
+                self.canvas.create_text(
+                    x, y - arm - 12, text=label, fill=color,
+                    font=("", 9, "bold"), tags=tags,
+                )
                 continue
             self.canvas.create_oval(
                 x - radius,
@@ -2336,9 +2433,11 @@ class CleanroomReviewApp(tk.Tk):
         self.preview_items = []
 
     def clear_next_position_preview(self) -> None:
+        self.preview_generation = int(self.__dict__.get("preview_generation", 0)) + 1
         self.next_position_indicators = []
         self.pending_submit_result = None
-        if hasattr(self, "submit_button"):
+        self.pending_submit_generation = None
+        if "submit_button" in self.__dict__:
             role_setter_mode = bool(self.__dict__.get("role_setter_mode", False))
             role_setter_session_mode = bool(
                 self.__dict__.get("role_setter_session_mode", False)
@@ -2462,6 +2561,7 @@ class CleanroomReviewApp(tk.Tk):
                 "Full-image detection is disabled. Draw a smaller ROI around the feature.",
             )
             return
+        self.clear_next_position_preview()
         if self.role_setter_mode:
             role = self.current_role()
             existing = self.role_rois.get(role)
@@ -2566,6 +2666,7 @@ class CleanroomReviewApp(tk.Tk):
         return vision_roi_to_dict(roi)
 
     def run_roi_detection(self, *, preferred_roi: JsonDict | None = None) -> None:
+        self.clear_next_position_preview()
         if DETECTION_IMPORT_ERROR is not None:
             messagebox.showerror("ROI detection unavailable", DETECTION_IMPORT_ERROR)
             return
@@ -2704,6 +2805,7 @@ class CleanroomReviewApp(tk.Tk):
             )
 
     def on_detection_selected(self, _event: tk.Event | None = None) -> None:
+        self.clear_next_position_preview()
         selection = self.detected_tree.selection()
         self.selected_detection_index = int(selection[0]) if selection else None
         self.redraw_overlays()
@@ -2829,6 +2931,7 @@ class CleanroomReviewApp(tk.Tk):
                 )
             },
             "accepted_roles": sorted(entries),
+            "preview_generation": self.preview_generation,
         }
         if getattr(self, "final_reference_provenance", None):
             session["final_reference_provenance"] = json.loads(json.dumps(self.final_reference_provenance))
@@ -2881,9 +2984,8 @@ class CleanroomReviewApp(tk.Tk):
         show_messages: bool = True,
         activate_submission: bool = True,
     ) -> None:
-        self.pending_submit_result = None
-        if hasattr(self, "submit_button") and not self.role_setter_mode:
-            self.submit_button.configure(text="Execute", state="disabled")
+        self.clear_next_position_preview()
+        preview_generation = self.preview_generation
         entries, defaulted, missing = self.preview_role_entries()
         if missing:
             self.next_position_indicators = []
@@ -2908,7 +3010,7 @@ class CleanroomReviewApp(tk.Tk):
                     session,
                     paired_top_session=paired_top_session,
                 )
-                midpoint_preview = ball_2_midpoint_camera_preview(
+                midpoint_preview = midpoint_camera_preview(
                     session["camera_center_prediction"],
                     self.request,
                     self.image_size,
@@ -2951,6 +3053,7 @@ class CleanroomReviewApp(tk.Tk):
         )
         if activate_submission and all_roles_confirmed:
             self.pending_submit_result = session
+            self.pending_submit_generation = preview_generation
             if hasattr(self, "submit_button"):
                 self.submit_button.configure(text="Execute", state="normal")
         self.redraw_overlays()
@@ -2980,8 +3083,9 @@ class CleanroomReviewApp(tk.Tk):
             target_pose = midpoint_preview["target_camera_pose_um"]
             next_capture_id = NEXT_ZOOM_CAPTURE_BY_SOURCE.get(self.capture_id)
             next_zoom = capture_settings(self.data, next_capture_id).get("zoom_um") if next_capture_id else None
+            target_label = str(prediction.get("target") or "ball").replace("_", " ").title()
             self.status_var.set(
-                "Ball 2 framing preview: "
+                f"{target_label} framing preview: "
                 f"ball ({float(ball['x']):.1f}, {float(ball['y']):.1f}) px; "
                 f"short edge ({float(edge['x']):.1f}, {float(edge['y']):.1f}) px; "
                 f"midpoint ({float(midpoint['x']):.1f}, {float(midpoint['y']):.1f}) px; "
@@ -2991,7 +3095,9 @@ class CleanroomReviewApp(tk.Tk):
             )
         else:
             self.status_var.set(
-                "Preview activated from confirmed roles. Review the marker/geometry, then click Execute; blue is camera-only and red is intersection geometry."
+                "Preview activated from confirmed roles. Review the marker/geometry, then click Execute; "
+                "blue is a calculated recenter target and red is measured geometry. "
+                + self.next_action_text()
             )
 
     def submit_role_setter_roles(self, selected_roles: list[str]) -> None:
@@ -3092,6 +3198,21 @@ class CleanroomReviewApp(tk.Tk):
             messagebox.showwarning(
                 "Preview required",
                 "Click Preview after confirming all roles, review the displayed result, then click Execute.",
+            )
+            return
+
+        binding = self.pending_submit_result.get("preview_binding")
+        bound_generation = (
+            binding.get("preview_generation") if isinstance(binding, dict) else None
+        )
+        if (
+            self.pending_submit_generation != self.preview_generation
+            or bound_generation != self.preview_generation
+        ):
+            self.clear_next_position_preview()
+            messagebox.showwarning(
+                "Preview is stale",
+                "A role, ROI, detection, or related input changed after Preview. Preview again before Execute.",
             )
             return
 

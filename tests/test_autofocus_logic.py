@@ -28,45 +28,45 @@ class PeakScanReversalTests(unittest.TestCase):
         controller = PeakScanController(initial_step_um=10.0)
         controller.start(z_um=100.0)
 
-        outside = self._record_window(controller, (1, 2, 3, 4, 5, 6, 7))
+        outside = self._record_window(controller, (1, 2, 3, 4, 5))
         self.assertEqual(outside.peak_state, "positive outside")
-        self.assertEqual(outside.next_anchor_um, 130.0)
-        self.assertEqual(controller.targets_um(), (130.0, 150.0, 170.0, 190.0, 210.0, 230.0, 250.0))
+        self.assertEqual(outside.next_anchor_um, 120.0)
+        self.assertEqual(controller.targets_um(), (120.0, 140.0, 160.0, 180.0, 200.0))
 
-        bracketed = self._record_window(controller, (10, 9, 8, 7, 6, 5, 4))
+        bracketed = self._record_window(controller, (10, 9, 8, 7, 6))
         self.assertEqual(bracketed.peak_state, "edge bracketed")
         self.assertTrue(bracketed.peak_found)
         self.assertEqual(bracketed.next_mode, "centered")
-        self.assertEqual(bracketed.next_center_um, 130.0)
-        self.assertEqual(bracketed.next_step_um, 50.0)
-        self.assertEqual(controller.targets_um(), (-20.0, 30.0, 80.0, 130.0, 180.0, 230.0, 280.0))
+        self.assertEqual(bracketed.next_center_um, 120.0)
+        self.assertEqual(bracketed.next_step_um, 25.0)
+        self.assertEqual(controller.targets_um(), (70.0, 95.0, 120.0, 145.0, 170.0))
 
     def test_negative_outside_then_positive_reversal_refines_shared_edge(self) -> None:
         controller = PeakScanController(initial_step_um=10.0)
         controller.start(z_um=100.0)
 
-        outside = self._record_window(controller, (7, 6, 5, 4, 3, 2, 1))
+        outside = self._record_window(controller, (5, 4, 3, 2, 1))
         self.assertEqual(outside.peak_state, "negative outside")
-        self.assertEqual(outside.next_anchor_um, 70.0)
-        self.assertEqual(controller.targets_um(), (70.0, 50.0, 30.0, 10.0, -10.0, -30.0, -50.0))
+        self.assertEqual(outside.next_anchor_um, 80.0)
+        self.assertEqual(controller.targets_um(), (80.0, 60.0, 40.0, 20.0, 0.0))
 
-        bracketed = self._record_window(controller, (10, 9, 8, 7, 6, 5, 4))
+        bracketed = self._record_window(controller, (10, 9, 8, 7, 6))
         self.assertEqual(bracketed.peak_state, "edge bracketed")
         self.assertTrue(bracketed.peak_found)
         self.assertEqual(bracketed.next_mode, "centered")
-        self.assertEqual(bracketed.next_center_um, 70.0)
-        self.assertEqual(bracketed.next_step_um, 50.0)
-        self.assertEqual(controller.targets_um(), (-80.0, -30.0, 20.0, 70.0, 120.0, 170.0, 220.0))
+        self.assertEqual(bracketed.next_center_um, 80.0)
+        self.assertEqual(bracketed.next_step_um, 25.0)
+        self.assertEqual(controller.targets_um(), (30.0, 55.0, 80.0, 105.0, 130.0))
 
     def test_directional_far_edge_still_continues_outward(self) -> None:
         controller = PeakScanController(initial_step_um=10.0)
         controller.start(z_um=100.0)
-        self._record_window(controller, (1, 2, 3, 4, 5, 6, 7))
+        self._record_window(controller, (1, 2, 3, 4, 5))
 
-        continued = self._record_window(controller, (1, 2, 3, 4, 5, 6, 7))
+        continued = self._record_window(controller, (1, 2, 3, 4, 5))
         self.assertEqual(continued.peak_state, "positive outside")
         self.assertEqual(continued.next_mode, "directional")
-        self.assertEqual(continued.next_anchor_um, 250.0)
+        self.assertEqual(continued.next_anchor_um, 200.0)
         self.assertEqual(continued.next_step_um, 20.0)
 
 

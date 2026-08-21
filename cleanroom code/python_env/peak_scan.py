@@ -1,6 +1,6 @@
-"""Pure seven-position autofocus scan-window logic.
+"""Pure five-position autofocus scan-window logic.
 
-Every decision is made from one complete seven-sample window.  The module has
+Every decision is made from one complete five-sample window.  The module has
 no camera, UI, YASE, or file dependency, which keeps the motion policy cheap to
 test independently from the machine bridge.
 """
@@ -11,10 +11,10 @@ import math
 from dataclasses import dataclass
 
 
-WINDOW_SIZE = 7
+WINDOW_SIZE = 5
 BATCH_SIZE = WINDOW_SIZE  # compatibility name used by the YASE/Python bridge
 MAX_STEP_UM = 500.0
-MIN_REFINEMENT_STEP_UM = 50.0
+MIN_REFINEMENT_STEP_UM = 25.0
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ class BatchPoint:
 
 @dataclass(frozen=True)
 class BatchAnalysis:
-    """Decision made after exactly seven valid move/captures."""
+    """Decision made after exactly five valid move/captures."""
 
     peak_state: str
     peak_found: bool
@@ -52,7 +52,8 @@ class BatchAnalysis:
 def centered_targets(center_um: float, step_um: float) -> tuple[float, ...]:
     center = _finite(center_um, "center_um")
     step = _positive_step(step_um)
-    return tuple(center + offset * step for offset in (-3, -2, -1, 0, 1, 2, 3))
+    half_window = WINDOW_SIZE // 2
+    return tuple(center + offset * step for offset in range(-half_window, half_window + 1))
 
 
 def directional_targets(anchor_um: float, step_um: float, direction: int) -> tuple[float, ...]:
@@ -72,7 +73,7 @@ def analyze_batch(
     mode: str = "centered",
     last_peak_um: float | None = None,
 ) -> BatchAnalysis:
-    """Analyze one complete centered or directional seven-point window.
+    """Analyze one complete centered or directional five-point window.
 
     ``origin`` remains accepted for older callers, but it is used only as the
     centered-window anchor.  Its score is never included in the decision.
@@ -231,7 +232,7 @@ def analyze_batch(
 
 
 class PeakScanController:
-    """State machine for complete seven-position focus windows."""
+    """State machine for complete five-position focus windows."""
 
     def __init__(self, *, initial_step_um: float = 400.0, initial_direction: int = 1) -> None:
         self.step_um = _positive_step(initial_step_um)

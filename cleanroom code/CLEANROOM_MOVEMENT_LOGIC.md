@@ -15,10 +15,13 @@ and operator choices are Python UI actions. No YASE modal dialogs are used.
 
 ## Run and calibration state
 
-`begin_run` creates a new UUID run, preserves reusable calibration records,
-and clears operational captures, predictions, transitions, anchors, and ready
-flags. Every movement-producing command rejects a missing, completed, or
-mismatched run.
+`begin_run` asks for an operator run name and creates one
+`YYYYMMDDTHHMMSS_<normalized-name>` run ID. The same ID names the evidence
+folder and every operational record. Cancelling or rejecting the name changes
+nothing. A successful start preserves reusable calibration records and clears
+operational captures, predictions, transitions, anchors, and ready flags.
+Every movement-producing command rejects a missing, completed, mismatched, or
+old-contract run.
 
 Calibration records are:
 
@@ -60,9 +63,12 @@ readback into the active anchor.
 | `4.1.4` | `8.1.4` | fine ball capture; preserve previous lateral camera pose and Zoom |
 
 Camera-only predictions are calculated from an accepted source capture,
-stored with the source revision/hash/readbacks, displayed as blue frame
-markers, and rejected if stale. Retake makes no camera/tower move, re-commands
-all four capture settings, waits 200 ms, and records fresh readbacks; confirmed roles are carried into the fresh replacement review and
+stored with the source revision/hash/readbacks, displayed as blue target
+crosshairs/arrows when an image-space target exists, and rejected if stale.
+Camera-Y/Zoom-only steps show their setpoints in status text without inventing
+a canvas marker. Retake makes no camera/tower move and does not re-command
+capture settings, so the operator's live values survive; it records fresh
+readbacks with the replacement image. Confirmed roles are carried into the fresh replacement review and
 remain editable. A submitted capture must match the current raw-image hash
 and, when a prediction exists, its accepted preview binding.
 
@@ -72,11 +78,11 @@ and, when a prediction exists, its accepted preview binding.
   coarse-top review with Y from their own side review into the target frame
   for `3.1.1` and `7.1.1`.
 - `3.1.1` and `7.1.1` recenter the side view for `3.1.2` and `7.1.2`.
-- `4.1.1` and `4.1.2` use the accepted top rectangle for the Ball 1 zoom
-  transitions.
-- `8.1.1` and `8.1.2` require `ball_2_top_ball` and center Camera X/Z on the
-  midpoint between the ball center and reviewed rectangle short-edge center.
-  Camera X/Z move first, followed by Zoom. There is no fixed 40-pixel offset.
+- `4.1.1`/`4.1.2` and `8.1.1`/`8.1.2` require their matching top-ball role and
+  center Camera X/Z on the midpoint between the ball center and reviewed
+  rectangle short-edge center. Both balls use the same red geometry points and
+  connector plus blue midpoint crosshair/arrow. Camera X/Z move first,
+  followed by Zoom. There is no fixed 40-pixel offset.
 - Camera X/Z/Zoom at `4.1.3` and `8.1.3` are preserved through the matching
   fine-ball capture.
 
@@ -108,8 +114,9 @@ parsed for inspection only and never contributes to an active move.
 placement `Y = 0`: the ball centre is aligned to the lasing edge, not the air
 edge. The `P_lasing -> P_air` segment supplies the 150 um scale and nothing
 else; it is not an origin. The two earlier routes are stated against the same
-zero via `TRENCH_TOP_SIDE_Y_DOWN_UM = -150 um`, so restating the origin left
-their commanded motion unchanged. An anchor whose `side_y_convention` is not
+zero with the air edge at `AIR_EDGE_SIDE_Y_DOWN_UM = -150 um`, so restating
+the origin left their commanded motion unchanged. An anchor whose
+`side_y_convention` is not
 `p_lasing_short_origin_air_to_lasing_signed_axis_v3` fails closed and requires
 a fresh side capture, so no anchor measured against the retired air-edge origin
 can be inherited.
@@ -119,15 +126,15 @@ scale; the fixed ball diameter is used only by explicitly coarse calculations.
 
 ## Height targets and sign
 
-Ball radius is 250 um. The trench top sits at `side_y_down_um = -150 um`
-(`TRENCH_TOP_SIDE_Y_DOWN_UM`), one 150 um side height above the lasing-edge
-zero, so trench-relative targets carry that offset.
+Ball radius is 250 um. The reviewed air edge sits at
+`side_y_down_um = -150 um` (`AIR_EDGE_SIDE_Y_DOWN_UM`), one labeled 150 um
+height above the lasing-edge zero. The active targets are stated directly
+against that reviewed air edge; no obsolete trench-floor constant survives.
 
-- A center 700 um above the trench surface is 950 um opposite the labeled
-  down direction from the trench top: `-150 - (700 + 250) = -1100 um`.
-- A center 100 um above the trench floor: `-150 + (300 - (100 + 250)) = -200 um`.
-- A center with a 150 um Ball 2 surface gap is 400 um along the labeled down
-  direction from the trench top: `150 + 250 = +400 um`.
+- The rise target is 950 um opposite the labeled down direction from the air
+  edge: `-150 - (700 + 250) = -1100 um`.
+- The coarse target is 50 um above the air edge: `-150 - 50 = -200 um`.
+- Ball 2 retains its confirmed `+400 um` final side target.
 
 Since machine Y increases upward, conversion from side-down displacement to
 machine-Y displacement reverses the sign. The signed transform stored with
@@ -162,25 +169,25 @@ the pose and that preset are copied from the operator's manual save
 ## Autofocus movement
 
 Autofocus is Camera_Y only. Setup uses an operator-drawn rectangular box whose
-interior is exactly the scored pixel region. A complete window contains seven
+interior is exactly the scored pixel region. A complete window contains five
 positions centered on the current height. The initial interval is 400 um, the
-maximum is 500 um, and the refinement floor is 50 um.
+maximum is 500 um, and the refinement floor is 25 um. Each autofocus move
+settles for 50 ms before the image is acquired.
 
 - unique interior maximum: move to it, halve the interval without going below
-  50 um, recenter, and continue automatically;
+  25 um, recenter, and continue automatically;
 - maximum at either window end: continue from that measured endpoint and
   double the interval up to 500 um;
 - immediate directional reversal: treat the shared measured edge as bracketed,
   center there, and halve the interval;
 - multiple local peaks with one unique highest sample: move to that tallest
-  measured sample and ask the operator whether to stop or continue; Continue
-  uses it as the next center with the halved interval;
+  measured sample and continue automatically using it as the next center;
 - tie, invalid score/readback, incomplete window, or inconsistent state:
   fail closed.
 
 Only exact measured samples are eligible targets. Ordinary windows do not ask
-for a Continue click. At 50 um spacing a unique peak completes automatically;
-a multiple-peak window asks again. `Autofocus+Retake` then captures a fresh
+for a Continue click. At 25 um spacing a unique highest peak completes
+automatically, including a multi-peak window. `Autofocus+Retake` then captures a fresh
 same-ID frame and invalidates the earlier review frame.
 
 ## Saved runs

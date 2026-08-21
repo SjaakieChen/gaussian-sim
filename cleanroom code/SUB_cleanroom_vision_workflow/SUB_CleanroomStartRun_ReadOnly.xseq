@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 <Sequence>
    <Comment>SUB_CleanroomStartRun_ReadOnly</Comment>
-   <Comment>Create a new UUID-scoped cleanroom run while preserving calibration records; no stage motion is requested.</Comment>
+   <Comment>Prompt for an operator name and create one timestamp-and-name cleanroom run while preserving calibrations; no stage motion is requested.</Comment>
    <Comment>Cleanroom implementation. Review MACHINE_CONFIGURATION.md and COMMON_MISTAKES.md before machine use.</Comment>
    <Statement Label="L_Start" Editable="FALSE" Name="****" Library="XSEQFlowControl">
       <Parameter Name="Comment" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
@@ -29,7 +29,7 @@
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonStatus" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;begin_run&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;}" />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="{&quot;schema_version&quot;:3,&quot;command&quot;:&quot;begin_run&quot;,&quot;memory_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;memory_output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;output_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json&quot;,&quot;data_path&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json&quot;,&quot;evidence_root_dir&quot;:&quot;D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence&quot;}" />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonInputJson" />
    </Statement>
@@ -85,6 +85,31 @@
    </Statement>
    <Statement Label="" Editable="FALSE" Name="JSON_GetFieldValueString" Library="JSON">
       <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
+      <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="action" />
+      <Parameter Name="Value" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_NextAction" />
+      <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifstring" Library="Standard">
+      <Parameter Name="String1" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_NextAction" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
+      <Parameter Name="String2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="run_started" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_RunStarted" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="ifstring" Library="Standard">
+      <Parameter Name="String1" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_NextAction" />
+      <Parameter Name="Comp" Description="" Type="Enum Word" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="=" />
+      <Parameter Name="String2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="run_start_cancelled" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_RunCancelled" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_Error_Python" />
+   </Statement>
+   <Statement Label="L_RunStarted" Editable="FALSE" Name="JSON_GetFieldValueString" Library="JSON">
+      <Parameter Name="JSONString in" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_PythonResultJson" />
       <Parameter Name="Path" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="run_id" />
       <Parameter Name="Value" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ActiveRunId" />
       <Parameter Name="JSONString out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_PythonResultJsonParsed" />
@@ -92,12 +117,24 @@
    <Statement Label="" Editable="FALSE" Name="DisplayStatus" Library="Standard">
       <Parameter Name="Status text" Description="" Type="String" Direction="Input" ValueType="Variable" VariableName="s_ActiveRunId" />
    </Statement>
-   <Statement Label="L_Success" Editable="FALSE" Name="set" Library="Standard">
+   <Statement Label="L_RunStartedSuccess" Editable="FALSE" Name="set" Library="Standard">
       <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
       <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
    </Statement>
    <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
-      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New cleanroom run started; the UUID was displayed and recorded." />
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="New named cleanroom run started; its timestamped run ID was displayed and recorded." />
+      <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
+      <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="Goto" Library="XSEQFlowControl">
+      <Parameter Name="Label" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="L_End" />
+   </Statement>
+   <Statement Label="L_RunCancelled" Editable="FALSE" Name="set" Library="Standard">
+      <Parameter Name="Value" Description="" Type="DBL" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="0.0" />
+      <Parameter Name="Number out" Description="" Type="DBL" Direction="Output" ValueType="Variable" VariableName="d_ErrorType" />
+   </Statement>
+   <Statement Label="" Editable="FALSE" Name="SetString" Library="Standard">
+      <Parameter Name="String 1" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="Start Run was cancelled; existing cleanroom memory was preserved." />
       <Parameter Name="String 2" Description="" Type="String" Direction="Input" ValueType="Constant" NumericValue="0.0" StringValue="" />
       <Parameter Name="String out" Description="" Type="String" Direction="Output" ValueType="Variable" VariableName="s_ErrorMessage" />
    </Statement>
@@ -135,7 +172,7 @@
       <Tag>cleanroom_entry_point</Tag>
    </SequenceTags>
    <History>
-      <Sequence-Description>Create a new UUID-scoped cleanroom run while preserving calibration records; no stage motion is requested.</Sequence-Description>
+      <Sequence-Description>Prompt for an operator name and create one timestamp-and-name cleanroom run while preserving calibrations; no stage motion is requested.</Sequence-Description>
       <Entry>Generated root cleanroom YASE workflow</Entry>
    </History>
 </Sequence>

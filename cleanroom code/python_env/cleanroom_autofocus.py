@@ -1,4 +1,4 @@
-"""Seven-position centered/adaptive autofocus: TMPython entry point.
+"""Five-position centered/adaptive autofocus: TMPython entry point.
 
 Called repeatedly by ``SUB_CleanroomAutofocus_Guarded.xseq`` inside one
 continuous guarded run (see that file's generator,
@@ -7,7 +7,7 @@ motion (``MoveStage``) and image capture (``Grab``/``IMAQWriteFile``); this
 module only computes the next move target, scores retaken images, tracks
 where the sharpness peak is being bracketed to, and shows the operator two
    small dialogs (draw/adjust the rectangular scoring box once; a peak-scan
-   decision only when a window is uncertain or contains multiple peaks).
+   decision only when a window is genuinely uncertain).
 
 Status: statically validated, not yet machine-run -- see the
 ``autofocus_prototype`` folder's README and this module's own docstring
@@ -25,21 +25,21 @@ Five commands, dispatched via ``CleanroomAutofocusStep.run()``'s
   in-progress batch.
 * ``autofocus_record_step`` -- called right after YASE has moved and
   retaken. Scores the new frame, records it into the current window (no UI).
-  Returns ``action: "continue_batch"`` while the window (7 points) is still
+  Returns ``action: "continue_batch"`` while the window (5 points) is still
   filling, or ``action: "batch_ready"`` once it is full.
 * ``autofocus_batch_review`` -- called once a window is full. Analyzes all
-  7 points (see ``peak_scan.analyze_batch``), updates the adaptive scan state,
+  5 points (see ``peak_scan.analyze_batch``), updates the adaptive scan state,
   and requests a move to the unique measured best point. A tied window has no
   safe automatic target and requests review without a move.
 * ``autofocus_window_review`` -- verifies the best-point Camera_Y readback,
-  then shows exactly one review dialog for the completed seven-sample window.
+  then shows a review dialog only for a genuinely uncertain completed window.
   The operator may continue, accept the measured focus, or cancel so the
   calling capture is forced through a fresh retake.
 
-The operator is only ever prompted after a full window of 7 moves, not after
-every single move -- individual moves within a batch are fully automatic.
+The operator is prompted only when a complete five-sample window is genuinely
+uncertain; individual moves and unique tallest multiple-peak refinements are automatic.
 There is deliberately no travel or step-count safety cap: the per-batch
-bound (exactly 7 reviewed samples with spacing capped at 500 um) is the safety
+bound (exactly 5 samples with spacing capped at 500 um) is the safety
 property, and the operator can always stop from the review UI.
 
 Each ``TMPython_ExecuteScript`` call is a fresh Python interpreter -- there
@@ -87,11 +87,18 @@ from cleanroom_focus_metrics import (  # noqa: E402
     read_grayscale_image,
     score_image_box,
 )
-from peak_scan import BatchAnalysis, BatchPoint, PeakScanController  # noqa: E402
+from peak_scan import (  # noqa: E402
+    BATCH_SIZE,
+    MAX_STEP_UM,
+    MIN_REFINEMENT_STEP_UM,
+    BatchAnalysis,
+    BatchPoint,
+    PeakScanController,
+)
 
 JsonDict = dict[str, Any]
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 ATOMIC_REPLACE_ATTEMPTS = 20
 ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 
@@ -104,10 +111,7 @@ ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 FOCUS_STAGE = "Camera_Y"
 
 INITIAL_STEP_UM = 400.0
-MAX_STEP_UM = 500.0
-BATCH_SIZE = 7  # one complete centered/directional autofocus window
 READBACK_TOLERANCE_UM = 1.0
-MIN_REFINEMENT_STEP_UM = 50.0
 
 # Which of score_image_box()'s two metrics drives the peak/gradient
 # decisions. Tenengrad (mean squared Sobel gradient magnitude) works on first
@@ -131,7 +135,7 @@ ZOOM_STEP_FACTOR = 1.25
 
 
 class CleanroomAutofocusStep(TMPythonStatementJ):
-    """TMPython entry point for the seven-position autofocus loop."""
+    """TMPython entry point for the five-position autofocus loop."""
 
     def run(self, params_in: JsonDict) -> JsonDict:
         try:
@@ -253,12 +257,12 @@ def autofocus_start(params_in: JsonDict) -> JsonDict:
             f"Rectangular ROI set at {FOCUS_STAGE}={current_camera_y_um:,.1f} um. "
             f"The first complete window is centered here with {BATCH_SIZE} commanded "
             f"move/captures at {INITIAL_STEP_UM:,.0f} um spacing; first target is "
-            f"{current_camera_y_um - 3 * INITIAL_STEP_UM:,.1f} um."
+            f"{current_camera_y_um - (BATCH_SIZE // 2) * INITIAL_STEP_UM:,.1f} um."
         ),
         "move_count": 0,
         "window_size": BATCH_SIZE,
         "step_um": INITIAL_STEP_UM,
-        "first_target_camera_y_um": current_camera_y_um - 3 * INITIAL_STEP_UM,
+        "first_target_camera_y_um": current_camera_y_um - (BATCH_SIZE // 2) * INITIAL_STEP_UM,
     }
     write_json_atomic(result, params_in.get("output_path"))
     return result
@@ -426,7 +430,7 @@ def autofocus_batch_review(params_in: JsonDict) -> JsonDict:
 
 
 def autofocus_window_review(params_in: JsonDict) -> JsonDict:
-    """Verify the best-point move, then show one review for all seven samples."""
+    """Verify the best-point move and pause only for genuine uncertainty."""
 
     current_camera_y_um = finite_float(params_in.get("current_camera_y_um"), "current_camera_y_um")
     state = load_autofocus_state(params_in)
@@ -460,7 +464,7 @@ def autofocus_window_review(params_in: JsonDict) -> JsonDict:
         (samples[0].get("step_um") if samples else None) or completed_window.get("step_um") or controller.step_um,
         "autofocus scan step",
     )
-    needs_operator_decision = analysis.peak_state in {"multiple peaks", "uncertain"}
+    needs_operator_decision = analysis.peak_state == "uncertain"
     if needs_operator_decision:
         dialog = open_autofocus_dialog(
             best_image_path,
@@ -532,8 +536,8 @@ def describe_batch_analysis(analysis: BatchAnalysis, controller: PeakScanControl
     if analysis.peak_state == "multiple peaks":
         return (
             f"MULTIPLE PEAKS: tallest measured sample is {FOCUS_STAGE}={analysis.peak_z_um:,.1f} um "
-            f"(score {analysis.peak_score:,.1f}). Continue centers the next window here at "
-            f"{controller.step_um:g} um spacing; Stop accepts this tallest peak."
+            f"(score {analysis.peak_score:,.1f}). The next window automatically centers here at "
+            f"{controller.step_um:g} um spacing."
         )
     if analysis.peak_state == "uncertain":
         return f"UNCERTAIN: {analysis.uncertain_reason}. No automatic next scan is authorized."

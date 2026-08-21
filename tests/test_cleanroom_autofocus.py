@@ -1,6 +1,6 @@
 """Current box-ROI autofocus logic and TMPython orchestration tests.
 
-The live path is seven measured Camera_Y positions per complete window. Python
+The live path is five measured Camera_Y positions per complete window. Python
 selects/proposes targets; YASE owns movement and returns the exact readback.
 Tk is replaced in tests, so no display or machine is required.
 """
@@ -117,13 +117,13 @@ def test_box_roi_rejects_invalid_values(roi):
         fm.box_shape_from_dict(roi)
 
 
-def test_centered_and_directional_targets_are_exactly_seven_positions():
-    assert ps.WINDOW_SIZE == 7
+def test_centered_and_directional_targets_are_exactly_five_positions():
+    assert ps.WINDOW_SIZE == 5
     assert ps.centered_targets(1000.0, 100.0) == pytest.approx(
-        (700.0, 800.0, 900.0, 1000.0, 1100.0, 1200.0, 1300.0)
+        (800.0, 900.0, 1000.0, 1100.0, 1200.0)
     )
     assert ps.directional_targets(1000.0, 100.0, -1) == pytest.approx(
-        (1000.0, 900.0, 800.0, 700.0, 600.0, 500.0, 400.0)
+        (1000.0, 900.0, 800.0, 700.0, 600.0)
     )
     with pytest.raises(ValueError, match="must not exceed"):
         ps.centered_targets(0.0, 500.1)
@@ -132,18 +132,18 @@ def test_centered_and_directional_targets_are_exactly_seven_positions():
 def test_controller_rejects_incomplete_window_and_wrong_readback():
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=-1000.0)
-    assert controller.next_target_um() == pytest.approx(-2200.0)
+    assert controller.next_target_um() == pytest.approx(-1800.0)
     with pytest.raises(ValueError, match="does not match expected target"):
-        controller.record_step(z_um=-2198.0, score=1.0, position_tolerance_um=1.0)
+        controller.record_step(z_um=-1798.0, score=1.0, position_tolerance_um=1.0)
     with pytest.raises(RuntimeError, match="not complete"):
         controller.finish_batch()
 
 
-@pytest.mark.parametrize("peak_index", [1, 2, 3, 4, 5])
+@pytest.mark.parametrize("peak_index", [1, 2, 3])
 def test_each_interior_peak_recenters_and_halves_spacing(peak_index):
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=1000.0)
-    scores = [100.0 - float((index - peak_index) ** 2) for index in range(7)]
+    scores = [100.0 - float((index - peak_index) ** 2) for index in range(5)]
     targets = _record_window(controller, scores)
     analysis = controller.finish_batch()
     assert analysis.peak_state == "interior"
@@ -160,8 +160,8 @@ def test_each_interior_peak_recenters_and_halves_spacing(peak_index):
 @pytest.mark.parametrize(
     ("scores", "direction", "state", "expected_anchor"),
     [
-        ([7, 6, 5, 4, 3, 2, 1], -1, "negative outside", -200.0),
-        ([1, 2, 3, 4, 5, 6, 7], 1, "positive outside", 2200.0),
+        ([5, 4, 3, 2, 1], -1, "negative outside", 200.0),
+        ([1, 2, 3, 4, 5], 1, "positive outside", 1800.0),
     ],
 )
 def test_centered_endpoint_expands_from_measured_outer_edge_before_any_interior_peak(
@@ -182,17 +182,17 @@ def test_centered_endpoint_expands_from_measured_outer_edge_before_any_interior_
 def test_smaller_centered_rescan_escapes_from_last_valid_peak():
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    _record_window(controller, [1, 2, 4, 9, 4, 2, 1])
+    _record_window(controller, [1, 4, 9, 4, 1])
     controller.finish_batch()
     assert controller.last_peak_um == pytest.approx(0.0)
     assert controller.step_um == pytest.approx(200.0)
 
-    _record_window(controller, [1, 2, 3, 4, 5, 6, 7])
+    _record_window(controller, [1, 2, 3, 4, 5])
     analysis = controller.finish_batch()
     assert analysis.peak_state == "positive outside"
-    assert analysis.next_anchor_um == pytest.approx(600.0)
+    assert analysis.next_anchor_um == pytest.approx(400.0)
     assert analysis.next_step_um == pytest.approx(400.0)
-    assert controller.targets_um() == pytest.approx((600, 1000, 1400, 1800, 2200, 2600, 3000))
+    assert controller.targets_um() == pytest.approx((400, 800, 1200, 1600, 2000))
 
 
 def test_directional_far_endpoint_continues_from_measured_endpoint():
@@ -200,11 +200,11 @@ def test_directional_far_endpoint_continues_from_measured_endpoint():
     controller.start(z_um=0.0)
     controller.mode = "directional"
     controller.anchor_um = 0.0
-    targets = _record_window(controller, [1, 2, 3, 4, 5, 6, 7])
+    targets = _record_window(controller, [1, 2, 3, 4, 5])
     analysis = controller.finish_batch()
     assert analysis.next_anchor_um == pytest.approx(targets[-1])
     assert analysis.next_step_um == pytest.approx(500.0)
-    assert controller.targets_um() == pytest.approx(tuple(targets[-1] + 500 * i for i in range(7)))
+    assert controller.targets_um() == pytest.approx(tuple(targets[-1] + 500 * i for i in range(5)))
 
 
 @pytest.mark.parametrize("direction", [-1, 1])
@@ -214,38 +214,38 @@ def test_directional_start_endpoint_brackets_shared_edge_in_both_directions(dire
     controller.mode = "directional"
     controller.anchor_um = 100.0
     controller.last_peak_um = -50.0
-    _record_window(controller, [9, 7, 6, 5, 4, 3, 2])
+    _record_window(controller, [9, 7, 6, 5, 4])
     analysis = controller.finish_batch()
     assert analysis.peak_state == "edge bracketed"
     assert analysis.peak_found is True
     assert analysis.direction_hint == -direction
     assert analysis.next_anchor_um == pytest.approx(100.0)
     assert analysis.next_step_um == pytest.approx(100.0)
-    assert controller.targets_um() == pytest.approx((-200, -100, 0, 100, 200, 300, 400))
+    assert controller.targets_um() == pytest.approx((-100, 0, 100, 200, 300))
 
 
 def test_tied_maximum_is_uncertain_and_has_no_automatic_target():
-    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 2, 5, 4, 5, 2, 1])]
-    analysis = ps.analyze_batch(points, step_um=1.0, center_um=3.0)
+    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 5, 4, 5, 1])]
+    analysis = ps.analyze_batch(points, step_um=1.0, center_um=2.0)
     assert analysis.peak_state == "uncertain"
     assert analysis.peak_z_um is None
     assert "tie" in str(analysis.uncertain_reason)
 
 
-def test_unique_best_with_multiple_local_peaks_pauses_at_tallest_peak():
-    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 5, 1, 4, 2, 8, 1])]
-    analysis = ps.analyze_batch(points, step_um=1.0, center_um=3.0)
+def test_unique_best_with_multiple_local_peaks_selects_tallest_peak():
+    points = [ps.BatchPoint(float(index), score) for index, score in enumerate([1, 5, 1, 8, 1])]
+    analysis = ps.analyze_batch(points, step_um=1.0, center_um=2.0)
     assert analysis.peak_state == "multiple peaks"
     assert analysis.peak_found is True
-    assert analysis.peak_index == 5
-    assert analysis.peak_z_um == pytest.approx(5.0)
+    assert analysis.peak_index == 3
+    assert analysis.peak_z_um == pytest.approx(3.0)
     assert analysis.diagnostic == "multiple_local_peaks"
 
 
 def test_controller_serialization_round_trip_preserves_adaptive_state():
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    _record_window(controller, [1, 3, 9, 3, 1])
     controller.finish_batch()
     restored = af.deserialize_controller(af.serialize_controller(controller))
     assert restored.center_um == pytest.approx(controller.center_um)
@@ -291,8 +291,8 @@ def test_autofocus_start_uses_preconfigured_box_and_first_negative_edge(tmp_path
     )
     assert result["action"] == "loop"
     assert result["move_count"] == 0
-    assert result["window_size"] == 7
-    assert result["first_target_camera_y_um"] == pytest.approx(-2200.0)
+    assert result["window_size"] == 5
+    assert result["first_target_camera_y_um"] == pytest.approx(-1800.0)
     state = json.loads(state_path.read_text(encoding="utf-8"))
     assert state["capture_id"] == "8.1.4"
     assert state["roi"]["kind"] == "rectangle"
@@ -310,15 +310,15 @@ def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_p
     target = af.autofocus_next_target({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     assert target["action"] == "move"
     assert target["move_count"] == 1
-    assert target["target_camera_y_um"] == pytest.approx(-2200.0)
+    assert target["target_camera_y_um"] == pytest.approx(-1800.0)
     monkeypatch.setattr(af, "focus_score", lambda *a, **k: 123.0)
     record = af.autofocus_record_step(
         {
             "schema_version": 2,
             "state_path": str(state_path),
             "image_path": str(image_path),
-            "commanded_camera_y_um": -2200.0,
-            "current_camera_y_um": -2199.5,
+            "commanded_camera_y_um": -1800.0,
+            "current_camera_y_um": -1799.5,
             "evidence_root_dir": str(tmp_path / "evidence"),
         }
     )
@@ -337,8 +337,8 @@ def test_next_target_and_record_step_enforce_commanded_and_actual_readback(tmp_p
                 "schema_version": af.SCHEMA_VERSION,
                 "state_path": str(state_path),
                 "image_path": str(image_path),
-                "commanded_camera_y_um": -1800.0,
-                "current_camera_y_um": -1798.0,
+                "commanded_camera_y_um": -1400.0,
+                "current_camera_y_um": -1398.0,
             }
         )
 
@@ -349,13 +349,13 @@ def test_batch_review_moves_to_unique_best_then_continues_without_dialog(tmp_pat
     _write_disk_image(image_path)
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    targets = _record_window(controller, [1, 2, 4, 9, 4, 2, 1])
+    targets = _record_window(controller, [1, 4, 9, 4, 1])
     _state_for_controller(state_path, controller, image_path=image_path)
 
     analysis = af.autofocus_batch_review({"schema_version": 2, "state_path": str(state_path)})
     assert analysis["action"] == "move_to_best"
     assert analysis["move_count"] == 1
-    assert analysis["target_camera_y_um"] == pytest.approx(targets[3])
+    assert analysis["target_camera_y_um"] == pytest.approx(targets[2])
 
     captured: dict[str, object] = {}
 
@@ -369,12 +369,12 @@ def test_batch_review_moves_to_unique_best_then_continues_without_dialog(tmp_pat
             "schema_version": 2,
             "state_path": str(state_path),
             "image_path": str(image_path),
-            "current_camera_y_um": targets[3],
+            "current_camera_y_um": targets[2],
         }
     )
     assert result["action"] == "continue"
     assert result["move_count"] == 0
-    assert result["selected_best_camera_y_um"] == pytest.approx(targets[3])
+    assert result["selected_best_camera_y_um"] == pytest.approx(targets[2])
     assert captured == {}
 
 
@@ -384,7 +384,7 @@ def test_tied_window_reviews_without_move_and_fails_closed(tmp_path, monkeypatch
     _write_disk_image(image_path)
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    targets = _record_window(controller, [1, 2, 8, 4, 8, 2, 1])
+    targets = _record_window(controller, [1, 8, 4, 8, 1])
     _state_for_controller(state_path, controller, image_path=image_path)
     analysis = af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     assert analysis["action"] == "review_without_move"
@@ -415,7 +415,7 @@ def test_window_review_rejects_wrong_best_position_readback(tmp_path):
     _write_disk_image(image_path)
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    targets = _record_window(controller, [1, 2, 3, 9, 3, 2, 1])
+    targets = _record_window(controller, [1, 3, 9, 3, 1])
     _state_for_controller(state_path, controller, image_path=image_path)
     af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     with pytest.raises(ValueError, match="best-point Camera_Y readback mismatch"):
@@ -424,7 +424,7 @@ def test_window_review_rejects_wrong_best_position_readback(tmp_path):
                 "schema_version": af.SCHEMA_VERSION,
                 "state_path": str(state_path),
                 "image_path": str(image_path),
-                "current_camera_y_um": targets[3] + 2.0,
+                "current_camera_y_um": targets[2] + 2.0,
             }
         )
 
@@ -435,7 +435,7 @@ def test_cancel_after_any_camera_y_move_requires_capture_retake(tmp_path, monkey
     _write_disk_image(image_path)
     controller = ps.PeakScanController(initial_step_um=400.0)
     controller.start(z_um=0.0)
-    targets = _record_window(controller, [1, 5, 1, 4, 2, 8, 1])
+    targets = _record_window(controller, [1, 8, 4, 8, 1])
     _state_for_controller(state_path, controller, image_path=image_path, camera_y_moved=True)
     af.autofocus_batch_review({"schema_version": af.SCHEMA_VERSION, "state_path": str(state_path)})
     monkeypatch.setattr(af, "open_autofocus_dialog", lambda *a, **k: {"cancelled": True})
@@ -444,7 +444,7 @@ def test_cancel_after_any_camera_y_move_requires_capture_retake(tmp_path, monkey
             "schema_version": af.SCHEMA_VERSION,
             "state_path": str(state_path),
             "image_path": str(image_path),
-            "current_camera_y_um": targets[5],
+            "current_camera_y_um": targets[-1],
         }
     )
     assert result["action"] == "cancelled_after_move"
@@ -466,7 +466,7 @@ def test_tmpython_wrapper_fails_closed(payload):
     assert result["move_count"] == 0
 
 
-def test_setup_ui_source_contains_box_draw_and_review_has_seven_samples():
+def test_setup_ui_source_contains_box_draw_and_five_sample_contract():
     source = Path(af.__file__).read_text(encoding="utf-8")
     assert "box_shape_from_dict" in source
     assert "ROI_BOX_COLOR" in source
@@ -474,5 +474,5 @@ def test_setup_ui_source_contains_box_draw_and_review_has_seven_samples():
     assert "samples=samples" in source
     assert af.INITIAL_STEP_UM == 400.0
     assert af.MAX_STEP_UM == 500.0
-    assert af.MIN_REFINEMENT_STEP_UM == 50.0
-    assert af.BATCH_SIZE == 7
+    assert af.MIN_REFINEMENT_STEP_UM == 25.0
+    assert af.BATCH_SIZE == 5

@@ -32,7 +32,11 @@ CLEANROOM_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_STANDARD_POSITION_IMAGE_ROOT = CLEANROOM_ROOT / "reference_data" / "newhead"
 DEFAULT_RUN_EVIDENCE_ROOT = Path(__file__).resolve().parent / "log" / "cleanroom_run_evidence"
 DEFAULT_ROLE_DEFAULTS_PATH = CLEANROOM_ROOT / "reference_data" / "vision_role_defaults.json"
+DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_ROOT = (
+    CLEANROOM_ROOT.parent / "migrations" / "move back" / "chips"
+)
 RUN_EVIDENCE_BATCH_PREFIX = "run:"
+STRUCTURAL_ANCHOR_AUTHORITY_BATCH_PREFIX = "chip:"
 CLEANROOM_REFERENCE_BATCH = "reference"
 DEFAULT_STANDARD_BATCH_NAMES = None
 IMAGE_EXTENSIONS = frozenset({".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff"})
@@ -50,7 +54,7 @@ DEFAULT_VACUUM_GAP_ARC_FRACTION = 0.20
 MAX_VIEW_SCALE = 2.0
 RECOGNITION_RERUN_DELAY_MS = 250
 ROI_REQUIRED_MESSAGE = "Draw at least one ROI before running recognition"
-VISION_RECOGNITION_LAB_VERSION = "v3"
+VISION_RECOGNITION_LAB_VERSION = "v4"
 VISION_RECOGNITION_LAB_TITLE = f"Cleanroom Vision Recognition Lab {VISION_RECOGNITION_LAB_VERSION}"
 FIRST_EDGE_MEDIAN_KERNEL = 5
 FIRST_EDGE_RAKE_STEP_PX = 3
@@ -123,10 +127,12 @@ CAPTURE_FEATURE_ROLE_OPTIONS = {
         ("ignore", "Ignore this detection"),
     ),
     "4.1.1": (
+        ("ball_1_top_ball", "Ball 1 circle (TOP view)"),
         *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
     "4.1.2": (
+        ("ball_1_top_ball", "Ball 1 circle (TOP view)"),
         *TOP_LINE_OPTIONS,
         ("ignore", "Ignore this detection"),
     ),
@@ -294,6 +300,896 @@ class VisionROI:
     def label(self) -> str:
         roi = self.normalized
         return f"{self.kind} ({roi.x1:.0f},{roi.y1:.0f})-({roi.x2:.0f},{roi.y2:.0f})"
+
+
+@dataclass(frozen=True)
+class StructuralAnchorProfile:
+    view: str
+    reference_x_px: int
+    expected_span_px: int
+    y_search_range_px: tuple[int, int] | None
+    x_search_radius_px: int
+    min_edge_pair_score: float
+    min_endpoint_score: float
+
+
+@dataclass(frozen=True)
+class StructuralAnchor:
+    capture_id: str
+    view: str
+    x: float
+    y: float
+    span: float
+    edge_pair_score: float
+    endpoint_score: float
+    area_score: float | None = None
+    dark_threshold: float | None = None
+    bright_threshold: float | None = None
+    silhouette_contours: tuple[tuple[tuple[float, float], ...], ...] = ()
+    appendage_bounds: tuple[float, float, float, float] | None = None
+    side_overhang_bounds: tuple[float, float, float, float] | None = None
+
+    @property
+    def confidence(self) -> float:
+        if self.area_score is not None:
+            return max(0.0, min(1.0, self.area_score / 0.90))
+        profile = STRUCTURAL_ANCHOR_PROFILES[self.capture_id]
+        return max(
+            0.0,
+            min(
+                1.0,
+                self.edge_pair_score / max(2.0 * profile.min_edge_pair_score, 1e-9),
+                self.endpoint_score / max(2.0 * profile.min_endpoint_score, 1e-9),
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class AnchoredROIResult:
+    anchor: StructuralAnchor
+    role_rois: tuple[tuple[str, VisionROI], ...]
+
+
+# These are the only image runs used to choose detector bounds, score gates,
+# and anchor-relative ROI envelopes. Older reference/default images are not
+# part of the v4 anchor contract.
+STRUCTURAL_ANCHOR_AUTHORITY_RUN_IDS = (
+    "20260819T132016_local_p0200_e06aae4c",
+    "20260819T145001_local_p0200_ed3e4cb7",
+    "20260819T141025_local_p0200_1a6a2ed1",
+)
+STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS = {
+    "chip_1": STRUCTURAL_ANCHOR_AUTHORITY_RUN_IDS[0],
+    "chip_2": STRUCTURAL_ANCHOR_AUTHORITY_RUN_IDS[1],
+    "chip_3": STRUCTURAL_ANCHOR_AUTHORITY_RUN_IDS[2],
+}
+# Newest first by the timestamp embedded in each exact run ID.
+STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER = ("chip_2", "chip_3", "chip_1")
+DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_CHIP = STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER[0]
+STRUCTURAL_ANCHOR_IMAGE_SIZE_PX = (2592, 1944)
+TOP_DARK_DOWNSAMPLE = 4
+TOP_DARK_ROW_FRACTION = 0.45
+TOP_DARK_MIN_CONTRAST = 0.20
+TOP_DARK_MIN_SCORE = 0.65
+TOP_APPENDAGE_EDGE_THRESHOLD = 0.28
+TOP_APPENDAGE_EDGE_FALLBACK_THRESHOLD = 0.18
+SIDE_BRIGHT_MIN_SCORE = 0.75
+
+
+def _structural_anchor_profile(
+    view: str,
+    reference_x_px: int,
+    expected_span_px: int,
+    y_search_range_px: tuple[int, int] | None,
+    x_search_radius_px: int,
+    min_edge_pair_score: float,
+    min_endpoint_score: float,
+) -> StructuralAnchorProfile:
+    return StructuralAnchorProfile(
+        view=view,
+        reference_x_px=reference_x_px,
+        expected_span_px=expected_span_px,
+        y_search_range_px=y_search_range_px,
+        x_search_radius_px=x_search_radius_px,
+        min_edge_pair_score=min_edge_pair_score,
+        min_endpoint_score=min_endpoint_score,
+    )
+
+
+STRUCTURAL_ANCHOR_PROFILES = {
+    "2.1.1": _structural_anchor_profile("top", 1418, 122, (80, 900), 150, 7.608, 36.769),
+    "4.1.1": _structural_anchor_profile("top", 1418, 123, (80, 900), 150, 8.425, 34.197),
+    "4.1.2": _structural_anchor_profile("top", 1416, 227, (850, 1400), 150, 8.561, 34.386),
+    "4.1.3": _structural_anchor_profile("top", 1564, 525, (1100, 1750), 150, 7.540, 32.532),
+    "4.1.4": _structural_anchor_profile("top", 1564, 525, (1050, 1800), 150, 2.518, 6.278),
+    "6.1.1": _structural_anchor_profile("top", 1418, 123, (80, 900), 150, 9.099, 40.169),
+    "8.1.1": _structural_anchor_profile("top", 1421, 126, (80, 900), 150, 8.443, 38.654),
+    "8.1.2": _structural_anchor_profile("top", 1335, 227, (450, 1050), 150, 7.837, 41.741),
+    "8.1.3": _structural_anchor_profile("top", 1402, 525, (250, 900), 150, 7.293, 28.305),
+    "8.1.4": _structural_anchor_profile("top", 1402, 525, (250, 950), 150, 2.161, 6.895),
+    "2.1.2": _structural_anchor_profile("side", 1428, 36, (1200, 1750), 150, 13.312, 32.730),
+    "3.1.1": _structural_anchor_profile("side", 1096, 66, (650, 1050), 150, 15.191, 28.912),
+    "3.1.2": _structural_anchor_profile("side", 1016, 182, (450, 850), 150, 8.666, 25.299),
+    "6.1.2": _structural_anchor_profile("side", 1430, 36, (1200, 1750), 150, 13.368, 23.965),
+    "7.1.1": _structural_anchor_profile("side", 870, 64, (550, 1100), 150, 13.702, 34.647),
+    "7.1.2": _structural_anchor_profile("side", 671, 182, (400, 950), 150, 5.319, 18.476),
+}
+
+
+# Each tuple is (role, kind, x1 offset, y1 offset, x2 offset, y2 offset,
+# orientation). Envelopes are unions of the operator-used ROI positions after
+# translating each one to its detected structural anchor. No older defaults
+# contribute to these values.
+STRUCTURAL_ANCHOR_ROI_TEMPLATES = {
+    "2.1.1": (
+        ("ball_1_gross_ball", "circle", -479, -400, -93, 239, "right"),
+        ("laser_top_long_edge_topview", "edges", -523, -99, 106, -10, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -524, 17, 80, 90, "up"),
+        ("trench_side_left", "edges", -80, -370, 94, 86, "right"),
+    ),
+    "4.1.1": (
+        ("laser_top_long_edge_topview", "edges", -561, -104, 55, -24, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -532, 24, 60, 94, "up"),
+        ("trench_side_left", "edges", -58, -333, 82, 584, "right"),
+    ),
+    "4.1.2": (
+        ("laser_top_long_edge_topview", "edges", -970, -188, 55, -10, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -946, 24, 52, 180, "up"),
+        ("trench_side_left", "edges", -94, -616, 26, 256, "right"),
+    ),
+    "4.1.3": (
+        ("laser_top_long_edge_topview", "edges", -1558, -394, 286, -108, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -1554, 131, 58, 301, "up"),
+        ("trench_side_left", "edges", -122, -1144, 192, 528, "right"),
+    ),
+    "4.1.4": (
+        ("ball_1_top_ball", "circle", -626, -937, 123, -207, "right"),
+    ),
+    "6.1.1": (
+        ("ball_2_gross_ball", "circle", 256, -142, 575, 590, "right"),
+        ("laser_top_long_edge_topview", "edges", -568, -102, 79, -5, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -535, 22, 49, 90, "up"),
+        ("trench_side_left", "edges", -84, -437, 80, 293, "right"),
+    ),
+    "8.1.1": (
+        ("ball_2_top_ball", "circle", -223, -46, 83, 245, "right"),
+        ("laser_top_long_edge_topview", "edges", -554, -116, 70, -14, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -521, 10, 73, 100, "up"),
+        ("trench_side_left", "edges", -54, -390, 70, -34, "right"),
+    ),
+    "8.1.2": (
+        ("ball_2_top_ball", "circle", -357, 5, 118, 429, "right"),
+        ("laser_top_long_edge_topview", "edges", -951, -162, 136, -48, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -694, 60, 100, 148, "up"),
+        ("trench_side_left", "edges", -81, -736, 81, -58, "right"),
+    ),
+    "8.1.3": (
+        ("laser_top_long_edge_topview", "edges", -1400, -311, 270, -138, "down"),
+        ("laser_bottom_long_edge_topview", "edges", -1400, 122, 438, 335, "up"),
+        ("trench_side_left", "edges", -87, -565, 122, 506, "right"),
+    ),
+    "8.1.4": (
+        ("ball_2_top_ball", "circle", -768, -59, 272, 944, "right"),
+    ),
+    "2.1.2": (
+        ("ball_1_side_ball", "circle", -403, 180, -131, 390, "right"),
+        ("laser_lasing_edge_sideview", "edges", -495, -48, 24, -4, "down"),
+        ("laser_air_edge_sideview", "edges", -388, -2, 22, 48, "up"),
+        ("laser_short_edge_sideview", "edges", -25, -46, 37, 53, "left"),
+    ),
+    "3.1.1": (
+        ("ball_1_side_ball", "circle", -48, -215, 345, 178, "right"),
+        ("laser_lasing_edge_sideview", "edges", -468, -67, 34, 12, "down"),
+        ("laser_air_edge_sideview", "edges", -418, -8, 40, 93, "up"),
+        ("laser_short_edge_sideview", "edges", -42, -89, 48, 78, "left"),
+    ),
+    "3.1.2": (
+        ("ball_1_side_ball", "circle", -16, -361, 938, 604, "right"),
+        ("laser_lasing_edge_sideview", "edges", -1015, -174, 133, -22, "down"),
+        ("laser_air_edge_sideview", "edges", -1003, -6, 105, 176, "up"),
+        ("laser_short_edge_sideview", "edges", -161, -182, 51, 168, "left"),
+    ),
+    "6.1.2": (
+        ("ball_2_side_ball", "circle", 251, 69, 551, 310, "right"),
+        ("laser_lasing_edge_sideview", "edges", -460, -46, 40, 5, "down"),
+        ("laser_air_edge_sideview", "edges", -404, -24, 44, 58, "up"),
+        ("laser_short_edge_sideview", "edges", -30, -43, 23, 48, "left"),
+    ),
+    "7.1.1": (
+        ("ball_2_side_ball", "circle", 168, -196, 676, 379, "right"),
+        ("laser_lasing_edge_sideview", "edges", -679, -122, 78, -4, "down"),
+        ("laser_air_edge_sideview", "edges", -812, -32, 109, 76, "up"),
+        ("laser_short_edge_sideview", "edges", -50, -84, 93, 142, "left"),
+    ),
+    "7.1.2": (
+        ("ball_2_side_ball", "circle", 642, -399, 1678, 841, "right"),
+        ("laser_lasing_edge_sideview", "edges", -734, -168, 156, -8, "down"),
+        ("laser_air_edge_sideview", "edges", -734, -82, 151, 204, "up"),
+        ("laser_short_edge_sideview", "edges", -49, -175, 131, 220, "left"),
+    ),
+}
+
+
+def _anchor_intensity_image(gray_image: np.ndarray) -> np.ndarray | None:
+    if gray_image.ndim != 2 or gray_image.shape[::-1] != STRUCTURAL_ANCHOR_IMAGE_SIZE_PX:
+        return None
+    image = np.asarray(gray_image, dtype=np.float64)
+    if image.size == 0 or not np.all(np.isfinite(image)):
+        return None
+    maximum = float(np.max(image))
+    if maximum <= 1.0:
+        image = image * 255.0
+    return np.clip(image, 0.0, 255.0)
+
+
+def _top_dark_mask(
+    image: np.ndarray,
+    profile: StructuralAnchorProfile,
+) -> tuple[np.ndarray, float]:
+    """Segment genuinely dark top-view material and bridge narrow scratches."""
+
+    scale = TOP_DARK_DOWNSAMPLE
+    small = cv2.resize(
+        image,
+        (image.shape[1] // scale, image.shape[0] // scale),
+        interpolation=cv2.INTER_AREA,
+    )
+    small = cv2.GaussianBlur(small, (5, 5), 0)
+    threshold, dark_mask = cv2.threshold(
+        small.astype(np.uint8),
+        0,
+        255,
+        cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU,
+    )
+    span = profile.expected_span_px / scale
+    close_width = max(7, int(round(0.25 * span)) | 1)
+    dark_mask = cv2.morphologyEx(
+        dark_mask,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (close_width, 5)),
+    )
+    return dark_mask, float(threshold)
+
+
+def _largest_top_dark_object_mask(
+    dark_mask: np.ndarray,
+    profile: StructuralAnchorProfile,
+) -> np.ndarray | None:
+    """Select the largest connected dark object in the capture's structural band."""
+
+    scale = TOP_DARK_DOWNSAMPLE
+    if profile.y_search_range_px is None:
+        y_low, y_high = 0, dark_mask.shape[0]
+    else:
+        y_low = max(0, profile.y_search_range_px[0] // scale)
+        y_high = min(dark_mask.shape[0], profile.y_search_range_px[1] // scale)
+    if y_high <= y_low:
+        return None
+
+    component_count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        dark_mask[y_low:y_high],
+        connectivity=8,
+    )
+    reference_x = profile.reference_x_px / scale
+    search_radius = profile.x_search_radius_px / scale
+    candidates: list[tuple[int, int]] = []
+    for label in range(1, component_count):
+        left = int(statistics[label, cv2.CC_STAT_LEFT])
+        width = int(statistics[label, cv2.CC_STAT_WIDTH])
+        right = left + width
+        distance = 0.0 if left <= reference_x <= right else min(
+            abs(reference_x - left),
+            abs(reference_x - right),
+        )
+        if distance <= search_radius:
+            candidates.append((int(statistics[label, cv2.CC_STAT_AREA]), label))
+    if not candidates:
+        return None
+
+    _area, selected_label = max(candidates)
+    selected = np.zeros_like(dark_mask)
+    selected[y_low:y_high][labels == selected_label] = 255
+    return selected
+
+
+def _top_dark_run_candidates(
+    row_darkness: np.ndarray,
+    y_low: int,
+    y_high: int,
+    expected_span: float,
+) -> tuple[tuple[float, int, int], ...]:
+    """Return scored dense horizontal runs, rejecting large unrelated shadows."""
+
+    active = (row_darkness[y_low:y_high] >= TOP_DARK_ROW_FRACTION).astype(np.uint8)
+    gap_size = max(3, int(round(0.08 * expected_span)) | 1)
+    active = cv2.morphologyEx(
+        active[:, np.newaxis],
+        cv2.MORPH_CLOSE,
+        np.ones((gap_size, 1), dtype=np.uint8),
+    )[:, 0]
+
+    candidates: list[tuple[float, int, int]] = []
+    start: int | None = None
+    for index, is_active in enumerate(np.append(active, 0)):
+        if is_active and start is None:
+            start = index
+        if is_active or start is None:
+            continue
+        top = y_low + start
+        bottom = y_low + index
+        run_span = bottom - top
+        span_ratio = run_span / max(expected_span, 1.0)
+        start = None
+        if not 0.42 <= span_ratio <= 1.70:
+            continue
+
+        outside_depth = max(2, int(round(0.25 * expected_span)))
+        inside_darkness = float(np.mean(row_darkness[top:bottom]))
+        above = row_darkness[max(0, top - outside_depth) : top]
+        below = row_darkness[bottom : min(len(row_darkness), bottom + outside_depth)]
+        above_darkness = float(np.mean(above)) if above.size else inside_darkness
+        below_darkness = float(np.mean(below)) if below.size else inside_darkness
+        contrast = max(0.0, inside_darkness - 0.5 * (above_darkness + below_darkness))
+        if contrast < TOP_DARK_MIN_CONTRAST:
+            continue
+        height_score = math.exp(-abs(math.log(max(span_ratio, 1e-9))))
+        score = 0.45 * inside_darkness + 0.35 * height_score + 0.20 * contrast
+        candidates.append((float(score), top, bottom))
+    return tuple(candidates)
+
+
+def _detect_top_dark_rectangle(
+    image: np.ndarray,
+    profile: StructuralAnchorProfile,
+) -> tuple[float, float, float, float] | None:
+    """Find the dense horizontal part of the real dark top-view silhouette."""
+
+    dark_mask, threshold = _top_dark_mask(image, profile)
+    object_mask = _largest_top_dark_object_mask(dark_mask, profile)
+    if object_mask is None:
+        return None
+    scale = TOP_DARK_DOWNSAMPLE
+    span = profile.expected_span_px / scale
+    reference_x = profile.reference_x_px / scale
+    left_reach = max(100.0, 2.20 * span)
+    gap = max(2.0, 0.06 * span)
+    left = max(0, int(round(reference_x - left_reach)))
+    right = min(dark_mask.shape[1], int(round(reference_x - gap)))
+    if right <= left:
+        return None
+
+    row_darkness = np.mean(dark_mask[:, left:right] > 0, axis=1).astype(np.float64)
+    row_darkness = np.convolve(row_darkness, np.ones(3, dtype=float) / 3.0, mode="same")
+    if profile.y_search_range_px is None:
+        y_low, y_high = 2, dark_mask.shape[0] - 2
+    else:
+        y_low = max(2, profile.y_search_range_px[0] // scale)
+        y_high = min(dark_mask.shape[0] - 2, profile.y_search_range_px[1] // scale)
+    if y_high <= y_low:
+        return None
+
+    candidates = _top_dark_run_candidates(row_darkness, y_low, y_high, span)
+    if not candidates:
+        return None
+    score, top, bottom = max(candidates, key=lambda candidate: candidate[0])
+    if score < TOP_DARK_MIN_SCORE:
+        return None
+    return (
+        float(profile.reference_x_px),
+        float((top + bottom) * scale / 2.0),
+        score,
+        threshold,
+    )
+
+
+def _top_dark_silhouette_contours(
+    image: np.ndarray,
+    profile: StructuralAnchorProfile,
+) -> tuple[tuple[tuple[float, float], ...], ...]:
+    """Trace the closed outline of the selected largest dark object."""
+
+    dark_mask, _threshold = _top_dark_mask(image, profile)
+    object_mask = _largest_top_dark_object_mask(dark_mask, profile)
+    if object_mask is None:
+        return ()
+    scale = TOP_DARK_DOWNSAMPLE
+    raw_contours, _hierarchy = cv2.findContours(
+        object_mask,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE,
+    )
+    if not raw_contours:
+        return ()
+
+    contour = max(raw_contours, key=cv2.contourArea)
+    perimeter = float(cv2.arcLength(contour, True))
+    simplified = cv2.approxPolyDP(contour, max(0.75, 0.003 * perimeter), True)
+    points = tuple(
+        (float(point[0][0] * scale), float(point[0][1] * scale))
+        for point in simplified
+    )
+    if len(points) < 3:
+        return ()
+    return ((*points, points[0]),)
+
+
+def _top_rectangle_appendage_bounds(
+    horizontal_edge_image: np.ndarray,
+    top: int,
+    bottom: int,
+    anchor_x: float,
+    profile: StructuralAnchorProfile,
+) -> tuple[float, float, float, float] | None:
+    """Find the narrow appendage from its two parallel horizontal edges."""
+
+    edge_half_height = 6
+
+    def edge_row_profile(y: int) -> np.ndarray:
+        return np.mean(
+            horizontal_edge_image[
+                max(0, y - edge_half_height) : min(
+                    horizontal_edge_image.shape[0], y + edge_half_height + 1
+                )
+            ],
+            axis=0,
+        )
+
+    top_profile = np.convolve(
+        edge_row_profile(top),
+        np.ones(9, dtype=float) / 9.0,
+        mode="same",
+    )
+    bottom_profile = np.convolve(
+        edge_row_profile(bottom),
+        np.ones(9, dtype=float) / 9.0,
+        mode="same",
+    )
+    span = float(bottom - top)
+    search_left = max(0, int(round(anchor_x - max(900.0, 3.5 * span))))
+    search_right = min(
+        len(top_profile),
+        int(round(anchor_x + profile.x_search_radius_px)),
+    )
+    if search_right - search_left < 40:
+        return None
+
+    local_slice = slice(search_left, search_right)
+    top_scale = float(np.percentile(top_profile[local_slice], 90))
+    bottom_scale = float(np.percentile(bottom_profile[local_slice], 90))
+    if top_scale <= 1e-9 or bottom_scale <= 1e-9:
+        return None
+    paired_edges = np.minimum(top_profile / top_scale, bottom_profile / bottom_scale)
+    paired_edges = np.convolve(
+        paired_edges,
+        np.ones(11, dtype=float) / 11.0,
+        mode="same",
+    )
+
+    minimum_width = max(40.0, 0.20 * span)
+    maximum_end_distance = 150.0
+    close_width = max(15, int(round(0.15 * span)) | 1)
+    for edge_threshold in (
+        TOP_APPENDAGE_EDGE_THRESHOLD,
+        TOP_APPENDAGE_EDGE_FALLBACK_THRESHOLD,
+    ):
+        active = (paired_edges >= edge_threshold).astype(np.uint8)
+        active = cv2.morphologyEx(
+            active[np.newaxis, :],
+            cv2.MORPH_CLOSE,
+            np.ones((1, close_width), dtype=np.uint8),
+        )[0]
+        candidates: list[tuple[float, int, int]] = []
+        start: int | None = None
+        for index, is_active in enumerate(np.append(active, 0)):
+            if is_active and start is None:
+                start = index
+            if is_active or start is None:
+                continue
+            run_start = start
+            run_end = index
+            start = None
+            if run_end <= search_left or run_start >= search_right:
+                continue
+            clipped_start = max(run_start, search_left)
+            clipped_end = min(run_end, search_right)
+            if (
+                clipped_end - clipped_start >= minimum_width
+                and clipped_start < anchor_x - max(20.0, 0.08 * span)
+                and clipped_end > anchor_x - maximum_end_distance
+            ):
+                quality = (clipped_end - clipped_start) - 0.5 * abs(clipped_end - anchor_x)
+                candidates.append((quality, clipped_start, clipped_end))
+        if candidates:
+            _quality, appendage_left, _detected_end = max(candidates)
+            return (float(appendage_left), float(top), float(anchor_x), float(bottom))
+    return None
+
+
+def _side_bright_silhouette(
+    image: np.ndarray,
+    top: int,
+    bottom: int,
+    anchor_x: float,
+    profile: StructuralAnchorProfile,
+) -> tuple[
+    tuple[tuple[tuple[float, float], ...], ...],
+    float,
+    float | None,
+    tuple[float, float, float, float] | None,
+]:
+    """Trace the bright chip strip selected by the validated side edge pair.
+
+    The side feature is a thin bright object inside the dark trench cavity.
+    The already-validated horizontal edge pair supplies its vertical band and
+    right endpoint. Thresholding is limited to that band and endpoint so a
+    saturated background region cannot absorb the small chip component.
+    """
+
+    blurred = cv2.GaussianBlur(image, (5, 5), 0).astype(np.uint8)
+    threshold, bright_mask = cv2.threshold(
+        blurred,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    span = max(1.0, float(bottom - top))
+    margin = max(2, int(round(0.04 * span)))
+    band_top = max(0, int(round(top - margin)))
+    band_bottom = min(image.shape[0], int(round(bottom + margin)) + 1)
+    right_margin = max(4, int(round(0.03 * span)))
+    right_limit = min(image.shape[1], int(round(anchor_x)) + right_margin + 1)
+    if band_bottom <= band_top or right_limit <= 0:
+        return (), float(threshold), None, None
+
+    restricted = np.zeros_like(bright_mask)
+    restricted[band_top:band_bottom, :right_limit] = bright_mask[
+        band_top:band_bottom,
+        :right_limit,
+    ]
+    restricted = cv2.morphologyEx(
+        restricted,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (5, 3)),
+    )
+    component_count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        restricted,
+        connectivity=8,
+    )
+    candidates: list[tuple[float, int]] = []
+    endpoint_tolerance = max(30.0, 0.25 * profile.x_search_radius_px)
+    for label in range(1, component_count):
+        left = int(statistics[label, cv2.CC_STAT_LEFT])
+        width = int(statistics[label, cv2.CC_STAT_WIDTH])
+        height = int(statistics[label, cv2.CC_STAT_HEIGHT])
+        area = int(statistics[label, cv2.CC_STAT_AREA])
+        right = left + width - 1
+        endpoint_error = abs(right - anchor_x)
+        if endpoint_error > endpoint_tolerance:
+            continue
+        if width < max(20.0, 1.4 * span) or height < max(4.0, 0.3 * span):
+            continue
+        fill_score = area / max(float(width * height), 1.0)
+        aspect_score = min(1.0, width / max(2.0 * height, 1.0))
+        endpoint_score = math.exp(
+            -endpoint_error / max(8.0, 0.12 * profile.x_search_radius_px)
+        )
+        score = 0.50 * fill_score + 0.25 * aspect_score + 0.25 * endpoint_score
+        if score >= SIDE_BRIGHT_MIN_SCORE:
+            candidates.append((float(score), label))
+    if not candidates:
+        return (), float(threshold), None, None
+
+    score, selected_label = max(candidates)
+    selected = np.zeros_like(restricted)
+    selected[labels == selected_label] = 255
+    raw_contours, _hierarchy = cv2.findContours(
+        selected,
+        cv2.RETR_EXTERNAL,
+        cv2.CHAIN_APPROX_SIMPLE,
+    )
+    if not raw_contours:
+        return (), float(threshold), None, None
+    contour = max(raw_contours, key=cv2.contourArea)
+    perimeter = float(cv2.arcLength(contour, True))
+    simplified = cv2.approxPolyDP(contour, max(0.75, 0.002 * perimeter), True)
+    points = tuple((float(point[0][0]), float(point[0][1])) for point in simplified)
+    if len(points) < 3:
+        return (), float(threshold), None, None
+    selected_left = float(statistics[selected_label, cv2.CC_STAT_LEFT])
+    selected_top = float(statistics[selected_label, cv2.CC_STAT_TOP])
+    selected_right = selected_left + float(statistics[selected_label, cv2.CC_STAT_WIDTH]) - 1.0
+    selected_bottom = selected_top + float(statistics[selected_label, cv2.CC_STAT_HEIGHT]) - 1.0
+    return (
+        ((*points, points[0]),),
+        float(threshold),
+        score,
+        (selected_left, selected_top, selected_right, selected_bottom),
+    )
+
+
+def _refine_top_dark_anchor(
+    image: np.ndarray,
+    capture_id: str,
+    profile: StructuralAnchorProfile,
+    coarse_x: float,
+    coarse_y: float,
+    area_score: float,
+    dark_threshold: float,
+) -> StructuralAnchor:
+    """Refine an accepted dark rectangle; keep its coarse result if edges are damaged."""
+
+    blurred = cv2.GaussianBlur(image, (5, 5), 0)
+    slice_right = profile.reference_x_px - 30
+    slice_left = max(0, slice_right - 300)
+    row_profile = np.mean(blurred[:, slice_left:slice_right], axis=1)
+    row_profile = np.convolve(row_profile, np.ones(15, dtype=float) / 15.0, mode="same")
+    row_gradient = np.gradient(row_profile)
+
+    best_pair_score = -math.inf
+    best_y1 = int(round(coarse_y - profile.expected_span_px / 2.0))
+    best_y2 = int(round(coarse_y + profile.expected_span_px / 2.0))
+    refine_radius = max(120, int(round(0.25 * profile.expected_span_px)))
+    for span in range(
+        max(8, int(0.72 * profile.expected_span_px)),
+        int(1.30 * profile.expected_span_px) + 1,
+        4,
+    ):
+        pair_scores = -row_gradient[:-span] + row_gradient[span:]
+        search_low = max(30, int(round(coarse_y - refine_radius - span / 2.0)))
+        search_high = min(
+            len(pair_scores) - 30,
+            int(round(coarse_y + refine_radius - span / 2.0)),
+        )
+        if search_high <= search_low:
+            continue
+        y1 = search_low + int(np.argmax(pair_scores[search_low:search_high]))
+        score = float(pair_scores[y1])
+        if score > best_pair_score:
+            best_pair_score = score
+            best_y1 = y1
+            best_y2 = y1 + span
+
+    if best_pair_score < profile.min_edge_pair_score:
+        best_pair_score = 0.0
+        best_y1 = int(round(coarse_y - profile.expected_span_px / 2.0))
+        best_y2 = int(round(coarse_y + profile.expected_span_px / 2.0))
+
+    horizontal_edge_image = np.abs(cv2.Sobel(blurred, cv2.CV_64F, 0, 1, ksize=3))
+    edge_half_height = 6
+
+    def edge_row_profile(y: int) -> np.ndarray:
+        return np.mean(
+            horizontal_edge_image[
+                max(0, y - edge_half_height) : min(image.shape[0], y + edge_half_height + 1)
+            ],
+            axis=0,
+        )
+
+    endpoint_profile = (edge_row_profile(best_y1) + edge_row_profile(best_y2)) / 2.0
+    endpoint_profile = np.convolve(endpoint_profile, np.ones(9, dtype=float) / 9.0, mode="same")
+    endpoint_window = 30
+    moving_mean = np.convolve(
+        endpoint_profile,
+        np.ones(endpoint_window, dtype=float) / endpoint_window,
+        mode="same",
+    )
+    endpoint_scores = np.full_like(moving_mean, -math.inf)
+    endpoint_scores[endpoint_window:-endpoint_window] = (
+        moving_mean[: -2 * endpoint_window] - moving_mean[2 * endpoint_window :]
+    )
+    search_low = max(endpoint_window, profile.reference_x_px - profile.x_search_radius_px)
+    search_high = min(
+        image.shape[1] - endpoint_window,
+        profile.reference_x_px + profile.x_search_radius_px,
+    )
+    anchor_x = coarse_x
+    endpoint_score = 0.0
+    if search_high > search_low:
+        candidate_x = search_low + int(np.argmax(endpoint_scores[search_low:search_high]))
+        candidate_score = float(endpoint_scores[candidate_x])
+        if candidate_score >= profile.min_endpoint_score:
+            anchor_x = float(candidate_x)
+            endpoint_score = candidate_score
+
+    anchor_y = float((best_y1 + best_y2) / 2.0)
+    anchor_span = float(best_y2 - best_y1)
+    appendage_bounds = _top_rectangle_appendage_bounds(
+        horizontal_edge_image,
+        best_y1,
+        best_y2,
+        anchor_x,
+        profile,
+    )
+    return StructuralAnchor(
+        capture_id=capture_id,
+        view="top",
+        x=anchor_x,
+        y=anchor_y,
+        span=anchor_span,
+        edge_pair_score=max(0.0, best_pair_score),
+        endpoint_score=endpoint_score,
+        area_score=area_score,
+        dark_threshold=dark_threshold,
+        silhouette_contours=_top_dark_silhouette_contours(image, profile),
+        appendage_bounds=appendage_bounds,
+    )
+
+
+def detect_structural_anchor(gray_image: np.ndarray, capture_id: str) -> StructuralAnchor | None:
+    """Locate the laser/trench structure used to translate cleanroom ROIs.
+
+    Top views close the dark outline, select the largest connected object in
+    the structural band, and locate its horizontal rectangular appendage from
+    the appendage's parallel edges. Side views locate the thin bright chip
+    object inside the black trench cavity and retain its connected outline.
+    Bounds and score gates come only from the three reviewed chip runs above.
+    """
+
+    profile = STRUCTURAL_ANCHOR_PROFILES.get(str(capture_id))
+    image = _anchor_intensity_image(gray_image)
+    if profile is None or image is None:
+        return None
+
+    if profile.view == "top":
+        area_match = _detect_top_dark_rectangle(image, profile)
+        if area_match is None:
+            return None
+        coarse_x, coarse_y, area_score, dark_threshold = area_match
+        return _refine_top_dark_anchor(
+            image,
+            str(capture_id),
+            profile,
+            coarse_x,
+            coarse_y,
+            area_score,
+            dark_threshold,
+        )
+
+    blurred = cv2.GaussianBlur(image, (5, 5), 0)
+    is_top = profile.view == "top"
+    right_margin = 30 if is_top else 20
+    slice_width = 300 if is_top else 200
+    slice_right = profile.reference_x_px - right_margin
+    slice_left = max(0, slice_right - slice_width)
+    if slice_right - slice_left < 40:
+        return None
+    row_profile = np.mean(blurred[:, slice_left:slice_right], axis=1)
+    smoothing_width = 15 if is_top else 5
+    row_profile = np.convolve(
+        row_profile,
+        np.ones(smoothing_width, dtype=float) / smoothing_width,
+        mode="same",
+    )
+    row_gradient = np.gradient(row_profile)
+
+    span_low = 0.72 if is_top else 0.65
+    span_high = 1.30 if is_top else 1.40
+    span_step = 4 if is_top else 2
+    best_pair_score = -math.inf
+    best_y1 = 0
+    best_y2 = 0
+    for span in range(
+        max(8, int(span_low * profile.expected_span_px)),
+        int(span_high * profile.expected_span_px) + 1,
+        span_step,
+    ):
+        pair_scores = (
+            -row_gradient[:-span] + row_gradient[span:]
+            if is_top
+            else row_gradient[:-span] - row_gradient[span:]
+        )
+        search_low = 30 if profile.y_search_range_px is None else profile.y_search_range_px[0]
+        search_high = (
+            len(pair_scores) - 30
+            if profile.y_search_range_px is None
+            else min(len(pair_scores) - 30, profile.y_search_range_px[1] - span)
+        )
+        if search_high <= search_low:
+            continue
+        y1 = search_low + int(np.argmax(pair_scores[search_low:search_high]))
+        score = float(pair_scores[y1])
+        if score > best_pair_score:
+            best_pair_score = score
+            best_y1 = y1
+            best_y2 = y1 + span
+    if best_pair_score < profile.min_edge_pair_score or best_y2 <= best_y1:
+        return None
+
+    horizontal_edge_image = np.abs(cv2.Sobel(blurred, cv2.CV_64F, 0, 1, ksize=3))
+    edge_half_height = 6
+
+    def edge_row_profile(y: int) -> np.ndarray:
+        return np.mean(
+            horizontal_edge_image[
+                max(0, y - edge_half_height) : min(image.shape[0], y + edge_half_height + 1)
+            ],
+            axis=0,
+        )
+
+    endpoint_profile = (edge_row_profile(best_y1) + edge_row_profile(best_y2)) / 2.0
+    endpoint_smoothing_width = 9 if is_top else 7
+    endpoint_profile = np.convolve(
+        endpoint_profile,
+        np.ones(endpoint_smoothing_width, dtype=float) / endpoint_smoothing_width,
+        mode="same",
+    )
+    endpoint_window = 30 if is_top else 15
+    moving_mean = np.convolve(
+        endpoint_profile,
+        np.ones(endpoint_window, dtype=float) / endpoint_window,
+        mode="same",
+    )
+    endpoint_scores = np.full_like(moving_mean, -math.inf)
+    endpoint_scores[endpoint_window:-endpoint_window] = (
+        moving_mean[: -2 * endpoint_window] - moving_mean[2 * endpoint_window :]
+    )
+    search_low = max(endpoint_window, profile.reference_x_px - profile.x_search_radius_px)
+    search_high = min(
+        image.shape[1] - endpoint_window,
+        profile.reference_x_px + profile.x_search_radius_px,
+    )
+    if search_high <= search_low:
+        return None
+    anchor_x = search_low + int(np.argmax(endpoint_scores[search_low:search_high]))
+    endpoint_score = float(endpoint_scores[anchor_x])
+    if endpoint_score < profile.min_endpoint_score:
+        return None
+
+    silhouette_contours, bright_threshold, area_score, side_overhang_bounds = (
+        _side_bright_silhouette(
+            image,
+            best_y1,
+            best_y2,
+            float(anchor_x),
+            profile,
+        )
+    )
+
+    return StructuralAnchor(
+        capture_id=str(capture_id),
+        view=profile.view,
+        x=float(anchor_x),
+        y=float((best_y1 + best_y2) / 2.0),
+        span=float(best_y2 - best_y1),
+        edge_pair_score=best_pair_score,
+        endpoint_score=endpoint_score,
+        area_score=area_score,
+        bright_threshold=bright_threshold,
+        silhouette_contours=silhouette_contours,
+        side_overhang_bounds=side_overhang_bounds,
+    )
+
+
+def anchored_default_rois(gray_image: np.ndarray, capture_id: str) -> AnchoredROIResult | None:
+    """Project three-chip-authority ROI envelopes from the detected structure."""
+
+    anchor = detect_structural_anchor(gray_image, capture_id)
+    templates = STRUCTURAL_ANCHOR_ROI_TEMPLATES.get(str(capture_id), ())
+    if anchor is None or not templates:
+        return None
+    width, height = STRUCTURAL_ANCHOR_IMAGE_SIZE_PX
+    allowed_roles = {
+        role
+        for role, _label in CAPTURE_FEATURE_ROLE_OPTIONS.get(str(capture_id), ())
+        if role != "ignore"
+    }
+    role_rois: list[tuple[str, VisionROI]] = []
+    for role, kind, x1, y1, x2, y2, orientation in templates:
+        if role not in allowed_roles:
+            continue
+        roi = VisionROI(
+            kind=kind,
+            x1=max(0.0, min(float(width), anchor.x + x1)),
+            y1=max(0.0, min(float(height), anchor.y + y1)),
+            x2=max(0.0, min(float(width), anchor.x + x2)),
+            y2=max(0.0, min(float(height), anchor.y + y2)),
+            orientation=orientation,
+        ).normalized
+        if roi.width >= 3.0 and roi.height >= 3.0:
+            role_rois.append((role, roi))
+    if not role_rois:
+        return None
+    return AnchoredROIResult(anchor=anchor, role_rois=tuple(role_rois))
 
 
 RECOGNIZERS = (
@@ -559,6 +1455,124 @@ def load_compatible_run_picture_library(
     images.sort(key=lambda image: standard_position_sort_key(image.position_id))
     if not images:
         raise ValueError(f"compatible run {run_id} contains no current cleanroom pictures")
+    return VisionPositionLibrary(positions=positions, images=tuple(images))
+
+
+def load_structural_anchor_authority_library(
+    authority_root: str | Path = DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_ROOT,
+    *,
+    chip_name: str = DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_CHIP,
+) -> VisionPositionLibrary:
+    """Load one exact three-chip-authority run without merging the runs.
+
+    These completed runs predate the current acquisition contract, so they are
+    intentionally loaded as read-only vision evidence rather than passed
+    through the active-run compatibility gate.
+    """
+
+    root = Path(authority_root)
+    if not root.is_dir():
+        raise FileNotFoundError(f"three-chip authority folder does not exist: {root}")
+    if chip_name not in STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS:
+        raise ValueError(f"unknown three-chip authority selection: {chip_name}")
+
+    position_labels: dict[str, str] = {}
+    position_batches: dict[str, set[str]] = {}
+    images: list[VisionPositionImage] = []
+    seen_images: set[tuple[str, Path]] = set()
+
+    selected_runs = ((chip_name, STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS[chip_name]),)
+    for selected_chip_name, expected_run_id in selected_runs:
+        evidence_root = root / selected_chip_name / "cleanroom_run_evidence"
+        candidates = tuple(path for path in evidence_root.glob("*") if path.is_dir())
+        matching_runs: list[tuple[Path, dict[str, Any]]] = []
+        for run_directory in candidates:
+            manifest_path = run_directory / "manifest.json"
+            if not manifest_path.is_file():
+                continue
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
+            if str(manifest.get("run_id") or "") == expected_run_id:
+                matching_runs.append((run_directory, manifest))
+        if len(matching_runs) != 1:
+            raise ValueError(
+                f"{selected_chip_name} must contain exactly authority run {expected_run_id}; "
+                f"found {len(matching_runs)}"
+            )
+
+        run_directory, manifest = matching_runs[0]
+        latest_by_capture = manifest.get("latest_by_capture")
+        if not isinstance(latest_by_capture, dict):
+            raise ValueError(f"authority run {expected_run_id} has no latest_by_capture map")
+        if set(latest_by_capture) != set(CURRENT_CLEANROOM_CAPTURE_IDS):
+            raise ValueError(f"authority run {expected_run_id} does not contain the exact current capture set")
+
+        batch = f"{STRUCTURAL_ANCHOR_AUTHORITY_BATCH_PREFIX}{selected_chip_name}"
+        for capture_id in sorted(CURRENT_CLEANROOM_CAPTURE_IDS, key=standard_position_sort_key):
+            latest = latest_by_capture[capture_id]
+            if not isinstance(latest, dict):
+                raise ValueError(f"authority run {expected_run_id} capture {capture_id} has no latest record")
+            try:
+                revision = int(latest["revision"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"authority run {expected_run_id} capture {capture_id} has an invalid revision"
+                ) from exc
+            revision_directory = run_directory / "captures" / capture_id / f"revision_{revision:03d}"
+            image_path = revision_directory / "raw_image.bmp"
+            review_path = revision_directory / "review.json"
+            if not image_path.is_file() or not review_path.is_file():
+                raise FileNotFoundError(
+                    f"authority run {expected_run_id} capture {capture_id} revision {revision} is incomplete"
+                )
+            try:
+                review = json.loads(review_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                raise ValueError(f"invalid authority review: {review_path}") from exc
+            if (
+                str(review.get("run_id") or "") != expected_run_id
+                or str(review.get("capture_id") or "") != capture_id
+                or int(review.get("revision") or 0) != revision
+            ):
+                raise ValueError(f"authority review identity mismatch: {review_path}")
+
+            label = CAPTURE_REVIEW_CONTEXT_LABELS[capture_id]
+            _record_position(capture_id, label, batch, position_labels, position_batches)
+            _record_image(
+                capture_id,
+                label,
+                batch,
+                image_path,
+                images,
+                seen_images,
+                machine_positions_um=(
+                    review.get("machine_positions_after_grab_um")
+                    if isinstance(review.get("machine_positions_after_grab_um"), dict)
+                    else None
+                ),
+                camera_settings=(
+                    review.get("camera_settings")
+                    if isinstance(review.get("camera_settings"), dict)
+                    else None
+                ),
+                default_rois=(),
+                default_roi_roles=(),
+            )
+
+    positions = tuple(
+        VisionPosition(
+            id=capture_id,
+            label=position_labels[capture_id],
+            batches=tuple(sorted(position_batches[capture_id])),
+        )
+        for capture_id in sorted(position_labels, key=standard_position_sort_key)
+    )
+    images.sort(key=lambda image: standard_position_sort_key(image.position_id))
+    expected_image_count = len(CURRENT_CLEANROOM_CAPTURE_IDS)
+    if len(images) != expected_image_count:
+        raise ValueError(f"three-chip authority library has {len(images)} images; expected {expected_image_count}")
     return VisionPositionLibrary(positions=positions, images=tuple(images))
 
 
@@ -2638,6 +3652,8 @@ class VisionRecognitionLab(tk.Toplevel):
         master: tk.Misc | None = None,
         *,
         image_root: str | Path = DEFAULT_STANDARD_POSITION_IMAGE_ROOT,
+        authority_run_root: str | Path | None = DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_ROOT,
+        authority_chip_name: str = DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_CHIP,
         captured_image_path: str | Path | None = None,
         session_done_callback: Callable[[], None] | None = None,
         show_session_done_button: bool = False,
@@ -2646,9 +3662,22 @@ class VisionRecognitionLab(tk.Toplevel):
     ) -> None:
         super().__init__(master)
         self.image_root = Path(image_root)
+        self.authority_run_root = Path(authority_run_root) if authority_run_root is not None else None
+        if authority_chip_name not in STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS:
+            raise ValueError(f"unknown three-chip authority selection: {authority_chip_name}")
+        self.authority_chip_name = authority_chip_name
+        self._authority_run_display_to_chip = {
+            f"{chip_name} | {STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS[chip_name]}": chip_name
+            for chip_name in STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER
+        }
         self._captured_image_path = Path(captured_image_path) if captured_image_path is not None else None
         self._session_done_callback = session_done_callback
         self._show_session_done_button = show_session_done_button
+        # The standalone authority-image lab is an exploratory tool: locate the
+        # chip silhouette first, then wait for the operator to draw the ROI in
+        # which shapes should be recognized. Captured production sessions keep
+        # their established automatic ROI contract.
+        self._manual_roi_detection_mode = self._captured_image_path is None
         self._initial_session = deepcopy(initial_session) if isinstance(initial_session, dict) else None
         self._capture_id = str(capture_id or "").strip()
         self._feature_role_options = feature_role_options_for_capture(self._capture_id)
@@ -2670,6 +3699,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self._display_origin = (0, 0)
         self._display_subsample = 1.0
         self._view_scale: float | None = None
+        self._fit_to_window = True
         self._rois: list[VisionROI] = []
         self._roi_drag: dict[str, float | str] | None = None
         self._roi_preview_item: int | None = None
@@ -2693,6 +3723,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self._selected_recognition_item_ids: set[str] = set()
         self._selected_recognition_item_order: list[str] = []
         self._active_recognition_item_ids: set[str] = set()
+        self._structural_anchor: StructuralAnchor | None = None
 
         review_context = CAPTURE_REVIEW_CONTEXT_LABELS.get(self._capture_id)
         self.title(
@@ -2700,7 +3731,7 @@ class VisionRecognitionLab(tk.Toplevel):
             if review_context
             else VISION_RECOGNITION_LAB_TITLE
         )
-        self.minsize(980, 620)
+        self.minsize(1040, 680)
         self.geometry("1180x760")
         self._build_ui()
         if self._captured_image_path is not None:
@@ -2714,89 +3745,300 @@ class VisionRecognitionLab(tk.Toplevel):
         self.rowconfigure(1, weight=1)
         self.columnconfigure(0, weight=1)
 
-        top = ttk.Frame(self, padding=(8, 8, 8, 4))
-        top.grid(row=0, column=0, sticky="ew")
-        top.columnconfigure(1, weight=1)
+        style = ttk.Style(self)
+        style.configure("LabTitle.TLabel", font=("Segoe UI", 12, "bold"))
+        style.configure("SectionTitle.TLabel", font=("Segoe UI", 10, "bold"))
+        style.configure("Muted.TLabel", foreground="#5b6573")
+        style.configure("Status.TLabel", padding=(8, 6))
 
-        ttk.Label(top, text="Cleanroom capture").grid(row=0, column=0, padx=(0, 6), sticky="w")
+        top = ttk.Frame(self, padding=(10, 8, 10, 6))
+        top.grid(row=0, column=0, sticky="ew")
+        top.columnconfigure(0, weight=1)
+
+        ttk.Label(top, text="Vision Recognition Lab", style="LabTitle.TLabel").grid(
+            row=0,
+            column=0,
+            sticky="w",
+        )
+        ttk.Label(
+            top,
+            text="Three-run structural-anchor and ROI review",
+            style="Muted.TLabel",
+        ).grid(row=0, column=1, sticky="e")
+
+        navigation = ttk.Frame(top)
+        navigation.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
+        navigation.columnconfigure(1, weight=2)
+        navigation.columnconfigure(4, weight=3)
+
+        ttk.Label(navigation, text="Run").grid(row=0, column=0, padx=(0, 5), sticky="w")
+        self.authority_run_var = tk.StringVar(
+            value=next(
+                display
+                for display, chip_name in self._authority_run_display_to_chip.items()
+                if chip_name == self.authority_chip_name
+            )
+        )
+        self.authority_run_combobox = ttk.Combobox(
+            navigation,
+            textvariable=self.authority_run_var,
+            values=tuple(self._authority_run_display_to_chip),
+            state="readonly",
+            width=42,
+        )
+        self.authority_run_combobox.grid(row=0, column=1, sticky="ew", padx=(0, 6))
+        self.authority_run_combobox.bind("<<ComboboxSelected>>", self._on_authority_run_selected)
+        self.reference_button = ttk.Button(navigation, text="Reload", command=self._show_reference_pictures)
+        self.reference_button.grid(row=0, column=2, sticky="w", padx=(0, 14))
+
+        ttk.Label(navigation, text="Capture").grid(row=0, column=3, padx=(0, 5), sticky="w")
         self.position_var = tk.StringVar(value="")
         self.position_combobox = ttk.Combobox(
-            top,
+            navigation,
             textvariable=self.position_var,
             state="readonly",
-            width=48,
+            width=46,
         )
-        self.position_combobox.grid(row=0, column=1, sticky="ew", padx=(0, 8))
+        self.position_combobox.grid(row=0, column=4, sticky="ew", padx=(0, 6))
         self.position_combobox.bind("<<ComboboxSelected>>", self._on_position_selected)
-        self.refresh_button = ttk.Button(top, text="Refresh", command=self.reload_library)
-        self.refresh_button.grid(row=0, column=2, sticky="e")
-        self.reference_button = ttk.Button(top, text="References", command=self._show_reference_pictures)
-        self.reference_button.grid(row=0, column=3, sticky="e", padx=(6, 0))
-        self.load_run_button = ttk.Button(top, text="Load saved run...", command=self._choose_saved_run)
-        self.load_run_button.grid(row=0, column=4, sticky="e", padx=(6, 0))
+        self.refresh_button = ttk.Button(navigation, text="Refresh", command=self.reload_library)
+        self.refresh_button.grid(row=0, column=5, sticky="e")
+        # Kept as an attribute for captured-session state management, but not
+        # exposed: the standalone lab is deliberately limited to the three
+        # authority runs and cannot browse older saved runs.
+        self.load_run_button = ttk.Button(top, text="Other runs disabled", state="disabled")
 
         self.position_summary_var = tk.StringVar(value="")
-        ttk.Label(top, textvariable=self.position_summary_var, anchor="w").grid(
-            row=1,
+        self.position_summary_label = ttk.Label(
+            top,
+            textvariable=self.position_summary_var,
+            anchor="w",
+            style="Muted.TLabel",
+        )
+        self.position_summary_label.grid(
+            row=2,
             column=0,
-            columnspan=3,
+            columnspan=2,
             sticky="ew",
             pady=(4, 0),
         )
 
         main = ttk.PanedWindow(self, orient=tk.HORIZONTAL)
-        main.grid(row=1, column=0, sticky="nsew", padx=8, pady=(0, 8))
+        main.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 4))
 
-        sidebar = ttk.Frame(main, padding=(0, 0, 8, 0))
+        image_panel = ttk.Frame(main, padding=(0, 0, 8, 0))
+        image_panel.rowconfigure(1, weight=1)
+        image_panel.columnconfigure(0, weight=1)
+        main.add(image_panel, weight=5)
+
+        self.show_structural_anchor_var = tk.BooleanVar(value=True)
+        image_toolbar = ttk.Frame(image_panel)
+        image_toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 5))
+        image_toolbar.columnconfigure(1, weight=1)
+        ttk.Label(image_toolbar, text="Image", style="SectionTitle.TLabel").grid(
+            row=0,
+            column=0,
+            sticky="w",
+        )
+        ttk.Label(
+            image_toolbar,
+            text="Cyan: silhouette    Yellow: feature ROI guide    Orange: your ROI",
+            style="Muted.TLabel",
+        ).grid(row=0, column=1, sticky="w", padx=(12, 8))
+        ttk.Checkbutton(
+            image_toolbar,
+            text="Anchor overlay",
+            variable=self.show_structural_anchor_var,
+            command=self._render_current_image,
+        ).grid(row=0, column=2, sticky="e", padx=(0, 8))
+        ttk.Button(image_toolbar, text="-", width=3, command=self._zoom_out).grid(
+            row=0,
+            column=3,
+            sticky="e",
+        )
+        ttk.Button(image_toolbar, text="Fit", width=5, command=self._fit_image_to_window).grid(
+            row=0,
+            column=4,
+            sticky="e",
+            padx=3,
+        )
+        ttk.Button(image_toolbar, text="100%", width=6, command=self._show_actual_size).grid(
+            row=0,
+            column=5,
+            sticky="e",
+        )
+        ttk.Button(image_toolbar, text="+", width=3, command=self._zoom_in).grid(
+            row=0,
+            column=6,
+            sticky="e",
+            padx=(3, 0),
+        )
+
+        canvas_frame = ttk.Frame(image_panel)
+        canvas_frame.grid(row=1, column=0, sticky="nsew")
+        canvas_frame.rowconfigure(0, weight=1)
+        canvas_frame.columnconfigure(0, weight=1)
+        self.image_canvas = tk.Canvas(
+            canvas_frame,
+            background="#101318",
+            highlightthickness=0,
+        )
+        self.image_canvas.grid(row=0, column=0, sticky="nsew")
+        self.image_canvas.bind("<ButtonPress-1>", self._on_canvas_press)
+        self.image_canvas.bind("<B1-Motion>", self._on_canvas_drag)
+        self.image_canvas.bind("<ButtonRelease-1>", self._on_canvas_release)
+        self.image_canvas.bind("<MouseWheel>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Button-4>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Button-5>", self._on_canvas_mouse_wheel)
+        self.image_canvas.bind("<Configure>", self._on_canvas_configure)
+        self.canvas_x_scroll = ttk.Scrollbar(canvas_frame, orient=tk.HORIZONTAL, command=self.image_canvas.xview)
+        self.canvas_y_scroll = ttk.Scrollbar(canvas_frame, orient=tk.VERTICAL, command=self.image_canvas.yview)
+        self.canvas_x_scroll.grid(row=1, column=0, sticky="ew")
+        self.canvas_y_scroll.grid(row=0, column=1, sticky="ns")
+        self.image_canvas.configure(
+            xscrollcommand=self._set_canvas_xscroll,
+            yscrollcommand=self._set_canvas_yscroll,
+        )
+
+        self.image_status_var = tk.StringVar(value="")
+        image_footer = ttk.Frame(image_panel)
+        image_footer.grid(row=2, column=0, sticky="ew", pady=(5, 0))
+        image_footer.columnconfigure(0, weight=1)
+        ttk.Label(image_footer, textvariable=self.image_status_var, anchor="w").grid(
+            row=0,
+            column=0,
+            sticky="ew",
+        )
+        ttk.Label(
+            image_footer,
+            text="Mouse wheel: zoom  |  Drag: draw selected ROI",
+            style="Muted.TLabel",
+        ).grid(row=0, column=1, sticky="e", padx=(8, 0))
+
+        sidebar = ttk.Frame(main, padding=(8, 0, 0, 0), width=380)
         sidebar.columnconfigure(0, weight=1)
-        main.add(sidebar, weight=1)
+        sidebar.rowconfigure(0, weight=1)
+        main.add(sidebar, weight=0)
 
-        ttk.Label(sidebar, text="Reference and saved-run images").grid(row=0, column=0, sticky="w")
-        tree_frame = ttk.Frame(sidebar)
-        tree_frame.grid(row=1, column=0, sticky="nsew", pady=(2, 8))
+        self.inspector_notebook = ttk.Notebook(sidebar)
+        self.inspector_notebook.grid(row=0, column=0, sticky="nsew")
+        roi_tab = ttk.Frame(self.inspector_notebook, padding=8)
+        detection_tab = ttk.Frame(self.inspector_notebook, padding=8)
+        self.inspector_notebook.add(roi_tab, text="ROIs")
+        self.inspector_notebook.add(detection_tab, text="Detections")
+        roi_tab.columnconfigure(0, weight=1)
+        roi_tab.rowconfigure(2, weight=1)
+        detection_tab.columnconfigure(0, weight=1)
+        detection_tab.rowconfigure(1, weight=1)
+
+        source_frame = ttk.LabelFrame(roi_tab, text="Current frame", padding=(6, 4))
+        source_frame.grid(row=0, column=0, sticky="nsew", pady=(0, 8))
+        source_frame.rowconfigure(0, weight=1)
+        source_frame.columnconfigure(0, weight=1)
+        tree_frame = ttk.Frame(source_frame)
+        tree_frame.grid(row=0, column=0, sticky="nsew")
         tree_frame.rowconfigure(0, weight=1)
         tree_frame.columnconfigure(0, weight=1)
-        sidebar.rowconfigure(1, weight=1)
 
         self.image_tree = ttk.Treeview(
             tree_frame,
             columns=("batch", "file"),
             show="headings",
             selectmode="browse",
-            height=12,
+            height=3,
         )
-        self.image_tree.heading("batch", text="Run / source")
-        self.image_tree.heading("file", text="Revision / image")
-        self.image_tree.column("batch", width=130, stretch=False)
-        self.image_tree.column("file", width=190, stretch=True)
+        self.image_tree.heading("batch", text="Source")
+        self.image_tree.heading("file", text="Image")
+        self.image_tree.column("batch", width=92, stretch=False)
+        self.image_tree.column("file", width=210, stretch=True)
         self.image_tree.grid(row=0, column=0, sticky="nsew")
-        image_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.image_tree.yview)
-        image_scroll.grid(row=0, column=1, sticky="ns")
-        self.image_tree.configure(yscrollcommand=image_scroll.set)
+        self.image_scroll = ttk.Scrollbar(tree_frame, orient=tk.VERTICAL, command=self.image_tree.yview)
+        self.image_scroll.grid(row=0, column=1, sticky="ns")
+        self.image_tree.configure(yscrollcommand=self.image_scroll.set)
         self.image_tree.bind("<<TreeviewSelect>>", self._on_image_selected)
 
-        algorithm = ttk.LabelFrame(sidebar, text="Recognizers", padding=(6, 4))
-        algorithm.grid(row=2, column=0, sticky="ew", pady=(0, 8))
-        algorithm.columnconfigure(1, weight=1)
+        tools = ttk.LabelFrame(roi_tab, text="ROI tools", padding=(8, 6))
+        tools.grid(row=1, column=0, sticky="ew")
+        tools.columnconfigure(0, weight=1)
+        tools.columnconfigure(1, weight=1)
+        self.shape_tool_var = tk.StringVar(value="edges")
+        ttk.Label(tools, text="Draw on image").grid(row=0, column=0, columnspan=2, sticky="w")
+        for column, (label, value) in enumerate(CLEANROOM_UI_ROI_CHOICES):
+            ttk.Radiobutton(
+                tools,
+                text=label,
+                value=value,
+                variable=self.shape_tool_var,
+                command=self._on_tool_selected,
+            ).grid(row=1, column=column, sticky="w", pady=(3, 1))
+        roi_buttons = ttk.Frame(tools)
+        roi_buttons.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        roi_buttons.columnconfigure(0, weight=1)
+        roi_buttons.columnconfigure(1, weight=1)
+        ttk.Button(roi_buttons, text="Clear ROIs", command=self.clear_rois).grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            padx=(0, 4),
+        )
+        self.roi_count_var = tk.StringVar(value="ROIs: 0")
+        ttk.Label(roi_buttons, textvariable=self.roi_count_var, anchor="e").grid(row=0, column=1, sticky="ew")
+        ttk.Separator(tools, orient=tk.HORIZONTAL).grid(
+            row=3,
+            column=0,
+            columnspan=2,
+            sticky="ew",
+            pady=(8, 6),
+        )
+        ttk.Label(tools, text="Chip anchor", style="SectionTitle.TLabel").grid(
+            row=4,
+            column=0,
+            columnspan=2,
+            sticky="w",
+        )
+        ttk.Label(
+            tools,
+            text=(
+                "Top: largest black object and its rectangle appendage. "
+                "Side: bright chip silhouette. Draw an ROI to detect shapes."
+                if self._manual_roi_detection_mode
+                else "Top: largest black object, then its rectangle appendage. Side: bright chip feature."
+            ),
+            style="Muted.TLabel",
+            wraplength=310,
+        ).grid(row=5, column=0, columnspan=2, sticky="ew", pady=(2, 5))
+        ttk.Button(
+            tools,
+            text=(
+                "Re-detect silhouette"
+                if self._manual_roi_detection_mode
+                else "Detect structural anchor and rebuild ROIs"
+            ),
+            command=self.reanchor_current_image,
+        ).grid(row=6, column=0, columnspan=2, sticky="ew")
+
         default_recognizer = CLEANROOM_AUTOMATIC_RECOGNIZER_LABEL
+        algorithm = ttk.LabelFrame(detection_tab, text="Recognition", padding=(8, 6))
+        algorithm.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        algorithm.columnconfigure(1, weight=1)
         self.recognizer_var = tk.StringVar(value=default_recognizer)
-        self.geometry_recognizer_label = ttk.Label(algorithm, text="Detection")
+        self.geometry_recognizer_label = ttk.Label(algorithm, text="Mode")
         self.geometry_recognizer_label.grid(row=0, column=0, sticky="w", padx=(0, 6))
         self.recognizer_combobox = ttk.Combobox(
             algorithm,
             textvariable=self.recognizer_var,
             values=tuple(self._geometry_recognizer_display_to_name),
             state="readonly",
-            width=28,
+            width=26,
         )
-        self.recognizer_combobox.grid(row=0, column=1, sticky="ew", pady=(0, 4))
+        self.recognizer_combobox.grid(row=0, column=1, columnspan=2, sticky="ew", pady=(0, 5))
         self.recognizer_combobox.bind("<<ComboboxSelected>>", self._on_recognizer_selected)
         self.geometry_sensitivity_var = tk.DoubleVar(value=DEFAULT_GEOMETRY_SENSITIVITY)
         self.geometry_sensitivity_text_var = tk.StringVar(value=f"{DEFAULT_GEOMETRY_SENSITIVITY:.2f}")
         self.geometry_sensitivity_label = ttk.Label(algorithm, text="Sensitivity")
         self.geometry_sensitivity_label.grid(row=1, column=0, sticky="w", padx=(0, 6))
         self.geometry_sensitivity_frame = ttk.Frame(algorithm)
-        self.geometry_sensitivity_frame.grid(row=1, column=1, sticky="ew", pady=(0, 4))
+        self.geometry_sensitivity_frame.grid(row=1, column=1, columnspan=2, sticky="ew", pady=(0, 5))
         self.geometry_sensitivity_frame.columnconfigure(0, weight=1)
         self.geometry_sensitivity_scale = ttk.Scale(
             self.geometry_sensitivity_frame,
@@ -2819,86 +4061,44 @@ class VisionRecognitionLab(tk.Toplevel):
         self.geometry_sensitivity_entry.bind("<Return>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<KP_Enter>", self._on_geometry_sensitivity_entry_commit)
         self.geometry_sensitivity_entry.bind("<FocusOut>", self._on_geometry_sensitivity_entry_commit)
-        ttk.Button(algorithm, text="Run", command=self.run_recognition).grid(row=2, column=0, sticky="ew", padx=(0, 4))
-        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(row=2, column=1, sticky="ew")
-
-        tools = ttk.LabelFrame(sidebar, text="Cleanroom ROI", padding=(6, 4))
-        tools.grid(row=3, column=0, sticky="ew", pady=(0, 8))
-        tools.columnconfigure(0, weight=1)
-        self.shape_tool_var = tk.StringVar(value="edges")
-        for row, (label, value) in enumerate(CLEANROOM_UI_ROI_CHOICES):
-            ttk.Radiobutton(
-                tools,
-                text=label,
-                value=value,
-                variable=self.shape_tool_var,
-                command=self._on_tool_selected,
-            ).grid(row=row, column=0, sticky="w", pady=1)
-        roi_buttons = ttk.Frame(tools)
-        roi_buttons.grid(row=2, column=0, sticky="ew", pady=(4, 0))
-        roi_buttons.columnconfigure(0, weight=1)
-        roi_buttons.columnconfigure(1, weight=1)
-        ttk.Button(roi_buttons, text="Clear ROIs", command=self.clear_rois).grid(
-            row=0,
+        ttk.Button(algorithm, text="Run detection", command=self.run_recognition).grid(
+            row=2,
             column=0,
+            columnspan=2,
             sticky="ew",
             padx=(0, 4),
         )
-        self.roi_count_var = tk.StringVar(value="ROIs: 0")
-        ttk.Label(roi_buttons, textvariable=self.roi_count_var, anchor="e").grid(row=0, column=1, sticky="ew")
-        self.skip_coarse_button: ttk.Button | None = None
-        if self._show_session_done_button:
-            ttk.Button(roi_buttons, text="Save + Close", command=self._finish_session).grid(
-                row=1,
-                column=0,
-                sticky="ew",
-                pady=(4, 0),
-                padx=(0, 4),
-            )
-            ttk.Button(roi_buttons, text="Cancel", command=self._cancel_session).grid(
-                row=1,
-                column=1,
-                sticky="ew",
-                pady=(4, 0),
-            )
-            if self._capture_id in COARSE_TOP_CAPTURE_IDS:
-                self.skip_coarse_button = ttk.Button(
-                    roi_buttons,
-                    text="Skip coarse - assume aligned",
-                    command=self._skip_coarse_session,
-                )
-                self.skip_coarse_button.grid(
-                    row=2,
-                    column=0,
-                    columnspan=2,
-                    sticky="ew",
-                    pady=(4, 0),
-                )
+        ttk.Button(algorithm, text="Clear", command=self.clear_recognition).grid(
+            row=2,
+            column=2,
+            sticky="ew",
+        )
 
-        result_frame = ttk.LabelFrame(sidebar, text="Detected edges and circles", padding=(6, 4))
-        result_frame.grid(row=4, column=0, sticky="nsew", pady=(0, 8))
+        self.skip_coarse_button: ttk.Button | None = None
+        result_frame = ttk.LabelFrame(detection_tab, text="Detected features", padding=(6, 4))
+        result_frame.grid(row=1, column=0, sticky="nsew")
         result_frame.rowconfigure(0, weight=1)
         result_frame.columnconfigure(0, weight=1)
-        sidebar.rowconfigure(4, weight=1)
         self.recognition_tree = ttk.Treeview(
             result_frame,
             columns=("use", "roi", "type", "role", "target", "score"),
+            displaycolumns=("use", "roi", "type", "role", "score"),
             show="headings",
             selectmode="extended",
-            height=7,
+            height=10,
         )
         self.recognition_tree.heading("use", text="Use")
         self.recognition_tree.heading("roi", text="ROI")
-        self.recognition_tree.heading("type", text="Type")
+        self.recognition_tree.heading("type", text="Kind")
         self.recognition_tree.heading("role", text="Role")
         self.recognition_tree.heading("target", text="Target")
         self.recognition_tree.heading("score", text="Score")
-        self.recognition_tree.column("use", width=42, stretch=False)
-        self.recognition_tree.column("roi", width=46, stretch=False)
-        self.recognition_tree.column("type", width=70, stretch=False)
-        self.recognition_tree.column("role", width=116, stretch=False)
-        self.recognition_tree.column("target", width=130, stretch=True)
-        self.recognition_tree.column("score", width=54, stretch=False)
+        self.recognition_tree.column("use", width=38, stretch=False)
+        self.recognition_tree.column("roi", width=40, stretch=False)
+        self.recognition_tree.column("type", width=52, stretch=False)
+        self.recognition_tree.column("role", width=155, stretch=True)
+        self.recognition_tree.column("target", width=0, stretch=False)
+        self.recognition_tree.column("score", width=48, stretch=False)
         self.recognition_tree.grid(row=0, column=0, sticky="nsew")
         result_scroll = ttk.Scrollbar(result_frame, orient=tk.VERTICAL, command=self.recognition_tree.yview)
         result_scroll.grid(row=0, column=1, sticky="ns")
@@ -2979,50 +4179,107 @@ class VisionRecognitionLab(tk.Toplevel):
             pady=(4, 0),
         )
 
+        session_actions = ttk.Frame(sidebar)
+        session_actions.grid(row=1, column=0, sticky="ew", pady=(8, 0))
+        session_actions.columnconfigure(0, weight=1)
+        session_actions.columnconfigure(1, weight=1)
+        if self._show_session_done_button:
+            ttk.Button(session_actions, text="Save + Close", command=self._finish_session).grid(
+                row=0,
+                column=0,
+                sticky="ew",
+                padx=(0, 4),
+            )
+            ttk.Button(session_actions, text="Cancel", command=self._cancel_session).grid(
+                row=0,
+                column=1,
+                sticky="ew",
+            )
+            if self._capture_id in COARSE_TOP_CAPTURE_IDS:
+                self.skip_coarse_button = ttk.Button(
+                    session_actions,
+                    text="Skip coarse - assume aligned",
+                    command=self._skip_coarse_session,
+                )
+                self.skip_coarse_button.grid(
+                    row=1,
+                    column=0,
+                    columnspan=2,
+                    sticky="ew",
+                    pady=(4, 0),
+                )
+
         self.tool_status_var = tk.StringVar(value="Cleanroom image lab ready")
-        ttk.Label(sidebar, textvariable=self.tool_status_var, anchor="w", wraplength=260).grid(
-            row=6,
+        ttk.Separator(self, orient=tk.HORIZONTAL).grid(row=2, column=0, sticky="ew")
+        self.tool_status_label = ttk.Label(
+            self,
+            textvariable=self.tool_status_var,
+            anchor="w",
+            wraplength=1050,
+            style="Status.TLabel",
+        )
+        self.tool_status_label.grid(
+            row=3,
             column=0,
             sticky="ew",
         )
-
-        image_panel = ttk.Frame(main)
-        image_panel.rowconfigure(1, weight=1)
-        image_panel.columnconfigure(0, weight=1)
-        main.add(image_panel, weight=4)
-
-        self.image_status_var = tk.StringVar(value="")
-        ttk.Label(image_panel, textvariable=self.image_status_var, anchor="w").grid(
-            row=0,
-            column=0,
-            sticky="ew",
-            pady=(0, 4),
-        )
-
-        canvas_frame = ttk.Frame(image_panel)
-        canvas_frame.grid(row=1, column=0, sticky="nsew")
-        canvas_frame.rowconfigure(0, weight=1)
-        canvas_frame.columnconfigure(0, weight=1)
-        self.image_canvas = tk.Canvas(
-            canvas_frame,
-            background="#151515",
-            highlightthickness=1,
-            highlightbackground="#9a9a9a",
-        )
-        self.image_canvas.grid(row=0, column=0, sticky="nsew")
-        self.image_canvas.bind("<ButtonPress-1>", self._on_canvas_press)
-        self.image_canvas.bind("<B1-Motion>", self._on_canvas_drag)
-        self.image_canvas.bind("<ButtonRelease-1>", self._on_canvas_release)
-        self.image_canvas.bind("<MouseWheel>", self._on_canvas_mouse_wheel)
-        self.image_canvas.bind("<Button-4>", self._on_canvas_mouse_wheel)
-        self.image_canvas.bind("<Button-5>", self._on_canvas_mouse_wheel)
-        self.image_canvas.bind("<Configure>", self._on_canvas_configure)
-        x_scroll = ttk.Scrollbar(canvas_frame, orient=tk.HORIZONTAL, command=self.image_canvas.xview)
-        y_scroll = ttk.Scrollbar(canvas_frame, orient=tk.VERTICAL, command=self.image_canvas.yview)
-        x_scroll.grid(row=1, column=0, sticky="ew")
-        y_scroll.grid(row=0, column=1, sticky="ns")
-        self.image_canvas.configure(xscrollcommand=x_scroll.set, yscrollcommand=y_scroll.set)
         self._refresh_parameter_visibility()
+
+    def _set_canvas_xscroll(self, first: str, last: str) -> None:
+        self.canvas_x_scroll.set(first, last)
+        if float(first) <= 0.0001 and float(last) >= 0.9999:
+            self.canvas_x_scroll.grid_remove()
+        else:
+            self.canvas_x_scroll.grid()
+
+    def _set_canvas_yscroll(self, first: str, last: str) -> None:
+        self.canvas_y_scroll.set(first, last)
+        if float(first) <= 0.0001 and float(last) >= 0.9999:
+            self.canvas_y_scroll.grid_remove()
+        else:
+            self.canvas_y_scroll.grid()
+
+    def _fit_image_to_window(self) -> None:
+        if self._source_photo_image is None:
+            return
+        self._fit_to_window = True
+        self._view_scale = None
+        self._render_current_image()
+
+    def _show_actual_size(self) -> None:
+        if self._source_photo_image is None:
+            return
+        self._fit_to_window = False
+        self._view_scale = 1.0
+        self._render_current_image()
+
+    def _change_zoom(self, direction: int) -> None:
+        if self._source_photo_image is None:
+            return
+        levels = self._view_scale_levels()
+        if len(levels) <= 1:
+            return
+        current_scale = self._view_scale if self._view_scale is not None else levels[0]
+        current_index = min(range(len(levels)), key=lambda index: abs(levels[index] - current_scale))
+        next_index = max(0, min(len(levels) - 1, current_index + direction))
+        if next_index == current_index:
+            return
+        canvas_width, canvas_height = self._canvas_viewport_size()
+        center_canvas_x = self.image_canvas.canvasx(canvas_width / 2.0)
+        center_canvas_y = self.image_canvas.canvasy(canvas_height / 2.0)
+        image_point = self._canvas_to_image_point(center_canvas_x, center_canvas_y)
+        self._fit_to_window = next_index == 0
+        self._view_scale = None if self._fit_to_window else levels[next_index]
+        self._render_current_image(
+            anchor_image_point=image_point,
+            anchor_canvas_point=(canvas_width / 2.0, canvas_height / 2.0),
+        )
+
+    def _zoom_in(self) -> None:
+        self._change_zoom(1)
+
+    def _zoom_out(self) -> None:
+        self._change_zoom(-1)
 
     def _apply_capture_context(self, capture_id: str | None) -> None:
         """Apply one library image's cleanroom capture contract to the UI."""
@@ -3058,7 +4315,18 @@ class VisionRecognitionLab(tk.Toplevel):
             self.load_captured_image(self._captured_image_path)
             return
         if self._loaded_run_directory is None:
-            library = load_standard_position_library(self.image_root)
+            authority_root = getattr(self, "authority_run_root", None)
+            if authority_root is None:
+                library = load_standard_position_library(self.image_root)
+            else:
+                try:
+                    library = load_structural_anchor_authority_library(
+                        authority_root,
+                        chip_name=self.authority_chip_name,
+                    )
+                except (FileNotFoundError, OSError, TypeError, ValueError) as exc:
+                    self.position_summary_var.set(f"Three-chip authority library rejected: {exc}")
+                    return
         else:
             try:
                 library = load_compatible_run_picture_library(self._loaded_run_directory)
@@ -3093,6 +4361,14 @@ class VisionRecognitionLab(tk.Toplevel):
             self.position_summary_var.set("No current cleanroom capture images found")
 
     def _show_reference_pictures(self) -> None:
+        self._loaded_run_directory = None
+        self.reload_library()
+
+    def _on_authority_run_selected(self, _event: tk.Event | None = None) -> None:
+        selected = self._authority_run_display_to_chip.get(self.authority_run_var.get())
+        if selected is None or selected == self.authority_chip_name:
+            return
+        self.authority_chip_name = selected
         self._loaded_run_directory = None
         self.reload_library()
 
@@ -3137,6 +4413,8 @@ class VisionRecognitionLab(tk.Toplevel):
         self.refresh_button.configure(state="disabled")
         self.reference_button.configure(state="disabled")
         self.load_run_button.configure(state="disabled")
+        if hasattr(self, "authority_run_combobox"):
+            self.authority_run_combobox.configure(state="disabled")
         self.position_var.set(position.display_name)
         self.position_summary_var.set(f"Cleanroom capture {capture_id} | {path}")
         self._populate_images((image,))
@@ -3254,7 +4532,7 @@ class VisionRecognitionLab(tk.Toplevel):
             "source": "reviewed_union_of_side_rois",
         }
 
-    def add_roi(self, roi: VisionROI) -> None:
+    def add_roi(self, roi: VisionROI, *, detect_shapes: bool = False) -> None:
         normalized = roi.normalized
         if normalized.kind not in CLEANROOM_UI_ROI_KINDS:
             if hasattr(self, "tool_status_var"):
@@ -3266,7 +4544,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self._rois.append(normalized)
         self._update_roi_count()
         self._refresh_parameter_visibility()
-        if had_result:
+        if had_result or detect_shapes:
             self.run_recognition(preserve_view=True)
         else:
             self._render_current_image()
@@ -3382,6 +4660,60 @@ class VisionRecognitionLab(tk.Toplevel):
         self._render_current_image()
         self.tool_status_var.set("Recognition cleared")
 
+    def reanchor_current_image(self) -> AnchoredROIResult | None:
+        """Re-run the silhouette detector; production mode also restores projected ROIs."""
+
+        if self._source_gray_image is None or self._selected_image is None:
+            self.tool_status_var.set("Structural anchor: no image loaded")
+            return None
+        capture_id = self._capture_id or self._selected_image.position_id
+        if getattr(self, "_manual_roi_detection_mode", False):
+            anchor = detect_structural_anchor(self._source_gray_image, capture_id)
+            self._structural_anchor = anchor
+            self._render_current_image()
+            if anchor is None:
+                self.tool_status_var.set(
+                    f"Silhouette not found for {capture_id}; draw an ROI to detect shapes manually"
+                )
+                return None
+            self.tool_status_var.set(
+                f"Silhouette re-detected at ({anchor.x:.0f}, {anchor.y:.0f}); "
+                "draw an ROI to detect shapes"
+            )
+            return AnchoredROIResult(anchor=anchor, role_rois=())
+
+        anchored = anchored_default_rois(self._source_gray_image, capture_id)
+        if anchored is None:
+            self._structural_anchor = None
+            self._render_current_image()
+            self.tool_status_var.set(
+                f"Structural anchor not found for {capture_id}; ROIs were left unchanged"
+            )
+            return None
+
+        self._structural_anchor = anchored.anchor
+        self._rois = [roi for _role, roi in anchored.role_rois]
+        self._recognition_item_role_overrides.clear()
+        self._selected_recognition_item_ids.clear()
+        self._selected_recognition_item_order.clear()
+        self._active_recognition_item_ids.clear()
+        self._recognition_result = None
+        self._populate_recognition_tree(None)
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        self.run_recognition(preserve_view=True)
+        roles = ", ".join(role for role, _roi in anchored.role_rois)
+        anchor_description = (
+            "top largest dark object and rectangle appendage"
+            if anchored.anchor.view == "top"
+            else "side bright-chip silhouette"
+        )
+        self.tool_status_var.set(
+            f"Re-anchored from {anchor_description} at "
+            f"({anchored.anchor.x:.0f}, {anchored.anchor.y:.0f}); {roles}"
+        )
+        return anchored
+
     def _finish_session(self) -> None:
         self._session_saved = True
         self._session_cancelled = False
@@ -3432,6 +4764,11 @@ class VisionRecognitionLab(tk.Toplevel):
     def _populate_images(self, images: tuple[VisionPositionImage, ...]) -> None:
         self._current_images = images
         self._image_item_to_image.clear()
+        if hasattr(self, "image_scroll"):
+            if len(images) > 3:
+                self.image_scroll.grid()
+            else:
+                self.image_scroll.grid_remove()
         for item_id in self.image_tree.get_children():
             self.image_tree.delete(item_id)
         for index, image in enumerate(images):
@@ -3447,7 +4784,7 @@ class VisionRecognitionLab(tk.Toplevel):
             self._clear_image("No captured image for this position")
 
     def _image_tree_file_label(self, image: VisionPositionImage) -> str:
-        if image.batch.startswith(RUN_EVIDENCE_BATCH_PREFIX):
+        if image.batch.startswith((RUN_EVIDENCE_BATCH_PREFIX, STRUCTURAL_ANCHOR_AUTHORITY_BATCH_PREFIX)):
             return f"{image.path.parent.name}/{image.path.name}"
         if image.batch and image.batch != "capture":
             try:
@@ -3475,7 +4812,9 @@ class VisionRecognitionLab(tk.Toplevel):
         self._photo_image = None
         self._image_canvas_item = None
         self._view_scale = None
+        self._fit_to_window = True
         self._recognition_result = None
+        self._structural_anchor = None
         self._rois.clear()
         self._update_roi_count()
         self._refresh_parameter_visibility()
@@ -3493,9 +4832,42 @@ class VisionRecognitionLab(tk.Toplevel):
             return
         self._source_gray_image = gray_image
         self._source_photo_image = photo
+        manual_roi_detection = getattr(self, "_manual_roi_detection_mode", False)
+        anchored_result = None
+        if gray_image is not None and capture_context in STRUCTURAL_ANCHOR_PROFILES:
+            if manual_roi_detection:
+                self._structural_anchor = detect_structural_anchor(gray_image, capture_context)
+            else:
+                anchored_result = anchored_default_rois(gray_image, capture_context)
+                self._structural_anchor = anchored_result.anchor if anchored_result is not None else None
         self._render_current_image()
         if recognition_error:
             self.tool_status_var.set(recognition_error)
+        elif manual_roi_detection and self._structural_anchor is not None:
+            self.tool_status_var.set(
+                f"Silhouette found at ({self._structural_anchor.x:.0f}, "
+                f"{self._structural_anchor.y:.0f}); draw an ROI to detect shapes"
+            )
+        elif manual_roi_detection:
+            self.tool_status_var.set(
+                f"Silhouette not found for {capture_context}; draw an ROI to detect shapes manually"
+            )
+        elif anchored_result is not None:
+            self._rois = [roi for _role, roi in anchored_result.role_rois]
+            anchored_roles = tuple(role for role, _roi in anchored_result.role_rois)
+            self._update_roi_count()
+            self._refresh_parameter_visibility()
+            self.run_recognition()
+            self.tool_status_var.set(
+                f"Three-chip structural anchor {anchored_result.anchor.view} "
+                f"({anchored_result.anchor.x:.0f}, {anchored_result.anchor.y:.0f}); "
+                f"loaded {len(anchored_roles)} anchored ROI(s) for {', '.join(anchored_roles)}"
+            )
+        elif capture_context in STRUCTURAL_ANCHOR_PROFILES:
+            self.tool_status_var.set(
+                "Structural anchor not found with the three-chip profile; "
+                "draw ROIs manually (legacy fixed ROIs were not loaded)"
+            )
         elif image.default_rois:
             self._rois = list(image.default_rois)
             self._update_roi_count()
@@ -3504,6 +4876,10 @@ class VisionRecognitionLab(tk.Toplevel):
             self.tool_status_var.set(
                 f"Loaded and ran {len(image.default_rois)} saved default ROI(s) for "
                 f"{', '.join(image.default_roi_roles)}"
+            )
+        else:
+            self.tool_status_var.set(
+                f"{capture_context} is a visual-only confirmation capture; no silhouette ROI contract"
             )
 
     def _render_current_image(
@@ -3517,7 +4893,8 @@ class VisionRecognitionLab(tk.Toplevel):
 
         canvas_width, canvas_height = self._canvas_viewport_size()
         if (
-            anchor_image_point is None
+            not self._fit_to_window
+            and anchor_image_point is None
             and self._image_canvas_item is not None
             and self._source_photo_image is not None
         ):
@@ -3532,7 +4909,11 @@ class VisionRecognitionLab(tk.Toplevel):
         source_width = source.width()
         source_height = source.height()
         fit_scale = 1.0 / fit_subsample_factor(source_width, source_height, canvas_width, canvas_height)
-        requested_scale = fit_scale if self._view_scale is None else max(fit_scale, min(MAX_VIEW_SCALE, self._view_scale))
+        requested_scale = (
+            fit_scale
+            if self._fit_to_window or self._view_scale is None
+            else max(fit_scale, min(MAX_VIEW_SCALE, self._view_scale))
+        )
         display, actual_scale = self._display_photo_for_scale(source, requested_scale)
         display_width = display.width()
         display_height = display.height()
@@ -3554,10 +4935,11 @@ class VisionRecognitionLab(tk.Toplevel):
             self.image_canvas.yview_moveto(0.0)
         scale_text = f"{actual_scale * 100:.0f}%"
         self.image_status_var.set(
-            f"{image.position_id} | {image.display_name} | "
-            f"{source_width} x {source_height} px | view {display_width} x {display_height} px ({scale_text})"
+            f"{image.position_id}  |  {source_width} x {source_height} px  |  "
+            f"{scale_text}{' fitted' if self._fit_to_window else ''}"
         )
         self._draw_roi_overlay()
+        self._draw_structural_anchor_overlay()
         self._draw_recognition_overlay()
 
     def _display_photo_for_scale(self, source: tk.PhotoImage, scale: float) -> tuple[tk.PhotoImage, float]:
@@ -3629,7 +5011,9 @@ class VisionRecognitionLab(tk.Toplevel):
         self._photo_image = None
         self._image_canvas_item = None
         self._view_scale = None
+        self._fit_to_window = True
         self._recognition_result = None
+        self._structural_anchor = None
         self._rois.clear()
         self._update_roi_count()
         self._refresh_parameter_visibility()
@@ -3780,7 +5164,8 @@ class VisionRecognitionLab(tk.Toplevel):
         canvas_x = self.image_canvas.canvasx(event.x)
         canvas_y = self.image_canvas.canvasy(event.y)
         image_point = self._canvas_to_image_point(canvas_x, canvas_y)
-        self._view_scale = levels[next_index]
+        self._fit_to_window = next_index == 0
+        self._view_scale = None if self._fit_to_window else levels[next_index]
         self._render_current_image(
             anchor_image_point=image_point,
             anchor_canvas_point=(float(event.x), float(event.y)),
@@ -3810,8 +5195,7 @@ class VisionRecognitionLab(tk.Toplevel):
         self._roi_drag = None
         self.image_canvas.delete("roi_preview")
         self._roi_preview_item = None
-        self.add_roi(roi)
-        self.tool_status_var.set(f"ROIs: {len(self._rois)}")
+        self.add_roi(roi, detect_shapes=True)
 
     def _draw_recognition_overlay(self) -> None:
         result = self._recognition_result
@@ -3853,6 +5237,117 @@ class VisionRecognitionLab(tk.Toplevel):
             self.image_canvas.tag_raise("recognition_overlay")
             self.image_canvas.tag_raise("active_recognition")
             self.image_canvas.tag_raise("selected_recognition")
+
+    def _draw_structural_anchor_overlay(self) -> None:
+        anchor = getattr(self, "_structural_anchor", None)
+        show_variable = getattr(self, "show_structural_anchor_var", None)
+        if anchor is None or (show_variable is not None and not show_variable.get()):
+            return
+        x, y = self._image_to_canvas_point(anchor.x, anchor.y)
+        short = max(7.0, min(16.0, 10.0 / self._display_subsample))
+        color = "#00f0ff"
+        guide_color = "#ffe45c"
+        tags = ("structural_anchor_overlay",)
+
+        def draw_roi_guide(
+            bounds: tuple[float, float, float, float],
+            label: str,
+        ) -> None:
+            left, top, right, bottom = bounds
+            guide_points = tuple(
+                self._image_to_canvas_point(point_x, point_y)
+                for point_x, point_y in (
+                    (left, top),
+                    (right, top),
+                    (right, bottom),
+                    (left, bottom),
+                    (left, top),
+                )
+            )
+            self.image_canvas.create_line(
+                *(coordinate for point in guide_points for coordinate in point),
+                fill=guide_color,
+                width=3,
+                dash=(7, 3),
+                tags=tags,
+            )
+            label_x, label_y = self._image_to_canvas_point(left, bottom)
+            self.image_canvas.create_text(
+                label_x,
+                label_y + 4,
+                text=label,
+                fill=guide_color,
+                anchor="nw",
+                font=("Segoe UI", 9, "bold"),
+                tags=tags,
+            )
+
+        if anchor.view == "top":
+            canvas_contours = tuple(
+                tuple(self._image_to_canvas_point(point_x, point_y) for point_x, point_y in contour)
+                for contour in anchor.silhouette_contours
+            )
+            for contour in canvas_contours:
+                self.image_canvas.create_line(
+                    *(coordinate for point in contour for coordinate in point),
+                    fill=color,
+                    width=2,
+                    tags=tags,
+                )
+            if anchor.appendage_bounds is not None:
+                draw_roi_guide(anchor.appendage_bounds, "TOP RECTANGLE / ROI GUIDE")
+            threshold_text = (
+                f" <= {anchor.dark_threshold:.0f}"
+                if anchor.dark_threshold is not None
+                else ""
+            )
+            score_text = f" | {anchor.area_score:.2f}" if anchor.area_score is not None else ""
+            label = f"LARGEST BLACK OBJECT{threshold_text}{score_text}"
+            if canvas_contours:
+                label_x = min(point[0] for contour in canvas_contours for point in contour)
+                label_y = min(point[1] for contour in canvas_contours for point in contour) - 5
+            else:
+                label_x = x + short + 4
+                label_y = y - short - 2
+        else:
+            canvas_contours = tuple(
+                tuple(self._image_to_canvas_point(point_x, point_y) for point_x, point_y in contour)
+                for contour in anchor.silhouette_contours
+            )
+            for contour in canvas_contours:
+                self.image_canvas.create_line(
+                    *(coordinate for point in contour for coordinate in point),
+                    fill=color,
+                    width=2,
+                    tags=tags,
+                )
+            if anchor.side_overhang_bounds is not None:
+                draw_roi_guide(anchor.side_overhang_bounds, "SIDE OVERHANG / ROI GUIDE")
+            threshold_text = (
+                f" >= {anchor.bright_threshold:.0f}"
+                if anchor.bright_threshold is not None
+                else ""
+            )
+            score_text = f" | {anchor.area_score:.2f}" if anchor.area_score is not None else ""
+            label = f"BRIGHT CHIP IN BLACK CAVITY{threshold_text}{score_text}"
+            if canvas_contours:
+                label_x = min(point[0] for contour in canvas_contours for point in contour)
+                label_y = min(point[1] for contour in canvas_contours for point in contour) - 5
+            else:
+                label_x = x + short + 4
+                label_y = y - short - 2
+        self.image_canvas.create_line(x - short, y, x + short, y, fill=color, width=2, tags=tags)
+        self.image_canvas.create_line(x, y - short, x, y + short, fill=color, width=2, tags=tags)
+        self.image_canvas.create_text(
+            label_x,
+            label_y,
+            text=label,
+            fill=color,
+            anchor="sw",
+            font=("Segoe UI", 9, "bold"),
+            tags=tags,
+        )
+        self.image_canvas.tag_raise("structural_anchor_overlay")
 
     def _draw_active_recognition_overlay(self) -> int:
         drawn = 0

@@ -134,7 +134,8 @@ target position; neither changes the 20000 um clearance or descent distance.
   operator-drawn ROI; the program never invents one.
 - A role is not current-session confirmed until reviewed. Saved defaults are
   grey, explicitly reviewed roles are yellow dotted, saved-position references
-  are blue, camera-only frame previews are blue, and geometry is red.
+  are blue, calculated camera targets use blue crosshairs/arrows, and the
+  contributing ball/rectangle geometry is red.
 - Selecting the already active hand-draw mode does not erase its points.
 - Retake changes no stage, Zoom, exposure, or illumination setting and carries
   current confirmed roles into the replacement-image review, where they
@@ -156,14 +157,13 @@ target position; neither changes the 20000 um clearance or descent distance.
 
 ## Autofocus
 
-The live algorithm scans seven positions per complete window:
+The live algorithm scans five positions per complete window:
 
-`center - 3s`, `center - 2s`, `center - s`, `center`,
-`center + s`, `center + 2s`, `center + 3s`.
+`center - 2s`, `center - s`, `center`, `center + s`, `center + 2s`.
 
 The initial step is 400 um, the maximum is 500 um, and the refinement floor is
-50 um. A unique interior peak moves the camera to that measured sample, halves
-the step, and centers the next seven-position scan there. An endpoint peak
+25 um. A unique interior peak moves the camera to that measured sample, halves
+the step, and centers the next five-position scan there. An endpoint peak
 means the peak is outside the window: scanning continues from that measured
 outer edge in that direction and doubles the step, capped at 500 um. If a
 smaller rescan loses the peak at an endpoint, the same directional expansion
@@ -173,10 +173,9 @@ exactly measured position; it does not interpolate.
 
 After every complete window the camera is moved to the unique measured best
 position. Ordinary unique-peak windows continue automatically until the
-50 um refinement floor is reached. A window with multiple local peaks stops
-on its unique tallest measured peak and asks whether to stop there or continue;
-Continue centers the next window on that tallest sample and uses the already
-halved spacing. A later multiple-peak window asks again. Equal-best ties remain
+25 um refinement floor is reached. A window with multiple local peaks follows
+its unique tallest measured peak automatically and uses the already halved
+spacing. At 25 um it accepts that tallest peak and finishes. Equal-best ties remain
 uncertain and have no invented target. Every target and actual Camera_Y
 readback, source-image hash, score, window, and decision is written to
 autofocus evidence.
@@ -263,27 +262,28 @@ and robustly refitting the result.
 
 `side_y_down_um` is measured from `P_lasing_short` and is positive from `P_air`
 toward `P_lasing`. Machine Y is the opposite direction and increases upward.
-The trench top sits one 150 um side height from that zero, at
-`side_y_down = -150 um`, so trench-relative targets carry the offset. A ball
-center 700 um above the trench surface is:
+The reviewed air edge sits one labeled 150 um height from that zero, at
+`side_y_down = -150 um`. Active movement targets are expressed directly from
+that air edge. The rise target is:
 
 `side_y_down = -150 - (700 + 250) = -1100 um`.
 
-That is 700 um surface clearance plus the 250 um ball radius, taken from the
-trench top. For Ball 2's 150 um fine-side surface gap, the center target is
-`150 + 250 = +400 um` in the labeled down direction from the trench top. Raw
-image up/down is never used to infer either sign.
+That is the air-edge position minus the 700 um clearance and 250 um ball
+radius. The coarse target is `-150 - 50 = -200 um`. Ball 2 retains its
+confirmed `+400 um` final side target. Raw image up/down is never used to infer
+either sign.
 
 ## Fine top and final placement
 
 Fine top uses three reviewed lines: top long edge, bottom long edge, and left
 reference. The two long-edge intersections with the left line are the 500 um
-scale; the left reference is Machine X/source zero. Ball 2's
-`8.1.1` and `8.1.2` reviews also require `ball_2_top_ball`. For each following
-Ball 2 zoom transition, Camera X/Z center the midpoint between that ball center
-and the reviewed rectangle short-edge center; Camera X/Z move before Zoom. No
-fixed 40-pixel Camera-Z correction is applied. The resulting lateral camera
-pose and Zoom are preserved through `8.1.4`.
+scale; the left reference is Machine X/source zero. Ball 1's `4.1.1`/`4.1.2`
+and Ball 2's `8.1.1`/`8.1.2` reviews require their matching top-ball role.
+For each following zoom transition, Camera X/Z center the midpoint between
+that ball center and the reviewed rectangle short-edge center; Camera X/Z move
+before Zoom. Both balls use identical overlay kinds. No fixed 40-pixel
+Camera-Z correction is applied. The resulting lateral camera pose and Zoom are
+preserved through the matching fine-ball capture.
 
 Final placement requires current-run, latest-revision workflow-ready anchors
 for both balls. It places Ball 2 first, then Ball 1, using X/Z/Y order and fresh

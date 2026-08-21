@@ -120,7 +120,7 @@
       "Illu_1": 0.0,
       "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
+      "exposure": 100000.0,
       "source": "explicit active cleanroom lighting regime",
       "zoom_um": 4500.0
     },
@@ -192,7 +192,7 @@
       "Illu_1": 0.0,
       "Illu_2": 0.0,
       "Illu_Coax": 0.2,
-      "exposure": 200000.0,
+      "exposure": 100000.0,
       "source": "explicit active cleanroom lighting regime",
       "zoom_um": 4500.0
     },
@@ -213,8 +213,8 @@
       "zoom_um": 2000.0
     },
     "8.1.3": {
-      "Illu_1": 0.9,
-      "Illu_2": 0.9,
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
       "Illu_Coax": 0.2,
       "exposure": 200000.0,
       "source": "explicit active cleanroom lighting regime",
@@ -1134,11 +1134,13 @@
       "laser_short_edge_sideview"
     ],
     "4.1.1": [
+      "ball_1_top_ball",
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
       "trench_side_left"
     ],
     "4.1.2": [
+      "ball_1_top_ball",
       "laser_top_long_edge_topview",
       "laser_bottom_long_edge_topview",
       "trench_side_left"

@@ -903,6 +903,35 @@ def final_placement_record_events(
                 final_placement=True,
             )
         )
+    settings = document.get("final_inspection_settings")
+    if not isinstance(settings, dict):
+        diagnostics = document.get("final_diagnostics")
+        settings = (
+            diagnostics.get("final_inspection_settings")
+            if isinstance(diagnostics, dict)
+            else None
+        )
+    if not isinstance(settings, dict):
+        raise ValueError(
+            "final-placement record is missing final_inspection_settings; "
+            "final replay settings will not be guessed"
+        )
+    for order, (key, channel) in enumerate(SETTING_CHANNEL_BY_KEY.items()):
+        if key not in settings:
+            raise ValueError(f"final-placement record is missing final inspection setting {key}")
+        events.append(
+            move_event(
+                stage=channel,
+                target_um=settings[key],
+                recorded_at=recorded_at,
+                source_kind="final_inspection_setting_preset",
+                label=f"final inspection preset {key}",
+                source_order=1100 + order,
+                final_placement=True,
+                operation_kind="camera_setting",
+                metadata={"setting_key": key, "requested_setpoint": settings[key]},
+            )
+        )
     return events, final_image
 
 

@@ -158,9 +158,9 @@ def test_capture_settings_use_the_explicit_active_lighting_regime() -> None:
         "2.1.1": (200000.0, 0.05, 0.0, 0.0),
         "2.1.2": (200000.0, 0.05, 0.0, 0.0),
         "2.2.1": (10990.0, 0.9, 0.9, 0.9),
-        # 3.1.1/7.1.1 use 1e5, not 2e5; 4.1.4/8.1.4 run both auxiliaries off.
+        # Refined side captures use 1e5; fine rectangle/ball captures run both auxiliaries off.
         "3.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "3.1.2": (200000.0, 0.2, 0.0, 0.0),
+        "3.1.2": (100000.0, 0.2, 0.0, 0.0),
         "4.1.1": (100000.0, 0.2, 0.0, 0.0),
         "4.1.2": (100000.0, 0.2, 0.0, 0.0),
         "4.1.3": (200000.0, 0.2, 0.0, 0.0),
@@ -169,10 +169,10 @@ def test_capture_settings_use_the_explicit_active_lighting_regime() -> None:
         "6.1.2": (200000.0, 0.05, 0.0, 0.0),
         "6.2.1": (10990.0, 0.9, 0.9, 0.9),
         "7.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "7.1.2": (200000.0, 0.2, 0.0, 0.0),
+        "7.1.2": (100000.0, 0.2, 0.0, 0.0),
         "8.1.1": (100000.0, 0.2, 0.0, 0.0),
         "8.1.2": (100000.0, 0.2, 0.0, 0.0),
-        "8.1.3": (200000.0, 0.2, 0.9, 0.9),
+        "8.1.3": (200000.0, 0.2, 0.0, 0.0),
         "8.1.4": (75005.0, 0.9, 0.0, 0.0),
     }
 
@@ -451,6 +451,27 @@ def test_active_lab_add_roi_accepts_only_edge_and_circle_kinds() -> None:
     assert tuple(roi.kind for roi in app._rois) == ("edges", "circle")
 
 
+def test_active_lab_drawn_roi_immediately_runs_shape_recognition() -> None:
+    lab = _load_module("active_cleanroom_drawn_roi_detection_lab", "vision_recognition_lab.py")
+    app = object.__new__(lab.VisionRecognitionLab)
+    app._rois = []
+    app._recognition_result = None
+    app._update_roi_count = lambda: None
+    app._refresh_parameter_visibility = lambda: None
+    app._render_current_image = lambda: None
+    recognition_calls = []
+    app.run_recognition = lambda **kwargs: recognition_calls.append(kwargs)
+
+    lab.VisionRecognitionLab.add_roi(
+        app,
+        lab.VisionROI("edges", 1, 2, 21, 22),
+        detect_shapes=True,
+    )
+
+    assert tuple(roi.kind for roi in app._rois) == ("edges",)
+    assert recognition_calls == [{"preserve_view": True}]
+
+
 def test_cleanroom_review_ui_auto_items_expose_only_line_and_circle(monkeypatch) -> None:
     monkeypatch.syspath_prepend(str(PYTHON_ENV))
     monkeypatch.delitem(sys.modules, "_cleanroom_active_vision_recognition_lab", raising=False)
@@ -689,7 +710,7 @@ def test_active_lab_no_argument_library_is_exactly_the_current_reference_picture
         assert image.default_rois == tuple(roi for _role, roi in expected)
 
 
-def test_active_lab_loading_reference_image_autoruns_its_canonical_default_rois(monkeypatch) -> None:
+def test_active_lab_loading_reference_image_autoruns_three_chip_anchored_rois(monkeypatch) -> None:
     lab = _load_module("active_reference_default_roi_autorun_lab", "vision_recognition_lab.py")
     image = next(
         image
@@ -726,16 +747,99 @@ def test_active_lab_loading_reference_image_autoruns_its_canonical_default_rois(
     app._render_current_image = lambda: None
     recognition_calls = []
     app.run_recognition = lambda: recognition_calls.append(tuple(app._rois))
+    anchored_rois = (
+        ("laser_top_long_edge_topview", lab.VisionROI("edges", 10, 20, 80, 40, orientation="down")),
+    )
+    anchor = lab.StructuralAnchor(
+        capture_id="2.1.1",
+        view="top",
+        x=50.0,
+        y=30.0,
+        span=20.0,
+        edge_pair_score=100.0,
+        endpoint_score=100.0,
+    )
     monkeypatch.setattr(lab, "read_grayscale_image", lambda _path: np.zeros((12, 16), dtype=np.uint8))
     monkeypatch.setattr(lab, "load_display_photo_image", lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(
+        lab,
+        "anchored_default_rois",
+        lambda _gray, _capture_id: lab.AnchoredROIResult(anchor=anchor, role_rois=anchored_rois),
+    )
 
     lab.VisionRecognitionLab._load_image(app, image)
 
     assert app.applied_capture_id == "2.1.1"
-    assert tuple(app._rois) == image.default_rois
-    assert recognition_calls == [image.default_rois]
-    assert "Loaded and ran" in app.tool_status_var.value
-    assert all(role in app.tool_status_var.value for role in image.default_roi_roles)
+    assert tuple(app._rois) == tuple(roi for _role, roi in anchored_rois)
+    assert recognition_calls == [tuple(roi for _role, roi in anchored_rois)]
+    assert app._structural_anchor == anchor
+    assert "Three-chip structural anchor" in app.tool_status_var.value
+    assert "laser_top_long_edge_topview" in app.tool_status_var.value
+
+
+def test_standalone_lab_loads_only_silhouette_until_operator_draws_roi(monkeypatch) -> None:
+    lab = _load_module("active_reference_silhouette_only_lab", "vision_recognition_lab.py")
+    image = next(
+        image
+        for image in lab.load_standard_position_library().images
+        if image.position_id == "2.1.1"
+    )
+
+    class Variable:
+        def __init__(self):
+            self.value = ""
+
+        def set(self, value):
+            self.value = value
+
+    app = object.__new__(lab.VisionRecognitionLab)
+    app._capture_id = ""
+    app._manual_roi_detection_mode = True
+    app._pending_recognition_after_id = None
+    app._selected_image = None
+    app._source_gray_image = None
+    app._source_photo_image = None
+    app._photo_image = None
+    app._image_canvas_item = None
+    app._view_scale = None
+    app._recognition_result = None
+    app._structural_anchor = None
+    app._rois = []
+    app.image_canvas = SimpleNamespace(delete=lambda *_args: None)
+    app.tool_status_var = Variable()
+    app._cancel_pending_recognition = lambda: None
+    app._apply_capture_context = lambda capture_id: setattr(app, "applied_capture_id", capture_id)
+    app._update_roi_count = lambda: None
+    app._refresh_parameter_visibility = lambda: None
+    app._populate_recognition_tree = lambda _result: None
+    app._render_current_image = lambda: None
+    recognition_calls = []
+    app.run_recognition = lambda: recognition_calls.append(tuple(app._rois))
+    anchor = lab.StructuralAnchor(
+        capture_id="2.1.1",
+        view="top",
+        x=50.0,
+        y=30.0,
+        span=20.0,
+        edge_pair_score=100.0,
+        endpoint_score=100.0,
+    )
+    monkeypatch.setattr(lab, "read_grayscale_image", lambda _path: np.zeros((12, 16), dtype=np.uint8))
+    monkeypatch.setattr(lab, "load_display_photo_image", lambda *_args, **_kwargs: object())
+    monkeypatch.setattr(lab, "detect_structural_anchor", lambda _gray, _capture_id: anchor)
+    monkeypatch.setattr(
+        lab,
+        "anchored_default_rois",
+        lambda *_args, **_kwargs: pytest.fail("standalone lab must not project automatic ROIs"),
+    )
+
+    lab.VisionRecognitionLab._load_image(app, image)
+
+    assert app.applied_capture_id == "2.1.1"
+    assert app._structural_anchor == anchor
+    assert app._rois == []
+    assert recognition_calls == []
+    assert "draw an ROI to detect shapes" in app.tool_status_var.value
 
 
 def test_active_lab_explicitly_loads_validated_run_image_with_saved_default_rois(

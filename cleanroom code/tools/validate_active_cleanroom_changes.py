@@ -66,10 +66,16 @@ def validate_capture_lighting_boundaries() -> None:
         }
         assert tuple(commanded[channel] for channel in SETTING_CHANNELS) == expected
         assert float(parameter_value(boundary[4], "Wait time [ms]")) == 200.0
-        assert all(
-            float(parameter_value(statement, "Wait time [ms]")) == 200.0
-            for statement in statements if statement.attrib.get("Name") == "Delay"
-        )
+        delays = [
+            float(parameter_value(statement, "Wait time [ms]"))
+            for statement in statements
+            if statement.attrib.get("Name") == "Delay"
+        ]
+        assert set(delays) <= {50.0, 200.0}
+        if workflow.CAPTURE_FOCUS_POLICY[capture_id]["enabled"]:
+            assert 50.0 in delays
+        else:
+            assert 50.0 not in delays
 
         # Retake, post-autofocus recapture, and the autofocus-failure retake all
         # re-enter at the acquire label. Nothing there may command lighting, or
@@ -143,30 +149,36 @@ def session(*items: dict[str, list[dict[str, object]]], capture_id: str) -> dict
     }
 
 
-def ball_2_top_session(capture_id: str, *, include_ball: bool = True) -> dict[str, object]:
+def fine_top_session(target: str, capture_id: str, *, include_ball: bool = True) -> dict[str, object]:
     items = [
         role_item("laser_top_long_edge_topview", "line", {"x1": 500, "y1": 100, "x2": 1500, "y2": 100}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500, "y1": 600, "x2": 1500, "y2": 600}),
         role_item("trench_side_left", "line", {"x1": 500, "y1": 0, "x2": 500, "y2": 800}),
     ]
     if include_ball:
-        items.append(role_item("ball_2_top_ball", "circle", {"x": 900, "y": 400, "radius": 50}))
+        items.append(role_item(f"{target}_top_ball", "circle", {"x": 900, "y": 400, "radius": 50}))
     return session(*items, capture_id=capture_id)
 
 
-def validate_ball_2_midpoint_and_side_isolation() -> None:
+def validate_symmetric_midpoint_and_side_isolation() -> None:
+    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.1"]
+    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.2"]
     assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.1"]
     assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.2"]
-    for capture_id in ("8.1.1", "8.1.2"):
-        prediction = workflow.camera_center_prediction(capture_id, ball_2_top_session(capture_id))
-        assert prediction["prediction_kind"] == "ball_2_top_ball_short_edge_midpoint"
-        assert prediction["camera_center_target_px"] == {"x": 700.0, "y": 375.0}
-        try:
-            workflow.camera_center_prediction(capture_id, ball_2_top_session(capture_id, include_ball=False))
-        except ValueError as exc:
-            assert "ball_2_top_ball" in str(exc)
-        else:
-            raise AssertionError(f"{capture_id} accepted missing Ball 2 geometry")
+    for target, capture_ids in (("ball_1", ("4.1.1", "4.1.2")), ("ball_2", ("8.1.1", "8.1.2"))):
+        for capture_id in capture_ids:
+            prediction = workflow.camera_center_prediction(capture_id, fine_top_session(target, capture_id))
+            assert prediction["prediction_kind"] == "top_ball_short_edge_midpoint"
+            assert prediction["camera_center_target_px"] == {"x": 700.0, "y": 375.0}
+            try:
+                workflow.camera_center_prediction(
+                    capture_id,
+                    fine_top_session(target, capture_id, include_ball=False),
+                )
+            except ValueError as exc:
+                assert f"{target}_top_ball" in str(exc)
+            else:
+                raise AssertionError(f"{capture_id} accepted missing {target} geometry")
 
     record = {
         "run_id": "validator_run",
@@ -174,7 +186,7 @@ def validate_ball_2_midpoint_and_side_isolation() -> None:
         "target": "ball_2",
         "revision": 1,
         "source_image_sha256": "a" * 64,
-        "session": ball_2_top_session("8.1.2"),
+        "session": fine_top_session("ball_2", "8.1.2"),
         "machine_positions_um": {
             "camera": {"machine_x_um": 100.0, "machine_y_um": 200.0, "machine_z_um": 300.0},
             "zoom": {"zoom_um": 2000.0},
@@ -301,14 +313,18 @@ def validate_replay_selector_and_waits() -> None:
     ]
     assert active_xseqs
     for path in active_xseqs:
+        delays = []
         for statement in ET.parse(path).getroot().findall("Statement"):
             if statement.attrib.get("Name") == "Delay":
-                assert float(parameter_value(statement, "Wait time [ms]")) == 200.0, path.name
+                delays.append(float(parameter_value(statement, "Wait time [ms]")))
+        assert set(delays) <= {50.0, 200.0}, path.name
+        if path.name == "SUB_CleanroomAutofocus_Guarded.xseq":
+            assert delays and set(delays) == {50.0}, path.name
 
 
 def main() -> int:
     validate_capture_lighting_boundaries()
-    validate_ball_2_midpoint_and_side_isolation()
+    validate_symmetric_midpoint_and_side_isolation()
     validate_replay_selector_and_waits()
     print("Active cleanroom lighting/workflow validation passed (repository only; no hardware motion).")
     return 0

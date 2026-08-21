@@ -96,6 +96,9 @@ def active_memory() -> dict:
     memory["active_run"] = {
         "run_id": "cleanroom-complaint-regression",
         "status": "active",
+        "active_run_contract_version": workflow.ACTIVE_RUN_CONTRACT_VERSION,
+        "capture_contract_version": workflow.CAPTURE_CONTRACT_VERSION,
+        "overlay_snapshot_schema_version": workflow.OVERLAY_SNAPSHOT_SCHEMA_VERSION,
         "side_y_convention": workflow.SIDE_Y_CONVENTION,
         "fine_xz_anchor_convention": workflow.FINE_XZ_ANCHOR_CONVENTION,
         "final_x_target_convention": workflow.FINAL_X_TARGET_CONVENTION,
@@ -129,7 +132,8 @@ def test_manual_calibration_approaches_finish_5000_um_above_saved_y(
 
 
 def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> None:
-    assert workflow.SCHEMA_VERSION == autofocus.SCHEMA_VERSION == manual_save.SCHEMA_VERSION == 3
+    assert workflow.SCHEMA_VERSION == manual_save.SCHEMA_VERSION == 3
+    assert autofocus.SCHEMA_VERSION == 4
     roots = (
         PYTHON_ENV,
         CLEANROOM_ROOT / "SUB_cleanroom_manual",
@@ -137,7 +141,7 @@ def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> 
         CLEANROOM_ROOT / "reference_data",
     )
     patterns = (
-        re.compile(r'SCHEMA_VERSION\s*=\s*2\b'),
+        re.compile(r'^SCHEMA_VERSION\s*=\s*2\b', re.MULTILINE),
         re.compile(r'"schema_version"\s*:\s*2\b'),
         re.compile(r'&quot;schema_version&quot;\s*:\s*2\b'),
     )
@@ -205,16 +209,16 @@ def test_autofocus_box_and_multiple_peak_policy(monkeypatch: pytest.MonkeyPatch)
 
     points = [
         BatchPoint(float(index) * 400.0, score)
-        for index, score in enumerate((1.0, 7.0, 2.0, 5.0, 3.0, 10.0, 1.0))
+        for index, score in enumerate((1.0, 7.0, 2.0, 10.0, 1.0))
     ]
-    analysis = analyze_batch(points, step_um=400.0, center_um=1200.0)
+    analysis = analyze_batch(points, step_um=400.0, center_um=800.0)
     assert analysis.peak_state == "multiple peaks"
-    assert analysis.peak_z_um == 2000.0
-    assert analysis.next_center_um == 2000.0
+    assert analysis.peak_z_um == 1200.0
+    assert analysis.next_center_um == 1200.0
     assert analysis.next_step_um == 200.0
 
     controller = PeakScanController(initial_step_um=400.0)
-    controller.start(z_um=1200.0)
+    controller.start(z_um=800.0)
     for point in points:
         controller.record_step(z_um=point.z_um, score=point.score)
     completed = controller.finish_batch()
@@ -250,13 +254,13 @@ def test_autofocus_box_and_multiple_peak_policy(monkeypatch: pytest.MonkeyPatch)
         {"current_camera_y_um": completed.peak_z_um, "image_path": "unused.bmp"}
     )
     assert result["action"] == "continue"
-    assert calls and calls[0]["peak_state"] == "multiple peaks"
+    assert calls == []
 
 
-def test_unique_50_um_peak_completes_without_continue_dialog(monkeypatch: pytest.MonkeyPatch) -> None:
-    controller = PeakScanController(initial_step_um=50.0)
+def test_unique_25_um_peak_completes_without_continue_dialog(monkeypatch: pytest.MonkeyPatch) -> None:
+    controller = PeakScanController(initial_step_um=25.0)
     controller.start(z_um=1000.0)
-    for target, score in zip(controller.targets_um(), (1.0, 3.0, 6.0, 10.0, 6.0, 3.0, 1.0), strict=True):
+    for target, score in zip(controller.targets_um(), (1.0, 3.0, 10.0, 3.0, 1.0), strict=True):
         controller.record_step(z_um=target, score=score)
     analysis = controller.finish_batch()
     state = {
@@ -268,7 +272,7 @@ def test_unique_50_um_peak_completes_without_continue_dialog(monkeypatch: pytest
                 "window_index": 0,
                 "samples": [
                     {
-                        "step_um": 50.0,
+                        "step_um": 25.0,
                         "readback_camera_y_um": point.z_um,
                         "focus_score": point.score,
                         "image_path": "unused.bmp",
@@ -284,13 +288,13 @@ def test_unique_50_um_peak_completes_without_continue_dialog(monkeypatch: pytest
     monkeypatch.setattr(
         autofocus,
         "open_autofocus_dialog",
-        lambda *_args, **_kwargs: pytest.fail("routine 50 um peak must not ask for Continue"),
+        lambda *_args, **_kwargs: pytest.fail("routine 25 um peak must not ask for Continue"),
     )
     result = autofocus.autofocus_window_review(
         {"current_camera_y_um": analysis.peak_z_um, "image_path": "unused.bmp"}
     )
     assert result["action"] == "session_complete"
-    assert result["scan_step_um"] == 50.0
+    assert result["scan_step_um"] == 25.0
 
 
 @pytest.mark.parametrize("target", ("ball_1", "ball_2"))

@@ -59,7 +59,7 @@
       "4.1.3": "4.1.4",
       "8.1.3": "8.1.4"
     },
-    "prediction_rule": "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; 3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; Ball 1 fine-top sources use the accepted rectangle; 8.1.1/8.1.2 use the midpoint between ball_2_top_ball and the rectangle short-edge center. Camera-only previews are frame markers, not tower targets.",
+    "prediction_rule": "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; 3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; both balls' fine-top sources use the midpoint between the reviewed ball center and rectangle short-edge center. Calculated recenter previews use a crosshair and direction arrow; zoom-only actions have text and no fabricated field-of-view marker.",
     "retake_rule": "The capture exposure and illumination preset is commanded only on the way into the first image; Retake, post-autofocus recapture, and autofocus-failure retake keep the lighting the operator currently has selected, record non-blocking readbacks, and move no camera, zoom, or tower axis",
     "source_to_zoom_capture": {
       "2.1.2": "3.1.1",
@@ -89,9 +89,9 @@
     "units": "um"
   },
   "capture_timing_policy": {
+    "autofocus_settle_delay_ms": 50,
     "capture_settings_settle_delay_ms": 200,
-    "delay_placement": "after settings are re-commanded at every initial capture, Retake, and post-autofocus capture boundary",
-    "retake_delay_ms": 200,
+    "delay_placement": "after settings are commanded for the initial capture; Retake and post-autofocus recapture preserve live settings",
     "scope": "active capture, autofocus, resume/load, manual-entry, and replay setting paths"
   },
   "description": "Cleanroom ball-to-laser measurement contract, generated from cleanroom_workflow.py. This file is a snapshot for reference only; the Python module is the single source of truth.",
@@ -160,7 +160,7 @@
     "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
     "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
   },
-  "generated_at_utc": "2026-08-18T18:44:37Z",
+  "generated_at_utc": "2026-08-20T18:46:37Z",
   "motion_ordering_policy": {
     "coarse_to_trench_axis_order": [
       "machine_x_um",
@@ -192,18 +192,18 @@
     ]
   },
   "physical_constants_um": {
+    "air_edge_side_y_down_um": -150.0,
     "ball_2_entry_machine_y_bias_um": 400.0,
     "ball_diameter_um": 500.0,
     "ball_radius_um": 250.0,
+    "coarse_approach_above_air_edge_um": 50.0,
     "entry_clearance_above_entry_target_um": 20000.0,
     "laser_clearance_um": 50.0,
     "laser_rectangle_short_edge_um": 500.0,
     "laser_rectangle_side_height_um": 150.0,
+    "rise_and_clear_surface_clearance_um": 700.0,
     "rise_and_clear_x_clearance_um": 50.0,
-    "trench_coarse_floor_clearance_um": 100.0,
-    "trench_raised_top_clearance_um": 700.0,
-    "trench_side_surface_gap_um": 150.0,
-    "trench_top_to_floor_um": 300.0
+    "trench_side_surface_gap_um": 150.0
   },
   "position_anchor_policy": {
     "coarse_xz_sources": {
@@ -244,15 +244,18 @@
     ]
   },
   "run_memory_policy": {
+    "active_run_contract_version": 2,
     "calibration_rule": "calibrations carry no run_id and remain reusable across runs",
+    "capture_contract_version": 5,
     "entry_rule": "each ball accepts its fresh arbitrary active-tower pose once per active run; a second entry request is rejected instead of reusing the daily offset",
     "final_rule": "both workflow-ready snapshots must match the latest accepted active-run revisions before final placement",
     "final_x_target_convention_rule": "runs and capture contracts must carry the current final-X target convention; the +50 um offset is applied only to final Machine-X targets",
     "fine_xz_anchor_convention_rule": "runs, capture contracts, and fine X/Z anchors must carry the current top-view-only Machine X/Z convention; old, missing, or side-derived Z conventions require a fresh run",
     "legacy_rule": "older schemas are rejected; this root contract has no compatibility converter",
     "motion_rule": "every movement-producing command rejects missing, completed, or mismatched active runs",
+    "overlay_snapshot_schema_version": 2,
     "revision_rule": "run identity supplements rather than replaces source-capture revision checks",
-    "run_id": "machine-local wall-clock timestamp with an encoded UTC offset and random suffix; required on every operational record, plan, transition, anchor, and workflow-ready state",
+    "run_id": "machine-local YYYYMMDDTHHMMSS timestamp plus the normalized operator run name; used identically for the evidence folder and every operational record",
     "start_rule": "begin_run preserves calibrations only and clears all previous run-scoped state",
     "top_x_convention_rule": "runs and X/Z anchors must carry the current top-X coordinate convention; old or missing conventions are rejected and require a fresh run"
   },

@@ -10,6 +10,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
 
+import cv2
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,7 @@ sys.path.insert(0, str(CLEANROOM_TOOLS))
 
 import cleanroom_manual_save as manual_save  # noqa: E402
 import cleanroom_review_ui as review_ui  # noqa: E402
+import cleanroom_run_replay as run_replay  # noqa: E402
 import cleanroom_workflow as cw  # noqa: E402
 import cleanroom_role_setter as role_setter  # noqa: E402
 import demo_cleanroom_review_ui as demo_ui  # noqa: E402
@@ -70,6 +72,9 @@ def active_memory(records: dict | None = None):
         "active_run": {
             "run_id": TEST_RUN_ID,
             "status": "active",
+            "active_run_contract_version": cw.ACTIVE_RUN_CONTRACT_VERSION,
+            "capture_contract_version": cw.CAPTURE_CONTRACT_VERSION,
+            "overlay_snapshot_schema_version": cw.OVERLAY_SNAPSHOT_SCHEMA_VERSION,
             "started_at_utc": "2026-08-10T00:00:00Z",
             "latest_capture_revisions": {},
             "side_y_convention": cw.SIDE_Y_CONVENTION,
@@ -192,8 +197,8 @@ def rectangle_session(target: str, capture_id: str):
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
         role_item("trench_side_left", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
     ]
-    if target == "ball_2" and capture_id in {"8.1.1", "8.1.2"}:
-        items.append(role_item("ball_2_top_ball", "circle", {"x": 800.0, "y": 350.0, "radius": 40.0}))
+    if capture_id in {"4.1.1", "4.1.2", "8.1.1", "8.1.2"}:
+        items.append(role_item(f"{target}_top_ball", "circle", {"x": 800.0, "y": 350.0, "radius": 40.0}))
     return reviewed_session(*items, capture_id=capture_id)
 
 
@@ -322,9 +327,9 @@ def test_manual_approach_uses_calibration_final_y_and_20000_clearance(position_i
 def test_manual_safe_position_sequence_lifts_both_arms_before_exact_relative_separation():
     expected = [
         ("Align_Y1", 20000.0),
-        ("Align_Y2", 20000.0),
         ("Align_X1", -40000.0),
         ("Align_Z1", 40000.0),
+        ("Align_Y2", 20000.0),
         ("Align_X2", 40000.0),
         ("Align_Z2", -40000.0),
     ]
@@ -549,7 +554,7 @@ def test_entry_accepts_arbitrary_current_pose_and_uses_exact_20000_clearance(
         }
     )
     cw.record_calibration({"target": target, "memory_path": str(memory_path), "machine_positions_um": calibration_pose})
-    cw.begin_run({"memory_path": str(memory_path)})
+    cw.begin_run({"memory_path": str(memory_path), "run_name": "test_entry"})
     arbitrary = pose(**{tower: {"machine_x_um": 12345.0, "machine_y_um": -9876.0, "machine_z_um": 5555.0}})
     move = cw.next_entry_move(
         {"target": target, "memory_path": str(memory_path), "machine_positions_um": arbitrary}
@@ -575,7 +580,7 @@ def test_entry_offset_is_once_per_run_and_malformed_marker_fails_closed(tmp_path
     memory_path = tmp_path / "memory.json"
     pickup = pose()
     cw.record_calibration({"target": "ball_1", "memory_path": str(memory_path), "machine_positions_um": pickup})
-    cw.begin_run({"memory_path": str(memory_path)})
+    cw.begin_run({"memory_path": str(memory_path), "run_name": "test_entry_retry"})
     params = {"target": "ball_1", "memory_path": str(memory_path), "machine_positions_um": pose()}
     cw.next_entry_move(params)
     with pytest.raises(ValueError, match="already planned"):
@@ -586,6 +591,65 @@ def test_entry_offset_is_once_per_run_and_malformed_marker_fails_closed(tmp_path
     memory_path.write_text(json.dumps(memory), encoding="utf-8")
     with pytest.raises(ValueError, match="malformed"):
         cw.next_entry_move(params)
+
+
+def test_named_run_id_metadata_cancel_and_collision_are_fail_closed(tmp_path, monkeypatch):
+    assert cw.normalize_run_name("  My   Run--01  ") == "My_Run-01"
+    assert cw.new_run_id("My Run", local_now=cw.datetime(2026, 8, 20, 14, 5, 6)) == (
+        "20260820T140506_My_Run"
+    )
+    for invalid in ("", "***", "a" * (cw.RUN_NAME_SLUG_MAX_LENGTH + 1)):
+        with pytest.raises(ValueError):
+            cw.normalize_run_name(invalid)
+
+    memory_path = tmp_path / "memory.json"
+    original = active_memory()
+    memory_path.write_text(json.dumps(original, indent=2), encoding="utf-8")
+    before_cancel = memory_path.read_bytes()
+    monkeypatch.setattr(
+        cw,
+        "open_run_name_dialog",
+        lambda _params: {"action": "cancelled", "cancelled": True},
+    )
+    cancelled = cw.begin_run({"memory_path": str(memory_path)})
+    assert cancelled["action"] == "run_start_cancelled"
+    assert memory_path.read_bytes() == before_cancel
+
+    fixed_id = "20260820T140506_collision"
+    evidence_root = tmp_path / "evidence"
+    (evidence_root / fixed_id).mkdir(parents=True)
+    monkeypatch.setattr(
+        cw,
+        "open_run_name_dialog",
+        lambda _params: {"action": "submitted", "run_name": "collision"},
+    )
+    monkeypatch.setattr(cw, "new_run_id", lambda _name: fixed_id)
+    with pytest.raises(ValueError, match="already exists"):
+        cw.begin_run(
+            {
+                "memory_path": str(memory_path),
+                "evidence_root_dir": str(evidence_root),
+            }
+        )
+    assert memory_path.read_bytes() == before_cancel
+
+
+def test_named_run_start_uses_one_id_for_metadata_and_folder_contract(tmp_path, monkeypatch):
+    memory_path = tmp_path / "memory.json"
+    fixed_id = "20260820T140506_shift_A"
+    monkeypatch.setattr(cw, "new_run_id", lambda _name: fixed_id)
+    result = cw.begin_run(
+        {
+            "memory_path": str(memory_path),
+            "evidence_root_dir": str(tmp_path / "evidence"),
+            "run_name": "shift A",
+        }
+    )
+    saved = json.loads(memory_path.read_text(encoding="utf-8"))
+    assert result["run_id"] == saved["active_run"]["run_id"] == fixed_id
+    assert saved["active_run"]["run_name"] == "shift A"
+    assert saved["active_run"]["run_name_slug"] == "shift_A"
+    assert saved["active_run"]["capture_contract_version"] == cw.CAPTURE_CONTRACT_VERSION
 
 
 def test_stage_readback_validation_is_allowlisted_and_exact():
@@ -657,7 +721,7 @@ def test_final_side_y_zero_is_the_lasing_edge_and_scale_stays_150_um():
     # No air-edge origin survives anywhere.
     assert "air_y_px" not in geometry
     assert cw.SIDE_Y_CONVENTION == "p_lasing_short_origin_air_to_lasing_signed_axis_v3"
-    assert cw.TRENCH_TOP_SIDE_Y_DOWN_UM == pytest.approx(-150.0)
+    assert cw.AIR_EDGE_SIDE_Y_DOWN_UM == pytest.approx(-150.0)
 
 
 def test_anchor_measured_against_the_retired_air_origin_fails_closed():
@@ -754,7 +818,7 @@ def test_side_geometry_fails_closed_on_parallel_and_duplicate_rectangle_lines():
 
 
 def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
-    assert -(cw.TRENCH_RAISED_TOP_CLEARANCE_UM + cw.DEFAULT_BALL_RADIUS_UM) == pytest.approx(-950.0)
+    assert -(cw.RISE_AND_CLEAR_SURFACE_CLEARANCE_UM + cw.DEFAULT_BALL_RADIUS_UM) == pytest.approx(-950.0)
     assert cw.TRENCH_SIDE_SURFACE_GAP_UM + cw.DEFAULT_BALL_RADIUS_UM == pytest.approx(400.0)
 
     for target, transition_id, refined_id in (
@@ -805,7 +869,56 @@ def test_camera_prediction_chain_uses_canonical_capture_ids(source, destination,
     prediction = cw.camera_center_prediction(source, session, paired_top_session=paired_top)
     assert prediction["destination_capture_id"] == destination
     assert prediction["target"] == target
-    assert prediction["top_prediction_px" if "top_prediction_px" in prediction else "side_prediction_px"]["kind"] == "camera_frame"
+    indicator = prediction.get("top_prediction_px") or prediction.get("side_prediction_px")
+    if indicator is not None:
+        assert indicator["kind"] == "recenter_target"
+    else:
+        assert prediction["prediction_kind"] == "top_ball_short_edge_midpoint"
+
+
+@pytest.mark.parametrize(
+    ("target", "capture_id", "ball_label"),
+    (("ball_1", "4.1.2", "Ball 1 center"), ("ball_2", "8.1.2", "Ball 2 center")),
+)
+def test_ball_top_previews_have_identical_ordered_overlays_and_saved_rendering(
+    target, capture_id, ball_label, tmp_path
+):
+    session = rectangle_session(target, capture_id)
+    session["camera_center_prediction"] = cw.camera_center_prediction(capture_id, session)
+    indicators = review_ui.next_position_indicators(capture_id, session)
+    assert [item["kind"] for item in indicators] == [
+        "geometry_point",
+        "geometry_point",
+        "geometry_line",
+        "recenter_arrow",
+        "recenter_target",
+    ]
+    assert indicators[0]["label"] == ball_label
+    assert not any(item.get("kind") == "camera_frame" for item in indicators)
+    overlay = review_ui.overlay_snapshot_payload(
+        required_roles=[],
+        defaults={},
+        rois=[],
+        detections=[],
+        confirmed={},
+        predictions=indicators,
+        selected_detection_index=None,
+    )
+    source = CLEANROOM_ROOT / "data" / "standard_images" / "newhead" / "4.1.1.PNG"
+    destination = tmp_path / f"{target}_annotated.png"
+    width, height = cw.render_annotated_image(source, overlay, destination)
+    assert destination.is_file() and destination.stat().st_size > 0
+    assert width > 0 and height > 0
+
+
+def test_zoom_only_preview_uses_status_text_without_a_fabricated_marker():
+    session = rectangle_session("ball_1", "4.1.3")
+    assert review_ui.next_position_indicators("4.1.3", session) == []
+    app = object.__new__(review_ui.CleanroomReviewApp)
+    app.capture_id = "4.1.3"
+    app.data = cw.DEFAULT_CLEANROOM_DATA
+    status = review_ui.CleanroomReviewApp.next_action_text(app)
+    assert "Camera_Y -44196.8 um" in status
 
 
 def test_ball_2_fine_top_centers_ball_rectangle_midpoint_and_preserves_pose():
@@ -824,12 +937,12 @@ def test_ball_2_fine_top_centers_ball_rectangle_midpoint_and_preserves_pose():
     assert plan["preserve_camera_pose_through_capture_id"] == "8.1.4"
 
 
-def test_ball_1_matching_fine_top_plan_has_no_40_pixel_correction():
+def test_ball_1_matching_fine_top_plan_uses_the_same_midpoint_contract():
     session = rectangle_session("ball_1", "4.1.2")
     source_record = record("4.1.2", "ball_1", session)
     plan = cw.build_camera_centering_plan(source_record, active_memory({"4.1.2": source_record}))
     assert plan["destination_capture_id"] == "4.1.3"
-    assert plan["midpoint_framing_provenance"]["applied"] is False
+    assert plan["midpoint_framing_provenance"]["applied"] is True
     assert "ball_2_fine_top_framing_correction" not in plan
     assert plan["preserve_camera_pose_through_capture_id"] == "4.1.4"
 
@@ -858,11 +971,12 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
         role_item("trench_side_left", "line", {"x1": 0, "y1": -10, "x2": 0, "y2": 30}),
         capture_id="4.1.3",
     )
-    session["next_position_indicators"] = [{"kind": "camera_frame"}]
+    session["next_position_indicators"] = [{"kind": "recenter_target"}]
     session["preview_binding"] = {
         "capture_id": "4.1.3",
         "source_image_sha256": "hash",
         "accepted_roles": list(cw.TOP_VIEW_LINE_ROLES),
+        "preview_generation": 1,
         "camera_and_zoom_readbacks": {
             "camera_machine_x_um": 1.0,
             "camera_machine_y_um": 2.0,
@@ -888,7 +1002,7 @@ def test_review_ui_has_active_roles_colors_and_autofocus_contract():
     assert cw.CAPTURE_SPECS["2.1.2"]["live_pose_only"] is True
     assert cw.CAPTURE_FOCUS_POLICY["2.1.1"]["roi_kind"] == "rectangle"
     assert cw.CAPTURE_FOCUS_POLICY["2.1.2"]["enabled"] is True
-    assert cw.CAPTURE_FOCUS_POLICY["2.2.1"]["enabled"] is True
+    assert cw.CAPTURE_FOCUS_POLICY["2.2.1"]["enabled"] is False
     assert review_ui.autofocus_ball_role("4.1.4") == "ball_1_top_ball"
     assert review_ui.autofocus_ball_role("8.1.4") == "ball_2_top_ball"
     assert review_ui.autofocus_ball_role("4.1.3") is None
@@ -1246,6 +1360,97 @@ def test_saved_run_evidence_records_current_capture_contract(tmp_path):
     assert manifest["latest_by_capture"]["2.2.1"]["capture_contract"] == expected
 
 
+@pytest.mark.parametrize("capture_id", ("2.2.1", "6.2.1"))
+def test_no_review_captures_bypass_popup_and_keep_hashed_evidence(
+    capture_id, tmp_path, monkeypatch
+):
+    memory_path = tmp_path / "memory.json"
+    memory_path.write_text(json.dumps(active_memory()), encoding="utf-8")
+    source_png = CLEANROOM_ROOT / "data" / "standard_images" / "newhead" / f"{capture_id}.PNG"
+    source = tmp_path / f"{capture_id}.bmp"
+    assert cv2.imwrite(str(source), cv2.imread(str(source_png), cv2.IMREAD_COLOR))
+    monkeypatch.setattr(
+        cw,
+        "open_review_ui",
+        lambda _params: pytest.fail("no-review capture must not open the role-review popup"),
+    )
+    result = cw.record_capture(
+        {
+            "capture_id": capture_id,
+            "memory_path": str(memory_path),
+            "evidence_root_dir": str(tmp_path / "evidence"),
+            "image_path": str(source),
+            "machine_positions_before_grab_um": pose(),
+            "machine_positions_after_grab_um": pose(),
+        }
+    )
+    saved = json.loads(memory_path.read_text(encoding="utf-8"))
+    record_value = saved["capture_records"][capture_id]
+    assert result["action"] == "capture_recorded"
+    assert record_value["operator_review_required"] is False
+    assert record_value["session"]["selected_recognition"] == {}
+    assert record_value["source_image_sha256"] == cw.sha256_file(source)
+    assert Path(result["evidence"]["saved_review_path"]).is_file()
+
+
+@pytest.mark.parametrize("settings_location", ("direct", "nested"))
+def test_final_replay_reapplies_exact_inspection_preset_after_camera_pose(
+    settings_location, tmp_path
+):
+    run_id = "historical-v19-run"
+    folder = tmp_path / "final_placement"
+    folder.mkdir()
+    image = folder / "final_image.bmp"
+    image.write_bytes(b"final-inspection-image")
+    image_hash = cw.sha256_file(image)
+    transitions = {}
+    for transition_id, stage in zip(run_replay.FINAL_TRANSITION_IDS, ("Align_X2", "Align_X1"), strict=True):
+        move = {"stage": stage, "expected_target_um": 1.0, "observed_target_um": 1.0}
+        transitions[transition_id] = {
+            "run_id": run_id,
+            "status": "complete",
+            "planned_moves": [{"stage": stage, "target_um": 1.0}],
+            "applied_moves": [move],
+        }
+    document = {
+        "schema_version": 3,
+        "record_type": "cleanroom_run_final_placement",
+        "run_id": run_id,
+        "saved_final_image_path": str(image),
+        "saved_final_image_sha256": image_hash,
+        "source_image_sha256": image_hash,
+        "final_transition_order": list(run_replay.FINAL_TRANSITION_IDS),
+        "final_transitions": transitions,
+        "machine_positions_at_final_image_um": {
+            "camera": {
+                "machine_x_um": -1.0,
+                "machine_y_um": -2.0,
+                "machine_z_um": -3.0,
+            },
+            "zoom": {"zoom_um": 5000.0},
+        },
+    }
+    if settings_location == "direct":
+        document["final_inspection_settings"] = dict(cw.FINAL_INSPECTION_SETTINGS)
+    else:
+        document["final_diagnostics"] = {
+            "final_inspection_settings": dict(cw.FINAL_INSPECTION_SETTINGS)
+        }
+    events, final_image = run_replay.final_placement_record_events(
+        document,
+        folder / "final_placement.json",
+        run_id,
+        include_final_placement=True,
+        final_ids=set(),
+    )
+    setting_events = [item for item in events if item["source_kind"] == "final_inspection_setting_preset"]
+    assert final_image == image
+    assert [item["stage"] for item in setting_events] == list(run_replay.SETTING_CHANNEL_BY_KEY.values())
+    assert [item["target_um"] for item in setting_events] == list(cw.FINAL_INSPECTION_SETTINGS.values())
+    camera_orders = [item["source_order"] for item in events if item["source_kind"] == "final_inspection_camera_snapshot"]
+    assert max(camera_orders) < min(item["source_order"] for item in setting_events)
+
+
 def test_xseq_loader_accepts_utf8_and_yase_cp1252_but_rejects_malformed_bytes(tmp_path):
     utf_path = tmp_path / "utf8.xseq"
     cp_path = tmp_path / "cp1252.xseq"
@@ -1492,10 +1697,10 @@ def test_every_generated_move_has_wait_query_and_validated_statement_contract():
         assert [result for result in results if result.status == "fail"] == []
 
 
-def test_generated_autofocus_is_seven_sample_camera_y_only_with_exact_action_gates():
+def test_generated_autofocus_is_five_sample_camera_y_only_with_exact_action_gates():
     path = generator.MANUAL_DIR / "SUB_CleanroomAutofocus_Guarded.xseq"
     text = path.read_text(encoding="utf-8")
-    assert "seven-position" in text
+    assert "five-position" in text
     assert "d_AutofocusMoveCount" in text
     tree = ET.parse(path)
     moved_stages = []
@@ -1680,7 +1885,9 @@ def test_active_root_has_no_retired_capture_or_ball_2_entry_names():
 def test_measurement_plan_documents_clearance_overhang_camera_and_completion_rules():
     plan = json.loads((CLEANROOM_ROOT / "measurement_plan.json").read_text(encoding="utf-8"))
     assert plan["physical_constants_um"]["entry_clearance_above_entry_target_um"] == pytest.approx(20000.0)
-    assert plan["physical_constants_um"]["trench_raised_top_clearance_um"] == pytest.approx(700.0)
+    assert plan["physical_constants_um"]["rise_and_clear_surface_clearance_um"] == pytest.approx(700.0)
+    assert plan["physical_constants_um"]["air_edge_side_y_down_um"] == pytest.approx(-150.0)
+    assert plan["physical_constants_um"]["coarse_approach_above_air_edge_um"] == pytest.approx(50.0)
     assert "default_overhang_um" not in plan["physical_constants_um"]
     assert plan["final_surface_gaps_um"]["overhang_avoidance_shift_um"] == pytest.approx(50.0)
     assert plan["physical_constants_um"]["trench_side_surface_gap_um"] == pytest.approx(150.0)

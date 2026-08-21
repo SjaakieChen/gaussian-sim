@@ -11,12 +11,13 @@ import hashlib
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-import uuid
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,26 +50,35 @@ DEFAULT_BALL_DIAMETER_UM = 500.0
 DEFAULT_BALL_RADIUS_UM = DEFAULT_BALL_DIAMETER_UM / 2.0
 LASER_RECTANGLE_SHORT_EDGE_UM = 500.0
 LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM = 150.0
-TRENCH_TOP_TO_FLOOR_UM = 300.0
 TRENCH_SIDE_SURFACE_GAP_UM = 150.0
-TRENCH_COARSE_FLOOR_CLEARANCE_UM = 100.0
-TRENCH_RAISED_TOP_CLEARANCE_UM = 700.0
+# Clearance between the ball surface and the air edge for the rise-and-clear
+# route. Named for the air edge because that is the reference it is actually
+# measured from; it was previously called a trench-top clearance, which the
+# code never located independently of the air edge.
+RISE_AND_CLEAR_SURFACE_CLEARANCE_UM = 700.0
 DEFAULT_OVERHANG_UM = 50.0
 MIN_SIDE_CALIBRATION_LENGTH_PX = 3.0
 # side_y_down_um is measured from the lasing-edge/short-edge intersection, which
-# is also the final-placement Y=0. The trench-top reference the intermediate
-# routes were calibrated against is one 150 um side height away from it, so both
-# of those targets are stated relative to this constant rather than to zero.
-# Keeping them anchored here is what makes coarse-to-trench and rise-and-clear
-# command exactly the motion they commanded under the old air-edge origin.
-TRENCH_TOP_SIDE_Y_DOWN_UM = -LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM
+# is also the final-placement Y=0. The air edge is one 150 um side height away
+# from that zero, and it is the reference both intermediate routes are actually
+# stated against. This constant was previously named for the trench top, but the
+# code never located a trench top independently -- it assigned the air edge's
+# coordinate to it. The name now says what the value is.
+AIR_EDGE_SIDE_Y_DOWN_UM = -LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM
 LASER_CLEARANCE_UM = 50.0
 RISE_AND_CLEAR_X_CLEARANCE_UM = 50.0
-COARSE_TRENCH_TARGET_SIDE_Y_DOWN_UM = TRENCH_TOP_SIDE_Y_DOWN_UM + (
-    TRENCH_TOP_TO_FLOOR_UM - (TRENCH_COARSE_FLOOR_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM)
+# Preserved empirical approach height, not a derived one. This was previously
+# computed as a ball centre 100 um above a trench floor 300 um below the trench
+# top, which returned -50 um only because a 500 um ball cannot fit a 300 um
+# trench. That floor dimension no longer describes the real part, so the value
+# it happened to produce is stated directly and the dead arithmetic is gone.
+# The commanded motion is unchanged: this still resolves to -200 um.
+COARSE_APPROACH_ABOVE_AIR_EDGE_UM = 50.0
+COARSE_TRENCH_TARGET_SIDE_Y_DOWN_UM = (
+    AIR_EDGE_SIDE_Y_DOWN_UM - COARSE_APPROACH_ABOVE_AIR_EDGE_UM
 )
-RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM = TRENCH_TOP_SIDE_Y_DOWN_UM - (
-    TRENCH_RAISED_TOP_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM
+RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM = AIR_EDGE_SIDE_Y_DOWN_UM - (
+    RISE_AND_CLEAR_SURFACE_CLEARANCE_UM + DEFAULT_BALL_RADIUS_UM
 )
 ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM = 20000.0
 BALL_2_ENTRY_MACHINE_Y_BIAS_UM = 400.0
@@ -210,8 +220,8 @@ ROLE_SPECS: dict[str, list[str]] = {
         "ball_1_side_ball",
         *SIDE_VIEW_LINE_ROLES,
     ],
-    "4.1.1": [*TOP_VIEW_LINE_ROLES],
-    "4.1.2": [*TOP_VIEW_LINE_ROLES],
+    "4.1.1": ["ball_1_top_ball", *TOP_VIEW_LINE_ROLES],
+    "4.1.2": ["ball_1_top_ball", *TOP_VIEW_LINE_ROLES],
     "4.1.3": [*TOP_VIEW_LINE_ROLES],
     "4.1.4": ["ball_1_top_ball"],
     "6.1.1": [
@@ -238,7 +248,12 @@ ROLE_SPECS: dict[str, list[str]] = {
 CAPTURE_SPECS: dict[str, JsonDict] = {
     "2.1.1": {"position_id": "2.1", "target": "ball_1", "view": "coarse_top"},
     "2.1.2": {"position_id": "2.1", "target": "ball_1", "view": "coarse_side", "live_pose_only": True},
-    "2.2.1": {"position_id": "2.2", "target": "ball_1", "view": "side_confirm"},
+    "2.2.1": {
+        "position_id": "2.2",
+        "target": "ball_1",
+        "view": "side_confirm",
+        "operator_review_required": False,
+    },
     "3.1.1": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_intermediate"},
     "3.1.2": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_refine"},
     "4.1.1": {"position_id": "4.1", "target": "ball_1", "view": "top_ball_and_laser_confirm"},
@@ -247,7 +262,12 @@ CAPTURE_SPECS: dict[str, JsonDict] = {
     "4.1.4": {"position_id": "4.1", "target": "ball_1", "view": "fine_top_ball"},
     "6.1.1": {"position_id": "6.1", "target": "ball_2", "view": "coarse_top"},
     "6.1.2": {"position_id": "6.1", "target": "ball_2", "view": "coarse_side", "live_pose_only": True},
-    "6.2.1": {"position_id": "6.2", "target": "ball_2", "view": "side_confirm"},
+    "6.2.1": {
+        "position_id": "6.2",
+        "target": "ball_2",
+        "view": "side_confirm",
+        "operator_review_required": False,
+    },
     "7.1.1": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_intermediate"},
     "7.1.2": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_refine"},
     "8.1.1": {"position_id": "8.1", "target": "ball_2", "view": "top_ball_and_laser_confirm"},
@@ -265,7 +285,7 @@ CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
     capture_id: {
         # Every capture that asks the operator to select roles must offer the
         # same autofocus-and-retake path before those roles are accepted.
-        "enabled": bool(ROLE_SPECS[capture_id]) or capture_id in {"2.2.1", "6.2.1"},
+        "enabled": bool(ROLE_SPECS[capture_id]),
         "stage": "Camera_Y",
         "roi_kind": "rectangle",
         "operator_confirmation_required": False,
@@ -273,8 +293,10 @@ CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
     for capture_id in CAPTURE_SPECS
 }
 
-CAPTURE_CONTRACT_VERSION = 4
+CAPTURE_CONTRACT_VERSION = 5
 CAPTURE_ID_SCHEME = "cleanroom_root_split_top_side_v1"
+ACTIVE_RUN_CONTRACT_VERSION = 2
+OVERLAY_SNAPSHOT_SCHEMA_VERSION = 2
 
 
 def capture_contract_payload(capture_id: str) -> JsonDict:
@@ -297,6 +319,7 @@ def capture_contract_payload(capture_id: str) -> JsonDict:
         "position_id": str(spec["position_id"]),
         "target": str(spec["target"]),
         "view": str(spec["view"]),
+        "operator_review_required": bool(spec.get("operator_review_required", True)),
         "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
         "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
         "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
@@ -402,7 +425,7 @@ CAPTURE_LIGHTING_PRESETS: dict[str, tuple[float, float, float, float]] = {
     "2.1.2": (200000.0, 0.05, 0.0, 0.0),
     "2.2.1": (10990.0, 0.9, 0.9, 0.9),
     "3.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "3.1.2": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.2": (100000.0, 0.2, 0.0, 0.0),
     "4.1.1": (100000.0, 0.2, 0.0, 0.0),
     "4.1.2": (100000.0, 0.2, 0.0, 0.0),
     "4.1.3": (200000.0, 0.2, 0.0, 0.0),
@@ -411,10 +434,10 @@ CAPTURE_LIGHTING_PRESETS: dict[str, tuple[float, float, float, float]] = {
     "6.1.2": (200000.0, 0.05, 0.0, 0.0),
     "6.2.1": (10990.0, 0.9, 0.9, 0.9),
     "7.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "7.1.2": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.2": (100000.0, 0.2, 0.0, 0.0),
     "8.1.1": (100000.0, 0.2, 0.0, 0.0),
     "8.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.3": (200000.0, 0.2, 0.9, 0.9),
+    "8.1.3": (200000.0, 0.2, 0.0, 0.0),
     "8.1.4": (75005.0, 0.9, 0.0, 0.0),
 }
 
@@ -907,18 +930,68 @@ def flatten_moves(moves: list[JsonDict], *, action: str, status: str, extra: Jso
     return response
 
 
-def new_run_id() -> str:
-    # Short suffix keeps evidence paths (run_id/captures/<id>/revision_.../file)
-    # under Windows/OneDrive path-length limits. The operator-facing run name
-    # uses the machine's local wall clock. Encode the UTC offset without '+' or
-    # '-' so the run ID and its sanitized evidence-folder name remain identical.
-    local_now = datetime.now().astimezone()
-    raw_offset = local_now.strftime("%z")
-    if len(raw_offset) != 5 or raw_offset[0] not in "+-" or not raw_offset[1:].isdigit():
-        raise RuntimeError("the machine local timezone did not provide a numeric UTC offset")
-    offset = ("p" if raw_offset[0] == "+" else "m") + raw_offset[1:]
-    timestamp = local_now.strftime("%Y%m%dT%H%M%S")
-    return f"{timestamp}_local_{offset}_{uuid.uuid4().hex[:8]}"
+RUN_NAME_SLUG_MAX_LENGTH = 20
+
+
+def normalize_run_name(value: Any) -> str:
+    """Return the stable, path-safe operator name used in the run ID."""
+
+    raw = str(value or "").strip()
+    if not raw:
+        raise ValueError("run name is required")
+    ascii_name = unicodedata.normalize("NFKD", raw).encode("ascii", "ignore").decode("ascii")
+    ascii_name = re.sub(r"\s+", "_", ascii_name)
+    ascii_name = re.sub(r"[^A-Za-z0-9_-]", "", ascii_name)
+    ascii_name = re.sub(r"_+", "_", ascii_name)
+    ascii_name = re.sub(r"-+", "-", ascii_name).strip("_-")
+    if not ascii_name:
+        raise ValueError("run name must contain an ASCII letter or number")
+    if len(ascii_name) > RUN_NAME_SLUG_MAX_LENGTH:
+        raise ValueError(
+            f"normalized run name is {len(ascii_name)} characters; maximum is "
+            f"{RUN_NAME_SLUG_MAX_LENGTH}"
+        )
+    return ascii_name
+
+
+def new_run_id(run_name: Any, *, local_now: datetime | None = None) -> str:
+    """Build the timestamp-plus-name identity used by records and folders."""
+
+    slug = normalize_run_name(run_name)
+    timestamp = (local_now or datetime.now().astimezone()).strftime("%Y%m%dT%H%M%S")
+    return f"{timestamp}_{slug}"
+
+
+def open_run_name_dialog(params: JsonDict) -> JsonDict:
+    """Open the run-name Tk UI on a real subprocess main thread."""
+
+    if "run_name" in params:
+        return {"action": "submitted", "run_name": str(params.get("run_name") or "")}
+    runner = Path(__file__).with_name("_cleanroom_run_name_subprocess_runner.py")
+    if not runner.is_file():
+        raise ValueError("run-name subprocess runner is missing")
+    with tempfile.TemporaryDirectory(prefix="cleanroom_run_name_") as temp_dir:
+        request_path = Path(temp_dir) / "request.json"
+        result_path = Path(temp_dir) / "result.json"
+        request_path.write_text(
+            json.dumps(
+                {
+                    "title": "Start cleanroom run",
+                    "prompt": "Enter a short name for this run (maximum 20 characters).",
+                }
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run(
+            [sys.executable, str(runner), str(request_path), str(result_path)],
+            check=True,
+        )
+        if not result_path.is_file():
+            raise ValueError("run-name dialog exited without writing a result")
+        result = json.loads(result_path.read_text(encoding="utf-8"))
+        if not isinstance(result, dict):
+            raise ValueError("run-name dialog returned malformed JSON")
+        return result
 
 
 def require_active_run(memory: JsonDict) -> JsonDict:
@@ -951,6 +1024,16 @@ def require_active_run(memory: JsonDict) -> JsonDict:
         raise ValueError(
             f"cleanroom run {run_id} uses an incompatible top-view Machine-X convention; "
             "start a fresh run and repeat its captures before workflow motion"
+        )
+    if int(run.get("active_run_contract_version") or 0) != ACTIVE_RUN_CONTRACT_VERSION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses an incompatible active-run contract; "
+            "start a fresh named run before workflow motion"
+        )
+    if int(run.get("capture_contract_version") or 0) != CAPTURE_CONTRACT_VERSION:
+        raise ValueError(
+            f"cleanroom run {run_id} uses an incompatible capture contract; "
+            "start a fresh named run before workflow motion"
         )
     return run
 
@@ -1173,14 +1256,36 @@ def init_memory(params: JsonDict) -> JsonDict:
 
 
 def begin_run(params: JsonDict) -> JsonDict:
+    dialog = open_run_name_dialog(params)
+    if str(dialog.get("action") or "") == "cancelled" or dialog.get("cancelled") is True:
+        return {
+            "schema_version": SCHEMA_VERSION,
+            "ok": True,
+            "action": "run_start_cancelled",
+            "status": "operator cancelled Start Run; existing cleanroom memory was not changed",
+            "move_count": 0,
+            "run_id": "",
+        }
+    run_name = str(dialog.get("run_name") or "").strip()
+    run_name_slug = normalize_run_name(run_name)
     previous = load_memory_for_calibration_or_run_start(params)
     previous_run = as_dict(previous.get("active_run"))
-    run_id = new_run_id()
+    run_id = new_run_id(run_name)
+    if str(previous_run.get("run_id") or "") == run_id:
+        raise ValueError(f"run ID {run_id} already exists in active cleanroom memory")
+    evidence_folder = default_evidence_root(params) / safe_path_component(run_id)
+    if evidence_folder.exists():
+        raise ValueError(f"run evidence folder already exists for {run_id}; choose another name")
     started_at = utc_now_text()
     memory = empty_memory(as_dict(previous.get("calibrations")))
     memory["active_run"] = {
         "run_id": run_id,
+        "run_name": run_name,
+        "run_name_slug": run_name_slug,
         "status": "active",
+        "active_run_contract_version": ACTIVE_RUN_CONTRACT_VERSION,
+        "capture_contract_version": CAPTURE_CONTRACT_VERSION,
+        "overlay_snapshot_schema_version": OVERLAY_SNAPSHOT_SCHEMA_VERSION,
         "side_y_convention": SIDE_Y_CONVENTION,
         "fine_xz_anchor_convention": FINE_XZ_ANCHOR_CONVENTION,
         "final_x_target_convention": FINAL_X_TARGET_CONVENTION,
@@ -1197,6 +1302,8 @@ def begin_run(params: JsonDict) -> JsonDict:
         "status": f"started cleanroom run {run_id}; previous run-scoped memory was cleared",
         "move_count": 0,
         "run_id": run_id,
+        "run_name": run_name,
+        "run_name_slug": run_name_slug,
         "started_at_utc": started_at,
         "abandoned_run_id": previous_run.get("run_id"),
         "calibration_targets_preserved": sorted(as_dict(memory.get("calibrations"))),
@@ -1536,33 +1643,36 @@ def record_capture(params: JsonDict) -> JsonDict:
     run = require_active_run(memory)
     review_session = as_dict(params.get("review_session"))
     if not review_session:
-        ui_params = deepcopy_json(params)
-        retake_seed_path = Path(str(params.get("retake_role_seeds_path") or ""))
-        if retake_seed_path.is_file():
-            seed_payload = json.loads(retake_seed_path.read_text(encoding="utf-8"))
-            if isinstance(seed_payload, dict):
-                ui_params["retake_role_seeds"] = seed_payload
-        if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
-            paired_top_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
-            paired_top_record = recorded_capture(memory, paired_top_capture_id)
-            ui_params["paired_top_session"] = deepcopy_json(paired_top_record.get("session"))
-            ui_params["paired_top_provenance"] = {
-                "run_id": paired_top_record.get("run_id"),
-                "capture_id": paired_top_capture_id,
-                "revision": paired_top_record.get("revision"),
-                "source_image_sha256": paired_top_record.get("source_image_sha256"),
-            }
-        if capture_id in {"4.1.4", "8.1.4"}:
-            reference_capture_id = "4.1.3" if capture_id == "4.1.4" else "8.1.3"
-            reference_record = recorded_capture(memory, reference_capture_id)
-            ui_params["final_reference_session"] = deepcopy_json(reference_record.get("session"))
-            ui_params["final_reference_provenance"] = {
-                "run_id": reference_record.get("run_id"),
-                "capture_id": reference_capture_id,
-                "revision": reference_record.get("revision"),
-                "source_image_sha256": reference_record.get("source_image_sha256"),
-            }
-        review_session = open_review_ui(ui_params)
+        if not bool(spec.get("operator_review_required", True)):
+            review_session = automatic_capture_session(capture_id, required_text(params, "image_path"))
+        else:
+            ui_params = deepcopy_json(params)
+            retake_seed_path = Path(str(params.get("retake_role_seeds_path") or ""))
+            if retake_seed_path.is_file():
+                seed_payload = json.loads(retake_seed_path.read_text(encoding="utf-8"))
+                if isinstance(seed_payload, dict):
+                    ui_params["retake_role_seeds"] = seed_payload
+            if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
+                paired_top_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
+                paired_top_record = recorded_capture(memory, paired_top_capture_id)
+                ui_params["paired_top_session"] = deepcopy_json(paired_top_record.get("session"))
+                ui_params["paired_top_provenance"] = {
+                    "run_id": paired_top_record.get("run_id"),
+                    "capture_id": paired_top_capture_id,
+                    "revision": paired_top_record.get("revision"),
+                    "source_image_sha256": paired_top_record.get("source_image_sha256"),
+                }
+            if capture_id in {"4.1.4", "8.1.4"}:
+                reference_capture_id = "4.1.3" if capture_id == "4.1.4" else "8.1.3"
+                reference_record = recorded_capture(memory, reference_capture_id)
+                ui_params["final_reference_session"] = deepcopy_json(reference_record.get("session"))
+                ui_params["final_reference_provenance"] = {
+                    "run_id": reference_record.get("run_id"),
+                    "capture_id": reference_capture_id,
+                    "revision": reference_record.get("revision"),
+                    "source_image_sha256": reference_record.get("source_image_sha256"),
+                }
+            review_session = open_review_ui(ui_params)
 
     if str(review_session.get("action") or "") == "retake_requested":
         retake_role_seeds = as_dict(review_session.get("retake_role_seeds"))
@@ -1686,6 +1796,7 @@ def record_capture(params: JsonDict) -> JsonDict:
         "position_id": spec["position_id"],
         "target": spec["target"],
         "view": spec["view"],
+        "operator_review_required": bool(spec.get("operator_review_required", True)),
         "revision": revision,
         "recorded_at_utc": utc_now_text(),
         "image_path": image_path,
@@ -1727,7 +1838,8 @@ def record_capture(params: JsonDict) -> JsonDict:
             evidence_warning = "; ".join(str(item) for item in evidence["warnings"])
     except Exception as exc:
         evidence_warning = f"debug evidence was not saved for {capture_id} revision {revision}: {exc}"
-    status = f"recorded reviewed cleanroom capture {capture_id} revision {revision} in run {run['run_id']}"
+    review_word = "reviewed " if bool(spec.get("operator_review_required", True)) else "automatic no-review "
+    status = f"recorded {review_word}cleanroom capture {capture_id} revision {revision} in run {run['run_id']}"
     if evidence_warning:
         status += f"; WARNING: {evidence_warning}"
     return {
@@ -1772,6 +1884,9 @@ def validate_review_preview_binding(
         raise ValueError(f"capture {capture_id} preview is bound to a different capture")
     if str(binding.get("source_image_sha256") or "") != source_image_sha256:
         raise ValueError(f"capture {capture_id} preview is bound to a stale image")
+    preview_generation = int(binding.get("preview_generation") or 0)
+    if preview_generation <= 0:
+        raise ValueError(f"capture {capture_id} preview has no valid generation token")
     bound_roles = [str(role) for role in (binding.get("accepted_roles") or [])]
     if sorted(bound_roles) != sorted(confirmed_roles(review_session)):
         raise ValueError(f"capture {capture_id} preview is bound to stale accepted roles")
@@ -1815,11 +1930,48 @@ def open_review_ui(params: JsonDict) -> JsonDict:
 
 
 def validate_reviewed_capture(capture_id: str, session: JsonDict) -> None:
+    operator_review_required = bool(
+        as_dict(CAPTURE_SPECS.get(capture_id)).get("operator_review_required", True)
+    )
+    if not operator_review_required:
+        if session.get("operator_review_required") is not False:
+            raise ValueError(f"capture {capture_id} is missing its automatic no-review contract")
+        if confirmed_roles(session):
+            raise ValueError(f"capture {capture_id} must not contain operator-selected roles")
+        return
     required = ROLE_SPECS[capture_id]
     confirmed = confirmed_roles(session)
     missing = [role for role in required if role not in confirmed]
     if missing:
         raise ValueError(f"capture {capture_id} is missing confirmed roles: {', '.join(missing)}")
+
+
+def automatic_capture_session(capture_id: str, image_path: str) -> JsonDict:
+    """Create evidence metadata for a capture that deliberately has no review UI."""
+
+    source = Path(image_path)
+    if not source.is_absolute():
+        source = Path.cwd() / source
+    dimensions = bmp_dimensions(source)
+    return {
+        "action": "submitted",
+        "capture_id": capture_id,
+        "image_width_px": dimensions["image_width_px"],
+        "image_height_px": dimensions["image_height_px"],
+        "confirmed_role_count": 0,
+        "selected_recognition": {},
+        "operator_review_required": False,
+        "review_mode": "automatic_capture_without_roles",
+        "overlay_snapshot": {
+            "schema_version": OVERLAY_SNAPSHOT_SCHEMA_VERSION,
+            "coordinate_frame": "raw_image_pixels_origin_top_left",
+            "defaults": [],
+            "rois": [],
+            "detections": [],
+            "confirmed": [],
+            "predictions": [],
+        },
+    }
 
 
 def confirmed_roles(session: JsonDict) -> set[str]:
@@ -2033,7 +2185,7 @@ def fallback_overlay_snapshot(session: JsonDict) -> JsonDict:
         for item in items:
             confirmed.append({"role": role, **deepcopy_json(item)})
     return {
-        "schema_version": 1,
+        "schema_version": OVERLAY_SNAPSHOT_SCHEMA_VERSION,
         "coordinate_frame": "raw_image_pixels_origin_top_left",
         "colors": {"prediction": "#ff4fd8"},
         "defaults": [],
@@ -2145,7 +2297,23 @@ def render_annotated_image(source: Path, overlay: JsonDict, destination: Path) -
         if kind == "geometry_line":
             first = point(item.get("x1"), item.get("y1"))
             second = point(item.get("x2"), item.get("y2"))
-            cv2.line(image, first, second, (48, 59, 255), 3, cv2.LINE_AA)
+            geometry_color = hex_to_bgr(str(item.get("color") or "#ff3b30"))
+            cv2.line(
+                image,
+                first,
+                second,
+                geometry_color,
+                max(1, int(item.get("width") or 3)),
+                cv2.LINE_AA,
+            )
+            label = str(item.get("label") or "")
+            if label:
+                label_at(label, (first[0] + second[0]) // 2, (first[1] + second[1]) // 2, geometry_color)
+            continue
+        if kind == "recenter_arrow":
+            first = point(item.get("x1"), item.get("y1"))
+            second = point(item.get("x2"), item.get("y2"))
+            cv2.arrowedLine(image, first, second, (255, 135, 39), 3, cv2.LINE_AA, tipLength=0.08)
             continue
         center = point(item.get("x"), item.get("y"))
         radius = max(8, int(round(positive_float(item.get("radius"), "prediction radius"))))
@@ -2154,15 +2322,12 @@ def render_annotated_image(source: Path, overlay: JsonDict, destination: Path) -
             cv2.circle(image, center, 5, (48, 59, 255), -1, cv2.LINE_AA)
             label_at(str(item.get("label") or "geometry"), center[0], center[1], (48, 59, 255))
             continue
-        if kind == "camera_frame":
+        if kind == "recenter_target":
             camera_color = (255, 135, 39)
-            box = max(radius, 16)
-            corner = max(8, int(round(box * 0.35)))
-            for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-                cx, cy = center[0] + sx * box, center[1] + sy * box
-                cv2.line(image, (cx, cy), (cx - sx * corner, cy), camera_color, 3, cv2.LINE_AA)
-                cv2.line(image, (cx, cy), (cx, cy - sy * corner), camera_color, 3, cv2.LINE_AA)
-            label_at(str(item.get("label") or "camera frame"), center[0], center[1] - box, camera_color)
+            cv2.line(image, (center[0] - arm, center[1]), (center[0] + arm, center[1]), camera_color, 3, cv2.LINE_AA)
+            cv2.line(image, (center[0], center[1] - arm), (center[0], center[1] + arm), camera_color, 3, cv2.LINE_AA)
+            cv2.circle(image, center, 3, camera_color, -1, cv2.LINE_AA)
+            label_at(str(item.get("label") or "recenter target"), center[0], center[1] - arm, camera_color)
             continue
         cv2.circle(image, center, radius, prediction_color, 4, cv2.LINE_AA)
         cv2.line(image, (center[0] - arm, center[1]), (center[0] + arm, center[1]), prediction_color, 4, cv2.LINE_AA)
@@ -2595,6 +2760,9 @@ def save_final_placement_evidence(
             "machine_positions_at_final_image_um": deepcopy_json(inspection.get("machine_positions_um")),
             "machine_positions_um": deepcopy_json(completion_positions),
             "camera_pose_um": deepcopy_json(inspection.get("camera_pose_um")),
+            "final_inspection_settings": deepcopy_json(
+                diagnostics.get("final_inspection_settings")
+            ),
             "final_transition_order": list(FINAL_PLACEMENT_TRANSITION_ORDER),
             "final_transition_ids": list(FINAL_PLACEMENT_TRANSITION_ORDER),
             "final_transitions": deepcopy_json(final_transitions),
@@ -3506,9 +3674,9 @@ def camera_center_prediction(
     The split coarse-side captures use their preceding top capture for X and
     their own labeled side view for Y to enter 3.1.1/7.1.1. Those intermediate
     side captures recenter on their own detected side ball for 3.1.2/7.1.2.
-    Ball 1 top captures use the accepted rectangle frame. Ball 2 top captures
-    center between the reviewed ball center and rectangle short-edge center so
-    both features remain visible through both zoom steps.
+    Both balls' top captures center between the reviewed ball center and the
+    rectangle short-edge center so both features remain visible through both
+    zoom steps.
     """
 
     if capture_id not in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
@@ -3546,7 +3714,7 @@ def camera_center_prediction(
                 "x": camera_center_target["x"],
                 "y": camera_center_target["y"],
                 "radius": 18.0,
-                "kind": "camera_frame",
+                "kind": "recenter_target",
                 "label": "ball/short-edge midpoint in next camera frame (camera only)",
             },
             # Keep the established key for camera-plan compatibility. Its
@@ -3602,14 +3770,14 @@ def camera_center_prediction(
                 "x": float(top_x_px),
                 "y": float(top_y_px),
                 "radius": float(top_radius_px),
-                "kind": "camera_frame",
+                "kind": "recenter_target",
                 "label": "predicted feature in next camera frame (camera only)",
             },
             "side_prediction_px": {
                 "x": float(side_ball.x),
                 "y": float(side_y_px),
                 "radius": float(side_ball.radius),
-                "kind": "camera_frame",
+                "kind": "recenter_target",
                 "label": "predicted feature in next camera frame (camera only)",
             },
             "predicted_ball_center_px": {"x": float(top_x_px), "y": float(side_y_px)},
@@ -3643,85 +3811,41 @@ def camera_center_prediction(
         raise ValueError(f"capture {capture_id} has no camera-centering prediction policy")
     frame = top_line_frame(session)
     top_scale = positive_float(frame["um_per_pixel"], "top_line_frame.um_per_pixel")
-    if target == "ball_2":
-        top_ball = circle_for_role(session, "ball_2_top_ball")
-        short_edge_center = deepcopy_json(as_dict(frame["center_px"]))
-        ball_center = {"x": float(top_ball.x), "y": float(top_ball.y)}
-        camera_center_target = {
-            "x": 0.5 * (ball_center["x"] + float(short_edge_center["x"])),
-            "y": 0.5 * (ball_center["y"] + float(short_edge_center["y"])),
-        }
-        return {
-            "source_capture_id": capture_id,
-            "destination_capture_id": CAMERA_CENTERING_DESTINATION_BY_SOURCE[capture_id],
-            "target": target,
-            "prediction_kind": "ball_2_top_ball_short_edge_midpoint",
-            "top_prediction_px": {
-                "x": camera_center_target["x"],
-                "y": camera_center_target["y"],
-                "radius": 18.0,
-                "kind": "camera_frame",
-                "label": "ball/rectangle short-edge midpoint in next camera frame",
-            },
-            "predicted_ball_center_px": deepcopy_json(camera_center_target),
-            "camera_center_target_px": deepcopy_json(camera_center_target),
-            "ball_center_px": ball_center,
-            "short_edge_center_px": short_edge_center,
-            "camera_axis_scale_um_per_pixel": {
-                "machine_x_um": float(top_scale),
-                "machine_z_um": float(top_scale),
-            },
-            "pixel_source_rule": (
-                "center the midpoint between the confirmed ball_2_top_ball center and the "
-                "P_top/P_bottom midpoint on the reviewed trench_side_left reference"
-            ),
-            "scale_provenance": {
-                "source_capture_id": capture_id,
-                "source_roles": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
-                "physical_reference_um": LASER_RECTANGLE_SHORT_EDGE_UM,
-                "pixel_length": frame["reference_span_px"],
-                "um_per_pixel": top_scale,
-            },
-        }
-    target_x_um = -(DEFAULT_BALL_RADIUS_UM + RISE_AND_CLEAR_X_CLEARANCE_UM)
-    if target == "ball_1":
-        target_z_um = (
-            finite_float(frame["top_edge_z_um"], "top_edge_z_um")
-            + LASER_CLEARANCE_UM
-            + DEFAULT_BALL_RADIUS_UM
-        )
-    else:
-        target_z_um = (
-            finite_float(frame["bottom_edge_z_um"], "bottom_edge_z_um")
-            - LASER_CLEARANCE_UM
-            - DEFAULT_BALL_RADIUS_UM
-        )
-    top_x_px, top_y_px = rectangle_local_um_to_image_px(
-        frame,
-        target_x_um,
-        target_z_um,
-    )
+    top_ball_role = f"{target}_top_ball"
+    top_ball = circle_for_role(session, top_ball_role)
+    short_edge_center = deepcopy_json(as_dict(frame["center_px"]))
+    ball_center = {"x": float(top_ball.x), "y": float(top_ball.y)}
+    camera_center_target = {
+        "x": 0.5 * (ball_center["x"] + float(short_edge_center["x"])),
+        "y": 0.5 * (ball_center["y"] + float(short_edge_center["y"])),
+    }
     return {
         "source_capture_id": capture_id,
         "destination_capture_id": CAMERA_CENTERING_DESTINATION_BY_SOURCE[capture_id],
         "target": target,
-        "prediction_kind": "fine_top_zoom",
+        "prediction_kind": "top_ball_short_edge_midpoint",
         "top_prediction_px": {
-            "x": float(top_x_px),
-            "y": float(top_y_px),
+            "x": camera_center_target["x"],
+            "y": camera_center_target["y"],
             "radius": 18.0,
-            "kind": "camera_frame",
-            "label": "predicted feature in next camera frame (camera only)",
+            "kind": "recenter_target",
+            "label": f"{target.replace('_', ' ').title()} midpoint moves to image center",
         },
-        "predicted_ball_center_px": {"x": float(top_x_px), "y": float(top_y_px)},
+        "predicted_ball_center_px": deepcopy_json(camera_center_target),
+        "camera_center_target_px": deepcopy_json(camera_center_target),
+        "ball_center_px": ball_center,
+        "short_edge_center_px": short_edge_center,
         "camera_axis_scale_um_per_pixel": {
             "machine_x_um": float(top_scale),
             "machine_z_um": float(top_scale),
         },
-        "pixel_source_rule": "top prediction X and top prediction Y",
+        "pixel_source_rule": (
+            f"center the midpoint between the confirmed {top_ball_role} center and the "
+            "P_top/P_bottom midpoint on the reviewed trench_side_left reference"
+        ),
         "scale_provenance": {
             "source_capture_id": capture_id,
-            "source_roles": list(TOP_VIEW_LINE_ROLES),
+            "source_roles": [top_ball_role, *TOP_VIEW_LINE_ROLES],
             "physical_reference_um": LASER_RECTANGLE_SHORT_EDGE_UM,
             "pixel_length": frame["reference_span_px"],
             "um_per_pixel": top_scale,
@@ -3822,7 +3946,7 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
         "camera_center_target_px": deepcopy_json(predicted),
         "midpoint_framing_provenance": {
             "applied": prediction.get("prediction_kind")
-            == "ball_2_top_ball_short_edge_midpoint",
+            == "top_ball_short_edge_midpoint",
             "rule": prediction.get("pixel_source_rule"),
             "source_scale_provenance": deepcopy_json(prediction.get("scale_provenance")),
         },
@@ -4681,7 +4805,10 @@ def measurement_plan_snapshot() -> JsonDict:
             "final_required_precision": {"machine_y_um": "refined", "machine_x_um": "fine", "machine_z_um": "fine"},
         },
         "run_memory_policy": {
-            "run_id": "machine-local wall-clock timestamp with an encoded UTC offset and random suffix; required on every operational record, plan, transition, anchor, and workflow-ready state",
+            "run_id": "machine-local YYYYMMDDTHHMMSS timestamp plus the normalized operator run name; used identically for the evidence folder and every operational record",
+            "active_run_contract_version": ACTIVE_RUN_CONTRACT_VERSION,
+            "capture_contract_version": CAPTURE_CONTRACT_VERSION,
+            "overlay_snapshot_schema_version": OVERLAY_SNAPSHOT_SCHEMA_VERSION,
             "start_rule": "begin_run preserves calibrations only and clears all previous run-scoped state",
             "top_x_convention_rule": (
                 "runs and X/Z anchors must carry the current top-X coordinate convention; old or missing "
@@ -4712,8 +4839,8 @@ def measurement_plan_snapshot() -> JsonDict:
         },
         "capture_timing_policy": {
             "capture_settings_settle_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
-            "delay_placement": "after settings are re-commanded at every initial capture, Retake, and post-autofocus capture boundary",
-            "retake_delay_ms": CAPTURE_SETTINGS_SETTLE_DELAY_MS,
+            "delay_placement": "after settings are commanded for the initial capture; Retake and post-autofocus recapture preserve live settings",
+            "autofocus_settle_delay_ms": 50,
             "scope": "active capture, autofocus, resume/load, manual-entry, and replay setting paths",
         },
         "camera_centering_policy": {
@@ -4731,9 +4858,9 @@ def measurement_plan_snapshot() -> JsonDict:
             },
             "prediction_rule": (
                 "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; "
-                "3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; Ball 1 fine-top sources use the accepted rectangle; "
-                "8.1.1/8.1.2 use the midpoint between ball_2_top_ball and the rectangle short-edge center. "
-                "Camera-only previews are frame markers, not tower targets."
+                "3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; both balls' fine-top sources use "
+                "the midpoint between the reviewed ball center and rectangle short-edge center. "
+                "Calculated recenter previews use a crosshair and direction arrow; zoom-only actions have text and no fabricated field-of-view marker."
             ),
             "target_rule": "absolute Camera_X/Camera_Z target is calculated and remembered when the source capture is accepted",
             "current_pose_rule": "fresh current pose is used only to report the pending absolute move delta; it never rebases the remembered target",
@@ -4750,10 +4877,10 @@ def measurement_plan_snapshot() -> JsonDict:
             "ball_radius_um": DEFAULT_BALL_RADIUS_UM,
             "laser_rectangle_short_edge_um": LASER_RECTANGLE_SHORT_EDGE_UM,
             "laser_rectangle_side_height_um": LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM,
-            "trench_top_to_floor_um": TRENCH_TOP_TO_FLOOR_UM,
             "trench_side_surface_gap_um": TRENCH_SIDE_SURFACE_GAP_UM,
-            "trench_coarse_floor_clearance_um": TRENCH_COARSE_FLOOR_CLEARANCE_UM,
-            "trench_raised_top_clearance_um": TRENCH_RAISED_TOP_CLEARANCE_UM,
+            "air_edge_side_y_down_um": AIR_EDGE_SIDE_Y_DOWN_UM,
+            "coarse_approach_above_air_edge_um": COARSE_APPROACH_ABOVE_AIR_EDGE_UM,
+            "rise_and_clear_surface_clearance_um": RISE_AND_CLEAR_SURFACE_CLEARANCE_UM,
             "laser_clearance_um": LASER_CLEARANCE_UM,
             "rise_and_clear_x_clearance_um": RISE_AND_CLEAR_X_CLEARANCE_UM,
             "entry_clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,

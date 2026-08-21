@@ -54,12 +54,13 @@ uses a box-draw ROI dialog and drives real `QueryStage`/`MoveStage`/`Grab` state
 instead of `camera_interface.SimulatedCameraInterface`.
 
 Its algorithm has since diverged from this prototype's single-step
-hill-climb: the real module runs `python_env/peak_scan.py`'s seven-position
+hill-climb: the real module runs `python_env/peak_scan.py`'s five-position
 batch-scan controller instead of `hill_climb.py`'s per-step
 reverse-and-halve controller. The real scan is centered on the current
 Camera_Y, starts at a 400 um interval, halves the interval after an interior
 peak, and expands directionally up to 500 um when the peak is outside the
-window. It moves to the measured best sample before the one-window review.
+window, refining down to 25 um. It moves to the unique highest measured sample
+and continues automatically; tied or indeterminate results fail closed.
 See that module's docstring for what's confirmed vs. what still needs a
 supervised first run on the real machine (the `Camera_Y` sign convention).
 
