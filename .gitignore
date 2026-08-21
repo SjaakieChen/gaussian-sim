@@ -8,6 +8,7 @@ __pycache__/
 dist/
 build/
 .venv/
+.venv_*/
 venv/
 .env
 *.log
