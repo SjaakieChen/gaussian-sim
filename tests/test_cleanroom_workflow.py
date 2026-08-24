@@ -1617,6 +1617,39 @@ def test_role_default_promotion_preserves_only_an_explicit_valid_circle_radius()
         )
 
 
+def test_role_default_promotion_keeps_vision_lab_authority_provenance_explicit():
+    promoted = role_setter.defaults_from_review_result(
+        "2.1.1",
+        {
+            "action": "submitted",
+            "selected_roles": ["ball_1_gross_ball"],
+            "role_rois": {
+                "ball_1_gross_ball": {
+                    "kind": "circle",
+                    "x1": 100.0,
+                    "y1": 120.0,
+                    "x2": 420.0,
+                    "y2": 440.0,
+                }
+            },
+        },
+        provenance={
+            "run_id": "20260819T145001_local_p0200_ed3e4cb7",
+            "capture_id": "2.1.1",
+            "revision": 1,
+            "raw_image_sha256": "a" * 64,
+            "capture_contract_compatibility": role_setter.VISION_LAB_AUTHORITY_SOURCE,
+            "source_kind": role_setter.VISION_LAB_AUTHORITY_SOURCE,
+            "source_chip": "chip_2",
+        },
+    )
+
+    entry = promoted["ball_1_gross_ball"]
+    assert entry["source_evidence_kind"] == role_setter.VISION_LAB_AUTHORITY_SOURCE
+    assert entry["source_capture_contract_compatibility"] == role_setter.VISION_LAB_AUTHORITY_SOURCE
+    assert entry["source_chip"] == "chip_2"
+
+
 def test_role_setter_excludes_no_role_confirmation_captures():
     sources = {capture_id: {"capture_id": capture_id} for capture_id in role_setter.CAPTURE_ORDER}
 

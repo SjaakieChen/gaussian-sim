@@ -286,14 +286,13 @@ def test_alignment_algorithms_only_accept_step_device():
         assert list(signature.parameters) == ["device"]
 
 
-def test_alignment_lab_dropdown_hides_yase_algorithms():
+def test_alignment_lab_dropdown_uses_registered_algorithms():
     app = _make_app()
 
     try:
         algorithm_names = set(app._algorithm_label_to_name.values())  # pylint: disable=protected-access
 
         assert algorithm_names == LAB_ALGORITHM_NAMES
-        assert all(not name.startswith("yase:") for name in algorithm_names)
     finally:
         app.destroy()
 

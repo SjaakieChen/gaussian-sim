@@ -2,7 +2,7 @@
 
 `pytest.ini` is the source of truth for repository test selection. Plain
 `pytest` runs the current cleanroom machine-path tests and excludes deferred,
-retained migration, integration, manual, and machine tests. See
+retained migration, manual, and machine tests. See
 `TESTS_TO_DECOMMISSION.md` for the parked-file list.
 
 ## Everyday default
@@ -19,24 +19,16 @@ That is the same set as:
 
 `.\RUN_TESTS_PARALLEL.ps1` currently runs that cleanroom shard. Use
 `-ListOnly` to inspect the command, `-IncludeDeferred` to restore the parked
-core/alignment/vision/autofocus shards, or `-IncludeIntegration` to add the
-optional integration shard.
+core/alignment/vision/autofocus shards.
 
 Run a parked domain only when you are editing that area. Clear default
 `addopts` so ignored deferred files are collected again:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "core and not manual and not machine" --basetemp .pytest\tmp\core
-.\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "alignment and not integration and not manual and not machine" --basetemp .pytest\tmp\alignment
+.\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "alignment and not manual and not machine" --basetemp .pytest\tmp\alignment
 .\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "vision and not manual and not machine" --basetemp .pytest\tmp\vision
 .\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers tests\test_autofocus_lab.py tests\test_autofocus_prototype.py -m "not manual and not machine" --basetemp .pytest\tmp\autofocus-sandbox
-```
-
-`tests/test_yase_integration.py` is optional and skips collection when
-`yase_sim` is unavailable. Run it separately with:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q -m "integration and not manual and not machine" --basetemp .pytest\tmp\integration
 ```
 
 ## Retained migration packages
@@ -96,7 +88,6 @@ commissioning.
   `migration_vN` marker in `pytest.ini`, and add a category suffix in
   `conftest.py` when needed.
 - Add a domain mapping in `conftest.py` when a current test file should be
-  selectable through `core`, `alignment`, `cleanroom`, `vision`, or
-  `integration`.
+  selectable through `core`, `alignment`, `cleanroom`, or `vision`.
 - Use `@pytest.mark.manual` or `@pytest.mark.machine` at the smallest applicable
   scope.

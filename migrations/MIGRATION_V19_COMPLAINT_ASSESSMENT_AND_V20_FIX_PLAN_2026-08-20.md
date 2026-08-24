@@ -6,17 +6,20 @@ Implementation status: **plan only; no complaint fix was implemented by this rev
 
 ## Executive judgement
 
-The newest authoritative evidence set is `migrations/move back/`, dated
-2026-08-19. It contains the active V19 deployment snapshot, three completed
-chip runs, their operator-saved grating pictures, the final operational JSON,
-and the 20-item V19 complaint report. This is the baseline to preserve for V20.
+The newest authoritative evidence is dated 2026-08-19. The active V19
+deployment snapshot, final operational JSON, and 20-item complaint report are
+under `migrations/move back/`; the three completed chip runs and their
+operator-saved grating pictures are active read-only reference data under
+`cleanroom code/reference_data/vision_lab_authority/`. Together they are the
+baseline to preserve for V20.
 Do not rebuild from `migrations/migration_v19/` alone: that directory records
 the package deployed at 10:24:46, while the move-back snapshot contains the
 machine-saved deployment and the later, value-identical complaint 9 rename.
 
-The package is internally intact. All **459** entries in
-`migrations/move back/SHA256SUMS.csv` passed existence, byte-size, and SHA-256
-checks: 0 missing, 0 size mismatches, and 0 hash mismatches.
+At the time of this assessment, the combined snapshot and chip corpus had
+**459** manifest entries and all passed existence, byte-size, and SHA-256
+checks. The chip corpus was later moved out of the migration package without
+changing its run/image bytes; each location now has its own checksum manifest.
 
 The three archived runs are real successful-run evidence, but they do not show
 that every intermediate decision was correct. All three manifests are marked
@@ -40,9 +43,10 @@ closed.
 
 - Complaints: `migrations/move back/MIGRATION_V19_COMPLAINTS_2026-08-19.md`.
 - Snapshot lineage and restore notes: `migrations/move back/README.md`,
-  `CHIPS.json`, `PYTHON_RUNTIME.txt`, and `SHA256SUMS.csv`.
+  `PYTHON_RUNTIME.txt`, and `SHA256SUMS.csv`.
 - Deployed implementation: `migrations/move back/deployed_snapshot/`.
-- Run evidence:
+- Run evidence and `CHIPS.json`:
+  `cleanroom code/reference_data/vision_lab_authority/`;
   - chip 1: `20260819T132016_local_p0200_e06aae4c`;
   - chip 3: `20260819T141025_local_p0200_1a6a2ed1`;
   - chip 2: `20260819T145001_local_p0200_ed3e4cb7`.

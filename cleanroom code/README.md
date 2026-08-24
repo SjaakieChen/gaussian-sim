@@ -200,36 +200,39 @@ from active review controls and motion calculations.
 ### ROI defaults
 
 The current role-default file contains only explicitly promoted schema-3 roles
-from hash-verified current-contract run evidence. The role setter can promote
-one compatible role at a time. Promotion merges the selected role, preserves
-every unselected role, records provenance, and creates a timestamped
-before-image. Deletion is a separate explicitly confirmed action. Promoted
-defaults remain grey until reviewed in a future run. A promoted default is
-loaded and recognition is run when its role becomes current; this is only a
-starting ROI and does not confirm the role.
+from hash-verified run images. The role setter can promote one compatible role
+at a time. Promotion merges the selected role, preserves every unselected role,
+records provenance, and creates a timestamped before-image. Deletion is a
+separate explicitly confirmed action. Promoted defaults remain grey until
+reviewed in a future run. A promoted default is loaded and recognition is run
+when its role becomes current; this is only a starting ROI and does not confirm
+the role.
 
 To inspect or finish only absent defaults without opening unrelated captures:
 
 ```powershell
 & .\.venv\Scripts\python.exe "cleanroom code/tools/cleanroom_role_setter.py" --list-missing
+& .\.venv\Scripts\python.exe "cleanroom code/tools/cleanroom_role_setter.py" --list
 & .\.venv\Scripts\python.exe "cleanroom code/tools/cleanroom_role_setter.py" --missing-only
 ```
 
 `--missing-only` still requires the operator to draw or adjust each absent ROI;
 it never derives one from an old detection. Existing defaults are loaded and
-preserved. Offered images must match run ID, capture ID, revision, SHA-256, and
-all non-role fields of the stored capture contract. The only permitted contract
-drift is the `required_roles` list itself, which allows a newly added role to be
-authored on the same verified pixels without treating old review roles as
-current workflow evidence. Recorded lighting requests and actual readbacks stay
-as provenance and are not converted into a new acceptance or rejection gate.
+preserved. Normal evidence-log images must match run ID, capture ID, revision,
+SHA-256, and all non-role fields of the stored capture contract; the only
+permitted contract drift is the `required_roles` list itself. The role setter
+also offers the same exact three read-only chip runs as Vision Lab from
+`reference_data/vision_lab_authority/`. Those authority images still require
+run/capture/revision identity and raw-image SHA-256 validation, but are labeled
+`vision_lab_authority` rather than being represented as current-contract run
+evidence. Recorded lighting requests and actual readbacks stay as provenance
+and are not converted into a new acceptance or rejection gate.
 
-The cleanroom vision lab starts with only the 12 bundled current reference
-pictures. Saved-run images are loaded only after the operator clicks **Load
-saved run...** and chooses a run that passes the same schema-3, capture-contract,
-operational-use, path, and SHA-256 validation as guarded Replay.
-The lab never crawls old evidence folders into its startup library. An accepted
-run image carries the same canonical default ROIs and runs them when loaded.
+The cleanroom Vision Lab starts on the newest of those three exact authority
+runs and exposes only chip 2, chip 3, and chip 1 in its run selector. It does not
+crawl migration packages or arbitrary old evidence folders. The authority
+corpus and its manual grating images live under active cleanroom reference data,
+outside `migrations/`.
 **Automatic (cleanroom defaults)** uses the production coarse-top detector where
 required, `blur_tolerant_hough` for circle ROIs, and `skimage_hough_sized` for
 edge ROIs. The authoring tools are limited to edge and ball-circle ROIs. The

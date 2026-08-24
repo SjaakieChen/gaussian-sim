@@ -33,6 +33,17 @@ if _active_module is None:
     sys.modules[_ACTIVE_MODULE_NAME] = _active_module
     _active_spec.loader.exec_module(_active_module)
 
+# Root-lab experiments are installed only when this standalone launcher is
+# used.  The cleanroom and migration modules remain unchanged on disk and when
+# imported directly.
+_LAB_MODULE_DIRECTORY = str(Path(__file__).resolve().parent)
+if _LAB_MODULE_DIRECTORY not in sys.path:
+    sys.path.insert(0, _LAB_MODULE_DIRECTORY)
+from lab_vision_logic import install_root_lab_vision_logic
+
+
+install_root_lab_vision_logic(_active_module)
+
 __all__ = tuple(name for name in dir(_active_module) if not name.startswith("__"))
 globals().update({name: getattr(_active_module, name) for name in __all__})
 

@@ -1,7 +1,6 @@
 [CmdletBinding()]
 param(
     [switch]$IncludeDeferred,
-    [switch]$IncludeIntegration,
     [switch]$ListOnly
 )
 
@@ -13,9 +12,9 @@ if (-not (Test-Path -LiteralPath $pythonPath -PathType Leaf)) {
 }
 
 $common = @("-m", "pytest", "-q", "--disable-warnings")
-if ($IncludeDeferred -or $IncludeIntegration) {
-    # Default addopts ignore parked files and exclude integration. Clear them
-    # so restored shards can collect those modules.
+if ($IncludeDeferred) {
+    # Default addopts ignore parked files. Clear them so restored shards can
+    # collect those modules.
     $common += @("-o", "addopts=", "--strict-markers")
 }
 $parallelShards = @(
@@ -32,7 +31,7 @@ if ($IncludeDeferred) {
         },
         [pscustomobject]@{
             Name = "alignment"
-            Arguments = @("-m", "alignment and not integration and not manual and not machine")
+            Arguments = @("-m", "alignment and not manual and not machine")
         },
         [pscustomobject]@{
             Name = "cleanroom"
@@ -40,13 +39,6 @@ if ($IncludeDeferred) {
         }
     )
 }
-if ($IncludeIntegration) {
-    $parallelShards += [pscustomobject]@{
-        Name = "integration"
-        Arguments = @("-m", "integration and not manual and not machine")
-    }
-}
-
 # Tk is process-global and can become unstable when several independent Tcl/Tk
 # interpreters initialize at the same time. Alignment is the only Tk-using
 # process in the parallel phase; run the other UI tests afterward in one hidden

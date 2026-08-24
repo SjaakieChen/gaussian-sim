@@ -160,7 +160,7 @@
     "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
     "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
   },
-  "generated_at_utc": "2026-08-20T18:46:37Z",
+  "generated_at_utc": "2026-08-24T16:08:11Z",
   "motion_ordering_policy": {
     "coarse_to_trench_axis_order": [
       "machine_x_um",

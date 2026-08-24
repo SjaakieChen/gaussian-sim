@@ -1,0 +1,38 @@
+{
+  "record_type": "vision_lab_authority_index",
+  "snapshot_date": "2026-08-19",
+  "note": "Folder names are operator labels. The immutable run id inside each evidence set is unchanged. This read-only corpus is shared by Vision Lab and the ROI role setter.",
+  "chronological_order": [
+    "chip_1",
+    "chip_3",
+    "chip_2"
+  ],
+  "vision_lab_order": [
+    "chip_2",
+    "chip_3",
+    "chip_1"
+  ],
+  "chips": {
+    "chip_1": {
+      "immutable_run_id": "20260819T132016_local_p0200_e06aae4c",
+      "run_folder": "chip_1_20260819T132016_local_p0200_e06aae4c",
+      "original_grating_folder": "grating_only_top_view_max_zoom",
+      "grating_folder": "chip_1_grating",
+      "run_evidence_files": 76
+    },
+    "chip_2": {
+      "immutable_run_id": "20260819T145001_local_p0200_ed3e4cb7",
+      "run_folder": "chip_2_20260819T145001_local_p0200_ed3e4cb7",
+      "original_grating_folder": "chip_2_final_grating",
+      "grating_folder": "chip_2_grating",
+      "run_evidence_files": 80
+    },
+    "chip_3": {
+      "immutable_run_id": "20260819T141025_local_p0200_1a6a2ed1",
+      "run_folder": "chip_3_20260819T141025_local_p0200_1a6a2ed1",
+      "original_grating_folder": "chip_3_grating_and_side",
+      "grating_folder": "chip_3_grating",
+      "run_evidence_files": 76
+    }
+  }
+}

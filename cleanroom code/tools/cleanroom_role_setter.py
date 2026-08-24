@@ -26,7 +26,11 @@ DATA_PATH = PYTHON_ENV / "cleanroom_data.json"
 DEFAULTS_PATH = CLEANROOM_ROOT / "reference_data" / "vision_role_defaults.json"
 IMAGE_ROOT = CLEANROOM_ROOT / "data" / "standard_images" / "newhead"
 EVIDENCE_ROOT = PYTHON_ENV / "log" / "cleanroom_run_evidence"
+VISION_LAB_AUTHORITY_ROOT = CLEANROOM_ROOT / "reference_data" / "vision_lab_authority"
 RESULT_PATH = CLEANROOM_ROOT / "tools" / "role_setter_result.json"
+
+COMPATIBLE_RUN_SOURCE = "compatible_run_evidence"
+VISION_LAB_AUTHORITY_SOURCE = "vision_lab_authority"
 
 sys.path.insert(0, str(PYTHON_ENV))
 
@@ -217,6 +221,7 @@ def discover_evidence_runs(evidence_root: Path) -> list[JsonDict]:
             "run_root": run_root,
             "manifest_path": manifest_path,
             "manifest": manifest,
+            "source_kind": COMPATIBLE_RUN_SOURCE,
         }
         available_capture_ids = []
         for capture_id in CAPTURE_ORDER:
@@ -238,6 +243,7 @@ def discover_evidence_runs(evidence_root: Path) -> list[JsonDict]:
                 "updated_at_utc": str(manifest.get("updated_at_utc") or ""),
                 "capture_ids": available_capture_ids,
                 "capture_count": len(available_capture_ids),
+                "source_kind": COMPATIBLE_RUN_SOURCE,
             }
         )
     return sorted(
@@ -247,9 +253,114 @@ def discover_evidence_runs(evidence_root: Path) -> list[JsonDict]:
     )
 
 
+def discover_vision_lab_authority_runs(authority_root: Path) -> list[JsonDict]:
+    """Discover the exact three read-only runs exposed by Vision Lab."""
+
+    if not authority_root.is_dir():
+        return []
+
+    index_path = authority_root / "CHIPS.json"
+    if not index_path.is_file():
+        return []
+    index = read_json_object(index_path)
+    if str(index.get("record_type") or "") != "vision_lab_authority_index":
+        raise ValueError(f"invalid Vision Lab authority index record type: {index_path}")
+    chips = index.get("chips")
+    chip_order = index.get("vision_lab_order")
+    if not isinstance(chips, dict) or not isinstance(chip_order, list):
+        raise ValueError(f"incomplete Vision Lab authority index: {index_path}")
+    chip_order = [str(chip_name) for chip_name in chip_order]
+    if len(chip_order) != len(set(chip_order)) or set(chip_order) != set(chips):
+        raise ValueError(f"Vision Lab authority index chip order does not match its chip map: {index_path}")
+
+    runs: list[JsonDict] = []
+    for chip_name in chip_order:
+        chip = chips.get(chip_name)
+        if not isinstance(chip, dict):
+            raise ValueError(f"invalid Vision Lab authority chip record: {chip_name}")
+        expected_run_id = str(chip.get("immutable_run_id") or "")
+        if not expected_run_id:
+            raise ValueError(f"Vision Lab authority chip has no immutable run ID: {chip_name}")
+        evidence_root = authority_root / chip_name / "cleanroom_run_evidence"
+        if not evidence_root.is_dir():
+            continue
+
+        matching: list[JsonDict] = []
+        for run_root in evidence_root.iterdir():
+            if not run_root.is_dir():
+                continue
+            manifest_path = run_root / "manifest.json"
+            if not manifest_path.is_file():
+                continue
+            try:
+                manifest = read_json_object(manifest_path)
+                latest = manifest.get("latest_by_capture")
+                if int(manifest.get("schema_version") or 0) != SCHEMA_VERSION:
+                    raise ValueError("unsupported evidence schema")
+                if str(manifest.get("record_type") or "") != "cleanroom_run_evidence_manifest":
+                    raise ValueError("unsupported evidence record type")
+                if str(manifest.get("run_id") or "") != expected_run_id:
+                    continue
+                if not isinstance(latest, dict) or set(latest) != set(CAPTURE_ORDER):
+                    raise ValueError("authority run does not contain the exact current capture set")
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                continue
+            matching.append(
+                {
+                    "run_id": expected_run_id,
+                    "run_root": run_root,
+                    "manifest_path": manifest_path,
+                    "manifest": manifest,
+                    "source_kind": VISION_LAB_AUTHORITY_SOURCE,
+                    "source_chip": chip_name,
+                }
+            )
+
+        if len(matching) != 1:
+            continue
+        candidate = matching[0]
+        try:
+            for capture_id in CAPTURE_ORDER:
+                resolve_latest_capture_source(candidate, capture_id, verify_hash=False)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError):
+            continue
+        runs.append(
+            {
+                **candidate,
+                "updated_at_utc": str(candidate["manifest"].get("updated_at_utc") or ""),
+                "capture_ids": list(CAPTURE_ORDER),
+                "capture_count": len(CAPTURE_ORDER),
+            }
+        )
+    return runs
+
+
+def discover_role_setter_runs(
+    evidence_root: Path,
+    authority_root: Path = VISION_LAB_AUTHORITY_ROOT,
+) -> list[JsonDict]:
+    """Return compatible live runs plus the exact Vision Lab authority runs."""
+
+    runs = [
+        *discover_evidence_runs(evidence_root),
+        *discover_vision_lab_authority_runs(authority_root),
+    ]
+    unique: dict[tuple[str, str], JsonDict] = {}
+    for run in runs:
+        key = (str(Path(run["run_root"]).resolve()), str(run["run_id"]))
+        unique[key] = run
+    return sorted(
+        unique.values(),
+        key=lambda item: (str(item.get("updated_at_utc") or ""), str(item["run_id"])),
+        reverse=True,
+    )
+
+
 def evidence_run_label(run: JsonDict) -> str:
     updated = str(run.get("updated_at_utc") or "timestamp unavailable")
-    return f"{run['run_id']}  |  {updated}  |  {int(run['capture_count'])} captures"
+    chip_name = str(run.get("source_chip") or "")
+    prefix = f"Vision Lab {chip_name}  |  " if chip_name else ""
+    return f"{prefix}{run['run_id']}  |  {updated}  |  {int(run['capture_count'])} captures"
 
 
 def resolve_latest_capture_source(
@@ -267,6 +378,9 @@ def resolve_latest_capture_source(
     manifest = run.get("manifest")
     if not isinstance(manifest, dict) or str(manifest.get("run_id") or "") != run_id:
         raise ValueError("selected run manifest has the wrong run_id")
+    source_kind = str(run.get("source_kind") or COMPATIBLE_RUN_SOURCE)
+    if source_kind not in {COMPATIBLE_RUN_SOURCE, VISION_LAB_AUTHORITY_SOURCE}:
+        raise ValueError(f"selected run has an unsupported source kind: {source_kind}")
     latest = manifest.get("latest_by_capture")
     if not isinstance(latest, dict) or not isinstance(latest.get(capture_id), dict):
         raise ValueError(f"run {run_id} has no accepted {capture_id} capture")
@@ -306,14 +420,19 @@ def resolve_latest_capture_source(
         raise ValueError(
             f"manifest and review capture contracts disagree for {capture_id}"
         )
-    contract_compatibility = role_authoring_contract_compatibility(
-        recorded_contract,
-        expected_contract,
-    )
-    if contract_compatibility is None:
-        raise ValueError(
-            f"capture {capture_id} differs from the current acquisition contract beyond required_roles"
+    if source_kind == VISION_LAB_AUTHORITY_SOURCE:
+        if not isinstance(recorded_contract, dict):
+            raise ValueError(f"authority capture {capture_id} has no capture contract")
+        contract_compatibility = VISION_LAB_AUTHORITY_SOURCE
+    else:
+        contract_compatibility = role_authoring_contract_compatibility(
+            recorded_contract,
+            expected_contract,
         )
+        if contract_compatibility is None:
+            raise ValueError(
+                f"capture {capture_id} differs from the current acquisition contract beyond required_roles"
+            )
     expected_hash = str(review.get("saved_raw_image_sha256") or "").lower()
     if len(expected_hash) != 64 or any(ch not in "0123456789abcdef" for ch in expected_hash):
         raise ValueError(f"review metadata for {capture_id} has an invalid raw-image SHA-256")
@@ -332,6 +451,8 @@ def resolve_latest_capture_source(
         "review_path": review_path,
         "raw_image_sha256": expected_hash,
         "capture_contract_compatibility": contract_compatibility,
+        "source_kind": source_kind,
+        "source_chip": str(run.get("source_chip") or ""),
         "recorded_required_roles": list(recorded_contract.get("required_roles") or []),
         "current_required_roles": list(expected_contract.get("required_roles") or []),
     }
@@ -364,7 +485,7 @@ def choose_evidence_run(runs: list[JsonDict]) -> JsonDict | None:
     value = tk.StringVar(value=labels[0])
     frame = ttk.Frame(root, padding=14)
     frame.pack(fill="both", expand=True)
-    ttk.Label(frame, text="Choose the accepted cleanroom run whose raw images will define future ROIs.").pack(
+    ttk.Label(frame, text="Choose the saved cleanroom run whose raw images will define future ROIs.").pack(
         anchor="w", pady=(0, 10)
     )
     box = ttk.Combobox(frame, textvariable=value, values=labels, state="readonly")
@@ -404,6 +525,8 @@ def defaults_from_review_result(
         except (TypeError, ValueError) as exc:
             raise ValueError("ROI provenance has an invalid revision") from exc
         raw_hash = str(provenance.get("raw_image_sha256") or "").lower()
+        source_kind = str(provenance.get("source_kind") or COMPATIBLE_RUN_SOURCE)
+        source_chip = str(provenance.get("source_chip") or "")
         if not run_id:
             raise ValueError("ROI provenance has no run_id")
         if source_capture_id != capture_id:
@@ -412,15 +535,22 @@ def defaults_from_review_result(
             raise ValueError("ROI provenance has an invalid revision")
         if len(raw_hash) != 64 or any(ch not in "0123456789abcdef" for ch in raw_hash):
             raise ValueError("ROI provenance has an invalid raw-image SHA-256")
+        if source_kind not in {COMPATIBLE_RUN_SOURCE, VISION_LAB_AUTHORITY_SOURCE}:
+            raise ValueError(f"ROI provenance has an unsupported source kind: {source_kind}")
+        if source_kind == VISION_LAB_AUTHORITY_SOURCE and not source_chip:
+            raise ValueError("Vision Lab authority ROI provenance has no chip label")
         provenance_fields = {
             "source_run_id": run_id,
             "source_capture_id": capture_id,
             "source_revision": revision,
             "source_raw_image_sha256": raw_hash,
+            "source_evidence_kind": source_kind,
             "source_capture_contract_compatibility": str(
                 provenance.get("capture_contract_compatibility") or "exact_current_contract"
             ),
         }
+        if source_chip:
+            provenance_fields["source_chip"] = source_chip
 
     raw_selected_roles = result.get("selected_roles")
     selected_roles = (
@@ -659,6 +789,8 @@ def run_evidence_role_setter(
             "revision": provenance["revision"],
             "raw_image_sha256": provenance["raw_image_sha256"],
             "capture_contract_compatibility": provenance["capture_contract_compatibility"],
+            "source_kind": provenance["source_kind"],
+            "source_chip": provenance["source_chip"],
         }
         atomic_write_json(result_path, result_with_provenance)
         return saved
@@ -718,6 +850,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--image-root", type=Path, default=None)
     parser.add_argument("--image-path", type=Path, default=None)
     parser.add_argument("--evidence-root", type=Path, default=EVIDENCE_ROOT)
+    parser.add_argument(
+        "--vision-lab-authority-root",
+        type=Path,
+        default=VISION_LAB_AUTHORITY_ROOT,
+        help="Root containing the exact three read-only runs offered by Vision Lab.",
+    )
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--defaults-path", type=Path, default=DEFAULTS_PATH)
     parser.add_argument("--data-path", type=Path, default=DATA_PATH)
@@ -754,12 +892,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"required roles {len(ROLE_SPECS[capture_id])}"
                 )
             return 0
-        runs = discover_evidence_runs(args.evidence_root)
+        runs = discover_role_setter_runs(
+            args.evidence_root,
+            args.vision_lab_authority_root,
+        )
         for run in runs:
             print(evidence_run_label(run))
             print("  " + ", ".join(run["capture_ids"]))
         if not runs:
-            print(f"No valid cleanroom evidence runs found under {args.evidence_root}")
+            print(
+                "No valid cleanroom evidence runs found under "
+                f"{args.evidence_root} or {args.vision_lab_authority_root}"
+            )
         return 0
 
     if args.image_path is not None or args.image_root is not None:
@@ -777,9 +921,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             result_path=args.result_path,
         )
 
-    runs = discover_evidence_runs(args.evidence_root)
+    runs = discover_role_setter_runs(
+        args.evidence_root,
+        args.vision_lab_authority_root,
+    )
     if not runs:
-        raise SystemExit(f"No valid cleanroom evidence runs found under {args.evidence_root}")
+        raise SystemExit(
+            "No valid cleanroom evidence runs found under "
+            f"{args.evidence_root} or {args.vision_lab_authority_root}"
+        )
     if args.run_id:
         selected_run = next((run for run in runs if run["run_id"] == args.run_id), None)
         if selected_run is None:

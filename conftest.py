@@ -35,7 +35,6 @@ CURRENT_SUITE_MARKERS = {
     "test_cleanroom_capture_settings_and_detection.py": ("cleanroom",),
     "test_vision_recognition_lab.py": ("vision",),
     "test_vision_scoring.py": ("vision",),
-    "test_yase_integration.py": ("alignment", "integration"),
 }
 
 DEFERRED_TEST_FILES = {

@@ -55,7 +55,6 @@ Parked files are listed in `DEFERRED_TEST_FILES` in `conftest.py`.
 
 | File | Marker | Notes |
 |---|---|---|
-| `tests/test_yase_integration.py` | `integration` | Optional `yase_sim`. Not physical YASE. |
 | `tests/test_migration_v18_package.py` | `migration_v18` | Frozen package validator. |
 | `tests/test_migration_v19_package.py` | `migration_v19` | Frozen package validator. |
 
@@ -69,7 +68,7 @@ Clear default `addopts` so the ignored deferred files are collected, and keep
 
 ```powershell
 # Alignment algorithms / alignment-lab UI
-.\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "alignment and not integration and not manual and not machine" --basetemp .pytest\tmp\alignment
+.\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "alignment and not manual and not machine" --basetemp .pytest\tmp\alignment
 
 # Standalone vision-lab detectors and v4 scoring
 .\.venv\Scripts\python.exe -m pytest -q -o addopts="" --strict-markers -m "vision and not manual and not machine" --basetemp .pytest\tmp\vision

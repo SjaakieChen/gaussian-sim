@@ -28,3 +28,7 @@ tmp/
 /cleanroom code/python_env/log/manual_saved_position_images/*
 !/cleanroom code/python_env/log/manual_saved_position_images/README.md
 !/cleanroom code/python_env/log/manual_saved_position_images/layout_placeholder.json
+/cleanroom code/reference_data/vision_lab_authority/*
+!/cleanroom code/reference_data/vision_lab_authority/CHIPS.json
+!/cleanroom code/reference_data/vision_lab_authority/README.md
+!/cleanroom code/reference_data/vision_lab_authority/SHA256SUMS.csv
