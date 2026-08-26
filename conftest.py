@@ -123,7 +123,7 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Classify tests without coupling test modules to repository policy.
 
     Retained package tests cover the frozen V18 rollback baseline and the
-    current V19 package, while pytest.ini excludes them from the everyday suite.
+    current V20 package, while pytest.ini excludes them from the everyday suite.
     A registered ``test_migration_vN_*.py`` file is classified automatically.
     Parked current files listed in ``DEFERRED_TEST_FILES`` stay in the tree but
     are excluded from the everyday suite during cleanroom machine bring-up.

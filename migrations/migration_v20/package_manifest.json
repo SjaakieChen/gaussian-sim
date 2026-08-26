@@ -1,0 +1,113 @@
+{
+  "migration": "v20",
+  "audit_date": "2026-08-26",
+  "package_kind": "self_contained_combined_r_b_cleanroom_staged_deployment",
+  "source_tree": "cleanroom code",
+  "source_git_head_before_v20_commit": "0dc75469fc29c388991cd0574e1fdea3690af880",
+  "source_state": "Working-tree snapshot after the R/B, combined-workflow, detector, optical-alignment, and V20 sealing corrections. Package hashes identify the exact frozen bytes.",
+  "deployment_root": "D:/TestMasterData/Process/Python_Automation",
+  "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
+  "validation_command": ".venv/Scripts/python.exe -B migrations/migration_v20/tools/validate_migration_v20.py",
+  "capture_contract_version": 6,
+  "active_run_contract_version": 3,
+  "capture_id_scheme": "cleanroom_r_b_capture_ids_v2",
+  "expected_counts": {
+    "xseq": 18,
+    "workflow_xseq": 8,
+    "manual_xseq": 10,
+    "python_env_root_files": 22,
+    "tool_files_including_validator": 7,
+    "standard_capture_images": 2,
+    "reference_images": 13,
+    "promoted_role_defaults": 0,
+    "detector_step_profiles": 27,
+    "trusted_manual_metadata_files": 4,
+    "deployed_statement_prototype_snapshots": 1
+  },
+  "runtime_python_env_files": [
+    "_cleanroom_autofocus_subprocess_runner.py",
+    "_cleanroom_manual_save_subprocess_runner.py",
+    "_cleanroom_replay_selector_subprocess_runner.py",
+    "_cleanroom_run_name_subprocess_runner.py",
+    "cleanroom_autofocus.py",
+    "cleanroom_data.json",
+    "cleanroom_detection_support.py",
+    "cleanroom_focus_metrics.py",
+    "CLEANROOM_LIGHTING_REGIME.md",
+    "cleanroom_manual_save.py",
+    "cleanroom_optical_alignment.py",
+    "cleanroom_preflight_check.py",
+    "cleanroom_rb_step_profiles_v1.json",
+    "cleanroom_rb_vision.py",
+    "cleanroom_review_ui.py",
+    "cleanroom_run_replay.py",
+    "cleanroom_workflow.py",
+    "hill_climb.py",
+    "patch_tmpython_stdout.py",
+    "peak_scan.py",
+    "requirements.txt",
+    "vision_recognition_lab.py"
+  ],
+  "tmpython": {
+    "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+    "parameter_names": ["ParamIn", "ParamOut"],
+    "gui_rule": "Tk UIs launched from TMPython run through sys.executable subprocesses."
+  },
+  "workflow_contract": {
+    "primary_entry_point": "SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+    "separate_optical_entry_point": "SUB_CleanroomOpticalAlignment_Guarded.xseq",
+    "final_ball_order": ["ball_2", "ball_1"],
+    "final_ball_1_machine_x_um": 339.0,
+    "final_ball_2_machine_x_um": 989.0,
+    "final_center_spacing_um": 650.0,
+    "pre_fine_surface_gap_um": 100.0,
+    "ball_1_park_align_z1_relative_um": 500.0,
+    "ball_1_x_y_park": false,
+    "ball_2_park": false,
+    "paired_b_setup_motion": "none; Camera Y may move only through autofocus",
+    "paired_camera_y_scale_registration": "deliberately ignored during development"
+  },
+  "detector_contract": {
+    "cyan": "independent segmented region",
+    "yellow": "rectangle or circle fitted only from selected cyan support",
+    "motion_gate": false,
+    "chip_specific_overrides_allowed": false,
+    "profile_file": "python_env/cleanroom_rb_step_profiles_v1.json",
+    "profile_count": 27,
+    "missing_profile_manual_path": true
+  },
+  "role_default_policy": {
+    "schema_version": 3,
+    "capture_id_scheme": "cleanroom_r_b_capture_ids_v2",
+    "promoted_defaults": 0,
+    "historical_combined_defaults_mapped": false,
+    "promotion_rule": "Explicitly reviewed same-name current-contract roles only."
+  },
+  "optical_contract": {
+    "included_in_combined_workflow": false,
+    "allowed_axes": ["Align_X2", "Align_Z2", "Align_Y2", "Align_X1", "Align_Z1", "Align_Y1"],
+    "y_scan_additional_offsets_um": [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5],
+    "z_step_um": 1.0,
+    "positive_align_z_image_direction": "up, decreasing pixel Y",
+    "frames_per_score": 3,
+    "gradient_initial_step_um": 1.0,
+    "gradient_min_step_um": 0.1,
+    "invented_position_box": false
+  },
+  "excluded_non_deployment_content": [
+    "operational run evidence and real manual-save images",
+    "role-default backup history and role-setter result output",
+    "Vision Lab authority images, curated datasets, rendered galleries, and inspection output",
+    "autofocus prototype and migration-back workspaces",
+    "local virtual environments, caches, and other migration packages"
+  ],
+  "known_machine_commissioning_gates": [
+    "the package is repository-tested only and has not run the complete V20 route on hardware",
+    "confirm installed TMPython, stdout patch, and global Sequencer.ini JSON registration",
+    "confirm stage interlocks, controller limits, waits, velocities, and physical signs",
+    "commission the 100 um clearance and Ball 1 +500 um park under supervision",
+    "evaluate Camera-Y autofocus scale differences between paired R/B images",
+    "commission optical light detection and six-axis convergence before unattended use",
+    "deploy both XSEQ directories by exact replacement"
+  ]
+}

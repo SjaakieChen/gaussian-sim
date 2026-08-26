@@ -86,8 +86,20 @@ def active_memory(records: dict | None = None):
     }
     for key in cw.RUN_SCOPED_MEMORY_KEYS:
         memory[key] = {}
-    for capture_id, record in (records or {}).items():
+    expanded_records = json.loads(json.dumps(records or {}))
+    for capture_id, source_record in list(expanded_records.items()):
+        spec = cw.CAPTURE_SPECS.get(capture_id, {})
+        pair_capture_id = str(spec.get("pair_capture_id") or "")
+        if str(spec.get("target_kind") or "") == "ball" and pair_capture_id not in expanded_records:
+            pair_record = json.loads(json.dumps(source_record))
+            pair_record["capture_id"] = pair_capture_id
+            if "session" in pair_record:
+                pair_record["session"] = session_for_capture(pair_record["session"], pair_capture_id)
+            expanded_records[pair_capture_id] = pair_record
+    for capture_id, record in expanded_records.items():
         record["run_id"] = TEST_RUN_ID
+        if capture_id in cw.ROLE_SPECS and "session" in record:
+            record["session"] = session_for_capture(record["session"], capture_id)
         memory["capture_records"][capture_id] = record
         memory["active_run"]["latest_capture_revisions"][capture_id] = int(record.get("revision") or 1)
     return memory
@@ -121,6 +133,23 @@ def reviewed_session(*items, capture_id: str = "", overhang_um: float | None = N
     if overhang_um is not None:
         session["overhang_um"] = overhang_um
     return session
+
+
+def session_for_capture(session: dict, capture_id: str) -> dict:
+    filtered = json.loads(json.dumps(session))
+    allowed = set(cw.ROLE_SPECS[capture_id])
+    filtered["capture_id"] = capture_id
+    filtered["selected_recognition"] = {
+        role: value
+        for role, value in filtered.get("selected_recognition", {}).items()
+        if role in allowed
+    }
+    filtered["items"] = [
+        item
+        for item in filtered.get("items", [])
+        if str(item.get("feature_role") or item.get("role") or "") in allowed
+    ]
+    return filtered
 
 
 def _transform_shape(shape: dict, transform):
@@ -169,7 +198,7 @@ def side_session(
                 _transform_shape({"x1": trench_x, "y1": 50.0, "x2": trench_x, "y2": 400.0}, transform),
             )
         )
-    capture_id = "3.1.2" if target == "ball_1" else "7.1.2"
+    capture_id = "3.1.2B" if target == "ball_1" else "7.1.2B"
     return reviewed_session(*entries, capture_id=capture_id, overhang_um=overhang_um)
 
 
@@ -187,7 +216,7 @@ def top_session(target: str, capture_id: str | None = None):
             if wall_role != "trench_side_left"
             else []
         ),
-        capture_id=capture_id or ("2.1.1" if target == "ball_1" else "6.1.1"),
+        capture_id=capture_id or ("2.1.1B" if target == "ball_1" else "6.1.1B"),
     )
 
 
@@ -197,7 +226,7 @@ def rectangle_session(target: str, capture_id: str):
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
         role_item("trench_side_left", "line", {"x1": 500.0, "y1": 50.0, "x2": 500.0, "y2": 700.0}),
     ]
-    if capture_id in {"4.1.1", "4.1.2", "8.1.1", "8.1.2"}:
+    if capture_id in {"4.1.1B", "4.1.2B", "8.1.1B", "8.1.2B"}:
         items.append(role_item(f"{target}_top_ball", "circle", {"x": 800.0, "y": 350.0, "radius": 40.0}))
     return reviewed_session(*items, capture_id=capture_id)
 
@@ -221,13 +250,200 @@ def test_canonical_ids_are_consistent_and_ball_2_has_no_retired_alias():
         "ball_2": {"pickup_position_id": "5.1", "entry_position_id": "6.1", "tower": "tower_2"},
     }
     assert cw.CAPTURE_ORDER_BY_TARGET["ball_1"] == [
-        "2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4"
+        "2.1.1R", "2.1.1B", "2.1.2R", "2.1.2B", "2.2.1",
+        "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B", "4.1.1R",
+        "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R", "4.1.4B",
     ]
     assert cw.CAPTURE_ORDER_BY_TARGET["ball_2"] == [
-        "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4"
+        "6.1.1R", "6.1.1B", "6.1.2R", "6.1.2B", "6.2.1",
+        "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B", "8.1.1R",
+        "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R", "8.1.4B",
     ]
-    assert set(cw.TRANSITION_SPECS) == {"2.2.0", "4.1.0", "6.2.0", "8.1.0", "9.1.0", "9.2.0"}
+    assert set(cw.TRANSITION_SPECS) == {"2.2.0", "4.1.0", "4.2.0", "6.2.0", "8.1.0", "9.1.0", "9.2.0"}
     assert cw.FINAL_PLACEMENT_TRANSITION_ORDER == ("9.1.0", "9.2.0")
+
+
+def _generated_statement_rows(filename: str):
+    root = ET.parse(CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow" / filename).getroot()
+    return list(root.findall("Statement"))
+
+
+def _statement_stage(statement) -> str | None:
+    if statement.attrib.get("Name") != "MoveStage":
+        return None
+    for parameter in statement.findall("Parameter"):
+        if parameter.attrib.get("Name") == "Stage":
+            return parameter.attrib.get("StringValue") or parameter.attrib.get("VariableName")
+    return None
+
+
+def test_combined_xseq_has_exact_new_rb_order_park_and_final_placement():
+    rows = _generated_statement_rows("SUB_CleanroomCombinedWorkflow_Guarded.xseq")
+    labels = [(index, row.attrib.get("Label", "")) for index, row in enumerate(rows)]
+    preset_order = [
+        label.removeprefix("L_Capture_").removesuffix("_Preset").replace("_", ".")
+        for _index, label in labels
+        if label.startswith("L_Capture_") and label.endswith("_Preset")
+    ]
+    assert preset_order == [
+        *cw.CAPTURE_ORDER_BY_TARGET["ball_1"],
+        *cw.CAPTURE_ORDER_BY_TARGET["ball_2"],
+    ]
+
+    label_index = {label: index for index, label in labels if label}
+    assert (
+        label_index["L_Capture_4_1_4B_Done"]
+        < label_index["L_Transition_4_2_0_Start"]
+        < label_index["L_Capture_6_1_1R_Preset"]
+        < label_index["L_Transition_9_1_0_Start"]
+        < label_index["L_Transition_9_2_0_Start"]
+    )
+    constant_text = "\n".join(
+        parameter.attrib.get("StringValue", "")
+        for row in rows
+        for parameter in row.findall("Parameter")
+        if parameter.attrib.get("ValueType") == "Constant"
+    )
+    assert constant_text.count('"command":"next_transition_move"') >= 7
+    assert constant_text.count('"transition_id":"4.2.0"') >= 1
+    assert '"command":"final_ball_to_laser"' in constant_text
+    assert '"command":"review_final_inspection"' in constant_text
+    assert '"command":"complete_run"' in constant_text
+
+
+def test_every_recognition_capture_reopens_same_review_after_autofocus_and_b_has_no_setup_motion():
+    rows = _generated_statement_rows("SUB_CleanroomCombinedWorkflow_Guarded.xseq")
+    label_index = {
+        row.attrib.get("Label", ""): index
+        for index, row in enumerate(rows)
+        if row.attrib.get("Label")
+    }
+    recognition_ids = [
+        capture_id
+        for target in ("ball_1", "ball_2")
+        for capture_id in cw.CAPTURE_ORDER_BY_TARGET[target]
+        if cw.ROLE_SPECS[capture_id]
+    ]
+    for capture_id in recognition_ids:
+        safe = capture_id.replace(".", "_")
+        acquire = f"L_Capture_{safe}_Acquire"
+        reacquire = f"L_Capture_{safe}_Reacquire"
+        autofocus_start = f"L_Capture_{safe}_AutofocusStart"
+        done = f"L_Capture_{safe}_Done"
+        assert {acquire, reacquire, autofocus_start, done} <= set(label_index)
+        segment = rows[label_index[reacquire] : label_index[done]]
+        goto_targets = {
+            parameter.attrib.get("StringValue")
+            for row in segment
+            if row.attrib.get("Name") == "Goto"
+            for parameter in row.findall("Parameter")
+            if parameter.attrib.get("Name") == "Label"
+        }
+        assert acquire in goto_targets
+        assert reacquire in goto_targets
+
+    for capture_id in (item for item in recognition_ids if item.endswith("B")):
+        safe = capture_id.replace(".", "_")
+        start = label_index[f"L_Capture_{safe}_Preset"]
+        end = label_index[f"L_Capture_{safe}_Done"]
+        stages = {
+            stage
+            for stage in (_statement_stage(row) for row in rows[start:end])
+            if stage
+        }
+        assert stages <= {"Camera_Y"}
+
+
+def test_ball_1_park_is_one_align_z1_move_of_positive_500_um_and_ball_2_has_no_park():
+    memory = active_memory(
+        {
+            "4.1.4B": {
+                "capture_id": "4.1.4B",
+                "target": "ball_1",
+                "revision": 1,
+                "source_image_sha256": "a" * 64,
+            }
+        }
+    )
+    current = pose(tower_1={"machine_z_um": 1234.0})
+    plan = cw.build_transition_plan(
+        memory,
+        "4.2.0",
+        cw.TRANSITION_SPECS["4.2.0"],
+        current,
+    )
+    assert len(plan["planned_moves"]) == 1
+    assert plan["planned_moves"][0]["stage"] == "Align_Z1"
+    assert plan["planned_moves"][0]["delta_um"] == pytest.approx(500.0)
+    assert plan["planned_moves"][0]["target_um"] == pytest.approx(1734.0)
+    assert plan["measurement"]["relative_align_z1_park_um"] == pytest.approx(500.0)
+    assert plan["measurement"]["ball_1_x_y_park_motion"] is False
+    assert [spec["kind"] for spec in cw.TRANSITION_SPECS.values()].count("park_ball_1") == 1
+    assert not any(
+        spec.get("target") == "ball_2" and spec.get("kind") == "park_ball_1"
+        for spec in cw.TRANSITION_SPECS.values()
+    )
+
+
+def test_ball_1_final_placement_accounts_for_the_earlier_500_um_park():
+    refined = record("3.1.2B", "ball_1", side_session("ball_1"))
+    reference = record("4.1.3R", "ball_1", rectangle_session("ball_1", "4.1.3R"))
+    ball_session = reviewed_session(
+        role_item("ball_1_top_ball", "circle", {"x": 1200.0, "y": 400.0, "radius": 50.0}),
+        capture_id="4.1.4B",
+    )
+    ball = record("4.1.4B", "ball_1", ball_session)
+    memory = active_memory(
+        {"3.1.2B": refined, "4.1.3R": reference, "4.1.4B": ball}
+    )
+    cw.update_position_anchors_after_capture(
+        memory, "3.1.2B", memory["capture_records"]["3.1.2B"]
+    )
+    cw.update_position_anchors_after_capture(
+        memory, "4.1.4B", memory["capture_records"]["4.1.4B"]
+    )
+
+    unparked_pose = pose()
+    parked_pose = pose(
+        tower_1={
+            "machine_z_um": unparked_pose["tower_1"]["machine_z_um"]
+            + cw.BALL_1_PARK_DELTA_Z_UM
+        }
+    )
+    unparked = cw.final_place_deltas(
+        memory, cw.TRANSITION_SPECS["9.2.0"], unparked_pose
+    )
+    parked = cw.final_place_deltas(
+        memory, cw.TRANSITION_SPECS["9.2.0"], parked_pose
+    )
+
+    # The final absolute target remains unchanged. Starting 500 um higher
+    # therefore subtracts exactly 500 um from the later Align_Z1 delta.
+    assert parked["machine_z_um"] == pytest.approx(
+        unparked["machine_z_um"] - cw.BALL_1_PARK_DELTA_Z_UM
+    )
+    assert (
+        parked_pose["tower_1"]["machine_z_um"] + parked["machine_z_um"]
+        == pytest.approx(
+            unparked_pose["tower_1"]["machine_z_um"]
+            + unparked["machine_z_um"]
+        )
+    )
+
+
+def test_r_and_b_contracts_are_disjoint_and_detector_output_is_never_a_gate():
+    for capture_id, spec in cw.CAPTURE_SPECS.items():
+        roles = cw.ROLE_SPECS[capture_id]
+        if spec.get("target_kind") == "rectangle":
+            assert roles and all("ball" not in role for role in roles)
+        elif spec.get("target_kind") == "ball":
+            assert len(roles) == 1 and "ball" in roles[0]
+    workflow_source = Path(cw.__file__).read_text(encoding="utf-8")
+    review_source = Path(review_ui.__file__).read_text(encoding="utf-8")
+    generator_source = Path(generator.__file__).read_text(encoding="utf-8")
+    assert "rb_detection.confidence" not in workflow_source + review_source + generator_source
+    assert "YELLOW_UNSUPPORTED" not in workflow_source + review_source + generator_source
+    assert '"memory_updated": False' in workflow_source
 
 
 def test_trusted_coordinates_and_black_geometry_settings_are_exact():
@@ -250,7 +466,7 @@ def test_trusted_coordinates_and_black_geometry_settings_are_exact():
         actual = tuple(settings[key] for key in ("exposure", "Illu_Coax", "Illu_1", "Illu_2"))
         assert actual == pytest.approx(expected)
         assert settings["source"] == "explicit active cleanroom lighting regime"
-    for top_id, side_id in (("2.1.1", "2.1.2"), ("6.1.1", "6.1.2")):
+    for top_id, side_id in (("2.1.1B", "2.1.2B"), ("6.1.1B", "6.1.2B")):
         expected = {"exposure": 200000.0, "Illu_Coax": 0.05, "Illu_1": 0.0, "Illu_2": 0.0}
         for key, value in expected.items():
             assert cw.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"][top_id][key] == pytest.approx(value)
@@ -262,7 +478,7 @@ def test_trusted_coordinates_and_black_geometry_settings_are_exact():
 
 
 def test_top_three_line_frame_uses_500um_span_and_trench_left_as_x_zero():
-    frame = cw.top_line_frame(rectangle_session("ball_1", "4.1.3"))
+    frame = cw.top_line_frame(rectangle_session("ball_1", "4.1.3R"))
     assert frame["P_top_px"] == pytest.approx({"x": 500.0, "y": 100.0})
     assert frame["P_bottom_px"] == pytest.approx({"x": 500.0, "y": 600.0})
     assert frame["reference_span_px"] == pytest.approx(500.0)
@@ -270,16 +486,16 @@ def test_top_three_line_frame_uses_500um_span_and_trench_left_as_x_zero():
     assert frame["trench_left_x_um"] == pytest.approx(0.0)
     assert frame["machine_x_axis_image_unit"] == pytest.approx({"x": 1.0, "y": 0.0})
 
-    reference = record("4.1.3", "ball_1", rectangle_session("ball_1", "4.1.3"))
+    reference = record("4.1.3R", "ball_1", rectangle_session("ball_1", "4.1.3R"))
     ball_session = reviewed_session(
         role_item("ball_1_top_ball", "circle", {"x": 789.0, "y": 350.0, "radius": 30.0}),
-        capture_id="4.1.4",
+        capture_id="4.1.4B",
     )
-    ball = record("4.1.4", "ball_1", ball_session)
+    ball = record("4.1.4B", "ball_1", ball_session)
     measured = cw.top_ball_measurement(
-        active_memory({"4.1.3": reference, "4.1.4": ball}),
-        reference_capture_id="4.1.3",
-        ball_capture_id="4.1.4",
+        active_memory({"4.1.3R": reference, "4.1.4B": ball}),
+        reference_capture_id="4.1.3R",
+        ball_capture_id="4.1.4B",
         target="ball_1",
     )
     assert measured["measured_machine_x_um"] == pytest.approx(289.0)
@@ -727,9 +943,9 @@ def test_final_side_y_zero_is_the_lasing_edge_and_scale_stays_150_um():
 def test_anchor_measured_against_the_retired_air_origin_fails_closed():
     """A 150 um placement error must be impossible to inherit from stale state."""
 
-    records = {"3.1.2": record("3.1.2", "ball_1", side_session())}
+    records = {"3.1.2B": record("3.1.2B", "ball_1", side_session())}
     memory = active_memory(records)
-    cw.update_position_anchors_after_capture(memory, "3.1.2", records["3.1.2"])
+    cw.update_position_anchors_after_capture(memory, "3.1.2B", records["3.1.2B"])
     entry = memory["y_position_tracking"]["ball_1"]
     for anchor in [entry, *entry.get("anchors", {}).values()]:
         anchor["side_y_convention"] = "p_air_short_to_p_lasing_short_signed_axis_v2"
@@ -740,8 +956,8 @@ def test_anchor_measured_against_the_retired_air_origin_fails_closed():
 @pytest.mark.parametrize(
     ("target", "coarse_id", "coarse_side_id", "refined_id"),
     [
-        ("ball_1", "2.1.1", "2.1.2", "3.1.2"),
-        ("ball_2", "6.1.1", "6.1.2", "7.1.2"),
+        ("ball_1", "2.1.1B", "2.1.2B", "3.1.2B"),
+        ("ball_2", "6.1.1B", "6.1.2B", "7.1.2B"),
     ],
 )
 def test_lasing_origin_leaves_the_two_earlier_routes_commanding_identical_motion(
@@ -779,7 +995,7 @@ def test_lasing_origin_leaves_the_two_earlier_routes_commanding_identical_motion
     assert coarse["machine_x_um"] == pytest.approx(0.0 if target == "ball_1" else 200.0)
     assert rise["machine_y_um"] == pytest.approx(1050.0)
     assert rise["machine_x_um"] == pytest.approx(-700.0)
-    assert rise["machine_z_um"] == pytest.approx(600.0 if target == "ball_1" else -500.0)
+    assert rise["machine_z_um"] == pytest.approx(650.0 if target == "ball_1" else -550.0)
 
 
 def test_side_geometry_rejects_a_transform_that_reverses_required_raw_pixel_order():
@@ -822,11 +1038,11 @@ def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
     assert cw.TRENCH_SIDE_SURFACE_GAP_UM + cw.DEFAULT_BALL_RADIUS_UM == pytest.approx(400.0)
 
     for target, transition_id, refined_id in (
-        ("ball_1", "4.1.0", "3.1.2"),
-        ("ball_2", "8.1.0", "7.1.2"),
+        ("ball_1", "4.1.0", "3.1.2B"),
+        ("ball_2", "8.1.0", "7.1.2B"),
     ):
-        coarse_id = "2.1.1" if target == "ball_1" else "6.1.1"
-        coarse_side_id = "2.1.2" if target == "ball_1" else "6.1.2"
+        coarse_id = "2.1.1B" if target == "ball_1" else "6.1.1B"
+        coarse_side_id = "2.1.2B" if target == "ball_1" else "6.1.2B"
         records = {
             coarse_id: record(coarse_id, target, top_session(target)),
             coarse_side_id: record(coarse_side_id, target, side_session(target, include_trench=False)),
@@ -840,29 +1056,30 @@ def test_height_and_ball_2_side_targets_have_required_signs_and_sources():
         # so the commanded motion is unchanged.
         assert deltas["target_side_y_down_um"] == pytest.approx(-1100.0)
         if target == "ball_2":
-            assert deltas["measurement"]["target_laser_clear_z_um"] == pytest.approx(-550.0)
+            assert deltas["measurement"]["target_laser_clear_z_um"] == pytest.approx(-600.0)
+            assert deltas["measurement"]["pre_fine_surface_gap_um"] == pytest.approx(100.0)
             assert deltas["measurement"]["machine_z_source"].startswith("coarse top")
 
 
 @pytest.mark.parametrize(
     ("source", "destination", "target"),
     [
-        ("2.1.2", "3.1.1", "ball_1"),
-        ("6.1.2", "7.1.1", "ball_2"),
-        ("3.1.1", "3.1.2", "ball_1"),
-        ("7.1.1", "7.1.2", "ball_2"),
-        ("4.1.1", "4.1.2", "ball_1"),
-        ("8.1.1", "8.1.2", "ball_2"),
-        ("4.1.2", "4.1.3", "ball_1"),
-        ("8.1.2", "8.1.3", "ball_2"),
+        ("2.1.2B", "3.1.1R", "ball_1"),
+        ("6.1.2B", "7.1.1R", "ball_2"),
+        ("3.1.1B", "3.1.2R", "ball_1"),
+        ("7.1.1B", "7.1.2R", "ball_2"),
+        ("4.1.1B", "4.1.2R", "ball_1"),
+        ("8.1.1B", "8.1.2R", "ball_2"),
+        ("4.1.2B", "4.1.3R", "ball_1"),
+        ("8.1.2B", "8.1.3R", "ball_2"),
     ],
 )
 def test_camera_prediction_chain_uses_canonical_capture_ids(source, destination, target):
     paired_top = None
-    if source in {"2.1.2", "6.1.2"}:
+    if source in {"2.1.2B", "6.1.2B"}:
         session = side_session(target, include_trench=False)
         paired_top = top_session(target)
-    elif source in {"3.1.1", "7.1.1"}:
+    elif source in {"3.1.1B", "7.1.1B"}:
         session = side_session(target, include_trench=False)
     else:
         session = rectangle_session(target, source)
@@ -878,7 +1095,7 @@ def test_camera_prediction_chain_uses_canonical_capture_ids(source, destination,
 
 @pytest.mark.parametrize(
     ("target", "capture_id", "ball_label"),
-    (("ball_1", "4.1.2", "Ball 1 center"), ("ball_2", "8.1.2", "Ball 2 center")),
+    (("ball_1", "4.1.2B", "Ball 1 center"), ("ball_2", "8.1.2B", "Ball 2 center")),
 )
 def test_ball_top_previews_have_identical_ordered_overlays_and_saved_rendering(
     target, capture_id, ball_label, tmp_path
@@ -904,7 +1121,8 @@ def test_ball_top_previews_have_identical_ordered_overlays_and_saved_rendering(
         predictions=indicators,
         selected_detection_index=None,
     )
-    source = CLEANROOM_ROOT / "data" / "standard_images" / "newhead" / "4.1.1.PNG"
+    source = tmp_path / "synthetic_source.png"
+    cv2.imwrite(str(source), 255 * __import__("numpy").ones((240, 320), dtype="uint8"))
     destination = tmp_path / f"{target}_annotated.png"
     width, height = cw.render_annotated_image(source, overlay, destination)
     assert destination.is_file() and destination.stat().st_size > 0
@@ -912,21 +1130,21 @@ def test_ball_top_previews_have_identical_ordered_overlays_and_saved_rendering(
 
 
 def test_zoom_only_preview_uses_status_text_without_a_fabricated_marker():
-    session = rectangle_session("ball_1", "4.1.3")
-    assert review_ui.next_position_indicators("4.1.3", session) == []
+    session = rectangle_session("ball_1", "4.1.3R")
+    assert review_ui.next_position_indicators("4.1.3R", session) == []
     app = object.__new__(review_ui.CleanroomReviewApp)
-    app.capture_id = "4.1.3"
+    app.capture_id = "4.1.3R"
     app.data = cw.DEFAULT_CLEANROOM_DATA
     status = review_ui.CleanroomReviewApp.next_action_text(app)
-    assert "Camera_Y -44196.8 um" in status
+    assert status == "Next step: no camera or tower movement preview is required."
 
 
 def test_ball_2_fine_top_centers_ball_rectangle_midpoint_and_preserves_pose():
-    session = rectangle_session("ball_2", "8.1.2")
+    session = rectangle_session("ball_2", "8.1.2B")
     source_pose = pose(camera={"machine_x_um": 100.0, "machine_y_um": 200.0, "machine_z_um": 300.0})
-    source_record = record("8.1.2", "ball_2", session, source_pose)
-    prediction = cw.camera_center_prediction("8.1.2", session)
-    plan = cw.build_camera_centering_plan(source_record, active_memory({"8.1.2": source_record}))
+    source_record = record("8.1.2B", "ball_2", session, source_pose)
+    prediction = cw.camera_center_prediction("8.1.2B", session)
+    plan = cw.build_camera_centering_plan(source_record, active_memory({"8.1.2B": source_record}))
     assert prediction["ball_center_px"] == pytest.approx({"x": 800.0, "y": 350.0})
     assert prediction["short_edge_center_px"] == pytest.approx({"x": 500.0, "y": 350.0})
     assert prediction["camera_center_target_px"] == pytest.approx({"x": 650.0, "y": 350.0})
@@ -934,31 +1152,33 @@ def test_ball_2_fine_top_centers_ball_rectangle_midpoint_and_preserves_pose():
     assert plan["target_camera_pose_um"] == pytest.approx({"machine_x_um": -250.0, "machine_z_um": 450.0})
     assert plan["midpoint_framing_provenance"]["applied"] is True
     assert "ball_2_fine_top_framing_correction" not in plan
-    assert plan["preserve_camera_pose_through_capture_id"] == "8.1.4"
+    assert "preserve_camera_pose_through_capture_id" not in plan
+    assert cw.CAMERA_CENTERING_PRESERVE_THROUGH == {}
 
 
 def test_ball_1_matching_fine_top_plan_uses_the_same_midpoint_contract():
-    session = rectangle_session("ball_1", "4.1.2")
-    source_record = record("4.1.2", "ball_1", session)
-    plan = cw.build_camera_centering_plan(source_record, active_memory({"4.1.2": source_record}))
-    assert plan["destination_capture_id"] == "4.1.3"
+    session = rectangle_session("ball_1", "4.1.2B")
+    source_record = record("4.1.2B", "ball_1", session)
+    plan = cw.build_camera_centering_plan(source_record, active_memory({"4.1.2B": source_record}))
+    assert plan["destination_capture_id"] == "4.1.3R"
     assert plan["midpoint_framing_provenance"]["applied"] is True
     assert "ball_2_fine_top_framing_correction" not in plan
-    assert plan["preserve_camera_pose_through_capture_id"] == "4.1.4"
+    assert "preserve_camera_pose_through_capture_id" not in plan
+    assert cw.CAMERA_CENTERING_PRESERVE_THROUGH == {}
 
 
 def test_fine_anchor_combines_top_center_with_side_overhang_and_never_ball_scale():
-    refined = record("3.1.2", "ball_1", side_session("ball_1"), pose(tower_1={"machine_z_um": 1000.0}))
-    reference = record("4.1.3", "ball_1", rectangle_session("ball_1", "4.1.3"))
+    refined = record("3.1.2B", "ball_1", side_session("ball_1"), pose(tower_1={"machine_z_um": 1000.0}))
+    reference = record("4.1.3R", "ball_1", rectangle_session("ball_1", "4.1.3R"))
     ball_session = reviewed_session(
         role_item("ball_1_top_ball", "circle", {"x": 1200.0, "y": 400.0, "radius": 5.0}),
-        capture_id="4.1.4",
+        capture_id="4.1.4B",
     )
-    ball = record("4.1.4", "ball_1", ball_session, pose(tower_1={"machine_x_um": 2000.0}))
-    memory = active_memory({"3.1.2": refined, "4.1.3": reference, "4.1.4": ball})
+    ball = record("4.1.4B", "ball_1", ball_session, pose(tower_1={"machine_x_um": 2000.0}))
+    memory = active_memory({"3.1.2B": refined, "4.1.3R": reference, "4.1.4B": ball})
     anchor = cw.make_fine_xz_anchor(memory, ball)
-    assert anchor["source_reference_capture_id"] == "4.1.3"
-    assert anchor["source_ball_capture_id"] == "4.1.4"
+    assert anchor["source_reference_capture_id"] == "4.1.3R"
+    assert anchor["source_ball_capture_id"] == "4.1.4B"
     assert anchor["top_scale_provenance"]["physical_reference_um"] == pytest.approx(500.0)
     assert anchor["ball_center_policy"] == "top-view position only; the reviewed 500 um rectangle span supplies the fine X/Z scale"
 
@@ -969,11 +1189,11 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
         role_item("laser_top_long_edge_topview", "line", {"x1": 0, "y1": 0, "x2": 100, "y2": 0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 0, "y1": 20, "x2": 100, "y2": 20}),
         role_item("trench_side_left", "line", {"x1": 0, "y1": -10, "x2": 0, "y2": 30}),
-        capture_id="4.1.3",
+        capture_id="4.1.3R",
     )
     session["next_position_indicators"] = [{"kind": "recenter_target"}]
     session["preview_binding"] = {
-        "capture_id": "4.1.3",
+        "capture_id": "4.1.3R",
         "source_image_sha256": "hash",
         "accepted_roles": list(cw.TOP_VIEW_LINE_ROLES),
         "preview_generation": 1,
@@ -984,30 +1204,31 @@ def test_preview_binding_rejects_stale_image_roles_and_camera_pose():
             "zoom_um": 4000.0,
         },
     }
-    cw.validate_review_preview_binding("4.1.3", session, after, "hash")
+    cw.validate_review_preview_binding("4.1.3R", session, after, "hash")
     with pytest.raises(ValueError, match="stale image"):
-        cw.validate_review_preview_binding("4.1.3", session, after, "other")
+        cw.validate_review_preview_binding("4.1.3R", session, after, "other")
     session["preview_binding"]["source_image_sha256"] = "hash"
     session["preview_binding"]["camera_and_zoom_readbacks"]["camera_machine_z_um"] = 5.0
     with pytest.raises(ValueError, match="stale camera_machine_z_um"):
-        cw.validate_review_preview_binding("4.1.3", session, after, "hash")
+        cw.validate_review_preview_binding("4.1.3R", session, after, "hash")
 
 
 def test_review_ui_has_active_roles_colors_and_autofocus_contract():
-    assert review_ui.role_count_status("3.1.2", set()) == "roles set: 0/4"
-    assert cw.ROLE_SPECS["2.1.1"] == [
-        "ball_1_gross_ball", *cw.TOP_VIEW_LINE_ROLES
-    ]
-    assert cw.ROLE_SPECS["2.1.2"] == ["ball_1_side_ball", *cw.SIDE_VIEW_LINE_ROLES]
-    assert cw.CAPTURE_SPECS["2.1.2"]["live_pose_only"] is True
-    assert cw.CAPTURE_FOCUS_POLICY["2.1.1"]["roi_kind"] == "rectangle"
-    assert cw.CAPTURE_FOCUS_POLICY["2.1.2"]["enabled"] is True
+    assert review_ui.role_count_status("3.1.2B", set()) == "roles set: 0/1"
+    assert cw.ROLE_SPECS["2.1.1R"] == list(cw.TOP_VIEW_LINE_ROLES)
+    assert cw.ROLE_SPECS["2.1.1B"] == ["ball_1_gross_ball"]
+    assert cw.ROLE_SPECS["2.1.2R"] == list(cw.SIDE_VIEW_LINE_ROLES)
+    assert cw.ROLE_SPECS["2.1.2B"] == ["ball_1_side_ball"]
+    assert cw.CAPTURE_SPECS["2.1.2R"]["live_pose_only"] is True
+    assert "live_pose_only" not in cw.CAPTURE_SPECS["2.1.2B"]
+    assert cw.CAPTURE_FOCUS_POLICY["2.1.1B"]["roi_kind"] == "rectangle"
+    assert cw.CAPTURE_FOCUS_POLICY["2.1.2B"]["enabled"] is True
     assert cw.CAPTURE_FOCUS_POLICY["2.2.1"]["enabled"] is False
-    assert review_ui.autofocus_ball_role("4.1.4") == "ball_1_top_ball"
-    assert review_ui.autofocus_ball_role("8.1.4") == "ball_2_top_ball"
-    assert review_ui.autofocus_ball_role("4.1.3") is None
-    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["3.1.2"]
-    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["7.1.2"]
+    assert review_ui.autofocus_ball_role("4.1.4B") == "ball_1_top_ball"
+    assert review_ui.autofocus_ball_role("8.1.4B") == "ball_2_top_ball"
+    assert review_ui.autofocus_ball_role("4.1.3R") is None
+    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["3.1.2B"]
+    assert "trench_left_edge_sideview" not in cw.ROLE_SPECS["7.1.2B"]
     assert review_ui.circle_shape_from_center_drag((10.0, 20.0), (13.0, 24.0))["radius"] == pytest.approx(5.0)
     source = Path(review_ui.__file__).read_text(encoding="utf-8")
     assert 'text="Autofocus + Retake"' in source
@@ -1032,15 +1253,15 @@ def test_review_ui_has_active_roles_colors_and_autofocus_contract():
     assert review_ui.CONFIRMED_COLOR == "#ffd23f"
     app = object.__new__(review_ui.CleanroomReviewApp)
     app.demo_capture_sources = {
-        "3.1.2": {
+        "3.1.2B": {
             "source_kind": "placeholder",
-            "source_label": "PLACEHOLDER from 3.1.1",
+            "source_label": "PLACEHOLDER from 3.1.1B",
             "placeholder": True,
             "warning": "PLACEHOLDER ONLY: practice",
         }
     }
-    assert "PLACEHOLDER - UI PRACTICE ONLY" in app.demo_window_title("3.1.2")
-    assert app.demo_source_text("3.1.2") == "PLACEHOLDER ONLY: practice"
+    assert "PLACEHOLDER - UI PRACTICE ONLY" in app.demo_window_title("3.1.2B")
+    assert app.demo_source_text("3.1.2B") == "PLACEHOLDER ONLY: practice"
 
 
 class _WidgetState:
@@ -1064,6 +1285,8 @@ def _preview_gate_app(tmp_path):
     app.loaded_seed_provenance = {}
     app.paired_top_session = None
     app.paired_top_provenance = {}
+    app.paired_rectangle_session = None
+    app.paired_rectangle_provenance = {}
     app.final_reference_session = None
     app.final_reference_provenance = {}
     app.image_path = image_path
@@ -1079,6 +1302,8 @@ def _preview_gate_app(tmp_path):
     app.selected_detection_index = None
     app.next_position_indicators = []
     app.pending_submit_result = None
+    app.pending_submit_generation = None
+    app.preview_generation = 0
     app.result = None
     app.submit_button = _WidgetState()
     app.status_var = SimpleNamespace(value="", set=lambda value: setattr(app.status_var, "value", value))
@@ -1131,9 +1356,9 @@ def test_review_edit_invalidates_activated_preview(tmp_path):
 def test_grey_default_preview_cannot_unlock_review_submission(tmp_path):
     app = _preview_gate_app(tmp_path)
     role = "ball_1_top_ball"
-    app.capture_id = "4.1.4"
+    app.capture_id = "4.1.4B"
     app.required_roles = [role]
-    app.final_reference_session = rectangle_session("ball_1", "4.1.3")
+    app.final_reference_session = rectangle_session("ball_1", "4.1.3R")
     app.defaults = {
         role: {
             "shape_kind": "circle",
@@ -1156,13 +1381,10 @@ def test_manual_save_choices_are_canonical_and_approach_metadata_is_unambiguous(
     assert choices["5.0"]["position_id"] == "5.0"
     assert choices["5.0"]["settings_source_position_id"] == "5.1"
     assert choices["5.1"]["position_id"] == "5.1"
-    assert set(choices) == {
-        "1.0", "1.1", "2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4",
-        "5.0", "5.1", "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4", "9.0",
-    }
+    assert set(choices) == {"1.0", "1.1", "5.0", "5.1", "9.0", *cw.CAPTURE_SPECS}
 
 
-def test_demo_resolves_every_canonical_capture_with_explicit_practice_placeholders(tmp_path):
+def test_demo_does_not_map_historical_images_into_new_rb_capture_names(tmp_path):
     sources = demo_ui.resolve_demo_sources(
         evidence_root=tmp_path / "cleanroom_run_evidence",
         manual_archive_root=tmp_path / "manual_saved_position_images",
@@ -1170,24 +1392,10 @@ def test_demo_resolves_every_canonical_capture_with_explicit_practice_placeholde
         placeholder_manifest=CLEANROOM_TOOLS / "demo_capture_placeholders.json",
     )
 
-    expected_order = tuple(
-        capture_id
-        for target in ("ball_1", "ball_2")
-        for capture_id in cw.CAPTURE_ORDER_BY_TARGET[target]
-    )
-    assert tuple(demo_ui.ordered_demo_capture_ids(sources)) == expected_order
-    assert {capture_id for capture_id, source in sources.items() if source["placeholder"]} == {
-        "2.1.2",
-        "3.1.2",
-        "4.1.2",
-        "6.1.2",
-        "7.1.2",
-        "8.1.2",
-    }
+    assert tuple(demo_ui.ordered_demo_capture_ids(sources)) == ("2.2.1", "6.2.1")
     for capture_id, source in sources.items():
         assert Path(source["image_path"]).is_file(), capture_id
-        if source["placeholder"]:
-            assert "PLACEHOLDER ONLY" in source["warning"]
+        assert source["placeholder"] is False
 def _write_fake_run_evidence(root: Path, capture_id: str, contract: dict) -> Path:
     run_id = "20260810T120000Z_demo1234"
     revision = 1
@@ -1231,7 +1439,7 @@ def _write_fake_run_evidence(root: Path, capture_id: str, contract: dict) -> Pat
 
 
 def test_demo_prefers_current_contract_run_and_rejects_legacy_reused_id(tmp_path):
-    capture_id = "3.1.2"
+    capture_id = "3.1.2B"
     evidence_root = tmp_path / "runs"
     expected_raw = _write_fake_run_evidence(
         evidence_root,
@@ -1258,8 +1466,7 @@ def test_demo_prefers_current_contract_run_and_rejects_legacy_reused_id(tmp_path
         image_root=CLEANROOM_ROOT / "data" / "standard_images" / "newhead",
         placeholders=placeholders,
     )
-    assert corrupt_fallback is not None
-    assert corrupt_fallback["source_kind"] == "placeholder"
+    assert corrupt_fallback is None
 
     legacy_root = tmp_path / "legacy-runs"
     _write_fake_run_evidence(
@@ -1275,8 +1482,7 @@ def test_demo_prefers_current_contract_run_and_rejects_legacy_reused_id(tmp_path
         image_root=CLEANROOM_ROOT / "data" / "standard_images" / "newhead",
         placeholders=placeholders,
     )
-    assert fallback is not None
-    assert fallback["source_kind"] == "placeholder"
+    assert fallback is None
 
 
 def test_manual_save_defaults_to_portable_log_layout_and_becomes_demo_source(tmp_path, monkeypatch):
@@ -1288,7 +1494,7 @@ def test_manual_save_defaults_to_portable_log_layout_and_becomes_demo_source(tmp
     result = manual_save.save_position_image_archive(
         {
             "schema_version": manual_save.SCHEMA_VERSION,
-            "selected_save_label": "3.1.2",
+            "selected_save_label": "3.1.2B",
             "image_path": str(image),
             "machine_positions_um": pose(),
             "camera_settings": {"source": "local test", "exposure": 200000.0},
@@ -1297,15 +1503,15 @@ def test_manual_save_defaults_to_portable_log_layout_and_becomes_demo_source(tmp
 
     assert result["archive_root_relative_to_python_env"] == "log/manual_saved_position_images"
     assert result["archive_folder_relative_to_python_env"].startswith(
-        "log/manual_saved_position_images/3.1.2/copy_001_"
+        "log/manual_saved_position_images/3.1.2B/copy_001_"
     )
     assert result["saved_image_relative_to_python_env"].endswith("/image.bmp")
     metadata = json.loads(Path(result["saved_metadata_path"]).read_text(encoding="utf-8"))
-    assert metadata["capture_contract"] == cw.capture_contract_payload("3.1.2")
+    assert metadata["capture_contract"] == cw.capture_contract_payload("3.1.2B")
     assert metadata["saved_metadata_relative_to_python_env"].endswith("/metadata.json")
 
     source = demo_ui.resolve_demo_source(
-        "3.1.2",
+        "3.1.2B",
         evidence_root=tmp_path / "empty-runs",
         manual_archive_root=python_env / "log" / "manual_saved_position_images",
         image_root=CLEANROOM_ROOT / "data" / "standard_images" / "newhead",
@@ -1478,7 +1684,7 @@ def test_missing_role_report_accepts_only_usable_role_specific_rois(tmp_path, ca
             {
                 "schema_version": 3,
                 "capture_defaults": {
-                    "2.1.1": {
+                    "2.1.1B": {
                         "ball_1_gross_ball": {
                             "roi": {
                                 "kind": "circle",
@@ -1506,18 +1712,19 @@ def test_missing_role_report_accepts_only_usable_role_specific_rois(tmp_path, ca
 
     missing = role_setter.missing_role_defaults(defaults_path)
 
-    assert "ball_1_gross_ball" not in missing["2.1.1"]
-    assert "laser_top_long_edge_topview" in missing["2.1.1"]
-    assert set(missing["7.1.2"]) == set(cw.ROLE_SPECS["7.1.2"])
+    assert "2.1.1B" not in missing
+    assert "laser_top_long_edge_topview" in missing["2.1.1R"]
+    assert set(missing["7.1.2B"]) == set(cw.ROLE_SPECS["7.1.2B"])
     assert role_setter.main(["--list-missing", "--defaults-path", str(defaults_path)]) == 0
     listed = capsys.readouterr().out
-    assert "2.1.1:" in listed
+    assert "2.1.1B:" not in listed
+    assert "2.1.1R:" in listed
     assert "laser_top_long_edge_topview" in listed
     assert role_setter.parse_args(["--missing-only"]).missing_only is True
 
 
 def test_role_authoring_contract_allows_only_required_role_list_drift():
-    current = cw.capture_contract_payload("8.1.1")
+    current = cw.capture_contract_payload("8.1.1B")
     recorded = json.loads(json.dumps(current))
     recorded["required_roles"] = [
         role for role in recorded["required_roles"] if role != "ball_2_top_ball"
@@ -1546,7 +1753,7 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
         "schema_version": 3,
         "capture_id_scheme": cw.CAPTURE_ID_SCHEME,
         "capture_defaults": {
-            "4.1.3": {
+            "4.1.3R": {
                 "laser_top_long_edge_topview": preserved,
                 "laser_bottom_long_edge_topview": preserved,
             }
@@ -1558,7 +1765,7 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
     data_path.write_text(json.dumps(data), encoding="utf-8")
     promoted_roi = {"kind": "edges", "x1": 100.0, "y1": 100.0, "x2": 180.0, "y2": 160.0}
     saved = role_setter.save_capture_defaults(
-        "4.1.3",
+        "4.1.3R",
         {
             "action": "submitted",
             "selected_roles": ["trench_side_left"],
@@ -1567,19 +1774,20 @@ def test_role_default_promotion_merges_selected_roles_and_clear_is_explicit(tmp_
         defaults_path=defaults_path,
         data_path=data_path,
     )
-    entries = saved["capture_defaults"]["4.1.3"]
+    entries = saved["capture_defaults"]["4.1.3R"]
+    assert saved["capture_id_scheme"] == cw.CAPTURE_ID_SCHEME
     assert entries["laser_top_long_edge_topview"] == preserved
     assert entries["laser_bottom_long_edge_topview"] == preserved
     assert entries["trench_side_left"]["roi"] == {**promoted_roi, "orientation": "right"}
     assert list((tmp_path / "role_default_backups").glob("*.json"))
 
     cleared = role_setter.clear_capture_default_roles(
-        "4.1.3",
+        "4.1.3R",
         ["trench_side_left"],
         defaults_path=defaults_path,
         data_path=data_path,
     )
-    remaining = cleared["capture_defaults"]["4.1.3"]
+    remaining = cleared["capture_defaults"]["4.1.3R"]
     assert "trench_side_left" not in remaining
     assert set(remaining) == {"laser_top_long_edge_topview", "laser_bottom_long_edge_topview"}
 
@@ -1595,7 +1803,7 @@ def test_role_default_promotion_preserves_only_an_explicit_valid_circle_radius()
         "expected_radius_px": "62.5",
     }
     promoted = role_setter.defaults_from_review_result(
-        "2.1.1",
+        "2.1.1B",
         {
             "action": "submitted",
             "selected_roles": ["ball_1_gross_ball"],
@@ -1606,7 +1814,7 @@ def test_role_default_promotion_preserves_only_an_explicit_valid_circle_radius()
     assert promoted["ball_1_gross_ball"]["roi"]["expected_radius_px"] == pytest.approx(62.5)
     with pytest.raises(ValueError, match="expected_radius_px"):
         role_setter.defaults_from_review_result(
-            "2.1.1",
+            "2.1.1B",
             {
                 "action": "submitted",
                 "selected_roles": ["ball_1_gross_ball"],
@@ -1619,7 +1827,7 @@ def test_role_default_promotion_preserves_only_an_explicit_valid_circle_radius()
 
 def test_role_default_promotion_keeps_vision_lab_authority_provenance_explicit():
     promoted = role_setter.defaults_from_review_result(
-        "2.1.1",
+        "2.1.1B",
         {
             "action": "submitted",
             "selected_roles": ["ball_1_gross_ball"],
@@ -1635,7 +1843,7 @@ def test_role_default_promotion_keeps_vision_lab_authority_provenance_explicit()
         },
         provenance={
             "run_id": "20260819T145001_local_p0200_ed3e4cb7",
-            "capture_id": "2.1.1",
+            "capture_id": "2.1.1B",
             "revision": 1,
             "raw_image_sha256": "a" * 64,
             "capture_contract_compatibility": role_setter.VISION_LAB_AUTHORITY_SOURCE,
@@ -1752,7 +1960,7 @@ def test_generated_autofocus_is_five_sample_camera_y_only_with_exact_action_gate
     assert "autofocus_window_review" in text
 
 
-@pytest.mark.parametrize("capture_id", ["2.1.2", "6.1.2"])
+@pytest.mark.parametrize("capture_id", ["2.1.2B", "6.1.2B"])
 def test_split_coarse_side_block_adds_only_popup_confirmed_camera_y_autofocus_motion(capture_id):
     xml = "<Sequence>" + "".join(generator.capture_block(capture_id)) + "</Sequence>"
     root = ET.fromstring(xml)
@@ -1790,7 +1998,7 @@ def test_capture_settings_store_actual_readbacks_not_only_requested_values():
     after = pose(zoom={"zoom_um": 4500.0})
     payload = cw.capture_settings_payload(
         {
-            "capture_id": "3.1.2",
+            "capture_id": "3.1.2B",
             "actual_exposure": 200001.0,
             "actual_Illu_Coax": 0.21,
             "actual_Illu_1": 0.89,
@@ -1882,7 +2090,7 @@ def test_active_data_and_reference_images_have_only_canonical_names():
     }
     assert {path.name for path in (CLEANROOM_ROOT / "reference_data" / "newhead").glob("*.PNG")} == expected_reference_images
     assert {path.name for path in (CLEANROOM_ROOT / "data" / "standard_images" / "newhead").glob("*.PNG")} == (
-        expected_reference_images - {"1.1.1.PNG"}
+        {"2.2.1.PNG", "6.2.1.PNG"}
     )
 
 
@@ -1928,6 +2136,5 @@ def test_measurement_plan_documents_clearance_overhang_camera_and_completion_rul
         "machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"
     ]
     assert plan["motion_ordering_policy"]["final_ball_order"] == ["ball_2", "ball_1"]
-    assert plan["camera_centering_policy"]["fine_top_lateral_pose_and_zoom_preserved_through"] == {
-        "4.1.3": "4.1.4", "8.1.3": "8.1.4"
-    }
+    assert plan["camera_centering_policy"]["fine_top_lateral_pose_and_zoom_preserved_through"] == {}
+    assert plan["physical_constants_um"]["laser_clearance_um"] == pytest.approx(100.0)

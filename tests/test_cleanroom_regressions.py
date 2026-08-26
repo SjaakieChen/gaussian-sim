@@ -58,7 +58,7 @@ def coarse_top_session(target: str) -> dict:
     wall_role = "trench_side_left" if target == "ball_1" else "trench_side_right"
     wall_x = 500.0 if target == "ball_1" else 1500.0
     return session(
-        "2.1.1" if target == "ball_1" else "6.1.1",
+        "2.1.1B" if target == "ball_1" else "6.1.1B",
         role_item(f"ball_{number}_gross_ball", "circle", {"x": 900.0, "y": 400.0, "radius": 250.0}),
         role_item("laser_top_long_edge_topview", "line", {"x1": 500.0, "y1": 100.0, "x2": 1500.0, "y2": 100.0}),
         role_item("laser_bottom_long_edge_topview", "line", {"x1": 500.0, "y1": 600.0, "x2": 1500.0, "y2": 600.0}),
@@ -74,7 +74,7 @@ def coarse_top_session(target: str) -> dict:
 def coarse_side_session(target: str) -> dict:
     number = "1" if target == "ball_1" else "2"
     return session(
-        "2.1.2" if target == "ball_1" else "6.1.2",
+        "2.1.2B" if target == "ball_1" else "6.1.2B",
         role_item(f"ball_{number}_side_ball", "circle", {"x": 650.0, "y": 150.0, "radius": 250.0}),
         role_item("laser_lasing_edge_sideview", "line", {"x1": 500.0, "y1": 100.0, "x2": 100.0, "y2": 100.0}),
         role_item("laser_air_edge_sideview", "line", {"x1": 500.0, "y1": 250.0, "x2": 100.0, "y2": 250.0}),
@@ -162,7 +162,7 @@ def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> 
 
 def test_retake_returns_all_confirmed_roles_for_the_fresh_review() -> None:
     app = object.__new__(review_ui.CleanroomReviewApp)
-    app.capture_id = "2.1.1"
+    app.capture_id = "2.1.1B"
     app.confirmed = {
         "ball_1_gross_ball": {
             "shape_kind": "circle",
@@ -180,12 +180,13 @@ def test_retake_returns_all_confirmed_roles_for_the_fresh_review() -> None:
 
 
 def test_preview_timing_and_zoom_indication_match_the_next_operation() -> None:
-    assert {"4.1.4", "8.1.4"} <= review_ui.TOWER_MOVEMENT_PREVIEW_IDS
-    assert not ({"4.1.3", "8.1.3"} & review_ui.TOWER_MOVEMENT_PREVIEW_IDS)
-    assert {"4.1.3", "8.1.3"} <= review_ui.CAMERA_MOVEMENT_PREVIEW_IDS
+    assert {"4.1.4B", "8.1.4B"} <= review_ui.TOWER_MOVEMENT_PREVIEW_IDS
+    assert not ({"4.1.3R", "8.1.3R"} & review_ui.TOWER_MOVEMENT_PREVIEW_IDS)
+    assert {"4.1.2B", "8.1.2B"} <= review_ui.CAMERA_MOVEMENT_PREVIEW_IDS
+    assert not ({"4.1.3R", "8.1.3R"} & review_ui.CAMERA_MOVEMENT_PREVIEW_IDS)
 
     app = object.__new__(review_ui.CleanroomReviewApp)
-    app.capture_id = "4.1.1"
+    app.capture_id = "4.1.1B"
     app.data = workflow.DEFAULT_CLEANROOM_DATA
     text = review_ui.CleanroomReviewApp.next_action_text(app)
     assert "camera move" in text
@@ -193,8 +194,8 @@ def test_preview_timing_and_zoom_indication_match_the_next_operation() -> None:
 
 
 def test_scale_overlays_cover_coarse_top_and_side_measurements() -> None:
-    top_indicators = review_ui.measurement_scale_indicators("2.1.1", coarse_top_session("ball_1"))
-    side_indicators = review_ui.measurement_scale_indicators("2.1.2", coarse_side_session("ball_1"))
+    top_indicators = review_ui.measurement_scale_indicators("2.1.1B", coarse_top_session("ball_1"))
+    side_indicators = review_ui.measurement_scale_indicators("2.1.2B", coarse_side_session("ball_1"))
     assert any(item.get("physical_distance_um") == 500.0 for item in top_indicators)
     assert any(item.get("physical_distance_um") == 150.0 for item in side_indicators)
     # The side view scales on the 150 um lasing-to-air edge only. The ball
@@ -299,14 +300,25 @@ def test_unique_25_um_peak_completes_without_continue_dialog(monkeypatch: pytest
 
 @pytest.mark.parametrize("target", ("ball_1", "ball_2"))
 def test_coarse_machine_z_aligns_ball_center_to_laser_bottom_line(target: str) -> None:
-    top_capture = "2.1.1" if target == "ball_1" else "6.1.1"
-    side_capture = "2.1.2" if target == "ball_1" else "6.1.2"
+    top_capture = "2.1.1B" if target == "ball_1" else "6.1.1B"
+    side_capture = "2.1.2B" if target == "ball_1" else "6.1.2B"
     top = coarse_top_session(target)
     side = coarse_side_session(target)
     memory = active_memory()
     top_record = record(top_capture, target, top)
     side_record = record(side_capture, target, side)
-    memory["capture_records"] = {top_capture: top_record, side_capture: side_record}
+    top_rectangle_capture = workflow.CAPTURE_SPECS[top_capture]["pair_capture_id"]
+    side_rectangle_capture = workflow.CAPTURE_SPECS[side_capture]["pair_capture_id"]
+    top_rectangle_record = record(top_rectangle_capture, target, top)
+    top_rectangle_record["capture_id"] = top_rectangle_capture
+    side_rectangle_record = record(side_rectangle_capture, target, side)
+    side_rectangle_record["capture_id"] = side_rectangle_capture
+    memory["capture_records"] = {
+        top_rectangle_capture: top_rectangle_record,
+        top_capture: top_record,
+        side_rectangle_capture: side_rectangle_record,
+        side_capture: side_record,
+    }
     workflow.update_position_anchors_after_capture(memory, top_capture, top_record)
     workflow.update_position_anchors_after_capture(memory, side_capture, side_record)
     result = workflow.coarse_to_trench_deltas(

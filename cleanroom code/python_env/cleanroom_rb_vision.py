@@ -1,0 +1,3106 @@
+"""Shared segmentation-first R/B vision for Vision Lab and cleanroom review.
+
+Cyan is always an independently segmented object. Yellow geometry is derived
+from and supported by that cyan region; it never replaces cyan.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+import time
+from typing import Any, Iterable
+
+import cv2
+import numpy as np
+
+
+LASER_RECTANGLE_MAX_HEIGHT_FRACTION = 0.5
+CYAN_RECTANGLE_MIN_SUPPORT_FRACTION = 0.70
+SEGMENTATION_DOWNSAMPLE = 8
+SIDE_SEGMENTATION_DOWNSAMPLE = 4
+BALL_DETECTION_DOWNSAMPLE = 4
+RB_DATASET_FILENAME = "cleanroom_rb_dataset_v1.json"
+RB_PROFILES_FILENAME = "cleanroom_rb_step_profiles_v1.json"
+BALL_CONTEXT_DESCRIPTOR_LENGTH = 146
+BALL_CONTEXT_CANDIDATE_LIMIT = 8
+
+
+@dataclass(frozen=True)
+class AuthorityRectangleExpectation:
+    """Rectangle geometry measured from reviewed authority roles."""
+
+    capture_id: str
+    view: str
+    polarity: str
+    expected_height_px: float
+    observed_spread_px: float
+    bridge_gap_px: float
+    expected_width_px: float | None
+    observed_width_spread_px: float
+    provenance: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class SegmentedCyanRegion:
+    """One independently segmented region rendered as cyan."""
+
+    contours: tuple[tuple[tuple[float, float], ...], ...]
+    threshold: float
+    area_fraction: float
+    sampled_mask: np.ndarray
+    sample_scale: int
+
+
+@dataclass(frozen=True)
+class CyanRectangleCandidate:
+    """One coherent pair of cyan crossings tracked across X."""
+
+    bounds: tuple[float, float, float, float]
+    contour_index: int
+    support_fraction: float
+    height_error_px: float
+    flatness_px: float
+    score: float
+
+
+@dataclass(frozen=True)
+class LabYellowRectangle:
+    """Yellow rectangle derived only from the selected cyan region."""
+
+    kind: str
+    bounds: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class LabYellowCircle:
+    """Yellow circle robustly fitted only to the selected cyan boundary."""
+
+    kind: str
+    center: tuple[float, float]
+    radius_px: float
+    residual_px: float
+    visible_arc_fraction: float
+
+
+@dataclass(frozen=True)
+class LabPreprocessedImage:
+    """Reduced-resolution data shared by R/B detections of one image."""
+
+    image: np.ndarray
+    small: np.ndarray
+    enhanced: np.ndarray
+    gradient: np.ndarray
+    scale: int
+
+
+@dataclass(frozen=True)
+class LabCyanYellowResult:
+    """Discriminated lab-only cyan/yellow result for one R or B task."""
+
+    task_id: str
+    source_capture_id: str | None
+    target_kind: str | None
+    view: str | None
+    cyan_contours: tuple[tuple[tuple[float, float], ...], ...]
+    yellow: LabYellowRectangle | LabYellowCircle | None
+    confidence: float
+    status: str
+    selected_component_area_rank: int | None
+    cyan_support: float
+    cyan_area_fraction: float
+    threshold: float | None
+    profile_version: str | None
+    profile_provenance: tuple[str, ...]
+    geometry_error_px: float | None
+    elapsed_ms: float
+
+
+@dataclass(frozen=True)
+class _BallCandidateSelection:
+    """One location-free ball candidate after boundary and context validation."""
+
+    selection_score: float
+    context_similarity: float
+    center: tuple[float, float]
+    contours: tuple[tuple[tuple[float, float], ...], ...]
+    cyan_support: float
+    fit: tuple[float, float, float, float]
+
+
+AUTHORITY_RECTANGLE_EXPECTATIONS: dict[str, AuthorityRectangleExpectation] = {}
+
+
+def _selected_role_shape(review: dict[str, Any], role: str) -> dict[str, Any] | None:
+    role_rows = (review.get("roles_in_raw_image_pixels") or {}).get(role) or ()
+    if not role_rows:
+        return None
+    shape = role_rows[0].get("shape")
+    return shape if isinstance(shape, dict) else None
+
+
+def _line_y(shape: dict[str, Any]) -> float:
+    return (float(shape["y1"]) + float(shape["y2"])) / 2.0
+
+
+def _shape_x_extent(*shapes: dict[str, Any]) -> tuple[int, int]:
+    xs = [float(shape[key]) for shape in shapes for key in ("x1", "x2")]
+    return int(math.floor(min(xs))), int(math.ceil(max(xs)))
+
+
+def _authority_bridge_gap(
+    image: np.ndarray,
+    first_edge: dict[str, Any],
+    second_edge: dict[str, Any],
+    polarity: str,
+) -> float:
+    """Measure narrow opposite-polarity interruptions inside reviewed edges."""
+
+    top = int(math.floor(min(_line_y(first_edge), _line_y(second_edge))))
+    bottom = int(math.ceil(max(_line_y(first_edge), _line_y(second_edge)))) + 1
+    left, right = _shape_x_extent(first_edge, second_edge)
+    top = max(0, top)
+    bottom = min(image.shape[0], bottom)
+    left = max(0, left)
+    right = min(image.shape[1], right + 1)
+    if bottom - top < 2 or right - left < 3:
+        return 0.0
+
+    reviewed_band = image[top:bottom, left:right]
+    blurred = cv2.GaussianBlur(reviewed_band, (0, 0), 1.0)
+    threshold, bright = cv2.threshold(
+        blurred,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    del threshold
+    selected = bright > 0 if polarity == "bright" else bright == 0
+    support = np.mean(selected, axis=0)
+    support_u8 = np.rint(support * 255.0).astype(np.uint8)
+    support_threshold, _unused = cv2.threshold(
+        support_u8,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    active = support_u8 > support_threshold
+    gaps: list[int] = []
+    gap_start: int | None = None
+    for index, is_active in enumerate(np.append(active, True)):
+        if not is_active and gap_start is None:
+            gap_start = index
+            continue
+        if not is_active or gap_start is None:
+            continue
+        gap_end = index
+        if gap_start > 0 and gap_end < len(active):
+            width = gap_end - gap_start
+            reviewed_height = bottom - top
+            if 0 < width < reviewed_height:
+                gaps.append(width)
+        gap_start = None
+    return float(max(gaps, default=0))
+
+
+def _authority_side_width(
+    image: np.ndarray,
+    first_edge: dict[str, Any],
+    second_edge: dict[str, Any],
+    short_edge: dict[str, Any],
+) -> float | None:
+    """Measure the bright run ending at the reviewed side short edge."""
+
+    top = int(round(min(_line_y(first_edge), _line_y(second_edge))))
+    bottom = int(round(max(_line_y(first_edge), _line_y(second_edge)))) + 1
+    endpoint = int(
+        round((float(short_edge["x1"]) + float(short_edge["x2"])) / 2.0)
+    )
+    top = max(0, top)
+    bottom = min(image.shape[0], bottom)
+    endpoint = min(image.shape[1] - 1, max(0, endpoint))
+    if bottom - top < 2:
+        return None
+    blurred = cv2.GaussianBlur(image, (0, 0), 1.0)
+    _threshold, bright = cv2.threshold(
+        blurred,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    support = np.mean(bright[top:bottom] > 0, axis=0)
+    support_u8 = np.rint(support * 255.0).astype(np.uint8)
+    support_threshold, _unused = cv2.threshold(
+        support_u8,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    active = support_u8 > support_threshold
+    index = endpoint
+    while index >= 0 and not active[index]:
+        index -= 1
+    if index < 0:
+        return None
+    while index >= 0 and active[index]:
+        index -= 1
+    width = endpoint - (index + 1)
+    return float(width) if width > 0 else None
+
+
+def _review_record(
+    active_module: Any,
+    chip_name: str,
+    capture_id: str,
+) -> tuple[dict[str, Any], Path] | None:
+    capture_path = active_module._authority_capture_path(chip_name, capture_id)
+    if capture_path is None:
+        return None
+    review_path = capture_path / "review.json"
+    try:
+        review = json.loads(review_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return review, capture_path
+
+
+def load_authority_rectangle_expectations(
+    active_module: Any,
+) -> dict[str, AuthorityRectangleExpectation]:
+    """Build geometry from reviewed roles without search coordinates."""
+
+    records: dict[tuple[str, str], tuple[dict[str, Any], Path]] = {}
+    for chip_name in active_module.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER:
+        for capture_id in active_module.STRUCTURAL_ANCHOR_PROFILES:
+            record = _review_record(active_module, chip_name, capture_id)
+            if record is not None:
+                records[(chip_name, capture_id)] = record
+
+    expectations: dict[str, AuthorityRectangleExpectation] = {}
+    for capture_id, profile in active_module.STRUCTURAL_ANCHOR_PROFILES.items():
+        measurements: list[float] = []
+        bridge_gaps: list[float] = []
+        width_measurements: list[float] = []
+        provenance: list[str] = []
+        if profile.view == "top":
+            first_role = "laser_top_long_edge_topview"
+            second_role = "laser_bottom_long_edge_topview"
+            polarity = "dark"
+        else:
+            first_role = "laser_lasing_edge_sideview"
+            second_role = "laser_air_edge_sideview"
+            polarity = "bright"
+
+        for chip_name in active_module.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER:
+            record = records.get((chip_name, capture_id))
+            if record is None:
+                continue
+            review, capture_path = record
+            first_edge = _selected_role_shape(review, first_role)
+            second_edge = _selected_role_shape(review, second_role)
+            source_capture_id = capture_id
+
+            if first_edge is None or second_edge is None:
+                contract = review.get("capture_contract") or {}
+                position_id = contract.get("position_id")
+                target = contract.get("target")
+                sibling = next(
+                    (
+                        (candidate_id, candidate_review, candidate_path)
+                        for (candidate_chip, candidate_id), (
+                            candidate_review,
+                            candidate_path,
+                        ) in records.items()
+                        if candidate_chip == chip_name
+                        and (candidate_review.get("capture_contract") or {}).get(
+                            "position_id"
+                        )
+                        == position_id
+                        and (candidate_review.get("capture_contract") or {}).get(
+                            "target"
+                        )
+                        == target
+                        and (candidate_review.get("capture_contract") or {}).get(
+                            "view"
+                        )
+                        == "fine_top_laser"
+                        and _selected_role_shape(candidate_review, first_role) is not None
+                        and _selected_role_shape(candidate_review, second_role) is not None
+                    ),
+                    None,
+                )
+                if sibling is None:
+                    continue
+                source_capture_id, review, capture_path = sibling
+                first_edge = _selected_role_shape(review, first_role)
+                second_edge = _selected_role_shape(review, second_role)
+
+            if first_edge is None or second_edge is None:
+                continue
+            height = abs(_line_y(second_edge) - _line_y(first_edge))
+            if not (0.0 < height < active_module.STRUCTURAL_ANCHOR_IMAGE_SIZE_PX[1]):
+                continue
+            image = cv2.imread(
+                str(capture_path / "raw_image.bmp"),
+                cv2.IMREAD_GRAYSCALE,
+            )
+            if image is None:
+                continue
+            measurements.append(height)
+            bridge_gaps.append(
+                _authority_bridge_gap(image, first_edge, second_edge, polarity)
+            )
+            if profile.view == "side":
+                short_edge = _selected_role_shape(
+                    review,
+                    "laser_short_edge_sideview",
+                )
+                if short_edge is not None:
+                    measured_width = _authority_side_width(
+                        image,
+                        first_edge,
+                        second_edge,
+                        short_edge,
+                    )
+                    if measured_width is not None:
+                        width_measurements.append(measured_width)
+            provenance.append(
+                f"{chip_name}:{source_capture_id}:revision_{int(review.get('revision', 0)):03d}"
+            )
+
+        if not measurements:
+            continue
+        expected_height = float(np.median(np.asarray(measurements, dtype=float)))
+        observed_spread = float(
+            np.max(np.abs(np.asarray(measurements, dtype=float) - expected_height))
+        )
+        expected_width = (
+            None
+            if not width_measurements
+            else float(np.median(np.asarray(width_measurements, dtype=float)))
+        )
+        observed_width_spread = (
+            0.0
+            if expected_width is None
+            else float(
+                np.max(
+                    np.abs(
+                        np.asarray(width_measurements, dtype=float) - expected_width
+                    )
+                )
+            )
+        )
+        expectations[capture_id] = AuthorityRectangleExpectation(
+            capture_id=capture_id,
+            view=profile.view,
+            polarity=polarity,
+            expected_height_px=expected_height,
+            observed_spread_px=observed_spread,
+            bridge_gap_px=float(max(bridge_gaps, default=0.0)),
+            expected_width_px=expected_width,
+            observed_width_spread_px=observed_width_spread,
+            provenance=tuple(provenance),
+        )
+    return expectations
+
+
+def _scaled_adaptive_mask(
+    image: np.ndarray,
+    polarity: str,
+    *,
+    scale: int = SEGMENTATION_DOWNSAMPLE,
+) -> tuple[np.ndarray, float, int]:
+    width = max(1, image.shape[1] // scale)
+    height = max(1, image.shape[0] // scale)
+    small = cv2.resize(image, (width, height), interpolation=cv2.INTER_AREA)
+    small = cv2.GaussianBlur(small, (0, 0), 1.0)
+    threshold, bright = cv2.threshold(
+        small.astype(np.uint8),
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    mask = bright if polarity == "bright" else cv2.bitwise_not(bright)
+    return mask, float(threshold), scale
+
+
+def _close_horizontal(
+    mask: np.ndarray,
+    bridge_gap_px: float,
+    scale: int,
+) -> np.ndarray:
+    bridge = int(math.ceil(max(0.0, bridge_gap_px) / scale))
+    if bridge <= 0:
+        return mask
+    return cv2.morphologyEx(
+        mask,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (bridge + 1, 1)),
+    )
+
+
+def _largest_dark_component(mask: np.ndarray) -> tuple[np.ndarray, int] | None:
+    component_count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        mask,
+        connectivity=8,
+    )
+    if component_count <= 1:
+        return None
+    # Top-view cyan is the complete dark component that reaches the upper
+    # half.  Its lower appendages remain intact; only detached lower trench
+    # components are ineligible.
+    eligible = [
+        label
+        for label in range(1, component_count)
+        if int(statistics[label, cv2.CC_STAT_TOP]) < mask.shape[0] / 2.0
+    ]
+    if not eligible:
+        return None
+    upper_half = mask.shape[0] // 2
+    selected_label = max(
+        eligible,
+        key=lambda label: int(np.count_nonzero(labels[:upper_half] == label)),
+    )
+    selected = np.zeros_like(mask)
+    selected[labels == selected_label] = 255
+    return selected, int(statistics[selected_label, cv2.CC_STAT_AREA])
+
+
+def _side_bright_band_component(
+    image: np.ndarray,
+    bridge_gap_px: float,
+) -> tuple[np.ndarray, float, int, int] | None:
+    """Select a strong, vertically enclosed white region over the full frame.
+
+    This is deliberately independent from the authority rectangle geometry.
+    Every vertically enclosed white run participates.  Runs are joined only
+    across interruptions allowed by the reviewed gap calibration, and the
+    region with the strongest continuous dark-above/dark-below evidence wins.
+    """
+
+    bright, threshold, scale = _scaled_adaptive_mask(
+        image,
+        "bright",
+        scale=SIDE_SEGMENTATION_DOWNSAMPLE,
+    )
+    prepared = _close_horizontal(bright, bridge_gap_px, scale)
+    small = cv2.resize(
+        image,
+        (bright.shape[1], bright.shape[0]),
+        interpolation=cv2.INTER_AREA,
+    )
+    blurred = cv2.GaussianBlur(small, (0, 0), 1.0).astype(np.float32)
+    vertical_gradient = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+    samples_by_x: list[list[tuple[int, int, int, float]]] = []
+    for x in range(prepared.shape[1]):
+        active = prepared[:, x] > 0
+        column: list[tuple[int, int, int, float]] = []
+        run_start: int | None = None
+        for y, is_active in enumerate(np.append(active, False)):
+            if is_active and run_start is None:
+                run_start = y
+                continue
+            if is_active or run_start is None:
+                continue
+            run_end = y
+            if run_start > 0 and run_end < prepared.shape[0]:
+                score = max(
+                    0.0,
+                    float(
+                        vertical_gradient[run_start, x]
+                        - vertical_gradient[run_end, x]
+                    ),
+                )
+                column.append((x, run_start, run_end, score))
+            run_start = None
+        samples_by_x.append(column)
+
+    maximum_gap = max(
+        1,
+        int(math.ceil(max(0.0, bridge_gap_px) / scale)) + 1,
+    )
+    tracks: list[list[tuple[int, int, int, float]]] = []
+    active_tracks: list[int] = []
+    for x, samples in enumerate(samples_by_x):
+        live = [
+            index
+            for index in active_tracks
+            if x - tracks[index][-1][0] <= maximum_gap
+        ]
+        matches: list[tuple[float, int, int]] = []
+        for track_index in live:
+            _old_x, old_top, old_bottom, _old_score = tracks[track_index][-1]
+            old_span = old_bottom - old_top
+            for sample_index, (_x, top, bottom, _score) in enumerate(samples):
+                span = bottom - top
+                overlap = max(0, min(old_bottom, bottom) - max(old_top, top))
+                if overlap <= 0:
+                    continue
+                overlap_fraction = overlap / float(max(1, min(old_span, span)))
+                matches.append((-overlap_fraction, track_index, sample_index))
+        used_tracks: set[int] = set()
+        used_samples: set[int] = set()
+        for _distance, track_index, sample_index in sorted(matches):
+            if track_index in used_tracks or sample_index in used_samples:
+                continue
+            tracks[track_index].append(samples[sample_index])
+            used_tracks.add(track_index)
+            used_samples.add(sample_index)
+        for sample_index, sample in enumerate(samples):
+            if sample_index in used_samples:
+                continue
+            tracks.append([sample])
+            used_tracks.add(len(tracks) - 1)
+        active_tracks = list(dict.fromkeys([*used_tracks, *live]))
+    if not tracks:
+        return None
+
+    def track_rank(rows: list[tuple[int, int, int, float]]):
+        xs = np.asarray([row[0] for row in rows], dtype=float)
+        tops = np.asarray([row[1] for row in rows], dtype=float)
+        bottoms = np.asarray([row[2] for row in rows], dtype=float)
+        x_span = max(1.0, float(xs[-1] - xs[0] + 1.0))
+        continuity = len(np.unique(xs)) / x_span
+        boundary_evidence = sum(row[3] for row in rows) * continuity
+        enclosed_area = sum(row[2] - row[1] for row in rows)
+        return boundary_evidence, enclosed_area, len(rows)
+
+    track = max(
+        tracks,
+        key=track_rank,
+    )
+    if len(track) < 2:
+        return None
+
+    component = np.zeros_like(prepared)
+    for x, top, bottom, _score in track:
+        component[top:bottom, x] = prepared[top:bottom, x]
+    component = _close_horizontal(component, bridge_gap_px, scale)
+    area = int(np.count_nonzero(component))
+    if area <= 0:
+        return None
+    return (
+        component,
+        threshold,
+        scale,
+        area,
+    )
+
+
+def _calibrated_side_bright_band_component(
+    image: np.ndarray,
+    expectation: AuthorityRectangleExpectation,
+    *,
+    small_image: np.ndarray | None = None,
+) -> tuple[np.ndarray, float, int, int] | None:
+    """Segment the reviewed-height enclosed white band over the full frame."""
+
+    scale = SIDE_SEGMENTATION_DOWNSAMPLE
+    expected_size = (
+        max(1, image.shape[1] // scale),
+        max(1, image.shape[0] // scale),
+    )
+    if small_image is None or tuple(small_image.shape[::-1]) != expected_size:
+        small = cv2.resize(image, expected_size, interpolation=cv2.INTER_AREA)
+    else:
+        small = np.asarray(small_image, dtype=np.uint8)
+    blurred_u8 = cv2.GaussianBlur(small, (0, 0), 1.0)
+    threshold, bright = cv2.threshold(
+        blurred_u8,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    blurred = blurred_u8.astype(np.float32)
+    vertical_gradient = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+    horizontal_gradient = cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3)
+    minimum_span = max(
+        1,
+        int(
+            math.floor(
+                (expectation.expected_height_px - expectation.observed_spread_px)
+                / scale
+            )
+        ),
+    )
+    maximum_span = max(
+        minimum_span,
+        int(
+            math.ceil(
+                (expectation.expected_height_px + expectation.observed_spread_px)
+                / scale
+            )
+        ),
+    )
+
+    candidate_batches: list[np.ndarray] = []
+    for span in range(minimum_span, maximum_span + 1):
+        if span >= bright.shape[0]:
+            continue
+        pair_scores = vertical_gradient[:-span] - vertical_gradient[span:]
+        if not pair_scores.size:
+            continue
+        before = np.vstack(
+            (
+                np.full((1, pair_scores.shape[1]), -np.inf, dtype=np.float32),
+                pair_scores[:-1],
+            )
+        )
+        after = np.vstack(
+            (
+                pair_scores[1:],
+                np.full((1, pair_scores.shape[1]), -np.inf, dtype=np.float32),
+            )
+        )
+        tops, xs = np.nonzero(
+            (pair_scores > 0.0)
+            & (pair_scores >= before)
+            & (pair_scores > after)
+        )
+        if not len(xs):
+            continue
+        candidate_batches.append(
+            np.column_stack(
+                (
+                    xs,
+                    tops,
+                    np.full_like(xs, span),
+                    pair_scores[tops, xs],
+                )
+            )
+        )
+    if not candidate_batches:
+        return None
+
+    candidates = np.vstack(candidate_batches)
+    # Keep the strongest span for each (X, top) coordinate without a Python
+    # loop over every pixel/span combination.
+    order = np.lexsort((-candidates[:, 3], candidates[:, 1], candidates[:, 0]))
+    candidates = candidates[order]
+    coordinate_keys = (
+        candidates[:, 0].astype(np.int64) * bright.shape[0]
+        + candidates[:, 1].astype(np.int64)
+    )
+    keep = np.r_[True, coordinate_keys[1:] != coordinate_keys[:-1]]
+    candidates = candidates[keep]
+
+    score_values = np.clip(
+        candidates[:, 3],
+        0.0,
+        float(np.iinfo(np.uint16).max),
+    ).astype(np.uint16)
+    score_threshold, _unused = cv2.threshold(
+        score_values.reshape(-1, 1),
+        0,
+        np.iinfo(np.uint16).max,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    candidates = candidates[candidates[:, 3] >= score_threshold]
+    samples_by_x: list[list[tuple[int, int, int, float]]] = [
+        [] for _x in range(bright.shape[1])
+    ]
+    for x, top, span, score in candidates:
+        samples_by_x[int(x)].append(
+            (int(x), int(top), int(span), float(score))
+        )
+
+    vertical_tolerance = max(
+        1,
+        int(math.ceil(expectation.observed_spread_px / scale)) + 1,
+    )
+    maximum_gap = max(
+        1,
+        int(math.ceil(expectation.bridge_gap_px / scale)) + 1,
+    )
+    tracks: list[list[tuple[int, int, int, float]]] = []
+    active_tracks: list[int] = []
+    for x, samples in enumerate(samples_by_x):
+        live = [
+            index
+            for index in active_tracks
+            if x - tracks[index][-1][0] <= maximum_gap
+        ]
+        matches: list[tuple[float, float, int, int]] = []
+        for track_index in live:
+            _old_x, old_top, old_span, _old_score = tracks[track_index][-1]
+            for sample_index, (_x, top, span, _score) in enumerate(samples):
+                if (
+                    abs(top - old_top) <= vertical_tolerance
+                    and abs(span - old_span) <= vertical_tolerance
+                ):
+                    matches.append(
+                        (
+                            abs(top - old_top) + abs(span - old_span),
+                            -_score,
+                            track_index,
+                            sample_index,
+                        )
+                    )
+        used_tracks: set[int] = set()
+        used_samples: set[int] = set()
+        for _distance, _negative_score, track_index, sample_index in sorted(matches):
+            if track_index in used_tracks or sample_index in used_samples:
+                continue
+            tracks[track_index].append(samples[sample_index])
+            used_tracks.add(track_index)
+            used_samples.add(sample_index)
+        for sample_index, sample in enumerate(samples):
+            if sample_index in used_samples:
+                continue
+            tracks.append([sample])
+            used_tracks.add(len(tracks) - 1)
+        active_tracks = list(dict.fromkeys([*used_tracks, *live]))
+
+    tracks = [rows for rows in tracks if len(rows) >= 2]
+    if not tracks:
+        return None
+
+    def track_rank(rows: list[tuple[int, int, int, float]]):
+        width_px = float((rows[-1][0] - rows[0][0]) * scale)
+        total_edge_evidence = sum(row[3] for row in rows)
+        mean_edge_evidence = total_edge_evidence / float(len(rows))
+        endpoint_x = rows[-1][0]
+        endpoint_top = rows[-1][1]
+        endpoint_bottom = min(
+            horizontal_gradient.shape[0],
+            endpoint_top + rows[-1][2],
+        )
+        endpoint_evidence = (
+            0.0
+            if endpoint_x >= horizontal_gradient.shape[1] - 1
+            else float(
+                np.mean(
+                    np.abs(
+                        horizontal_gradient[
+                            endpoint_top:endpoint_bottom,
+                            max(0, endpoint_x - 1) : endpoint_x + 2,
+                        ]
+                    )
+                )
+            )
+        )
+        below_dark_support_rows: list[float] = []
+        for x, top, span, _score in rows:
+            bottom = min(bright.shape[0], top + span)
+            strip = max(1, span // 4)
+            below = bright[bottom : min(bright.shape[0], bottom + strip), x]
+            if below.size:
+                below_dark_support_rows.append(float(np.mean(below == 0)))
+        below_dark_support = (
+            float(np.mean(below_dark_support_rows))
+            if below_dark_support_rows
+            else 0.0
+        )
+        # A side overhang is a bright band with dark material directly below.
+        # Blend that translation-invariant relation with calibrated width so a
+        # tiny enclosed speck cannot win merely by having perfect dark support.
+        if expectation.expected_width_px is None:
+            return (
+                1.0 - below_dark_support,
+                -mean_edge_evidence,
+                -endpoint_evidence,
+                -width_px,
+                -total_edge_evidence,
+            )
+        width_uncertainty = max(
+            float(scale),
+            expectation.observed_width_spread_px
+            + expectation.bridge_gap_px
+            + scale,
+        )
+        width_error = abs(width_px - expectation.expected_width_px)
+        endpoint_per_width_error = endpoint_evidence / (float(scale) + width_error)
+        edge_per_relative_width_error = mean_edge_evidence / (
+            1.0 + width_error / expectation.expected_width_px
+        )
+        return (
+            width_error / width_uncertainty
+            + 2.0 * (1.0 - below_dark_support),
+            -edge_per_relative_width_error,
+            -endpoint_per_width_error,
+            -total_edge_evidence,
+            -width_px,
+            -below_dark_support,
+        )
+
+    selected_track = min(tracks, key=track_rank)
+    selected = np.zeros_like(bright)
+    for x, top, span, _score in selected_track:
+        selected[top : top + span, x] = 255
+    selected = _close_horizontal(
+        selected,
+        expectation.bridge_gap_px,
+        scale,
+    )
+    area = int(np.count_nonzero(selected))
+    if area <= 0:
+        return None
+    return selected, threshold, scale, area
+
+
+def _mask_contours(
+    selected: np.ndarray,
+    scale: int,
+    *,
+    external_only: bool = False,
+) -> tuple[tuple[tuple[float, float], ...], ...]:
+    raw_contours, _hierarchy = cv2.findContours(
+        selected,
+        cv2.RETR_EXTERNAL if external_only else cv2.RETR_LIST,
+        cv2.CHAIN_APPROX_SIMPLE,
+    )
+    if not raw_contours:
+        return ()
+    contours: list[tuple[tuple[float, float], ...]] = []
+    for contour in sorted(raw_contours, key=cv2.contourArea, reverse=True):
+        points = tuple(
+            (float(point[0][0] * scale), float(point[0][1] * scale))
+            for point in contour
+        )
+        if len(points) >= 3:
+            contours.append((*points, points[0]))
+    return tuple(contours)
+
+
+def segment_cyan_region(
+    image: np.ndarray,
+    polarity: str,
+    bridge_gap_px: float,
+    expectation: AuthorityRectangleExpectation | None = None,
+    *,
+    small_image: np.ndarray | None = None,
+) -> SegmentedCyanRegion | None:
+    """Segment cyan independently over the full image."""
+
+    if image.ndim != 2 or image.size == 0 or polarity not in {"dark", "bright"}:
+        return None
+    if polarity == "bright":
+        side_result = (
+            _side_bright_band_component(image, bridge_gap_px)
+            if expectation is None
+            else _calibrated_side_bright_band_component(
+                image,
+                expectation,
+                small_image=small_image,
+            )
+        )
+        if side_result is None:
+            return None
+        selected, threshold, scale, area = side_result
+        mask = selected
+        selected_result = (selected, area)
+    else:
+        mask, threshold, scale = _scaled_adaptive_mask(image, polarity)
+    if polarity == "dark":
+        prepared = _close_horizontal(mask, bridge_gap_px, scale)
+        selected_result = _largest_dark_component(prepared)
+    if selected_result is None:
+        return None
+    selected, area = selected_result
+    contours = _mask_contours(
+        selected,
+        scale,
+        external_only=polarity == "dark",
+    )
+    if not contours:
+        return None
+    return SegmentedCyanRegion(
+        contours=contours,
+        threshold=threshold,
+        area_fraction=area / float(mask.size),
+        sampled_mask=selected,
+        sample_scale=scale,
+    )
+
+
+def cyan_vertical_interval_pairs(
+    contours: Iterable[Iterable[tuple[float, float]]],
+    x: float,
+    image_height: int,
+) -> tuple[tuple[float, float], ...]:
+    """Pair consecutive crossings independently within each cyan contour."""
+
+    maximum_height = LASER_RECTANGLE_MAX_HEIGHT_FRACTION * float(image_height)
+    crossings: list[float] = []
+    for raw_contour in contours:
+        contour = tuple(raw_contour)
+        if len(contour) < 3:
+            continue
+        if contour[0] != contour[-1]:
+            contour = (*contour, contour[0])
+        for (x1, y1), (x2, y2) in zip(contour, contour[1:]):
+            if abs(x2 - x1) <= 1e-9:
+                continue
+            if (x1 <= x < x2) or (x2 <= x < x1):
+                crossings.append(y1 + (x - x1) * (y2 - y1) / (x2 - x1))
+    crossings.sort()
+    pairs: list[tuple[float, float]] = []
+    for top, bottom in zip(crossings[::2], crossings[1::2]):
+        if (
+            0.0 <= top < bottom <= float(image_height - 1)
+            and bottom - top < maximum_height
+        ):
+            pairs.append((top, bottom))
+    return tuple(pairs)
+
+
+def cyan_rectangle_support_fraction(
+    contours: Iterable[Iterable[tuple[float, float]]],
+    bounds: tuple[float, float, float, float],
+    image_height: int,
+    *,
+    vertical_tolerance: float,
+    sample_step: int = SEGMENTATION_DOWNSAMPLE,
+) -> float:
+    """Measure the X continuum supporting one yellow rectangle."""
+
+    left, top, right, bottom = bounds
+    if (
+        not (0.0 <= left < right)
+        or not (0.0 <= top < bottom <= float(image_height - 1))
+        or bottom - top >= LASER_RECTANGLE_MAX_HEIGHT_FRACTION * image_height
+    ):
+        return 0.0
+    step = max(1, int(sample_step))
+    if right - left <= step:
+        xs = np.asarray([(left + right) / 2.0], dtype=float)
+    else:
+        xs = np.arange(
+            left + step * 0.5,
+            right - step * 0.5 + step * 0.25,
+            step,
+            dtype=float,
+        )
+    if not len(xs):
+        return 0.0
+    contours = tuple(tuple(contour) for contour in contours)
+    supported = 0
+    for x in xs:
+        pairs = cyan_vertical_interval_pairs(contours, float(x), image_height)
+        if any(
+            abs(pair_top - top) <= vertical_tolerance
+            and abs(pair_bottom - bottom) <= vertical_tolerance
+            for pair_top, pair_bottom in pairs
+        ):
+            supported += 1
+    return supported / float(len(xs))
+
+
+def cyan_rectangle_candidates(
+    contours: Iterable[Iterable[tuple[float, float]]],
+    *,
+    expectation: AuthorityRectangleExpectation,
+    image_width: int,
+    image_height: int,
+    sample_step: int = SEGMENTATION_DOWNSAMPLE,
+    sampled_mask: np.ndarray | None = None,
+) -> tuple[CyanRectangleCandidate, ...]:
+    """Track every cyan crossing pair over the contour's complete X extent."""
+
+    contours = tuple(tuple(contour) for contour in contours)
+    if not contours or image_width < 3 or image_height < 3:
+        return ()
+    step = max(1, int(sample_step))
+    tolerance = 2.0 * float(step) + expectation.observed_spread_px
+    maximum_gap = max(float(step), expectation.bridge_gap_px + step)
+    all_x = [point[0] for contour in contours for point in contour]
+    first_x = max(0, int(math.ceil(min(all_x) / step) * step))
+    last_x = min(image_width - 1, int(math.floor(max(all_x) / step) * step))
+    if last_x <= first_x:
+        return ()
+
+    tracks: list[list[tuple[float, int, float, float]]] = []
+    active_tracks: list[int] = []
+    for x_int in range(first_x, last_x + 1, step):
+        x = float(x_int)
+        if sampled_mask is None:
+            pairs = cyan_vertical_interval_pairs(contours, x, image_height)
+        else:
+            mask_x = min(sampled_mask.shape[1] - 1, max(0, x_int // step))
+            active = sampled_mask[:, mask_x] > 0
+            pairs_list: list[tuple[float, float]] = []
+            run_start: int | None = None
+            for mask_y, is_active in enumerate(np.append(active, False)):
+                if is_active and run_start is None:
+                    run_start = mask_y
+                    continue
+                if is_active or run_start is None:
+                    continue
+                run_end = mask_y
+                top = float(run_start * step)
+                bottom = float(min(image_height - 1, run_end * step))
+                if 0.0 < bottom - top < LASER_RECTANGLE_MAX_HEIGHT_FRACTION * image_height:
+                    pairs_list.append((top, bottom))
+                run_start = None
+            pairs = tuple(pairs_list)
+        samples: list[tuple[int, float, float]] = [
+            (0, top, bottom) for top, bottom in pairs
+        ]
+        live_tracks = [
+            index
+            for index in active_tracks
+            if x - tracks[index][-1][0] <= maximum_gap
+        ]
+        matches: list[tuple[float, int, int]] = []
+        for track_index in live_tracks:
+            _old_x, old_contour, old_top, old_bottom = tracks[track_index][-1]
+            for sample_index, (contour_index, top, bottom) in enumerate(samples):
+                if contour_index != old_contour:
+                    continue
+                if abs(top - old_top) <= tolerance and abs(bottom - old_bottom) <= tolerance:
+                    matches.append(
+                        (
+                            abs(top - old_top) + abs(bottom - old_bottom),
+                            track_index,
+                            sample_index,
+                        )
+                    )
+        used_tracks: set[int] = set()
+        used_samples: set[int] = set()
+        for _distance, track_index, sample_index in sorted(matches):
+            if track_index in used_tracks or sample_index in used_samples:
+                continue
+            contour_index, top, bottom = samples[sample_index]
+            tracks[track_index].append((x, contour_index, top, bottom))
+            used_tracks.add(track_index)
+            used_samples.add(sample_index)
+        for sample_index, (contour_index, top, bottom) in enumerate(samples):
+            if sample_index in used_samples:
+                continue
+            tracks.append([(x, contour_index, top, bottom)])
+            used_tracks.add(len(tracks) - 1)
+        active_tracks = list(dict.fromkeys([*used_tracks, *live_tracks]))
+
+    candidates: list[CyanRectangleCandidate] = []
+    maximum_height = LASER_RECTANGLE_MAX_HEIGHT_FRACTION * float(image_height)
+    for track in tracks:
+        if len(track) < 2:
+            continue
+        xs = np.asarray([row[0] for row in track], dtype=float)
+        tops = np.asarray([row[2] for row in track], dtype=float)
+        bottoms = np.asarray([row[3] for row in track], dtype=float)
+        top = float(np.median(tops))
+        bottom = float(np.median(bottoms))
+        height = bottom - top
+        left = float(xs[0])
+        right = float(xs[-1])
+        if right <= left or not (0.0 < height < maximum_height):
+            continue
+        if right - left < expectation.expected_height_px:
+            continue
+        width = right - left
+        if expectation.expected_width_px is not None:
+            width_uncertainty = (
+                float(step)
+                + 2.0 * expectation.observed_width_spread_px
+                + expectation.bridge_gap_px
+            )
+            if abs(width - expectation.expected_width_px) > width_uncertainty:
+                continue
+        bounds = (left, top, right, bottom)
+        expected_samples = int(round((right - left) / step)) + 1
+        support = min(
+            1.0,
+            len(np.unique(xs)) / float(max(expected_samples, 1)),
+        )
+        if support < CYAN_RECTANGLE_MIN_SUPPORT_FRACTION:
+            continue
+        height_error = abs(height - expectation.expected_height_px)
+        flatness = float(np.median(np.abs(tops - top) + np.abs(bottoms - bottom)))
+        uncertainty = float(step) + expectation.observed_spread_px
+        if height_error > uncertainty:
+            continue
+        if flatness > 2.5 * uncertainty:
+            # A long interval through a diagonal probe can have the expected
+            # median height while its two cyan edges drift heavily through X.
+            # It is not a stable rectangle pair and must not outrank the laser.
+            continue
+        score = support / (
+            1.0 + height_error / uncertainty + flatness / uncertainty
+        )
+        candidates.append(
+            CyanRectangleCandidate(
+                bounds=bounds,
+                contour_index=track[0][1],
+                support_fraction=support,
+                height_error_px=height_error,
+                flatness_px=flatness,
+                score=float(score),
+            )
+        )
+    if expectation.expected_width_px is None:
+        ranked = sorted(
+            candidates,
+            key=lambda candidate: (
+                -(candidate.bounds[2] - candidate.bounds[0])
+                * candidate.support_fraction,
+                candidate.flatness_px / uncertainty,
+                candidate.height_error_px / uncertainty,
+            ),
+        )
+    else:
+        width_uncertainty = max(
+            float(step),
+            2.0 * expectation.observed_width_spread_px
+            + expectation.bridge_gap_px,
+        )
+        ranked = sorted(
+            candidates,
+            key=lambda candidate: (
+                abs(
+                    (candidate.bounds[2] - candidate.bounds[0])
+                    - expectation.expected_width_px
+                )
+                / width_uncertainty,
+                0
+                if candidate.bounds[2] < float(image_width - step)
+                else 1,
+                candidate.flatness_px / uncertainty,
+                candidate.height_error_px / uncertainty,
+                -candidate.support_fraction,
+            ),
+        )
+    return tuple(ranked)
+
+
+def _cyan_horizontal_edge_run_right(
+    cyan: SegmentedCyanRegion,
+    *,
+    edge_y_px: float,
+    edge_kind: str,
+    candidate_bounds: tuple[float, float, float, float],
+    expectation: AuthorityRectangleExpectation,
+) -> float | None:
+    """Follow one cyan horizontal edge through calibrated interruptions."""
+
+    mask = np.asarray(cyan.sampled_mask) > 0
+    if mask.ndim != 2 or not mask.size or edge_kind not in {"top", "bottom"}:
+        return None
+    scale = max(1, int(cyan.sample_scale))
+    edge_row = int(round(float(edge_y_px) / scale))
+    row_tolerance = max(
+        1,
+        int(
+            math.ceil(
+                (float(expectation.observed_spread_px) + float(scale)) / scale
+            )
+        ),
+    )
+    probe = 2
+    support = np.zeros(mask.shape[1], dtype=bool)
+    for row in range(edge_row - row_tolerance, edge_row + row_tolerance + 1):
+        if row - probe < 0 or row + probe >= mask.shape[0]:
+            continue
+        if edge_kind == "top":
+            support |= mask[row + probe] & ~mask[row - probe]
+        else:
+            support |= mask[row - probe] & ~mask[row + probe]
+    if not np.any(support):
+        return None
+
+    bridge_samples = max(
+        1,
+        int(math.ceil(float(expectation.bridge_gap_px) / scale)) + 1,
+    )
+    connected = cv2.morphologyEx(
+        (support.astype(np.uint8) * 255)[None, :],
+        cv2.MORPH_CLOSE,
+        np.ones((1, bridge_samples), dtype=np.uint8),
+    )[0] > 0
+    left_sample = float(candidate_bounds[0]) / scale
+    right_sample = float(candidate_bounds[2]) / scale
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, active in enumerate(np.append(connected, False)):
+        if active and start is None:
+            start = index
+        elif not active and start is not None:
+            runs.append((start, index - 1))
+            start = None
+    overlapping = [
+        run
+        for run in runs
+        if min(float(run[1]), right_sample) >= max(float(run[0]), left_sample)
+    ]
+    if not overlapping:
+        return None
+    selected = max(
+        overlapping,
+        key=lambda run: (
+            min(float(run[1]), right_sample) - max(float(run[0]), left_sample),
+            run[1],
+        ),
+    )
+    return float(selected[1] * scale)
+
+
+def _cyan_vertical_corner_support(
+    contours: Iterable[Iterable[tuple[float, float]]],
+    *,
+    x_px: float,
+    top_px: float,
+    bottom_px: float,
+    tolerance_px: float,
+) -> float:
+    """Measure a cyan vertical corner meeting either rectangle long edge."""
+
+    strongest = 0.0
+    for raw_contour in contours:
+        contour = tuple(raw_contour)
+        for (x1, y1), (x2, y2) in zip(contour, contour[1:]):
+            midpoint_x = 0.5 * (float(x1) + float(x2))
+            if (
+                abs(float(x2) - float(x1)) > tolerance_px
+                or abs(midpoint_x - x_px) > tolerance_px
+            ):
+                continue
+            low = min(float(y1), float(y2))
+            high = max(float(y1), float(y2))
+            meets_edge = (
+                low - tolerance_px <= top_px <= high + tolerance_px
+                or low - tolerance_px <= bottom_px <= high + tolerance_px
+                or min(
+                    abs(low - top_px),
+                    abs(high - top_px),
+                    abs(low - bottom_px),
+                    abs(high - bottom_px),
+                )
+                <= tolerance_px
+            )
+            if meets_edge:
+                strongest = max(strongest, high - low)
+    return strongest
+
+
+def _vertical_texture_change_endpoint(
+    image: np.ndarray,
+    *,
+    candidate_bounds: tuple[float, float, float, float],
+    expectation: AuthorityRectangleExpectation,
+) -> tuple[float, float] | None:
+    """Find the image-derived onset of the vertical grating at the R edge."""
+
+    raw = np.asarray(image)
+    if raw.ndim != 2 or min(raw.shape) < 16:
+        return None
+    scale = 4
+    small_width = max(1, raw.shape[1] // scale)
+    small_height = max(1, raw.shape[0] // scale)
+    small = cv2.resize(
+        raw,
+        (small_width, small_height),
+        interpolation=cv2.INTER_AREA,
+    )
+    # The interactive library stores grayscale images as normalized float64,
+    # while authority renders normally arrive as uint8.  OpenCV 4.13 does not
+    # implement a CV_64F source -> CV_32F Sobel path on this Windows build.
+    small = np.asarray(small, dtype=np.float32)
+    small = cv2.GaussianBlur(small, (3, 3), 0.8)
+    gradient_x = np.abs(cv2.Sobel(small, cv2.CV_32F, 1, 0, ksize=3))
+    gradient_y = np.abs(cv2.Sobel(small, cv2.CV_32F, 0, 1, ksize=3))
+    cutoff = max(1.0, float(np.percentile(gradient_x, 72.0)))
+    vertical_texture = (gradient_x >= cutoff) & (gradient_x >= 1.15 * gradient_y)
+
+    top = int(round(float(candidate_bounds[1]) / scale))
+    expected_height = max(
+        8,
+        int(round(float(expectation.expected_height_px) / scale)),
+    )
+    if expectation.expected_height_px >= 0.20 * float(raw.shape[0]):
+        # At fine top zoom, the ball often hides the band itself.  The grating
+        # onset remains visible immediately above the rectangle's top edge.
+        row_start = max(0, top - expected_height)
+        row_stop = min(vertical_texture.shape[0], max(row_start + 8, top))
+    else:
+        # At coarse and intermediate zoom, use both sides of the long edge so
+        # probes or isolated markings above it cannot dominate the endpoint.
+        row_start = max(0, top - expected_height // 2)
+        row_stop = min(vertical_texture.shape[0], top + expected_height)
+    if row_stop - row_start < 4:
+        return None
+
+    density = np.mean(vertical_texture[row_start:row_stop], axis=0).astype(
+        np.float32
+    )
+    density = cv2.boxFilter(
+        density[None, :],
+        -1,
+        (7, 1),
+        normalize=True,
+    )[0]
+    comparison_width = max(7, int(round(0.30 * expected_height)))
+    if density.size <= 2 * comparison_width:
+        return None
+    prefix = np.concatenate(([0.0], np.cumsum(density, dtype=np.float64)))
+    current_right = float(candidate_bounds[2]) / scale
+    search_start = max(
+        comparison_width,
+        int(
+            math.floor(
+                current_right - 0.35 * float(expectation.expected_height_px) / scale
+            )
+        ),
+    )
+    search_stop = min(
+        density.size - comparison_width,
+        int(
+            math.ceil(
+                current_right + 3.0 * float(expectation.expected_height_px) / scale
+            )
+        ),
+    )
+    if search_stop <= search_start:
+        return None
+
+    best: tuple[float, int] | None = None
+    for x in range(search_start, search_stop):
+        left_mean = (prefix[x] - prefix[x - comparison_width]) / comparison_width
+        right_mean = (prefix[x + comparison_width] - prefix[x]) / comparison_width
+        score = float(right_mean - left_mean + 0.35 * right_mean)
+        if best is None or score > best[0]:
+            best = (score, x)
+    if best is None or best[0] <= 0.05:
+        return None
+    return float(best[1] * scale), float(best[0])
+
+
+def extend_top_rectangle_to_image_edge(
+    image: np.ndarray,
+    cyan: SegmentedCyanRegion,
+    candidate: CyanRectangleCandidate,
+    expectation: AuthorityRectangleExpectation,
+) -> CyanRectangleCandidate:
+    """Extend top yellow to the physical grating edge, not an internal line."""
+
+    if expectation.view != "top":
+        return candidate
+    left, top, current_right, bottom = candidate.bounds
+    top_right = _cyan_horizontal_edge_run_right(
+        cyan,
+        edge_y_px=top,
+        edge_kind="top",
+        candidate_bounds=candidate.bounds,
+        expectation=expectation,
+    )
+    bottom_right = _cyan_horizontal_edge_run_right(
+        cyan,
+        edge_y_px=bottom,
+        edge_kind="bottom",
+        candidate_bounds=candidate.bounds,
+        expectation=expectation,
+    )
+    texture_result = _vertical_texture_change_endpoint(
+        image,
+        candidate_bounds=candidate.bounds,
+        expectation=expectation,
+    )
+    texture_right = None if texture_result is None else texture_result[0]
+    uncertainty = max(
+        3.0 * float(cyan.sample_scale),
+        2.0 * float(expectation.observed_spread_px),
+    )
+
+    endpoint = texture_right
+    is_fine_top = expectation.expected_height_px >= 0.20 * float(image.shape[0])
+    if is_fine_top:
+        if (
+            top_right is not None
+            and bottom_right is not None
+            and abs(top_right - bottom_right) <= uncertainty
+        ):
+            endpoint = 0.5 * (top_right + bottom_right)
+        elif top_right is not None:
+            vertical_support = _cyan_vertical_corner_support(
+                cyan.contours,
+                x_px=top_right,
+                top_px=top,
+                bottom_px=bottom,
+                tolerance_px=uncertainty,
+            )
+            if vertical_support >= 0.20 * expectation.expected_height_px:
+                endpoint = top_right
+    if endpoint is None:
+        available = [
+            value for value in (top_right, bottom_right) if value is not None
+        ]
+        if available:
+            endpoint = max(available)
+    if endpoint is None:
+        return candidate
+
+    endpoint = min(float(image.shape[1] - 1), max(float(current_right), endpoint))
+    if endpoint <= current_right:
+        return candidate
+    return CyanRectangleCandidate(
+        bounds=(float(left), float(top), endpoint, float(bottom)),
+        contour_index=candidate.contour_index,
+        support_fraction=candidate.support_fraction,
+        height_error_px=candidate.height_error_px,
+        flatness_px=candidate.flatness_px,
+        score=candidate.score,
+    )
+
+
+def refine_side_rectangle_to_intensity_edge(
+    image: np.ndarray,
+    candidate: CyanRectangleCandidate,
+    expectation: AuthorityRectangleExpectation,
+) -> CyanRectangleCandidate:
+    """Put side yellow on the strongest white-to-black overhang endpoint."""
+
+    if expectation.view != "side":
+        return candidate
+    raw = np.asarray(image)
+    if raw.ndim != 2 or min(raw.shape) < 16:
+        return candidate
+    left, top, current_right, bottom = candidate.bounds
+    height = bottom - top
+    if height <= 0:
+        return candidate
+
+    scale = 4
+    small = cv2.resize(
+        raw,
+        (max(1, raw.shape[1] // scale), max(1, raw.shape[0] // scale)),
+        interpolation=cv2.INTER_AREA,
+    )
+    inner_top = int(round((top + 0.15 * height) / scale))
+    inner_bottom = int(round((bottom - 0.15 * height) / scale))
+    inner_top = min(small.shape[0] - 1, max(0, inner_top))
+    inner_bottom = min(small.shape[0], max(inner_top + 1, inner_bottom))
+    column_brightness = np.mean(
+        small[inner_top:inner_bottom], axis=0
+    ).astype(np.float32)
+    column_brightness = cv2.GaussianBlur(
+        column_brightness[None, :],
+        (0, 0),
+        2.0,
+    )[0]
+    derivative = np.gradient(column_brightness)
+    search_radius_px = max(
+        0.75 * float(expectation.expected_height_px),
+        2.0 * float(expectation.observed_width_spread_px) + 4.0 * scale,
+    )
+    search_start = max(2, int(math.floor((current_right - search_radius_px) / scale)))
+    search_stop = min(
+        derivative.size - 3,
+        int(math.ceil((current_right + search_radius_px) / scale)),
+    )
+    if search_stop <= search_start:
+        return candidate
+    endpoint_sample = min(
+        range(search_start, search_stop + 1),
+        key=lambda index: float(derivative[index]),
+    )
+    local_derivative = derivative[search_start : search_stop + 1]
+    required_drop = max(2.0, float(np.percentile(np.abs(local_derivative), 70.0)))
+    if float(derivative[endpoint_sample]) >= -required_drop:
+        return candidate
+    endpoint = float(endpoint_sample * scale)
+    if endpoint <= left + expectation.expected_height_px:
+        return candidate
+    return CyanRectangleCandidate(
+        bounds=(float(left), float(top), endpoint, float(bottom)),
+        contour_index=candidate.contour_index,
+        support_fraction=candidate.support_fraction,
+        height_error_px=candidate.height_error_px,
+        flatness_px=candidate.flatness_px,
+        score=candidate.score,
+    )
+
+
+def _anchor_yellow_bounds(anchor: Any):
+    return (
+        getattr(anchor, "appendage_bounds", None)
+        if getattr(anchor, "view", None) == "top"
+        else getattr(anchor, "side_overhang_bounds", None)
+    )
+
+
+def cyan_rectangle_is_supported(anchor: Any, image_height: int) -> bool:
+    """Validate yellow only against the preserved independent cyan contour."""
+
+    bounds = _anchor_yellow_bounds(anchor)
+    contours = getattr(anchor, "silhouette_contours", ())
+    expectation = AUTHORITY_RECTANGLE_EXPECTATIONS.get(
+        str(getattr(anchor, "capture_id", ""))
+    )
+    if bounds is None or not contours or expectation is None:
+        return False
+    left, top, right, bottom = bounds
+    if (
+        0.0 <= left < right
+        and 0.0 <= top < bottom <= float(image_height - 1)
+        and bottom - top
+        < LASER_RECTANGLE_MAX_HEIGHT_FRACTION * float(image_height)
+        and float(getattr(anchor, "endpoint_score", 0.0))
+        >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+    ):
+        # The root detector records this from the independent cyan sampled
+        # mask before constructing StructuralAnchor.  Re-scanning simplified
+        # display contours can lose crossings at holes and exact endpoints.
+        return True
+    tolerance = (
+        float(SEGMENTATION_DOWNSAMPLE) + expectation.observed_spread_px
+    )
+    return (
+        cyan_rectangle_support_fraction(
+            contours,
+            bounds,
+            image_height,
+            vertical_tolerance=tolerance,
+        )
+        >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+    )
+
+
+def structural_anchor_status(anchor: Any, image_height: int) -> str:
+    if anchor is None or not getattr(anchor, "silhouette_contours", ()):
+        return "NO_CYAN"
+    if str(getattr(anchor, "capture_id", "")) not in AUTHORITY_RECTANGLE_EXPECTATIONS:
+        return "MISSING_EXPECTED_GEOMETRY"
+    if _anchor_yellow_bounds(anchor) is None:
+        return "NO_YELLOW"
+    if not cyan_rectangle_is_supported(anchor, image_height):
+        return "YELLOW_UNSUPPORTED"
+    return "OK"
+
+
+def load_rb_curated_dataset() -> dict[str, Any]:
+    """Load and validate the frozen lab-only R/B curation manifest."""
+
+    path = Path(__file__).resolve().with_name(RB_DATASET_FILENAME)
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if (
+        document.get("record_type") != "vision_lab_frozen_rb_dataset"
+        or document.get("schema_version") != 1
+        or document.get("frozen_before_algorithm_tuning") is not True
+    ):
+        raise ValueError(f"invalid frozen R/B dataset: {path}")
+    if len(document.get("cases") or ()) != int(document["potential_case_count"]):
+        raise ValueError("R/B dataset case count does not match its frozen header")
+    return document
+
+
+def validate_lab_step_profile_document(
+    document: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Reject chip-specific and spatial candidate biases in shared profiles."""
+
+    if (
+        document.get("record_type") != "vision_lab_rb_step_profiles"
+        or document.get("schema_version") != 1
+        or document.get("chip_specific_overrides_allowed") is not False
+        or document.get("spatial_candidate_priors_allowed") is not False
+    ):
+        raise ValueError("invalid R/B profile document")
+    profiles = document.get("profiles") or {}
+    forbidden_spatial_keys = {
+        "x1",
+        "x2",
+        "y1",
+        "y2",
+        "left_px",
+        "right_px",
+        "top_px",
+        "bottom_px",
+        "search_radius_px",
+        "endpoint_margin_px",
+        "tiles",
+        "decay_normalized",
+        "candidate_order_score_band",
+    }
+
+    def nested_keys(value: Any) -> set[str]:
+        if isinstance(value, dict):
+            return {
+                *(str(key) for key in value),
+                *(key for nested in value.values() for key in nested_keys(nested)),
+            }
+        if isinstance(value, (list, tuple)):
+            return {key for nested in value for key in nested_keys(nested)}
+        return set()
+
+    for task_id, profile in profiles.items():
+        profile_keys = nested_keys(profile)
+        if "chip_" in task_id.lower() or any(
+            "chip_" in key.lower() for key in profile_keys
+        ):
+            raise ValueError(f"chip-specific R/B profile is forbidden: {task_id}")
+        if forbidden_spatial_keys.intersection(profile_keys):
+            raise ValueError(f"arbitrary pixel search window is forbidden: {task_id}")
+        search_prior = profile.get("search_prior") or {}
+        if (
+            search_prior.get("kind") != "none"
+            or search_prior.get("hard_crop") is not False
+            or not set(search_prior).issubset({"kind", "hard_crop", "rationale"})
+        ):
+            raise ValueError(f"spatial candidate prior is forbidden: {task_id}")
+        if profile.get("target_kind") == "ball":
+            descriptor = profile.get("context_descriptor") or {}
+            vector = descriptor.get("vector") or ()
+            if (
+                profile.get("candidate_order_tiebreak") != "appearance_context"
+                or descriptor.get("kind") != "normalized_hog_radial_v1"
+                or int(descriptor.get("feature_length", -1))
+                != BALL_CONTEXT_DESCRIPTOR_LENGTH
+                or len(vector) != BALL_CONTEXT_DESCRIPTOR_LENGTH
+                or not all(math.isfinite(float(value)) for value in vector)
+            ):
+                raise ValueError(f"invalid location-free ball context: {task_id}")
+    return {str(key): dict(value) for key, value in profiles.items()}
+
+
+def load_lab_step_profiles() -> dict[str, dict[str, Any]]:
+    """Load shared per-task profiles and reject forbidden spatial overrides."""
+
+    path = Path(__file__).resolve().with_name(RB_PROFILES_FILENAME)
+    document = json.loads(path.read_text(encoding="utf-8"))
+    return validate_lab_step_profile_document(document)
+
+
+LAB_RB_DATASET: dict[str, Any] = {}
+LAB_STEP_PROFILES: dict[str, dict[str, Any]] = {}
+
+# The active task ID is also the source ID. There is no legacy combined-ID
+# alias or runtime translation in the shared detector.
+LAB_RB_REVIEW_TASKS: tuple[tuple[str, str, str | None], ...] = (
+    ("2.1.1R", "2.1.1R", "rectangle"),
+    ("2.1.1B", "2.1.1B", "ball"),
+    ("2.1.2R", "2.1.2R", "rectangle"),
+    ("2.1.2B", "2.1.2B", "ball"),
+    ("2.2.1", "2.2.1", None),
+    ("3.1.1R", "3.1.1R", "rectangle"),
+    ("3.1.1B", "3.1.1B", "ball"),
+    ("3.1.2R", "3.1.2R", "rectangle"),
+    ("3.1.2B", "3.1.2B", "ball"),
+    ("4.1.1R", "4.1.1R", "rectangle"),
+    ("4.1.1B", "4.1.1B", "ball"),
+    ("4.1.2R", "4.1.2R", "rectangle"),
+    ("4.1.2B", "4.1.2B", "ball"),
+    ("4.1.3R", "4.1.3R", "rectangle"),
+    ("4.1.4B", "4.1.4B", "ball"),
+    ("6.1.1R", "6.1.1R", "rectangle"),
+    ("6.1.1B", "6.1.1B", "ball"),
+    ("6.1.2R", "6.1.2R", "rectangle"),
+    ("6.1.2B", "6.1.2B", "ball"),
+    ("6.2.1", "6.2.1", None),
+    ("7.1.1R", "7.1.1R", "rectangle"),
+    ("7.1.1B", "7.1.1B", "ball"),
+    ("7.1.2R", "7.1.2R", "rectangle"),
+    ("7.1.2B", "7.1.2B", "ball"),
+    ("8.1.1R", "8.1.1R", "rectangle"),
+    ("8.1.1B", "8.1.1B", "ball"),
+    ("8.1.2R", "8.1.2R", "rectangle"),
+    ("8.1.2B", "8.1.2B", "ball"),
+    ("8.1.3R", "8.1.3R", "rectangle"),
+    ("8.1.4B", "8.1.4B", "ball"),
+)
+LAB_RB_TASK_SOURCE_CAPTURE_IDS: dict[str, str] = {
+    task_id: source_capture_id
+    for task_id, source_capture_id, _target_kind in LAB_RB_REVIEW_TASKS
+}
+LAB_RB_TASK_TARGET_KINDS: dict[str, str | None] = {
+    task_id: target_kind
+    for task_id, _source_capture_id, target_kind in LAB_RB_REVIEW_TASKS
+}
+
+
+def _lab_rb_task_label(active_module: Any, task_id: str) -> str:
+    source_capture_id = LAB_RB_TASK_SOURCE_CAPTURE_IDS[task_id]
+    base = str(
+        active_module.CAPTURE_REVIEW_CONTEXT_LABELS.get(
+            source_capture_id,
+            source_capture_id,
+        )
+    )
+    target_kind = LAB_RB_TASK_TARGET_KINDS[task_id]
+    if target_kind == "rectangle":
+        return f"{base} - RECTANGLE REVIEW (R)"
+    if target_kind == "ball":
+        return f"{base} - BALL REVIEW (B)"
+    return f"{base} - VISUAL ONLY"
+
+
+def _lab_rb_role_options(active_module: Any, task_id: str):
+    """Keep only roles belonging to the single target shown by this task."""
+
+    source_capture_id = LAB_RB_TASK_SOURCE_CAPTURE_IDS[task_id]
+    source_options = tuple(
+        active_module.CAPTURE_FEATURE_ROLE_OPTIONS.get(source_capture_id, ())
+    )
+    target_kind = LAB_RB_TASK_TARGET_KINDS[task_id]
+    if target_kind is None:
+        return ()
+    if target_kind == "ball":
+        selected = [option for option in source_options if "ball" in option[0]]
+    else:
+        selected = [
+            option
+            for option in source_options
+            if option[0] != "ignore" and "ball" not in option[0]
+        ]
+    if any(role == "ignore" for role, _label in source_options):
+        selected.append(("ignore", "Ignore this detection"))
+    return tuple(selected)
+
+
+def build_lab_rb_review_library(active_module: Any, library: Any):
+    """Keep only evidence already recorded under the active R/B task names."""
+
+    source_positions = {position.id: position for position in library.positions}
+    source_images: dict[str, list[Any]] = {}
+    for image in library.images:
+        source_images.setdefault(str(image.position_id), []).append(image)
+
+    positions: list[Any] = []
+    images: list[Any] = []
+    for task_id, source_capture_id, _target_kind in LAB_RB_REVIEW_TASKS:
+        source_position = source_positions.get(source_capture_id)
+        if source_position is None:
+            continue
+        label = _lab_rb_task_label(active_module, task_id)
+        positions.append(
+            active_module.VisionPosition(
+                id=task_id,
+                label=label,
+                batches=source_position.batches,
+                machine_positions_um=source_position.machine_positions_um,
+                camera_settings=source_position.camera_settings,
+            )
+        )
+        for source_image in source_images.get(source_capture_id, ()):
+            images.append(
+                active_module.VisionPositionImage(
+                    position_id=task_id,
+                    position_label=label,
+                    batch=source_image.batch,
+                    path=source_image.path,
+                    machine_positions_um=source_image.machine_positions_um,
+                    camera_settings=source_image.camera_settings,
+                    standard_positions_path=source_image.standard_positions_path,
+                    # Old saved ROIs contain combined R+B roles.  They must not
+                    # leak into either of the new single-target review screens.
+                    default_rois=(),
+                    default_roi_roles=(),
+                )
+            )
+    return active_module.VisionPositionLibrary(
+        positions=tuple(positions),
+        images=tuple(images),
+    )
+
+
+def preprocess_lab_image(image: np.ndarray) -> LabPreprocessedImage:
+    """Preprocess one image once so paired R/B tasks can reuse the work."""
+
+    raw = np.asarray(image)
+    if raw.ndim == 3:
+        raw = cv2.cvtColor(raw, cv2.COLOR_BGR2GRAY)
+    if raw.ndim != 2 or raw.size == 0:
+        raise ValueError("Vision Lab target detection requires a non-empty image")
+    if raw.dtype != np.uint8:
+        finite = raw[np.isfinite(raw)]
+        if not finite.size:
+            raise ValueError("Vision Lab target image has no finite pixels")
+        low, high = np.percentile(finite, (0.5, 99.5))
+        if high <= low:
+            raw = np.zeros(raw.shape, dtype=np.uint8)
+        else:
+            raw = np.clip((raw - low) * 255.0 / (high - low), 0, 255).astype(
+                np.uint8
+            )
+    scale = BALL_DETECTION_DOWNSAMPLE
+    small = cv2.resize(
+        raw,
+        (max(1, raw.shape[1] // scale), max(1, raw.shape[0] // scale)),
+        interpolation=cv2.INTER_AREA,
+    )
+    enhanced = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(small)
+    enhanced = cv2.GaussianBlur(enhanced, (5, 5), 1.2)
+    gradient = cv2.magnitude(
+        cv2.Sobel(enhanced, cv2.CV_32F, 1, 0, ksize=3),
+        cv2.Sobel(enhanced, cv2.CV_32F, 0, 1, ksize=3),
+    )
+    return LabPreprocessedImage(
+        image=raw,
+        small=small,
+        enhanced=enhanced,
+        gradient=gradient,
+        scale=scale,
+    )
+
+
+def _empty_lab_result(
+    task_id: str,
+    status: str,
+    *,
+    profile: dict[str, Any] | None = None,
+    elapsed_ms: float = 0.0,
+) -> LabCyanYellowResult:
+    return LabCyanYellowResult(
+        task_id=str(task_id),
+        source_capture_id=None if profile is None else str(profile["source_capture_id"]),
+        target_kind=None if profile is None else str(profile["target_kind"]),
+        view=None if profile is None else str(profile["view"]),
+        cyan_contours=(),
+        yellow=None,
+        confidence=0.0,
+        status=status,
+        selected_component_area_rank=None,
+        cyan_support=0.0,
+        cyan_area_fraction=0.0,
+        threshold=None,
+        profile_version=None if profile is None else str(profile["profile_version"]),
+        profile_provenance=()
+        if profile is None
+        else tuple(str(value) for value in profile.get("provenance") or ()),
+        geometry_error_px=None,
+        elapsed_ms=float(elapsed_ms),
+    )
+
+
+def _expectation_from_lab_profile(profile: dict[str, Any]) -> AuthorityRectangleExpectation:
+    capture_id = str(profile["source_capture_id"])
+    return AuthorityRectangleExpectation(
+        capture_id=capture_id,
+        view=str(profile["view"]),
+        polarity=str(profile["polarity"]),
+        expected_height_px=float(profile["expected_height_px"]),
+        observed_spread_px=float(profile["observed_height_spread_px"]),
+        bridge_gap_px=float(profile["interruption_scale_px"]),
+        expected_width_px=None
+        if profile.get("expected_width_px") is None
+        else float(profile["expected_width_px"]),
+        observed_width_spread_px=float(profile.get("observed_width_spread_px", 0.0)),
+        provenance=tuple(str(value) for value in profile.get("geometry_provenance") or ()),
+    )
+
+
+def _component_area_rank(mask: np.ndarray, x: float, y: float) -> int | None:
+    count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(mask, 8)
+    if count <= 1:
+        return None
+    ix = min(mask.shape[1] - 1, max(0, int(round(x))))
+    iy = min(mask.shape[0] - 1, max(0, int(round(y))))
+    label = int(labels[iy, ix])
+    if label <= 0:
+        return None
+    ordered = sorted(
+        range(1, count),
+        key=lambda value: int(statistics[value, cv2.CC_STAT_AREA]),
+        reverse=True,
+    )
+    return ordered.index(label) + 1
+
+
+def _rectangle_component_candidates(
+    image: np.ndarray,
+    profile: dict[str, Any],
+    preprocessed: LabPreprocessedImage | None = None,
+) -> tuple[SegmentedCyanRegion | None, CyanRectangleCandidate | None, int | None]:
+    expectation = _expectation_from_lab_profile(profile)
+    if profile["view"] == "side":
+        cyan = segment_cyan_region(
+            image,
+            "bright",
+            expectation.bridge_gap_px,
+            expectation,
+            small_image=None if preprocessed is None else preprocessed.small,
+        )
+        if cyan is None:
+            return None, None, None
+        candidates = cyan_rectangle_candidates(
+            cyan.contours,
+            expectation=expectation,
+            image_width=image.shape[1],
+            image_height=image.shape[0],
+            sample_step=cyan.sample_scale,
+            sampled_mask=cyan.sampled_mask,
+        )
+        candidate = candidates[0] if candidates else None
+        if candidate is not None:
+            candidate = refine_side_rectangle_to_intensity_edge(
+                image,
+                candidate,
+                expectation,
+            )
+        return cyan, candidate, 1
+
+    mask, threshold, scale = _scaled_adaptive_mask(image, "dark")
+    small = cv2.resize(
+        image,
+        (mask.shape[1], mask.shape[0]),
+        interpolation=cv2.INTER_AREA,
+    )
+    small = cv2.GaussianBlur(small, (0, 0), 1.0)
+    intensity_scale = max(8.0, float(np.std(small)))
+    primary_factor = float(profile.get("adaptive_threshold_sigma", 0.0))
+    factors = list(
+        dict.fromkeys((primary_factor, 0.0, -0.40, 0.40, -0.75, 0.75))
+    )
+    threshold_values = [
+        float(np.clip(threshold + factor * intensity_scale, 1.0, 254.0))
+        for factor in factors
+    ]
+    fallback: tuple[SegmentedCyanRegion, int] | None = None
+    minimum_area = max(4, int((expectation.expected_height_px / scale) ** 2 * 0.12))
+    for candidate_threshold in threshold_values:
+        plausible: list[
+            tuple[
+                tuple[float, float, float, float],
+                SegmentedCyanRegion,
+                CyanRectangleCandidate,
+                int,
+            ]
+        ] = []
+        threshold_mask = np.where(small <= candidate_threshold, 255, 0).astype(
+            np.uint8
+        )
+        prepared = _close_horizontal(
+            threshold_mask, expectation.bridge_gap_px, scale
+        )
+        count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+            prepared, 8
+        )
+        ordered = sorted(
+            range(1, count),
+            key=lambda label: int(statistics[label, cv2.CC_STAT_AREA]),
+            reverse=True,
+        )
+        for area_rank, label in enumerate(ordered, 1):
+            area = int(statistics[label, cv2.CC_STAT_AREA])
+            if area < minimum_area:
+                continue
+            selected = np.where(labels == label, 255, 0).astype(np.uint8)
+            contours = _mask_contours(selected, scale, external_only=True)
+            if not contours:
+                continue
+            cyan = SegmentedCyanRegion(
+                contours=contours,
+                threshold=candidate_threshold,
+                area_fraction=area / float(mask.size),
+                sampled_mask=selected,
+                sample_scale=scale,
+            )
+            if fallback is None or area_rank < fallback[1]:
+                fallback = (cyan, area_rank)
+            candidates = cyan_rectangle_candidates(
+                contours,
+                expectation=expectation,
+                image_width=image.shape[1],
+                image_height=image.shape[0],
+                sample_step=scale,
+                sampled_mask=selected,
+            )
+            if not candidates:
+                continue
+            candidate = candidates[0]
+            width = candidate.bounds[2] - candidate.bounds[0]
+            # Geometry selects among independently enumerated components.  It
+            # does not alter the component mask or synthesize cyan.
+            rank_key = (
+                candidate.score,
+                width * candidate.support_fraction,
+                area,
+                -candidate.height_error_px,
+            )
+            plausible.append((rank_key, cyan, candidate, area_rank))
+        if plausible:
+            _rank, cyan, candidate, area_rank = max(
+                plausible, key=lambda row: row[0]
+            )
+            candidate = extend_top_rectangle_to_image_edge(
+                image,
+                cyan,
+                candidate,
+                expectation,
+            )
+            return cyan, candidate, area_rank
+    if fallback is None:
+        return None, None, None
+    return fallback[0], None, fallback[1]
+
+
+def ball_context_descriptor(
+    image: np.ndarray,
+    center: tuple[float, float],
+    radius: float,
+) -> tuple[float, ...]:
+    """Describe local ball and attachment appearance without using location."""
+
+    radius = max(2.0, float(radius))
+    patch_size = max(16, int(round(3.2 * radius)))
+    patch = cv2.getRectSubPix(
+        np.asarray(image, dtype=np.uint8),
+        (patch_size, patch_size),
+        (float(center[0]), float(center[1])),
+    )
+    patch = cv2.resize(patch, (48, 48), interpolation=cv2.INTER_AREA)
+    patch = cv2.equalizeHist(patch)
+    gradient_x = cv2.Sobel(patch, cv2.CV_32F, 1, 0, ksize=3)
+    gradient_y = cv2.Sobel(patch, cv2.CV_32F, 0, 1, ksize=3)
+    magnitude, angle = cv2.cartToPolar(gradient_x, gradient_y)
+    angle = np.mod(angle, np.pi)
+    features: list[float] = []
+    for top in range(0, 48, 12):
+        for left in range(0, 48, 12):
+            local_angle = angle[top : top + 12, left : left + 12]
+            local_magnitude = magnitude[top : top + 12, left : left + 12]
+            bins = np.minimum(7, (local_angle * 8.0 / np.pi).astype(int))
+            histogram = np.bincount(
+                bins.ravel(),
+                weights=local_magnitude.ravel(),
+                minlength=8,
+            ).astype(np.float32)
+            histogram /= float(np.linalg.norm(histogram)) + 1e-6
+            features.extend(float(value) for value in histogram)
+
+    normalized = patch.astype(np.float32)
+    normalized = (normalized - float(np.mean(normalized))) / (
+        float(np.std(normalized)) + 1e-6
+    )
+    yy, xx = np.mgrid[:48, :48]
+    radial_distance = np.sqrt((xx - 23.5) ** 2 + (yy - 23.5) ** 2) / 15.0
+    for lower in np.linspace(0.0, 1.8, 9, endpoint=False):
+        annulus = (radial_distance >= lower) & (radial_distance < lower + 0.2)
+        features.extend(
+            (
+                float(np.mean(normalized[annulus])),
+                float(np.std(normalized[annulus])),
+            )
+        )
+    vector = np.asarray(features, dtype=np.float32)
+    vector /= float(np.linalg.norm(vector)) + 1e-6
+    return tuple(float(value) for value in vector)
+
+
+def _radial_candidate_features(
+    preprocessed: LabPreprocessedImage,
+    x: float,
+    y: float,
+    radius: float,
+    expected_radius: float,
+    global_gradient_cutoff: float,
+) -> tuple[float, float]:
+    scale = preprocessed.scale
+    sx, sy = x / scale, y / scale
+    sample_radius = expected_radius / scale
+    angles = np.linspace(0.0, 2.0 * np.pi, 64, endpoint=False)
+    radial = np.arange(
+        max(1, int(math.floor(0.76 * sample_radius))),
+        max(2, int(math.ceil(1.24 * sample_radius)) + 1),
+    )
+    best_gradients: list[float] = []
+    for angle in angles:
+        xs = np.rint(sx + radial * math.cos(float(angle))).astype(int)
+        ys = np.rint(sy + radial * math.sin(float(angle))).astype(int)
+        valid = (
+            (xs >= 0)
+            & (ys >= 0)
+            & (xs < preprocessed.gradient.shape[1])
+            & (ys < preprocessed.gradient.shape[0])
+        )
+        if np.any(valid):
+            best_gradients.append(
+                float(np.max(preprocessed.gradient[ys[valid], xs[valid]]))
+            )
+    if not best_gradients:
+        return 0.0, 0.0
+    arc_support = float(
+        np.mean(np.asarray(best_gradients) >= global_gradient_cutoff)
+    )
+
+    local_radius = int(math.ceil(1.30 * sample_radius))
+    left = max(0, int(math.floor(sx)) - local_radius)
+    right = min(preprocessed.small.shape[1], int(math.ceil(sx)) + local_radius + 1)
+    top = max(0, int(math.floor(sy)) - local_radius)
+    bottom = min(preprocessed.small.shape[0], int(math.ceil(sy)) + local_radius + 1)
+    yy, xx = np.ogrid[top:bottom, left:right]
+    distance = np.sqrt((xx - sx) ** 2 + (yy - sy) ** 2)
+    local = preprocessed.small[top:bottom, left:right]
+    interior = local[distance <= 0.62 * sample_radius]
+    annulus = local[
+        (distance >= 1.02 * sample_radius) & (distance <= 1.28 * sample_radius)
+    ]
+    contrast = (
+        0.0
+        if not len(interior) or not len(annulus)
+        else (float(np.mean(annulus)) - float(np.mean(interior))) / 255.0
+    )
+    return contrast, arc_support
+
+
+def _enumerate_ball_candidates(
+    preprocessed: LabPreprocessedImage,
+    profile: dict[str, Any],
+) -> list[tuple[float, float, float, float, float, float]]:
+    expected_radius = float(profile["expected_radius_px"])
+    scale = preprocessed.scale
+    sample_radius = expected_radius / scale
+    param2 = 16.0 if expected_radius < 130.0 else 20.0
+    raw_hough = None
+    if (
+        profile["view"] == "side"
+        or expected_radius >= 150.0
+        or bool(profile.get("use_hough_candidates", False))
+    ):
+        raw_hough = cv2.HoughCircles(
+            preprocessed.enhanced,
+            cv2.HOUGH_GRADIENT,
+            dp=1.0,
+            minDist=max(8.0, 0.65 * sample_radius),
+            param1=80.0,
+            param2=param2,
+            minRadius=max(3, int(math.floor(0.48 * sample_radius))),
+            maxRadius=max(4, int(math.ceil(1.52 * sample_radius))),
+        )
+    raw_candidates: list[tuple[float, float, float]] = []
+    if raw_hough is not None:
+        raw_candidates.extend(
+            (float(x * scale), float(y * scale), float(radius * scale))
+            for x, y, radius in raw_hough[0][:48]
+        )
+
+    _threshold, bright = cv2.threshold(
+        cv2.GaussianBlur(preprocessed.small, (0, 0), 1.0),
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    foreground = cv2.bitwise_not(bright) if profile["polarity"] == "dark" else bright
+    distance = cv2.distanceTransform(foreground, cv2.DIST_L2, 5)
+    local_maximum = cv2.dilate(distance, np.ones((9, 9), dtype=np.uint8))
+    minimum_peak = 0.42 * sample_radius
+    maximum_peak = 1.55 * sample_radius
+    ys, xs = np.where(
+        (distance >= local_maximum - 1e-5)
+        & (distance >= minimum_peak)
+        & (distance <= maximum_peak)
+    )
+    distance_candidates = [
+        (
+            float(x * scale),
+            float(y * scale),
+            float(distance[y, x] * scale),
+        )
+        for x, y in zip(xs, ys)
+    ]
+    distance_candidates.sort(
+        key=lambda row: abs(row[2] - expected_radius)
+    )
+    # Keep a broad full-frame pool before appearance scoring. Translation can
+    # expose extra border/background maxima, so truncating this stage too
+    # aggressively can silently discard the unchanged ball candidate.
+    raw_candidates.extend(distance_candidates[:128])
+
+    deduplicated: list[tuple[float, float, float]] = []
+    for candidate in raw_candidates:
+        if any(
+            math.hypot(candidate[0] - old[0], candidate[1] - old[1])
+            < 0.18 * expected_radius
+            for old in deduplicated
+        ):
+            continue
+        deduplicated.append(candidate)
+
+    expected_contrast = float(profile.get("expected_radial_contrast", 0.0))
+    contrast_scale = max(
+        0.10,
+        float(profile.get("observed_radial_contrast_spread", 0.0)) + 0.06,
+    )
+    radius_scale = max(
+        0.16 * expected_radius,
+        float(profile.get("observed_radius_spread_px", 0.0)) + 4.0,
+    )
+    scored: list[tuple[float, float, float, float, float, float]] = []
+    global_gradient_cutoff = float(np.percentile(preprocessed.gradient, 85.0))
+    for x, y, radius in deduplicated:
+        contrast, arc_support = _radial_candidate_features(
+            preprocessed,
+            x,
+            y,
+            radius,
+            expected_radius,
+            global_gradient_cutoff,
+        )
+        radius_score = math.exp(-abs(radius - expected_radius) / radius_scale)
+        contrast_score = math.exp(-abs(contrast - expected_contrast) / contrast_scale)
+        score = (
+            0.40 * radius_score
+            + 0.40 * contrast_score
+            + 0.20 * arc_support
+        )
+        scored.append((score, x, y, radius, contrast, arc_support))
+    scored.sort(reverse=True)
+    return scored
+
+
+def _outer_circle_cyan_boundary(
+    image: np.ndarray,
+    gradient: np.ndarray,
+    center: tuple[float, float],
+    expected_radius: float,
+) -> tuple[tuple[tuple[float, float], ...], float]:
+    cx, cy = center
+    lower = max(2, int(math.floor(0.55 * expected_radius)))
+    upper = max(lower + 2, int(math.ceil(1.45 * expected_radius)))
+    radii = np.arange(lower, upper + 1, dtype=float)
+    final_points: tuple[tuple[float, float], ...] = ()
+    final_support = 0.0
+    for _iteration in range(3):
+        angle_rows: list[tuple[float, float, float]] = []
+        total_visible = 0
+        for angle in np.linspace(0.0, 2.0 * np.pi, 160, endpoint=False):
+            xs = np.rint(cx + radii * math.cos(float(angle))).astype(int)
+            ys = np.rint(cy + radii * math.sin(float(angle))).astype(int)
+            valid = (
+                (xs >= 0)
+                & (ys >= 0)
+                & (xs < image.shape[1])
+                & (ys < image.shape[0])
+            )
+            if np.count_nonzero(valid) < max(2, len(radii) // 3):
+                continue
+            total_visible += 1
+            local_radii = radii[valid]
+            local_values = gradient[ys[valid], xs[valid]]
+            normalized_strength = local_values / (float(np.max(local_values)) + 1e-6)
+            # A bright ring often has a stronger inner edge.  Prefer strong
+            # evidence near the calibrated outer radius so cyan follows the
+            # physical ball boundary instead of collapsing onto that inner rim.
+            radial_score = normalized_strength - 4.0 * np.abs(
+                local_radii - expected_radius
+            ) / expected_radius
+            index = int(np.argmax(radial_score))
+            radius = float(local_radii[index])
+            angle_rows.append((float(angle), radius, float(local_values[index])))
+        if len(angle_rows) < 12:
+            return (), 0.0
+        strengths = np.asarray([row[2] for row in angle_rows], dtype=float)
+        strength_cutoff = max(8.0, float(np.percentile(strengths, 20.0)))
+        kept = [row for row in angle_rows if row[2] >= strength_cutoff]
+        if len(kept) < 12:
+            return (), 0.0
+        final_points = tuple(
+            (
+                cx + radius * math.cos(angle),
+                cy + radius * math.sin(angle),
+            )
+            for angle, radius, _strength in kept
+        )
+        final_support = len(kept) / float(max(1, total_visible))
+        fit = _robust_circle_fit((final_points,))
+        if fit is None:
+            return (), 0.0
+        cx, cy = fit[0], fit[1]
+    return (final_points,), float(min(1.0, final_support))
+
+
+def _polar_cyan_boundary(
+    image: np.ndarray,
+    center: tuple[float, float],
+    expected_radius: float,
+    radius_spread: float,
+) -> tuple[tuple[tuple[float, float], ...], float]:
+    del radius_spread
+    blurred = cv2.GaussianBlur(image, (0, 0), 1.2)
+    gradient = cv2.magnitude(
+        cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3),
+        cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3),
+    )
+    return _outer_circle_cyan_boundary(
+        image,
+        gradient,
+        center,
+        expected_radius,
+    )
+
+
+def _robust_circle_fit(
+    contours: Iterable[Iterable[tuple[float, float]]],
+) -> tuple[float, float, float, float] | None:
+    points = np.asarray(
+        [point for contour in contours for point in contour], dtype=np.float64
+    )
+    if points.shape[0] < 12:
+        return None
+    active = np.ones(points.shape[0], dtype=bool)
+    center_x = center_y = radius = residual = 0.0
+    for _iteration in range(4):
+        selected = points[active]
+        if selected.shape[0] < 12:
+            return None
+        matrix = np.column_stack(
+            (2.0 * selected[:, 0], 2.0 * selected[:, 1], np.ones(len(selected)))
+        )
+        target = np.sum(selected * selected, axis=1)
+        solution, _residuals, _rank, _singular = np.linalg.lstsq(
+            matrix, target, rcond=None
+        )
+        center_x, center_y, constant = (float(value) for value in solution)
+        radius_squared = constant + center_x * center_x + center_y * center_y
+        if radius_squared <= 0.0:
+            return None
+        radius = math.sqrt(radius_squared)
+        errors = np.abs(
+            np.hypot(points[:, 0] - center_x, points[:, 1] - center_y) - radius
+        )
+        median_error = float(np.median(errors[active]))
+        mad = float(np.median(np.abs(errors[active] - median_error)))
+        cutoff = max(3.0, median_error + 3.0 * max(1.0, 1.4826 * mad))
+        new_active = errors <= cutoff
+        if np.array_equal(new_active, active):
+            break
+        active = new_active
+    selected_errors = np.abs(
+        np.hypot(points[active, 0] - center_x, points[active, 1] - center_y) - radius
+    )
+    residual = float(np.sqrt(np.mean(selected_errors * selected_errors)))
+    return center_x, center_y, radius, residual
+
+
+def _select_ball_candidate(
+    preprocessed: LabPreprocessedImage,
+    profile: dict[str, Any],
+    candidates: Iterable[tuple[float, float, float, float, float, float]],
+) -> _BallCandidateSelection | None:
+    """Select by local image context after refining each possible outer circle."""
+
+    expected_radius = float(profile["expected_radius_px"])
+    descriptor_row = profile.get("context_descriptor") or {}
+    template = np.asarray(descriptor_row.get("vector") or (), dtype=np.float32)
+    if template.size:
+        template /= float(np.linalg.norm(template)) + 1e-6
+    raw_rows = tuple(candidates)
+    if template.size == BALL_CONTEXT_DESCRIPTOR_LENGTH:
+        prescored: list[
+            tuple[float, tuple[float, float, float, float, float, float]]
+        ] = []
+        for raw_candidate in raw_rows:
+            raw_score, x, y, _radius, _contrast, _arc = raw_candidate
+            descriptor = np.asarray(
+                ball_context_descriptor(
+                    preprocessed.image,
+                    (x, y),
+                    expected_radius,
+                ),
+                dtype=np.float32,
+            )
+            prescored.append(
+                (float(np.dot(descriptor, template)) + 0.02 * raw_score, raw_candidate)
+            )
+        shortlisted = tuple(
+            row[1]
+            for row in sorted(prescored, key=lambda row: row[0], reverse=True)[
+                :BALL_CONTEXT_CANDIDATE_LIMIT
+            ]
+        )
+    else:
+        shortlisted = raw_rows[:BALL_CONTEXT_CANDIDATE_LIMIT]
+    blurred = cv2.GaussianBlur(preprocessed.image, (0, 0), 1.2)
+    gradient = cv2.magnitude(
+        cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3),
+        cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3),
+    )
+    ranked: list[tuple[float, _BallCandidateSelection]] = []
+    for raw_candidate in shortlisted:
+        raw_score, x, y, _radius, _contrast, _arc = raw_candidate
+        contours, cyan_support = _outer_circle_cyan_boundary(
+            preprocessed.image,
+            gradient,
+            (x, y),
+            expected_radius,
+        )
+        if not contours:
+            continue
+        fit = _robust_circle_fit(contours)
+        if fit is None:
+            continue
+        center_x, center_y, _fit_radius, residual = fit
+        if template.size == BALL_CONTEXT_DESCRIPTOR_LENGTH:
+            descriptor = np.asarray(
+                ball_context_descriptor(
+                    preprocessed.image,
+                    (center_x, center_y),
+                    expected_radius,
+                ),
+                dtype=np.float32,
+            )
+            context_similarity = float(np.dot(descriptor, template))
+        else:
+            # Bootstrap compatibility while a new profile is being generated.
+            context_similarity = float(raw_score)
+        residual_scale = max(4.0, 0.14 * expected_radius)
+        rank_score = (
+            context_similarity
+            + 0.02 * float(raw_score)
+            - 0.02 * min(2.0, residual / residual_scale)
+        )
+        ranked.append(
+            (
+                rank_score,
+                _BallCandidateSelection(
+                    selection_score=float(max(0.0, min(1.0, context_similarity))),
+                    context_similarity=context_similarity,
+                    center=(center_x, center_y),
+                    contours=contours,
+                    cyan_support=cyan_support,
+                    fit=fit,
+                ),
+            )
+        )
+    if not ranked:
+        return None
+    return max(ranked, key=lambda row: row[0])[1]
+
+
+def detect_lab_target(
+    image: np.ndarray,
+    task_id: str,
+    *,
+    preprocessed: LabPreprocessedImage | None = None,
+) -> LabCyanYellowResult:
+    """Detect one configured R/B task as independent cyan then yellow."""
+
+    started = time.perf_counter()
+    if not LAB_STEP_PROFILES:
+        LAB_STEP_PROFILES.update(load_lab_step_profiles())
+    profile = LAB_STEP_PROFILES.get(str(task_id))
+    if profile is None:
+        return _empty_lab_result(
+            str(task_id),
+            "MISSING_STEP_PROFILE",
+            elapsed_ms=(time.perf_counter() - started) * 1000.0,
+        )
+    try:
+        prepared = preprocessed or preprocess_lab_image(image)
+    except ValueError:
+        return _empty_lab_result(
+            str(task_id),
+            "PROFILE_MISMATCH",
+            profile=profile,
+            elapsed_ms=(time.perf_counter() - started) * 1000.0,
+        )
+    if list(prepared.image.shape[::-1]) != list(profile["frame_size_px"]):
+        return _empty_lab_result(
+            str(task_id),
+            "PROFILE_MISMATCH",
+            profile=profile,
+            elapsed_ms=(time.perf_counter() - started) * 1000.0,
+        )
+
+    if profile["target_kind"] == "rectangle":
+        cyan, candidate, area_rank = _rectangle_component_candidates(
+            prepared.image,
+            profile,
+            prepared,
+        )
+        elapsed = (time.perf_counter() - started) * 1000.0
+        if cyan is None:
+            return _empty_lab_result(
+                str(task_id), "NO_CYAN", profile=profile, elapsed_ms=elapsed
+            )
+        yellow = None
+        status = "NO_YELLOW"
+        confidence = 0.0
+        support = 0.0
+        geometry_error = None
+        if candidate is not None:
+            yellow = LabYellowRectangle(kind="rectangle", bounds=candidate.bounds)
+            support = candidate.support_fraction
+            geometry_error = candidate.height_error_px
+            uncertainty = max(
+                float(cyan.sample_scale),
+                float(profile["observed_height_spread_px"]) + cyan.sample_scale,
+            )
+            geometry_confidence = max(0.0, 1.0 - geometry_error / uncertainty)
+            confidence = float(support * geometry_confidence)
+            status = (
+                "OK"
+                if support >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+                else "YELLOW_UNSUPPORTED"
+            )
+        return LabCyanYellowResult(
+            task_id=str(task_id),
+            source_capture_id=str(profile["source_capture_id"]),
+            target_kind="rectangle",
+            view=str(profile["view"]),
+            cyan_contours=cyan.contours,
+            yellow=yellow,
+            confidence=confidence,
+            status=status,
+            selected_component_area_rank=area_rank,
+            cyan_support=support,
+            cyan_area_fraction=cyan.area_fraction,
+            threshold=cyan.threshold,
+            profile_version=str(profile["profile_version"]),
+            profile_provenance=tuple(str(v) for v in profile.get("provenance") or ()),
+            geometry_error_px=geometry_error,
+            elapsed_ms=elapsed,
+        )
+
+    candidates = _enumerate_ball_candidates(prepared, profile)
+    if not candidates:
+        return _empty_lab_result(
+            str(task_id),
+            "NO_CYAN",
+            profile=profile,
+            elapsed_ms=(time.perf_counter() - started) * 1000.0,
+        )
+    selection = _select_ball_candidate(prepared, profile, candidates)
+    elapsed = (time.perf_counter() - started) * 1000.0
+    if selection is None:
+        return _empty_lab_result(
+            str(task_id), "NO_CYAN", profile=profile, elapsed_ms=elapsed
+        )
+    selection_score = selection.selection_score
+    contours = selection.contours
+    cyan_support = selection.cyan_support
+    fit = selection.fit
+    center_x, center_y, _radius, _residual = fit
+    _threshold, binary = cv2.threshold(
+        prepared.small,
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    foreground = (
+        cv2.bitwise_not(binary) if profile["polarity"] == "dark" else binary
+    )
+    area_rank = _component_area_rank(
+        foreground, center_x / prepared.scale, center_y / prepared.scale
+    )
+    yellow = None
+    status = "NO_YELLOW"
+    confidence = 0.0
+    geometry_error = None
+    if fit is not None:
+        center_x, center_y, radius, residual = fit
+        expected_radius = float(profile["expected_radius_px"])
+        geometry_error = abs(radius - expected_radius)
+        radius_tolerance = max(
+            10.0,
+            2.0 * float(profile["observed_radius_spread_px"]),
+            float(profile.get("radius_tolerance_fraction", 0.20))
+            * expected_radius,
+        )
+        supported = (
+            geometry_error <= radius_tolerance
+            and residual <= max(4.0, 0.14 * expected_radius)
+            and cyan_support >= 0.45
+        )
+        yellow = LabYellowCircle(
+            kind="circle",
+            center=(center_x, center_y),
+            radius_px=radius,
+            residual_px=residual,
+            visible_arc_fraction=cyan_support,
+        )
+        status = "OK" if supported else "YELLOW_UNSUPPORTED"
+        confidence = float(
+            max(0.0, min(1.0, selection_score))
+            * max(0.0, 1.0 - geometry_error / radius_tolerance)
+            * max(0.0, 1.0 - residual / max(4.0, 0.14 * expected_radius))
+            * min(1.0, cyan_support / 0.75)
+        )
+    return LabCyanYellowResult(
+        task_id=str(task_id),
+        source_capture_id=str(profile["source_capture_id"]),
+        target_kind="ball",
+        view=str(profile["view"]),
+        cyan_contours=contours,
+        yellow=yellow,
+        confidence=confidence,
+        status=status,
+        selected_component_area_rank=area_rank,
+        cyan_support=cyan_support,
+        cyan_area_fraction=float(
+            math.pi * float(profile["expected_radius_px"]) ** 2
+            / float(prepared.image.size)
+        ),
+        threshold=float(_threshold),
+        profile_version=str(profile["profile_version"]),
+        profile_provenance=tuple(str(v) for v in profile.get("provenance") or ()),
+        geometry_error_px=geometry_error,
+        elapsed_ms=(time.perf_counter() - started) * 1000.0,
+    )
+
+
+def _build_uint8_intensity_fast_path(active_module: Any, original_converter):
+    def root_lab_anchor_intensity_image(gray_image: np.ndarray):
+        if (
+            gray_image.ndim == 2
+            and gray_image.shape[::-1] == active_module.STRUCTURAL_ANCHOR_IMAGE_SIZE_PX
+        ):
+            image = np.asarray(gray_image)
+            if image.size and image.dtype == np.uint8 and int(np.max(image)) > 1:
+                return image
+        return original_converter(gray_image)
+
+    root_lab_anchor_intensity_image.__name__ = "_root_lab_anchor_intensity_image"
+    return root_lab_anchor_intensity_image
+
+
+def install_root_lab_vision_logic(active_module: Any) -> None:
+    """Install the shared segmentation-first structural detector in the Lab."""
+
+    if getattr(active_module, "_ROOT_LAB_VISION_LOGIC_INSTALLED", False):
+        return
+
+    original_converter = active_module._anchor_intensity_image
+    original_anchored_default_rois = active_module.anchored_default_rois
+    original_draw_structural_anchor_overlay = (
+        active_module.VisionRecognitionLab._draw_structural_anchor_overlay
+    )
+    original_install_library = active_module.VisionRecognitionLab._install_library
+    original_load_image = active_module.VisionRecognitionLab._load_image
+    original_expected_role_for_capture = active_module.expected_role_for_capture
+    active_module._anchor_intensity_image = _build_uint8_intensity_fast_path(
+        active_module,
+        original_converter,
+    )
+
+    expectations = load_authority_rectangle_expectations(active_module)
+    AUTHORITY_RECTANGLE_EXPECTATIONS.clear()
+    AUTHORITY_RECTANGLE_EXPECTATIONS.update(expectations)
+    LAB_RB_DATASET.clear()
+    dataset_path = Path(__file__).resolve().with_name(RB_DATASET_FILENAME)
+    if dataset_path.is_file():
+        LAB_RB_DATASET.update(load_rb_curated_dataset())
+    LAB_STEP_PROFILES.clear()
+    LAB_STEP_PROFILES.update(load_lab_step_profiles())
+
+    # The standalone UI and cleanroom UI use the same active task names.  Old
+    # combined capture IDs are deliberately not translated into this contract.
+    active_module.DEFAULT_START_POSITION_ID = "2.1.1R"
+    active_module.VISION_RECOGNITION_LAB_VERSION = "v5-rb"
+    active_module.VISION_RECOGNITION_LAB_TITLE = (
+        "Vision Recognition Lab v5 - Separate R/B Reviews"
+    )
+    for task_id in LAB_RB_TASK_SOURCE_CAPTURE_IDS:
+        active_module.CAPTURE_REVIEW_CONTEXT_LABELS[task_id] = _lab_rb_task_label(
+            active_module,
+            task_id,
+        )
+        active_module.CAPTURE_FEATURE_ROLE_OPTIONS[task_id] = _lab_rb_role_options(
+            active_module,
+            task_id,
+        )
+
+    def root_lab_expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
+        task_id = str(capture_id)
+        source_capture_id = LAB_RB_TASK_SOURCE_CAPTURE_IDS.get(task_id)
+        if source_capture_id is None:
+            return original_expected_role_for_capture(task_id, shape_kind)
+        allowed_roles = tuple(
+            role
+            for role, _label in active_module.CAPTURE_FEATURE_ROLE_OPTIONS.get(
+                task_id,
+                (),
+            )
+            if role != "ignore"
+        )
+        preferred = original_expected_role_for_capture(source_capture_id, shape_kind)
+        if preferred in allowed_roles:
+            return preferred
+        return allowed_roles[0] if allowed_roles else "ignore"
+
+    root_lab_expected_role_for_capture.__name__ = (
+        "root_lab_expected_role_for_capture"
+    )
+    active_module.expected_role_for_capture = root_lab_expected_role_for_capture
+
+    def root_lab_detect_structural_anchor(gray_image: np.ndarray, capture_id: str):
+        profile = active_module.STRUCTURAL_ANCHOR_PROFILES.get(str(capture_id))
+        image = active_module._anchor_intensity_image(gray_image)
+        if profile is None or image is None:
+            return None
+        expectation = AUTHORITY_RECTANGLE_EXPECTATIONS.get(str(capture_id))
+        polarity = "dark" if profile.view == "top" else "bright"
+        bridge_gap = 0.0 if expectation is None else expectation.bridge_gap_px
+        cyan = segment_cyan_region(image, polarity, bridge_gap, expectation)
+        if cyan is None:
+            return None
+
+        selected = None
+        if expectation is not None:
+            candidates = cyan_rectangle_candidates(
+                cyan.contours,
+                expectation=expectation,
+                image_width=image.shape[1],
+                image_height=image.shape[0],
+                sample_step=cyan.sample_scale,
+                sampled_mask=cyan.sampled_mask,
+            )
+            if candidates:
+                selected = candidates[0]
+                if profile.view == "top":
+                    selected = extend_top_rectangle_to_image_edge(
+                        image,
+                        cyan,
+                        selected,
+                        expectation,
+                    )
+                else:
+                    selected = refine_side_rectangle_to_intensity_edge(
+                        image,
+                        selected,
+                        expectation,
+                    )
+
+        points = [point for contour in cyan.contours for point in contour]
+        cyan_left = min(point[0] for point in points)
+        cyan_top = min(point[1] for point in points)
+        cyan_right = max(point[0] for point in points)
+        cyan_bottom = max(point[1] for point in points)
+        if selected is None:
+            anchor_x = cyan_right
+            anchor_y = (cyan_top + cyan_bottom) / 2.0
+            anchor_span = cyan_bottom - cyan_top
+            bounds = None
+            pair_score = 0.0
+            support = 0.0
+        else:
+            left, top, right, bottom = selected.bounds
+            bounds = (float(left), float(top), float(right), float(bottom))
+            anchor_x = right
+            anchor_y = (top + bottom) / 2.0
+            anchor_span = bottom - top
+            pair_score = selected.score
+            support = selected.support_fraction
+
+        return active_module.StructuralAnchor(
+            capture_id=str(capture_id),
+            view=profile.view,
+            x=float(anchor_x),
+            y=float(anchor_y),
+            span=float(anchor_span),
+            edge_pair_score=float(pair_score),
+            endpoint_score=float(support),
+            area_score=cyan.area_fraction,
+            dark_threshold=cyan.threshold if polarity == "dark" else None,
+            bright_threshold=cyan.threshold if polarity == "bright" else None,
+            silhouette_contours=cyan.contours,
+            appendage_bounds=bounds if profile.view == "top" else None,
+            side_overhang_bounds=bounds if profile.view == "side" else None,
+        )
+
+    root_lab_detect_structural_anchor.__name__ = "root_lab_detect_structural_anchor"
+    active_module.detect_structural_anchor = root_lab_detect_structural_anchor
+
+    def root_lab_anchored_default_rois(gray_image: np.ndarray, capture_id: str):
+        result = original_anchored_default_rois(gray_image, capture_id)
+        if result is None:
+            return None
+        if structural_anchor_status(result.anchor, gray_image.shape[0]) != "OK":
+            return active_module.AnchoredROIResult(
+                anchor=result.anchor,
+                role_rois=(),
+            )
+        return result
+
+    root_lab_anchored_default_rois.__name__ = "root_lab_anchored_default_rois"
+    active_module.anchored_default_rois = root_lab_anchored_default_rois
+
+    def root_lab_install_library(self, library) -> None:
+        position_ids = {str(position.id) for position in library.positions}
+        already_split = any(
+            position_id.endswith(("R", "B"))
+            for position_id in position_ids
+        )
+        review_library = (
+            library
+            if already_split
+            else build_lab_rb_review_library(active_module, library)
+        )
+        original_install_library(self, review_library)
+
+    root_lab_install_library.__name__ = "root_lab_install_library"
+    active_module.VisionRecognitionLab._install_library = root_lab_install_library
+
+    def root_lab_result_to_anchor(result: LabCyanYellowResult):
+        if not result.cyan_contours:
+            return None
+        points = [point for contour in result.cyan_contours for point in contour]
+        if not points:
+            return None
+        left = min(point[0] for point in points)
+        top = min(point[1] for point in points)
+        right = max(point[0] for point in points)
+        bottom = max(point[1] for point in points)
+        rectangle_bounds = None
+        if isinstance(result.yellow, LabYellowRectangle):
+            rectangle_bounds = tuple(float(value) for value in result.yellow.bounds)
+            anchor_x = rectangle_bounds[2]
+            anchor_y = 0.5 * (rectangle_bounds[1] + rectangle_bounds[3])
+            anchor_span = rectangle_bounds[3] - rectangle_bounds[1]
+        elif isinstance(result.yellow, LabYellowCircle):
+            anchor_x, anchor_y = result.yellow.center
+            anchor_span = 2.0 * result.yellow.radius_px
+        else:
+            anchor_x = right
+            anchor_y = 0.5 * (top + bottom)
+            anchor_span = bottom - top
+        profile = LAB_STEP_PROFILES.get(result.task_id) or {}
+        polarity = str(profile.get("polarity") or "")
+        return active_module.StructuralAnchor(
+            capture_id=result.task_id,
+            view=str(result.view or profile.get("view") or "top"),
+            x=float(anchor_x),
+            y=float(anchor_y),
+            span=float(anchor_span),
+            edge_pair_score=float(result.confidence),
+            endpoint_score=float(result.cyan_support),
+            area_score=float(result.cyan_area_fraction),
+            dark_threshold=result.threshold if polarity == "dark" else None,
+            bright_threshold=result.threshold if polarity == "bright" else None,
+            silhouette_contours=result.cyan_contours,
+            appendage_bounds=(
+                rectangle_bounds if result.view == "top" else None
+            ),
+            side_overhang_bounds=(
+                rectangle_bounds if result.view == "side" else None
+            ),
+        )
+
+    def root_lab_load_image(self, image) -> None:
+        # Prevent a previous task's result from being redrawn during the base
+        # loader's initial render.
+        self._lab_cyan_yellow_result = None
+        original_load_image(self, image)
+        task_id = str(image.position_id)
+        if task_id not in LAB_RB_TASK_TARGET_KINDS:
+            return
+        target_kind = LAB_RB_TASK_TARGET_KINDS[task_id]
+        if target_kind is None:
+            self._structural_anchor = None
+            self.tool_status_var.set(
+                f"{task_id} is visual-only; no rectangle or ball detector runs"
+            )
+            self._render_current_image()
+            return
+        source_image = getattr(self, "_source_gray_image", None)
+        if source_image is None:
+            return
+        result = detect_lab_target(source_image, task_id)
+        self._lab_cyan_yellow_result = result
+        self._structural_anchor = root_lab_result_to_anchor(result)
+        self._rois.clear()
+        self._roi_role_hints = {}
+        self._predicted_active_roi_indices = set()
+        self._recognition_result = None
+        self._populate_recognition_tree(None)
+        self._update_roi_count()
+        self._refresh_parameter_visibility()
+        area_rank = (
+            "-"
+            if result.selected_component_area_rank is None
+            else str(result.selected_component_area_rank)
+        )
+        self.tool_status_var.set(
+            f"{task_id} {target_kind.upper()} | {result.status} | "
+            f"confidence {result.confidence:.2f} | component rank {area_rank} | "
+            f"{result.elapsed_ms:.0f} ms"
+        )
+        self._render_current_image()
+
+    root_lab_load_image.__name__ = "root_lab_load_image"
+    active_module.VisionRecognitionLab._load_image = root_lab_load_image
+
+    def root_lab_draw_structural_anchor_overlay(self) -> None:
+        task_id = str(getattr(self, "_capture_id", "") or "")
+        if task_id in LAB_RB_TASK_TARGET_KINDS:
+            result = getattr(self, "_lab_cyan_yellow_result", None)
+            if result is None:
+                return
+            legacy_variable = getattr(self, "show_structural_anchor_var", None)
+
+            def overlay_enabled(variable_name: str) -> bool:
+                variable = getattr(self, variable_name, None)
+                if variable is not None:
+                    return bool(variable.get())
+                return legacy_variable is None or bool(legacy_variable.get())
+
+            show_cyan = overlay_enabled("show_silhouette_overlay_var")
+            show_yellow = overlay_enabled("show_feature_bounds_overlay_var")
+            if not show_cyan and not show_yellow:
+                return
+            tags = ("structural_anchor_overlay", "root_lab_rb_overlay")
+            cyan_color = "#00f0ff"
+            yellow_color = "#ffe45c"
+            status_color = (
+                "#5cff72"
+                if result.status == "OK"
+                else (
+                    "#ff4d6d"
+                    if result.status in {"NO_CYAN", "YELLOW_UNSUPPORTED"}
+                    else "#ffb000"
+                )
+            )
+            canvas_contours = tuple(
+                tuple(
+                    self._image_to_canvas_point(point_x, point_y)
+                    for point_x, point_y in contour
+                )
+                for contour in result.cyan_contours
+                if len(contour) >= 2
+            )
+            if show_cyan:
+                for contour in canvas_contours:
+                    closed = contour + (contour[0],) if len(contour) >= 3 else contour
+                    self.image_canvas.create_line(
+                        *(coordinate for point in closed for coordinate in point),
+                        fill=cyan_color,
+                        width=2,
+                        tags=tags,
+                    )
+            if show_yellow and isinstance(result.yellow, LabYellowRectangle):
+                left, top, right, bottom = result.yellow.bounds
+                corners = tuple(
+                    self._image_to_canvas_point(point_x, point_y)
+                    for point_x, point_y in (
+                        (left, top),
+                        (right, top),
+                        (right, bottom),
+                        (left, bottom),
+                        (left, top),
+                    )
+                )
+                self.image_canvas.create_line(
+                    *(coordinate for point in corners for coordinate in point),
+                    fill=yellow_color,
+                    width=3,
+                    tags=tags,
+                )
+            elif show_yellow and isinstance(result.yellow, LabYellowCircle):
+                center_x, center_y = result.yellow.center
+                canvas_x, canvas_y = self._image_to_canvas_point(
+                    center_x,
+                    center_y,
+                )
+                radius_x, _radius_y = self._image_to_canvas_point(
+                    center_x + result.yellow.radius_px,
+                    center_y,
+                )
+                canvas_radius = abs(radius_x - canvas_x)
+                self.image_canvas.create_oval(
+                    canvas_x - canvas_radius,
+                    canvas_y - canvas_radius,
+                    canvas_x + canvas_radius,
+                    canvas_y + canvas_radius,
+                    outline=yellow_color,
+                    width=3,
+                    tags=tags,
+                )
+            if canvas_contours:
+                label_x = min(point[0] for contour in canvas_contours for point in contour)
+                label_y = min(point[1] for contour in canvas_contours for point in contour) - 5
+            else:
+                label_x, label_y = self._image_to_canvas_point(12.0, 32.0)
+            target_kind = LAB_RB_TASK_TARGET_KINDS.get(task_id) or "visual"
+            self.image_canvas.create_text(
+                label_x,
+                label_y,
+                text=(
+                    f"{task_id} {target_kind.upper()} | {result.status} | "
+                    f"c={result.confidence:.2f}"
+                ),
+                fill=status_color,
+                anchor="sw",
+                font=("Segoe UI", 9, "bold"),
+                tags=tags,
+            )
+            self.image_canvas.tag_raise("structural_anchor_overlay")
+            return
+        original_draw_structural_anchor_overlay(self)
+        anchor = getattr(self, "_structural_anchor", None)
+        source_image = getattr(self, "_source_gray_image", None)
+        if anchor is None or source_image is None:
+            return
+        status = structural_anchor_status(anchor, source_image.shape[0])
+        if status == "OK":
+            return
+        canvas_x, canvas_y = self._image_to_canvas_point(anchor.x, anchor.y)
+        color = (
+            "#ff4d6d"
+            if status in {"NO_CYAN", "YELLOW_UNSUPPORTED"}
+            else "#ffb000"
+        )
+        self.image_canvas.create_text(
+            canvas_x,
+            canvas_y,
+            text=f"VISION: {status}",
+            fill=color,
+            anchor="sw",
+            font=("Segoe UI", 10, "bold"),
+            tags=("structural_anchor_overlay", "root_lab_vision_status"),
+        )
+        self.image_canvas.tag_raise("structural_anchor_overlay")
+
+    root_lab_draw_structural_anchor_overlay.__name__ = (
+        "root_lab_draw_structural_anchor_overlay"
+    )
+    active_module.VisionRecognitionLab._draw_structural_anchor_overlay = (
+        root_lab_draw_structural_anchor_overlay
+    )
+
+    active_module.AuthorityRectangleExpectation = AuthorityRectangleExpectation
+    active_module.SegmentedCyanRegion = SegmentedCyanRegion
+    active_module.CyanRectangleCandidate = CyanRectangleCandidate
+    active_module.LabYellowRectangle = LabYellowRectangle
+    active_module.LabYellowCircle = LabYellowCircle
+    active_module.LabPreprocessedImage = LabPreprocessedImage
+    active_module.LabCyanYellowResult = LabCyanYellowResult
+    active_module.AUTHORITY_RECTANGLE_EXPECTATIONS = AUTHORITY_RECTANGLE_EXPECTATIONS
+    active_module.load_authority_rectangle_expectations = (
+        load_authority_rectangle_expectations
+    )
+    active_module.segment_cyan_region = segment_cyan_region
+    active_module.cyan_vertical_interval_pairs = cyan_vertical_interval_pairs
+    active_module.cyan_rectangle_candidates = cyan_rectangle_candidates
+    active_module.extend_top_rectangle_to_image_edge = (
+        extend_top_rectangle_to_image_edge
+    )
+    active_module.refine_side_rectangle_to_intensity_edge = (
+        refine_side_rectangle_to_intensity_edge
+    )
+    active_module.cyan_rectangle_support_fraction = cyan_rectangle_support_fraction
+    active_module.cyan_rectangle_is_supported = cyan_rectangle_is_supported
+    active_module.structural_anchor_status = structural_anchor_status
+    active_module.load_rb_curated_dataset = load_rb_curated_dataset
+    active_module.load_lab_step_profiles = load_lab_step_profiles
+    active_module.validate_lab_step_profile_document = (
+        validate_lab_step_profile_document
+    )
+    active_module.preprocess_lab_image = preprocess_lab_image
+    active_module.ball_context_descriptor = ball_context_descriptor
+    active_module.detect_lab_target = detect_lab_target
+    active_module.robust_lab_circle_fit = _robust_circle_fit
+    active_module.LAB_RB_DATASET = LAB_RB_DATASET
+    active_module.LAB_STEP_PROFILES = LAB_STEP_PROFILES
+    active_module.LAB_RB_REVIEW_TASKS = LAB_RB_REVIEW_TASKS
+    active_module.LAB_RB_TASK_SOURCE_CAPTURE_IDS = (
+        LAB_RB_TASK_SOURCE_CAPTURE_IDS
+    )
+    active_module.LAB_RB_TASK_TARGET_KINDS = LAB_RB_TASK_TARGET_KINDS
+    active_module.build_lab_rb_review_library = (
+        lambda library: build_lab_rb_review_library(active_module, library)
+    )
+    active_module.LASER_RECTANGLE_MAX_HEIGHT_FRACTION = (
+        LASER_RECTANGLE_MAX_HEIGHT_FRACTION
+    )
+    active_module.CYAN_RECTANGLE_MIN_SUPPORT_FRACTION = (
+        CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+    )
+    active_module.SEGMENTATION_DOWNSAMPLE = SEGMENTATION_DOWNSAMPLE
+    active_module.SIDE_SEGMENTATION_DOWNSAMPLE = SIDE_SEGMENTATION_DOWNSAMPLE
+    active_module._root_lab_original_anchor_intensity_image = original_converter
+    active_module._root_lab_original_draw_structural_anchor_overlay = (
+        original_draw_structural_anchor_overlay
+    )
+    active_module._root_lab_original_install_library = original_install_library
+    active_module._root_lab_original_load_image = original_load_image
+    active_module._ROOT_LAB_VISION_LOGIC_INSTALLED = True

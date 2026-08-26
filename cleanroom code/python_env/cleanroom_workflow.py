@@ -65,7 +65,8 @@ MIN_SIDE_CALIBRATION_LENGTH_PX = 3.0
 # code never located a trench top independently -- it assigned the air edge's
 # coordinate to it. The name now says what the value is.
 AIR_EDGE_SIDE_Y_DOWN_UM = -LASER_RECTANGLE_SIDEVIEW_SHORT_EDGE_UM
-LASER_CLEARANCE_UM = 50.0
+LASER_CLEARANCE_UM = 100.0
+BALL_1_PARK_DELTA_Z_UM = 500.0
 RISE_AND_CLEAR_X_CLEARANCE_UM = 50.0
 # Preserved empirical approach height, not a derived one. This was previously
 # computed as a ball centre 100 um above a trench floor 300 um below the trench
@@ -175,11 +176,11 @@ TARGET_TOWER = {"ball_1": "tower_1", "ball_2": "tower_2"}
 # candidate without discarding the still-valid coarse fallback.  Every move
 # reads the current tower pose afresh, so commanded or manual motion after the
 # source image is included exactly once.
-COARSE_XZ_ANCHOR_SOURCE_CAPTURE = {"ball_1": "2.1.1", "ball_2": "6.1.1"}
-COARSE_Y_ANCHOR_SOURCE_CAPTURE = {"ball_1": "2.1.2", "ball_2": "6.1.2"}
-Y_ANCHOR_SOURCE_CAPTURE = {"ball_1": "3.1.2", "ball_2": "7.1.2"}
-XZ_ANCHOR_REFERENCE_CAPTURE = {"ball_1": "4.1.3", "ball_2": "8.1.3"}
-XZ_ANCHOR_BALL_CAPTURE = {"ball_1": "4.1.4", "ball_2": "8.1.4"}
+COARSE_XZ_ANCHOR_SOURCE_CAPTURE = {"ball_1": "2.1.1B", "ball_2": "6.1.1B"}
+COARSE_Y_ANCHOR_SOURCE_CAPTURE = {"ball_1": "2.1.2B", "ball_2": "6.1.2B"}
+Y_ANCHOR_SOURCE_CAPTURE = {"ball_1": "3.1.2B", "ball_2": "7.1.2B"}
+XZ_ANCHOR_REFERENCE_CAPTURE = {"ball_1": "4.1.3R", "ball_2": "8.1.3R"}
+XZ_ANCHOR_BALL_CAPTURE = {"ball_1": "4.1.4B", "ball_2": "8.1.4B"}
 Y_ANCHOR_PRECISION_ORDER = ("coarse", "refined")
 XZ_ANCHOR_PRECISION_ORDER = ("coarse", "fine")
 # v3 moved the side_y_down zero from P_air_short to P_lasing_short. The token
@@ -206,79 +207,86 @@ CALIBRATION_BY_TARGET = {
 }
 
 ROLE_SPECS: dict[str, list[str]] = {
-    "2.1.1": [
-        "ball_1_gross_ball",
-        *TOP_VIEW_LINE_ROLES,
-    ],
-    "2.1.2": [
-        "ball_1_side_ball",
-        *SIDE_VIEW_LINE_ROLES,
-    ],
+    "2.1.1R": [*TOP_VIEW_LINE_ROLES],
+    "2.1.1B": ["ball_1_gross_ball"],
+    "2.1.2R": [*SIDE_VIEW_LINE_ROLES],
+    "2.1.2B": ["ball_1_side_ball"],
     "2.2.1": [],
-    "3.1.1": ["ball_1_side_ball", *SIDE_VIEW_LINE_ROLES],
-    "3.1.2": [
-        "ball_1_side_ball",
-        *SIDE_VIEW_LINE_ROLES,
-    ],
-    "4.1.1": ["ball_1_top_ball", *TOP_VIEW_LINE_ROLES],
-    "4.1.2": ["ball_1_top_ball", *TOP_VIEW_LINE_ROLES],
-    "4.1.3": [*TOP_VIEW_LINE_ROLES],
-    "4.1.4": ["ball_1_top_ball"],
-    "6.1.1": [
-        "ball_2_gross_ball",
-        *TOP_VIEW_LINE_ROLES,
-        "trench_side_right",
-    ],
-    "6.1.2": [
-        "ball_2_side_ball",
-        *SIDE_VIEW_LINE_ROLES,
-    ],
+    "3.1.1R": [*SIDE_VIEW_LINE_ROLES],
+    "3.1.1B": ["ball_1_side_ball"],
+    "3.1.2R": [*SIDE_VIEW_LINE_ROLES],
+    "3.1.2B": ["ball_1_side_ball"],
+    "4.1.1R": [*TOP_VIEW_LINE_ROLES],
+    "4.1.1B": ["ball_1_top_ball"],
+    "4.1.2R": [*TOP_VIEW_LINE_ROLES],
+    "4.1.2B": ["ball_1_top_ball"],
+    "4.1.3R": [*TOP_VIEW_LINE_ROLES],
+    "4.1.4B": ["ball_1_top_ball"],
+    "6.1.1R": [*TOP_VIEW_LINE_ROLES, "trench_side_right"],
+    "6.1.1B": ["ball_2_gross_ball"],
+    "6.1.2R": [*SIDE_VIEW_LINE_ROLES],
+    "6.1.2B": ["ball_2_side_ball"],
     "6.2.1": [],
-    "7.1.1": ["ball_2_side_ball", *SIDE_VIEW_LINE_ROLES],
-    "7.1.2": [
-        "ball_2_side_ball",
-        *SIDE_VIEW_LINE_ROLES,
-    ],
-    "8.1.1": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
-    "8.1.2": ["ball_2_top_ball", *TOP_VIEW_LINE_ROLES],
-    "8.1.3": [*TOP_VIEW_LINE_ROLES],
-    "8.1.4": ["ball_2_top_ball"],
+    "7.1.1R": [*SIDE_VIEW_LINE_ROLES],
+    "7.1.1B": ["ball_2_side_ball"],
+    "7.1.2R": [*SIDE_VIEW_LINE_ROLES],
+    "7.1.2B": ["ball_2_side_ball"],
+    "8.1.1R": [*TOP_VIEW_LINE_ROLES],
+    "8.1.1B": ["ball_2_top_ball"],
+    "8.1.2R": [*TOP_VIEW_LINE_ROLES],
+    "8.1.2B": ["ball_2_top_ball"],
+    "8.1.3R": [*TOP_VIEW_LINE_ROLES],
+    "8.1.4B": ["ball_2_top_ball"],
 }
 
 CAPTURE_SPECS: dict[str, JsonDict] = {
-    "2.1.1": {"position_id": "2.1", "target": "ball_1", "view": "coarse_top"},
-    "2.1.2": {"position_id": "2.1", "target": "ball_1", "view": "coarse_side", "live_pose_only": True},
+    "2.1.1R": {"position_id": "2.1", "target": "ball_1", "view": "coarse_top", "target_kind": "rectangle", "pair_capture_id": "2.1.1B"},
+    "2.1.1B": {"position_id": "2.1", "target": "ball_1", "view": "coarse_top", "target_kind": "ball", "pair_capture_id": "2.1.1R"},
+    "2.1.2R": {"position_id": "2.1", "target": "ball_1", "view": "coarse_side", "target_kind": "rectangle", "live_pose_only": True, "pair_capture_id": "2.1.2B"},
+    "2.1.2B": {"position_id": "2.1", "target": "ball_1", "view": "coarse_side", "target_kind": "ball", "pair_capture_id": "2.1.2R"},
     "2.2.1": {
         "position_id": "2.2",
         "target": "ball_1",
         "view": "side_confirm",
+        "target_kind": "visual",
         "operator_review_required": False,
     },
-    "3.1.1": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_intermediate"},
-    "3.1.2": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_refine"},
-    "4.1.1": {"position_id": "4.1", "target": "ball_1", "view": "top_ball_and_laser_confirm"},
-    "4.1.2": {"position_id": "4.1", "target": "ball_1", "view": "top_half_zoom"},
-    "4.1.3": {"position_id": "4.1", "target": "ball_1", "view": "fine_top_laser"},
-    "4.1.4": {"position_id": "4.1", "target": "ball_1", "view": "fine_top_ball"},
-    "6.1.1": {"position_id": "6.1", "target": "ball_2", "view": "coarse_top"},
-    "6.1.2": {"position_id": "6.1", "target": "ball_2", "view": "coarse_side", "live_pose_only": True},
+    "3.1.1R": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_intermediate", "target_kind": "rectangle", "pair_capture_id": "3.1.1B"},
+    "3.1.1B": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_intermediate", "target_kind": "ball", "pair_capture_id": "3.1.1R"},
+    "3.1.2R": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_refine", "target_kind": "rectangle", "pair_capture_id": "3.1.2B"},
+    "3.1.2B": {"position_id": "3.1", "target": "ball_1", "view": "side_zoom_refine", "target_kind": "ball", "pair_capture_id": "3.1.2R"},
+    "4.1.1R": {"position_id": "4.1", "target": "ball_1", "view": "top_ball_and_laser_confirm", "target_kind": "rectangle", "pair_capture_id": "4.1.1B"},
+    "4.1.1B": {"position_id": "4.1", "target": "ball_1", "view": "top_ball_and_laser_confirm", "target_kind": "ball", "pair_capture_id": "4.1.1R"},
+    "4.1.2R": {"position_id": "4.1", "target": "ball_1", "view": "top_half_zoom", "target_kind": "rectangle", "pair_capture_id": "4.1.2B"},
+    "4.1.2B": {"position_id": "4.1", "target": "ball_1", "view": "top_half_zoom", "target_kind": "ball", "pair_capture_id": "4.1.2R"},
+    "4.1.3R": {"position_id": "4.1", "target": "ball_1", "view": "fine_top_laser", "target_kind": "rectangle", "pair_capture_id": "4.1.4B"},
+    "4.1.4B": {"position_id": "4.1", "target": "ball_1", "view": "fine_top_ball", "target_kind": "ball", "pair_capture_id": "4.1.3R"},
+    "6.1.1R": {"position_id": "6.1", "target": "ball_2", "view": "coarse_top", "target_kind": "rectangle", "pair_capture_id": "6.1.1B"},
+    "6.1.1B": {"position_id": "6.1", "target": "ball_2", "view": "coarse_top", "target_kind": "ball", "pair_capture_id": "6.1.1R"},
+    "6.1.2R": {"position_id": "6.1", "target": "ball_2", "view": "coarse_side", "target_kind": "rectangle", "live_pose_only": True, "pair_capture_id": "6.1.2B"},
+    "6.1.2B": {"position_id": "6.1", "target": "ball_2", "view": "coarse_side", "target_kind": "ball", "pair_capture_id": "6.1.2R"},
     "6.2.1": {
         "position_id": "6.2",
         "target": "ball_2",
         "view": "side_confirm",
+        "target_kind": "visual",
         "operator_review_required": False,
     },
-    "7.1.1": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_intermediate"},
-    "7.1.2": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_refine"},
-    "8.1.1": {"position_id": "8.1", "target": "ball_2", "view": "top_ball_and_laser_confirm"},
-    "8.1.2": {"position_id": "8.1", "target": "ball_2", "view": "top_half_zoom"},
-    "8.1.3": {"position_id": "8.1", "target": "ball_2", "view": "fine_top_laser"},
-    "8.1.4": {"position_id": "8.1", "target": "ball_2", "view": "fine_top_ball"},
+    "7.1.1R": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_intermediate", "target_kind": "rectangle", "pair_capture_id": "7.1.1B"},
+    "7.1.1B": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_intermediate", "target_kind": "ball", "pair_capture_id": "7.1.1R"},
+    "7.1.2R": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_refine", "target_kind": "rectangle", "pair_capture_id": "7.1.2B"},
+    "7.1.2B": {"position_id": "7.1", "target": "ball_2", "view": "side_zoom_refine", "target_kind": "ball", "pair_capture_id": "7.1.2R"},
+    "8.1.1R": {"position_id": "8.1", "target": "ball_2", "view": "top_ball_and_laser_confirm", "target_kind": "rectangle", "pair_capture_id": "8.1.1B"},
+    "8.1.1B": {"position_id": "8.1", "target": "ball_2", "view": "top_ball_and_laser_confirm", "target_kind": "ball", "pair_capture_id": "8.1.1R"},
+    "8.1.2R": {"position_id": "8.1", "target": "ball_2", "view": "top_half_zoom", "target_kind": "rectangle", "pair_capture_id": "8.1.2B"},
+    "8.1.2B": {"position_id": "8.1", "target": "ball_2", "view": "top_half_zoom", "target_kind": "ball", "pair_capture_id": "8.1.2R"},
+    "8.1.3R": {"position_id": "8.1", "target": "ball_2", "view": "fine_top_laser", "target_kind": "rectangle", "pair_capture_id": "8.1.4B"},
+    "8.1.4B": {"position_id": "8.1", "target": "ball_2", "view": "fine_top_ball", "target_kind": "ball", "pair_capture_id": "8.1.3R"},
 }
 
 CAPTURE_ORDER_BY_TARGET = {
-    "ball_1": ["2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4"],
-    "ball_2": ["6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4"],
+    "ball_1": ["2.1.1R", "2.1.1B", "2.1.2R", "2.1.2B", "2.2.1", "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B", "4.1.1R", "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R", "4.1.4B"],
+    "ball_2": ["6.1.1R", "6.1.1B", "6.1.2R", "6.1.2B", "6.2.1", "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B", "8.1.1R", "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R", "8.1.4B"],
 }
 
 CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
@@ -293,9 +301,9 @@ CAPTURE_FOCUS_POLICY: dict[str, JsonDict] = {
     for capture_id in CAPTURE_SPECS
 }
 
-CAPTURE_CONTRACT_VERSION = 5
-CAPTURE_ID_SCHEME = "cleanroom_root_split_top_side_v1"
-ACTIVE_RUN_CONTRACT_VERSION = 2
+CAPTURE_CONTRACT_VERSION = 6
+CAPTURE_ID_SCHEME = "cleanroom_r_b_capture_ids_v2"
+ACTIVE_RUN_CONTRACT_VERSION = 3
 OVERLAY_SNAPSHOT_SCHEMA_VERSION = 2
 
 
@@ -334,69 +342,81 @@ def capture_contract_payload(capture_id: str) -> JsonDict:
 # reads the remembered target immediately before the destination capture and
 # never re-derives it from the current camera pose.
 CAMERA_CENTERING_DESTINATION_BY_SOURCE = {
-    "2.1.2": "3.1.1",
-    "6.1.2": "7.1.1",
-    "3.1.1": "3.1.2",
-    "7.1.1": "7.1.2",
-    "4.1.1": "4.1.2",
-    "8.1.1": "8.1.2",
-    "4.1.2": "4.1.3",
-    "8.1.2": "8.1.3",
+    "2.1.2B": "3.1.1R",
+    "6.1.2B": "7.1.1R",
+    "3.1.1B": "3.1.2R",
+    "7.1.1B": "7.1.2R",
+    "4.1.1B": "4.1.2R",
+    "8.1.1B": "8.1.2R",
+    "4.1.2B": "4.1.3R",
+    "8.1.2B": "8.1.3R",
 }
-SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS = frozenset({"2.1.2", "6.1.2"})
-COARSE_TOP_CAPTURE_BY_SIDE_SOURCE = {"2.1.2": "2.1.1", "6.1.2": "6.1.1"}
-SIDE_RECENTER_CAMERA_CENTERING_SOURCE_IDS = frozenset({"3.1.1", "7.1.1"})
-TOP_VIEW_CAMERA_CENTERING_SOURCE_IDS = frozenset({"4.1.1", "8.1.1", "4.1.2", "8.1.2"})
+SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS = frozenset({"2.1.2B", "6.1.2B"})
+COARSE_TOP_CAPTURE_BY_SIDE_SOURCE = {"2.1.2B": "2.1.1B", "6.1.2B": "6.1.1B"}
+SIDE_RECENTER_CAMERA_CENTERING_SOURCE_IDS = frozenset({"3.1.1B", "7.1.1B"})
+TOP_VIEW_CAMERA_CENTERING_SOURCE_IDS = frozenset({"4.1.1B", "8.1.1B", "4.1.2B", "8.1.2B"})
 CAMERA_CENTERING_SOURCE_BY_DESTINATION = {
     destination: source
     for source, destination in CAMERA_CENTERING_DESTINATION_BY_SOURCE.items()
 }
-CAMERA_CENTERING_PRESERVE_THROUGH = {
-    "4.1.3": "4.1.4",
-    "8.1.3": "8.1.4",
-}
+CAMERA_CENTERING_PRESERVE_THROUGH = {}
 TRANSITION_ORDER_BY_TARGET = {
-    "ball_1": ["1.2.0", "2.2.0", "4.1.0", "9.2.0"],
+    "ball_1": ["1.2.0", "2.2.0", "4.1.0", "4.2.0", "9.2.0"],
     "ball_2": ["5.2.0", "6.2.0", "8.1.0", "9.1.0"],
 }
 TRANSITION_SPECS: dict[str, JsonDict] = {
     "2.2.0": {
         "target": "ball_1",
         "kind": "coarse_to_trench",
-        "coarse_top_capture_id": "2.1.1",
-        "coarse_side_capture_id": "2.1.2",
+        "coarse_top_rectangle_capture_id": "2.1.1R",
+        "coarse_top_ball_capture_id": "2.1.1B",
+        "coarse_side_rectangle_capture_id": "2.1.2R",
+        "coarse_side_ball_capture_id": "2.1.2B",
     },
     "6.2.0": {
         "target": "ball_2",
         "kind": "coarse_to_trench",
-        "coarse_top_capture_id": "6.1.1",
-        "coarse_side_capture_id": "6.1.2",
+        "coarse_top_rectangle_capture_id": "6.1.1R",
+        "coarse_top_ball_capture_id": "6.1.1B",
+        "coarse_side_rectangle_capture_id": "6.1.2R",
+        "coarse_side_ball_capture_id": "6.1.2B",
     },
     "4.1.0": {
         "target": "ball_1",
         "kind": "rise_and_clear_laser",
-        "coarse_capture_id": "2.1.1",
-        "refine_capture_id": "3.1.2",
+        "coarse_rectangle_capture_id": "2.1.1R",
+        "coarse_ball_capture_id": "2.1.1B",
+        "refine_rectangle_capture_id": "3.1.2R",
+        "refine_ball_capture_id": "3.1.2B",
     },
     "8.1.0": {
         "target": "ball_2",
         "kind": "rise_and_clear_laser",
-        "coarse_capture_id": "6.1.1",
-        "refine_capture_id": "7.1.2",
+        "coarse_rectangle_capture_id": "6.1.1R",
+        "coarse_ball_capture_id": "6.1.1B",
+        "refine_rectangle_capture_id": "7.1.2R",
+        "refine_ball_capture_id": "7.1.2B",
+    },
+    "4.2.0": {
+        "target": "ball_1",
+        "kind": "park_ball_1",
+        "ball_capture_id": "4.1.4B",
     },
     "9.2.0": {
         "target": "ball_1",
         "kind": "final_place",
-        "refine_capture_id": "3.1.2",
-        "laser_capture_id": "4.1.3",
-        "ball_capture_id": "4.1.4",
+        "refine_rectangle_capture_id": "3.1.2R",
+        "refine_ball_capture_id": "3.1.2B",
+        "laser_capture_id": "4.1.3R",
+        "ball_capture_id": "4.1.4B",
     },
     "9.1.0": {
         "target": "ball_2",
         "kind": "final_place",
-        "refine_capture_id": "7.1.2",
-        "laser_capture_id": "8.1.3",
-        "ball_capture_id": "8.1.4",
+        "refine_rectangle_capture_id": "7.1.2R",
+        "refine_ball_capture_id": "7.1.2B",
+        "laser_capture_id": "8.1.3R",
+        "ball_capture_id": "8.1.4B",
     },
 }
 FINAL_PLACEMENT_TRANSITION_ORDER = ("9.1.0", "9.2.0")
@@ -421,24 +441,36 @@ def _camera_settings(
 
 
 CAPTURE_LIGHTING_PRESETS: dict[str, tuple[float, float, float, float]] = {
-    "2.1.1": (200000.0, 0.05, 0.0, 0.0),
-    "2.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.1R": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.1B": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.2R": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.2B": (200000.0, 0.05, 0.0, 0.0),
     "2.2.1": (10990.0, 0.9, 0.9, 0.9),
-    "3.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "3.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.3": (200000.0, 0.2, 0.0, 0.0),
-    "4.1.4": (75005.0, 0.9, 0.0, 0.0),
-    "6.1.1": (200000.0, 0.05, 0.0, 0.0),
-    "6.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "3.1.1R": (100000.0, 0.2, 0.0, 0.0),
+    "3.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "3.1.2R": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.2B": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.1R": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.2R": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.2B": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.3R": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.4B": (75005.0, 0.9, 0.0, 0.0),
+    "6.1.1R": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.1B": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.2R": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.2B": (200000.0, 0.05, 0.0, 0.0),
     "6.2.1": (10990.0, 0.9, 0.9, 0.9),
-    "7.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "7.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.3": (200000.0, 0.2, 0.0, 0.0),
-    "8.1.4": (75005.0, 0.9, 0.0, 0.0),
+    "7.1.1R": (100000.0, 0.2, 0.0, 0.0),
+    "7.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "7.1.2R": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.2B": (200000.0, 0.2, 0.0, 0.0),
+    "8.1.1R": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.2R": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.2B": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.3R": (200000.0, 0.2, 0.9, 0.9),
+    "8.1.4B": (75005.0, 0.9, 0.0, 0.0),
 }
 
 
@@ -475,7 +507,7 @@ def _camera_only_position(position_id: str, label: str, *, exposure: float = 109
 DEFAULT_CLEANROOM_DATA: JsonDict = {
     "schema_version": SCHEMA_VERSION,
     "description": (
-        "Migration V19 canonical cleanroom source data. Position 1.1 and 5.1 are the "
+        "Migration V20 canonical R/B cleanroom source data. Position 1.1 and 5.1 are the "
         "operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 "
         "are the operator-trusted chip-entry coordinates. Historical workflow "
         "logic is not inherited."
@@ -533,44 +565,68 @@ DEFAULT_CLEANROOM_DATA: JsonDict = {
         "8.1": _camera_only_position("8.1", "ball_2_fine_top", exposure=10100.0),
     },
     "capture_camera_pose_overrides": {
-        "2.1.1": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
-        "2.1.2": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
+        "2.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
+        "2.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
+        "2.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
+        "2.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -45495.75, "machine_z_um": -97694.25},
         "2.2.1": {"machine_x_um": -38997.0, "machine_y_um": -45996.0, "machine_z_um": -97694.0},
-        "3.1.1": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
-        "3.1.2": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
-        "4.1.1": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
-        "4.1.2": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
-        "4.1.3": {"machine_y_um": -44997.0},
-        "4.1.4": {"machine_y_um": -44196.75},
-        "6.1.1": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
-        "6.1.2": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
+        "3.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "3.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "3.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "3.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "4.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
+        "4.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
+        "4.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
+        "4.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
+        "4.1.3R": {"machine_y_um": -44997.0},
+        "4.1.4B": {"machine_y_um": -44997.0},
+        "6.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
+        "6.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
+        "6.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
+        "6.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -45996.75, "machine_z_um": -97694.25},
         "6.2.1": {"machine_x_um": -38997.0, "machine_y_um": -45996.0, "machine_z_um": -97694.0},
-        "7.1.1": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
-        "7.1.2": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
-        "8.1.1": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
-        "8.1.2": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
-        "8.1.3": {"machine_y_um": -44997.0},
-        "8.1.4": {"machine_y_um": -44196.75},
+        "7.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "7.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "7.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "7.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -47798.0, "machine_z_um": -97694.0},
+        "8.1.1R": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
+        "8.1.1B": {"machine_x_um": -38997.0, "machine_y_um": -45095.0, "machine_z_um": -97694.0},
+        "8.1.2R": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
+        "8.1.2B": {"machine_x_um": -38997.0, "machine_y_um": -44997.0, "machine_z_um": -97694.0},
+        "8.1.3R": {"machine_y_um": -44997.0},
+        "8.1.4B": {"machine_y_um": -44997.0},
     },
     "capture_settings_overrides": {
-        "2.1.1": _regime_camera_settings("2.1.1", zoom_um=0.0),
-        "2.1.2": _regime_camera_settings("2.1.2", zoom_um=0.0),
+        "2.1.1R": _regime_camera_settings("2.1.1R", zoom_um=0.0),
+        "2.1.1B": _regime_camera_settings("2.1.1B", zoom_um=0.0),
+        "2.1.2R": _regime_camera_settings("2.1.2R", zoom_um=0.0),
+        "2.1.2B": _regime_camera_settings("2.1.2B", zoom_um=0.0),
         "2.2.1": _regime_camera_settings("2.2.1", zoom_um=0.0),
-        "3.1.1": _regime_camera_settings("3.1.1", zoom_um=2000.0),
-        "3.1.2": _regime_camera_settings("3.1.2", zoom_um=4500.0),
-        "4.1.1": _regime_camera_settings("4.1.1", zoom_um=0.0),
-        "4.1.2": _regime_camera_settings("4.1.2", zoom_um=2000.0),
-        "4.1.3": _regime_camera_settings("4.1.3", zoom_um=4000.0),
-        "4.1.4": _regime_camera_settings("4.1.4", zoom_um=4000.0),
-        "6.1.1": _regime_camera_settings("6.1.1", zoom_um=0.0),
-        "6.1.2": _regime_camera_settings("6.1.2", zoom_um=0.0),
+        "3.1.1R": _regime_camera_settings("3.1.1R", zoom_um=2000.0),
+        "3.1.1B": _regime_camera_settings("3.1.1B", zoom_um=2000.0),
+        "3.1.2R": _regime_camera_settings("3.1.2R", zoom_um=4500.0),
+        "3.1.2B": _regime_camera_settings("3.1.2B", zoom_um=4500.0),
+        "4.1.1R": _regime_camera_settings("4.1.1R", zoom_um=0.0),
+        "4.1.1B": _regime_camera_settings("4.1.1B", zoom_um=0.0),
+        "4.1.2R": _regime_camera_settings("4.1.2R", zoom_um=2000.0),
+        "4.1.2B": _regime_camera_settings("4.1.2B", zoom_um=2000.0),
+        "4.1.3R": _regime_camera_settings("4.1.3R", zoom_um=4000.0),
+        "4.1.4B": _regime_camera_settings("4.1.4B", zoom_um=4000.0),
+        "6.1.1R": _regime_camera_settings("6.1.1R", zoom_um=0.0),
+        "6.1.1B": _regime_camera_settings("6.1.1B", zoom_um=0.0),
+        "6.1.2R": _regime_camera_settings("6.1.2R", zoom_um=0.0),
+        "6.1.2B": _regime_camera_settings("6.1.2B", zoom_um=0.0),
         "6.2.1": _regime_camera_settings("6.2.1", zoom_um=0.0),
-        "7.1.1": _regime_camera_settings("7.1.1", zoom_um=2000.0),
-        "7.1.2": _regime_camera_settings("7.1.2", zoom_um=4500.0),
-        "8.1.1": _regime_camera_settings("8.1.1", zoom_um=0.0),
-        "8.1.2": _regime_camera_settings("8.1.2", zoom_um=2000.0),
-        "8.1.3": _regime_camera_settings("8.1.3", zoom_um=4000.0),
-        "8.1.4": _regime_camera_settings("8.1.4", zoom_um=4000.0),
+        "7.1.1R": _regime_camera_settings("7.1.1R", zoom_um=2000.0),
+        "7.1.1B": _regime_camera_settings("7.1.1B", zoom_um=2000.0),
+        "7.1.2R": _regime_camera_settings("7.1.2R", zoom_um=4500.0),
+        "7.1.2B": _regime_camera_settings("7.1.2B", zoom_um=4500.0),
+        "8.1.1R": _regime_camera_settings("8.1.1R", zoom_um=0.0),
+        "8.1.1B": _regime_camera_settings("8.1.1B", zoom_um=0.0),
+        "8.1.2R": _regime_camera_settings("8.1.2R", zoom_um=2000.0),
+        "8.1.2B": _regime_camera_settings("8.1.2B", zoom_um=2000.0),
+        "8.1.3R": _regime_camera_settings("8.1.3R", zoom_um=4000.0),
+        "8.1.4B": _regime_camera_settings("8.1.4B", zoom_um=4000.0),
     },
     "role_specs": copy.deepcopy(ROLE_SPECS),
     "role_defaults": {"capture_defaults": {}},
@@ -1654,16 +1710,21 @@ def record_capture(params: JsonDict) -> JsonDict:
                     ui_params["retake_role_seeds"] = seed_payload
             if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
                 paired_top_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
-                paired_top_record = recorded_capture(memory, paired_top_capture_id)
-                ui_params["paired_top_session"] = deepcopy_json(paired_top_record.get("session"))
+                ui_params["paired_top_session"] = paired_session(memory, paired_top_capture_id)
                 ui_params["paired_top_provenance"] = {
-                    "run_id": paired_top_record.get("run_id"),
-                    "capture_id": paired_top_capture_id,
-                    "revision": paired_top_record.get("revision"),
-                    "source_image_sha256": paired_top_record.get("source_image_sha256"),
+                    "captures": pair_provenance(memory, paired_top_capture_id)
                 }
-            if capture_id in {"4.1.4", "8.1.4"}:
-                reference_capture_id = "4.1.3" if capture_id == "4.1.4" else "8.1.3"
+            if str(spec.get("target_kind")) == "ball":
+                rectangle_record = paired_record(memory, capture_id)
+                ui_params["paired_rectangle_session"] = deepcopy_json(rectangle_record.get("session"))
+                ui_params["paired_rectangle_provenance"] = {
+                    "run_id": rectangle_record.get("run_id"),
+                    "capture_id": rectangle_record.get("capture_id"),
+                    "revision": rectangle_record.get("revision"),
+                    "source_image_sha256": rectangle_record.get("source_image_sha256"),
+                }
+            if capture_id in {"4.1.4B", "8.1.4B"}:
+                reference_capture_id = "4.1.3R" if capture_id == "4.1.4B" else "8.1.3R"
                 reference_record = recorded_capture(memory, reference_capture_id)
                 ui_params["final_reference_session"] = deepcopy_json(reference_record.get("session"))
                 ui_params["final_reference_provenance"] = {
@@ -1767,9 +1828,17 @@ def record_capture(params: JsonDict) -> JsonDict:
     if preview_binding:
         preview_binding["source_capture_revision"] = revision
         review_session["preview_binding"] = preview_binding
-    if capture_id in {"3.1.2", "7.1.2"}:
+    calculation_session = (
+        combine_review_sessions(
+            as_dict(paired_record(memory, capture_id).get("session")),
+            review_session,
+        )
+        if str(spec.get("target_kind")) == "ball"
+        else review_session
+    )
+    if capture_id in {"3.1.2B", "7.1.2B"}:
         review_session["accepted_side_geometry"] = side_geometry(
-            review_session, f"{spec['target']}_side_ball"
+            calculation_session, f"{spec['target']}_side_ball"
         )
     camera_prediction: JsonDict | None = None
     if capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
@@ -1778,13 +1847,12 @@ def record_capture(params: JsonDict) -> JsonDict:
         # same canonical geometry even if a caller supplied stale preview data.
         paired_top_session: JsonDict | None = None
         if capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
-            paired_top_record = recorded_capture(
+            paired_top_session = paired_session(
                 memory, COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[capture_id]
             )
-            paired_top_session = as_dict(paired_top_record.get("session"))
         camera_prediction = camera_center_prediction(
             capture_id,
-            review_session,
+            calculation_session,
             paired_top_session=paired_top_session,
         )
         review_session["camera_center_prediction"] = deepcopy_json(camera_prediction)
@@ -1796,6 +1864,8 @@ def record_capture(params: JsonDict) -> JsonDict:
         "position_id": spec["position_id"],
         "target": spec["target"],
         "view": spec["view"],
+        "target_kind": spec["target_kind"],
+        "pair_capture_id": spec.get("pair_capture_id"),
         "operator_review_required": bool(spec.get("operator_review_required", True)),
         "revision": revision,
         "recorded_at_utc": utc_now_text(),
@@ -1992,6 +2062,62 @@ def confirmed_roles(session: JsonDict) -> set[str]:
         if role and role != "ignore":
             roles.add(role)
     return roles
+
+
+def combine_review_sessions(*sessions: JsonDict) -> JsonDict:
+    """Combine accepted R and B geometry without creating a combined capture.
+
+    The returned object exists only while calculations run. Each operational
+    record, revision, image hash, and required-role contract remains separate.
+    Pixel coordinates are intentionally combined directly because paired R/B
+    steps preserve Camera X/Z and Zoom; Camera-Y autofocus scale differences
+    are an accepted development limitation of this workflow.
+    """
+
+    usable = [as_dict(session) for session in sessions if as_dict(session)]
+    if not usable:
+        raise ValueError("at least one accepted review session is required")
+    merged = deepcopy_json(usable[0])
+    selected: JsonDict = {}
+    items: list[JsonDict] = []
+    for session in usable:
+        selected.update(deepcopy_json(as_dict(session.get("selected_recognition"))))
+        items.extend(deepcopy_json([as_dict(item) for item in session.get("items") or []]))
+    merged["capture_id"] = "+".join(str(session.get("capture_id") or "") for session in usable)
+    merged["selected_recognition"] = selected
+    merged["items"] = items
+    merged["paired_camera_y_scale_registration_ignored"] = True
+    return merged
+
+
+def paired_record(memory: JsonDict, capture_id: str) -> JsonDict:
+    pair_capture_id = str(as_dict(CAPTURE_SPECS.get(capture_id)).get("pair_capture_id") or "")
+    if not pair_capture_id:
+        raise ValueError(f"capture {capture_id} has no R/B pair")
+    return recorded_capture(memory, pair_capture_id)
+
+
+def paired_session(memory: JsonDict, capture_id: str, session: JsonDict | None = None) -> JsonDict:
+    pair = paired_record(memory, capture_id)
+    pair_session = as_dict(pair.get("session"))
+    current = as_dict(session) if session is not None else as_dict(recorded_capture(memory, capture_id).get("session"))
+    if str(as_dict(CAPTURE_SPECS[capture_id]).get("target_kind")) == "ball":
+        return combine_review_sessions(pair_session, current)
+    return combine_review_sessions(current, pair_session)
+
+
+def pair_provenance(memory: JsonDict, capture_id: str) -> list[JsonDict]:
+    record = recorded_capture(memory, capture_id)
+    pair = paired_record(memory, capture_id)
+    ordered = (pair, record) if str(as_dict(CAPTURE_SPECS[capture_id]).get("target_kind")) == "ball" else (record, pair)
+    return [
+        {
+            "capture_id": item.get("capture_id"),
+            "revision": int(item.get("revision") or 0),
+            "source_image_sha256": item.get("source_image_sha256"),
+        }
+        for item in ordered
+    ]
 
 
 def image_dimensions_payload(image_path: str, session: JsonDict) -> JsonDict:
@@ -2922,7 +3048,15 @@ def invalidate_downstream_for_capture(memory: JsonDict, capture_id: str) -> None
         as_dict(memory.get("capture_records")).pop(downstream, None)
     camera_plans = as_dict(memory.get("camera_centering_plans"))
     for destination_capture_id, plan in list(camera_plans.items()):
-        if str(as_dict(plan).get("source_capture_id") or "") in current_and_downstream_captures:
+        source_capture_ids = {
+            str(item)
+            for item in (
+                as_dict(plan).get("source_capture_ids")
+                or [as_dict(plan).get("source_capture_id")]
+            )
+            if item
+        }
+        if not source_capture_ids.isdisjoint(current_and_downstream_captures):
             camera_plans.pop(destination_capture_id, None)
     transitions = as_dict(memory.get("transitions"))
     for transition_id, transition_spec in TRANSITION_SPECS.items():
@@ -2957,6 +3091,7 @@ def anchor_source_capture_ids(anchor: JsonDict) -> set[str]:
         str(anchor.get(key) or "")
         for key in (
             "source_capture_id",
+            "source_rectangle_capture_id",
             "source_reference_capture_id",
             "source_ball_capture_id",
             "source_side_capture_id",
@@ -3046,11 +3181,14 @@ def invalidate_anchor_candidates(
     promote_anchor_candidates(tracking, target, retained, precision_order)
 
 
-def make_y_anchor(record: JsonDict, *, precision: str) -> JsonDict:
+def make_y_anchor(memory: JsonDict, record: JsonDict, *, precision: str) -> JsonDict:
     target = str(record.get("target") or "")
     tower = TARGET_TOWER[target]
     capture_id = str(record.get("capture_id") or "")
-    session = as_dict(record.get("session"))
+    rectangle_record = paired_record(memory, capture_id)
+    session = combine_review_sessions(
+        as_dict(rectangle_record.get("session")), as_dict(record.get("session"))
+    )
     machine_positions = as_dict(record.get("machine_positions_um"))
     side = side_center_y_down_um(session, f"{target}_side_ball")
     measured_machine_y_um = axis_value(machine_positions, tower, "machine_y_um")
@@ -3063,6 +3201,12 @@ def make_y_anchor(record: JsonDict, *, precision: str) -> JsonDict:
         "side_y_convention": SIDE_Y_CONVENTION,
         "source_capture_id": capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
+        "source_rectangle_capture_id": rectangle_record.get("capture_id"),
+        "source_rectangle_capture_revision": int(rectangle_record.get("revision") or 0),
+        "source_image_sha256_by_capture": {
+            str(rectangle_record.get("capture_id")): rectangle_record.get("source_image_sha256"),
+            capture_id: record.get("source_image_sha256"),
+        },
         "source_machine_y_um": measured_machine_y_um,
         "source_side_y_down_um": measured_side_y_down_um,
         # machine_y_um increases upward while side_y_down_um increases toward
@@ -3072,13 +3216,17 @@ def make_y_anchor(record: JsonDict, *, precision: str) -> JsonDict:
     }
 
 
-def make_coarse_xz_anchor(record: JsonDict) -> JsonDict:
+def make_coarse_xz_anchor(memory: JsonDict, record: JsonDict) -> JsonDict:
     target = str(record.get("target") or "")
     tower = TARGET_TOWER[target]
     capture_id = str(record.get("capture_id") or "")
     machine_positions = as_dict(record.get("machine_positions_um"))
+    rectangle_record = paired_record(memory, capture_id)
     measurement = top_ball_relative_to_laser_same_capture(
-        as_dict(record.get("session")), f"{target}_gross_ball"
+        combine_review_sessions(
+            as_dict(rectangle_record.get("session")), as_dict(record.get("session"))
+        ),
+        f"{target}_gross_ball",
     )
     measured_machine_x_um = axis_value(machine_positions, tower, "machine_x_um")
     measured_machine_z_um = axis_value(machine_positions, tower, "machine_z_um")
@@ -3090,6 +3238,12 @@ def make_coarse_xz_anchor(record: JsonDict) -> JsonDict:
         "top_x_coordinate_convention": TOP_X_COORDINATE_CONVENTION,
         "source_capture_id": capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
+        "source_rectangle_capture_id": rectangle_record.get("capture_id"),
+        "source_rectangle_capture_revision": int(rectangle_record.get("revision") or 0),
+        "source_image_sha256_by_capture": {
+            str(rectangle_record.get("capture_id")): rectangle_record.get("source_image_sha256"),
+            capture_id: record.get("source_image_sha256"),
+        },
         "source_machine_x_um": measured_machine_x_um,
         "source_machine_z_um": measured_machine_z_um,
         "source_relative_x_um": finite_float(measurement["measured_machine_x_um"], "coarse measured x"),
@@ -3161,7 +3315,7 @@ def update_position_anchors_after_capture(memory: JsonDict, capture_id: str, rec
             y_tracking,
             target,
             "coarse",
-            make_y_anchor(record, precision="coarse"),
+            make_y_anchor(memory, record, precision="coarse"),
             Y_ANCHOR_PRECISION_ORDER,
             axis_group="y",
         )
@@ -3171,7 +3325,7 @@ def update_position_anchors_after_capture(memory: JsonDict, capture_id: str, rec
             xz_tracking,
             target,
             "coarse",
-            make_coarse_xz_anchor(record),
+            make_coarse_xz_anchor(memory, record),
             XZ_ANCHOR_PRECISION_ORDER,
             axis_group="xz",
         )
@@ -3181,7 +3335,7 @@ def update_position_anchors_after_capture(memory: JsonDict, capture_id: str, rec
             y_tracking,
             target,
             "refined",
-            make_y_anchor(record, precision="refined"),
+            make_y_anchor(memory, record, precision="refined"),
             Y_ANCHOR_PRECISION_ORDER,
             axis_group="y",
         )
@@ -3858,15 +4012,24 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
     destination_capture_id = CAMERA_CENTERING_DESTINATION_BY_SOURCE.get(source_capture_id)
     if not destination_capture_id:
         raise ValueError(f"capture {source_capture_id} does not produce a camera-centering plan")
+    calculation_session = paired_session(memory, source_capture_id)
     paired_top_record: JsonDict = {}
+    paired_top_provenance: list[JsonDict] = []
     if source_capture_id in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
         paired_top_record = recorded_capture(
             memory, COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[source_capture_id]
         )
+        paired_top_provenance = pair_provenance(
+            memory, COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[source_capture_id]
+        )
     prediction = camera_center_prediction(
         source_capture_id,
-        as_dict(record.get("session")),
-        paired_top_session=as_dict(paired_top_record.get("session")) or None,
+        calculation_session,
+        paired_top_session=(
+            paired_session(memory, COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[source_capture_id])
+            if paired_top_record
+            else None
+        ),
     )
     dimensions = as_dict(record.get("image_dimensions_px"))
     width_px = positive_float(dimensions.get("image_width_px"), "image_width_px")
@@ -3898,24 +4061,26 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
         "machine_x_um": source_camera_x_um + delta_camera_x_um,
         "machine_z_um": source_camera_z_um + delta_camera_z_um,
     }
+    source_pair_provenance = pair_provenance(memory, source_capture_id)
     plan: JsonDict = {
         "run_id": required_text(record, "run_id"),
         "source_capture_id": source_capture_id,
         "source_capture_revision": int(record.get("revision") or 0),
         "source_image_sha256": required_text(record, "source_image_sha256"),
+        "source_capture_ids": [item["capture_id"] for item in source_pair_provenance],
+        "source_capture_revisions": {
+            str(item["capture_id"]): int(item["revision"])
+            for item in source_pair_provenance
+        },
+        "source_image_sha256_by_capture": {
+            str(item["capture_id"]): item["source_image_sha256"]
+            for item in source_pair_provenance
+        },
         "destination_capture_id": destination_capture_id,
         "target": record.get("target"),
         "calculated_at_utc": utc_now_text(),
         "prediction": deepcopy_json(prediction),
-        "paired_top_source": (
-            {
-                "capture_id": paired_top_record.get("capture_id"),
-                "revision": paired_top_record.get("revision"),
-                "source_image_sha256": paired_top_record.get("source_image_sha256"),
-            }
-            if paired_top_record
-            else None
-        ),
+        "paired_top_source": paired_top_provenance or None,
         "preview_binding": {
             "source_image_sha256": required_text(record, "source_image_sha256"),
             "source_capture_id": source_capture_id,
@@ -3926,7 +4091,8 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
             "source_zoom_um": axis_value(
                 as_dict(record.get("machine_positions_um")), "zoom", "zoom_um"
             ),
-            "accepted_roles": sorted(confirmed_roles(as_dict(record.get("session")))),
+            "accepted_roles": sorted(confirmed_roles(calculation_session)),
+            "paired_camera_y_scale_registration_ignored": True,
         },
         "source_camera_pose_um": {
             "machine_x_um": source_camera_x_um,
@@ -3953,6 +4119,10 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
         "target_camera_pose_um": target_pose,
         "camera_y_policy": "use the destination capture's stored or capture-specific Camera_Y",
         "zoom_policy": "move Camera_X/Camera_Z first, then apply the stored capture zoom",
+        "paired_camera_y_scale_registration_policy": (
+            "R/B raw pixels are combined directly because Camera X/Z and Zoom are preserved; "
+            "independent Camera-Y autofocus scale differences are deliberately ignored"
+        ),
     }
     preserve_through = CAMERA_CENTERING_PRESERVE_THROUGH.get(destination_capture_id)
     if preserve_through:
@@ -3965,10 +4135,18 @@ def build_camera_centering_plan(record: JsonDict, memory: JsonDict) -> JsonDict:
 
 def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions: JsonDict) -> JsonDict:
     target = str(spec["target"])
-    top_capture_id = str(spec["coarse_top_capture_id"])
-    side_capture_id = str(spec["coarse_side_capture_id"])
-    top_session = as_dict(recorded_capture(memory, top_capture_id).get("session"))
-    side_session = as_dict(recorded_capture(memory, side_capture_id).get("session"))
+    top_rectangle_capture_id = str(spec["coarse_top_rectangle_capture_id"])
+    top_ball_capture_id = str(spec["coarse_top_ball_capture_id"])
+    side_rectangle_capture_id = str(spec["coarse_side_rectangle_capture_id"])
+    side_ball_capture_id = str(spec["coarse_side_ball_capture_id"])
+    top_session = combine_review_sessions(
+        as_dict(recorded_capture(memory, top_rectangle_capture_id).get("session")),
+        as_dict(recorded_capture(memory, top_ball_capture_id).get("session")),
+    )
+    side_session = combine_review_sessions(
+        as_dict(recorded_capture(memory, side_rectangle_capture_id).get("session")),
+        as_dict(recorded_capture(memory, side_ball_capture_id).get("session")),
+    )
     ball_role = f"{target}_gross_ball"
     side_ball_role = f"{target}_side_ball"
     ball = circle_for_role(top_session, ball_role)
@@ -4011,8 +4189,8 @@ def coarse_to_trench_deltas(memory: JsonDict, spec: JsonDict, current_positions:
         "machine_y_um": current_side_y_um - target_side_y_um,
         "target_side_y_down_um": target_side_y_um,
         "measurement": {
-            "source_top_capture_id": top_capture_id,
-            "source_side_capture_id": side_capture_id,
+            "source_top_capture_ids": [top_rectangle_capture_id, top_ball_capture_id],
+            "source_side_capture_ids": [side_rectangle_capture_id, side_ball_capture_id],
             "anchor_precision": "coarse",
             "top_um_per_pixel": top_frame["um_per_pixel"],
             "machine_z_target_rule": "ball center aligned to laser rectangle bottom line",
@@ -4143,15 +4321,23 @@ def top_ball_relative_to_laser_same_capture(session: JsonDict, ball_role: str) -
 
 def rise_and_clear_deltas(memory: JsonDict, spec: JsonDict, current_positions: JsonDict) -> JsonDict:
     target = str(spec["target"])
-    refine_record = recorded_capture(memory, str(spec["refine_capture_id"]))
-    refine_session = as_dict(refine_record.get("session"))
+    refine_rectangle_capture_id = str(spec["refine_rectangle_capture_id"])
+    refine_ball_capture_id = str(spec["refine_ball_capture_id"])
+    refine_session = combine_review_sessions(
+        as_dict(recorded_capture(memory, refine_rectangle_capture_id).get("session")),
+        as_dict(recorded_capture(memory, refine_ball_capture_id).get("session")),
+    )
     side_role = f"{target}_side_ball"
     side = side_center_y_down_um(refine_session, side_role)
     captured_side_y_um = finite_float(side["side_y_down_um"], "captured_side_y_down_um")
     target_side_y_um = RISE_AND_CLEAR_TARGET_SIDE_Y_DOWN_UM
 
-    coarse_record = recorded_capture(memory, str(spec["coarse_capture_id"]))
-    coarse_session = as_dict(coarse_record.get("session"))
+    coarse_rectangle_capture_id = str(spec["coarse_rectangle_capture_id"])
+    coarse_ball_capture_id = str(spec["coarse_ball_capture_id"])
+    coarse_session = combine_review_sessions(
+        as_dict(recorded_capture(memory, coarse_rectangle_capture_id).get("session")),
+        as_dict(recorded_capture(memory, coarse_ball_capture_id).get("session")),
+    )
     ball_role = f"{target}_gross_ball"
     top = top_ball_relative_to_laser_same_capture(coarse_session, ball_role)
     frame = as_dict(top["top_line_frame"])
@@ -4186,8 +4372,8 @@ def rise_and_clear_deltas(memory: JsonDict, spec: JsonDict, current_positions: J
         "machine_z_um": machine_z_delta_um,
         "target_side_y_down_um": target_side_y_um,
         "measurement": {
-            "refine_capture_id": spec["refine_capture_id"],
-            "coarse_capture_id": spec["coarse_capture_id"],
+            "refine_capture_ids": [refine_rectangle_capture_id, refine_ball_capture_id],
+            "coarse_capture_ids": [coarse_rectangle_capture_id, coarse_ball_capture_id],
             "xz_anchor_precision": "coarse",
             "y_anchor_precision": "refined",
             "captured_side_y_down_um": captured_side_y_um,
@@ -4224,10 +4410,7 @@ def top_ball_measurement(memory: JsonDict, *, reference_capture_id: str, ball_ca
         "image_x_px": ball.x - finite_float(center["x"], "rectangle.center.x"),
         "image_y_px": ball.y - finite_float(center["y"], "rectangle.center.y"),
     }
-    compensated = {
-        "image_x_px": image_delta_px["image_x_px"] + camera_compensation_px["image_x_px"],
-        "image_y_px": image_delta_px["image_y_px"] + camera_compensation_px["image_y_px"],
-    }
+    compensated = deepcopy_json(image_delta_px)
     measured = project_delta_to_rectangle_frame(compensated, frame)
     return {
         "reference_capture_id": reference_capture_id,
@@ -4237,6 +4420,9 @@ def top_ball_measurement(memory: JsonDict, *, reference_capture_id: str, ball_ca
         "image_delta_ball_minus_reference_px": image_delta_px,
         "camera_compensation_px_equivalent": camera_compensation_px,
         "image_delta_camera_compensated_px": compensated,
+        "camera_compensation_applied": False,
+        "paired_camera_y_scale_registration_ignored": True,
+        "pairing_rule": "combine raw R/B pixels directly; Camera X/Z and Zoom are preserved",
         "top_line_frame": frame,
         "measured_machine_x_um": measured["machine_x_um"],
         "measured_machine_z_um": measured["machine_z_um"],
@@ -4484,6 +4670,19 @@ def build_transition_plan(memory: JsonDict, transition_id: str, spec: JsonDict, 
     elif kind == "rise_and_clear_laser":
         deltas = rise_and_clear_deltas(memory, spec, current_positions)
         order = ("machine_y_um", "machine_x_um", "machine_z_um")
+    elif kind == "park_ball_1":
+        if target != "ball_1":
+            raise ValueError("park_ball_1 may only move Ball 1")
+        recorded_capture(memory, str(spec["ball_capture_id"]))
+        deltas = {
+            "machine_z_um": BALL_1_PARK_DELTA_Z_UM,
+            "measurement": {
+                "source_capture_id": spec["ball_capture_id"],
+                "relative_align_z1_park_um": BALL_1_PARK_DELTA_Z_UM,
+                "ball_1_x_y_park_motion": False,
+            },
+        }
+        order = ("machine_z_um",)
     elif kind == "final_place":
         require_workflow_ready(memory, target)
         deltas = final_place_deltas(memory, spec, current_positions)
@@ -4530,10 +4729,14 @@ def source_capture_ids_for_transition(spec: JsonDict) -> list[str]:
     return [
         str(spec[key])
         for key in (
-            "coarse_capture_id",
-            "coarse_top_capture_id",
-            "coarse_side_capture_id",
-            "refine_capture_id",
+            "coarse_rectangle_capture_id",
+            "coarse_ball_capture_id",
+            "coarse_top_rectangle_capture_id",
+            "coarse_top_ball_capture_id",
+            "coarse_side_rectangle_capture_id",
+            "coarse_side_ball_capture_id",
+            "refine_rectangle_capture_id",
+            "refine_ball_capture_id",
             "laser_capture_id",
             "ball_capture_id",
         )
@@ -4857,20 +5060,28 @@ def measurement_plan_snapshot() -> JsonDict:
                 for capture_id in capture_ids
             },
             "prediction_rule": (
-                "2.1.2/6.1.2 combine paired 2.1.1/6.1.1 top X with their own labeled side Y to reach 3.1.1/7.1.1; "
-                "3.1.1/7.1.1 recenter the camera for 3.1.2/7.1.2; both balls' fine-top sources use "
+                "2.1.2B/6.1.2B combine their paired R/B coarse-top X with paired R/B side Y to reach 3.1.1R/7.1.1R; "
+                "3.1.1B/7.1.1B recenter the camera for 3.1.2R/7.1.2R; both balls' fine-top B sources use "
                 "the midpoint between the reviewed ball center and rectangle short-edge center. "
                 "Calculated recenter previews use a crosshair and direction arrow; zoom-only actions have text and no fabricated field-of-view marker."
             ),
             "target_rule": "absolute Camera_X/Camera_Z target is calculated and remembered when the source capture is accepted",
             "current_pose_rule": "fresh current pose is used only to report the pending absolute move delta; it never rebases the remembered target",
             "camera_y_rule": (
-                "capture-specific: 3.1.1/3.1.2 and 7.1.1/7.1.2 use -47798; 4.1.1/8.1.1 "
-                "use -45095; 4.1.2/4.1.3 and 8.1.2/8.1.3 use -44997; 4.1.4/8.1.4 "
-                "use -44196.75 um"
+                "R captures may command their configured Camera-Y seed as part of the existing view setup. "
+                "The paired B capture commands no setup pose: it inherits live Camera X/Z, Zoom, and Camera Y, "
+                "then runs its own operator-started Camera-Y autofocus."
             ),
-            "zoom_rule": "3.1.1/7.1.1 and 4.1.2/8.1.2 use 2000 um; 3.1.2/7.1.2 use 4500 um; 4.1.3/4.1.4 and 8.1.3/8.1.4 use 4000 um; each fine-ball capture inherits the fine-rectangle lateral camera pose and Zoom",
+            "zoom_rule": "R establishes the logical view Zoom; its paired B capture inherits it without a new Zoom command",
             "retake_rule": "The capture exposure and illumination preset is commanded only on the way into the first image; Retake, post-autofocus recapture, and autofocus-failure retake keep the lighting the operator currently has selected, record non-blocking readbacks, and move no camera, zoom, or tower axis",
+        },
+        "rb_capture_contract": {
+            "capture_id_scheme": CAPTURE_ID_SCHEME,
+            "capture_contract_version": CAPTURE_CONTRACT_VERSION,
+            "naming_rule": "R records contain rectangle line roles only; B records contain exactly the matching ball role; no old combined capture ID is translated at runtime",
+            "pair_pose_rule": "B inherits Camera X/Z and Zoom from R; Camera Y may differ after independent autofocus and no new pair-pose blocker is introduced",
+            "measurement_rule": "calculations combine the accepted R lines with the accepted B ball center in raw pixel coordinates and bind both revisions and hashes",
+            "autofocus_review_rule": "the same R or B UI shows fresh cyan/yellow before autofocus and again after autofocus; the pre-focus frame is never accepted evidence",
         },
         "physical_constants_um": {
             "ball_diameter_um": DEFAULT_BALL_DIAMETER_UM,
@@ -4882,6 +5093,7 @@ def measurement_plan_snapshot() -> JsonDict:
             "coarse_approach_above_air_edge_um": COARSE_APPROACH_ABOVE_AIR_EDGE_UM,
             "rise_and_clear_surface_clearance_um": RISE_AND_CLEAR_SURFACE_CLEARANCE_UM,
             "laser_clearance_um": LASER_CLEARANCE_UM,
+            "ball_1_park_delta_z_um": BALL_1_PARK_DELTA_Z_UM,
             "rise_and_clear_x_clearance_um": RISE_AND_CLEAR_X_CLEARANCE_UM,
             "entry_clearance_above_entry_target_um": ENTRY_CLEARANCE_ABOVE_ENTRY_TARGET_UM,
             "ball_2_entry_machine_y_bias_um": BALL_2_ENTRY_MACHINE_Y_BIAS_UM,
@@ -4890,8 +5102,11 @@ def measurement_plan_snapshot() -> JsonDict:
             "principle": "raise to clearance Y before lateral X/Z motion; lower Y only after lateral motion is committed",
             "coarse_to_trench_axis_order": ["machine_x_um", "machine_z_um", "machine_y_um"],
             "rise_and_clear_laser_axis_order": ["machine_y_um", "machine_x_um", "machine_z_um"],
+            "ball_1_park_axis_order": ["machine_z_um"],
+            "ball_1_park_rule": "after 4.1.4B and before Ball 2 entry, command exactly Align_Z1 current readback plus 500 um; no Ball 1 X/Y move and no Ball 2 park",
             "final_place_axis_order": ["machine_x_um", "machine_z_um", "machine_y_um"],
             "final_ball_order": [TRANSITION_SPECS[transition_id]["target"] for transition_id in FINAL_PLACEMENT_TRANSITION_ORDER],
+            "combined_workflow_order": "Ball 1 R/B, Ball 1 park, Ball 2 R/B, Ball 2 final placement, Ball 1 final placement, final inspection, complete run",
             "entry_axis_order": ["machine_y_um", "machine_z_um", "machine_x_um", "machine_y_um"],
             "entry_move_rule": (
                 "apply a Ball-2-only +400 um Machine-Y bias after the daily offset; raise Align_Y "

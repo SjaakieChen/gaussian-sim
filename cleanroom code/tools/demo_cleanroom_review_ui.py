@@ -85,6 +85,11 @@ def load_placeholder_map(path: Path = PLACEHOLDER_MANIFEST) -> dict[str, JsonDic
     for capture_id, entry in raw.items():
         if capture_id not in CAPTURE_SPECS or not isinstance(entry, dict):
             raise ValueError(f"invalid placeholder entry for {capture_id}")
+        if entry.get("unavailable") is True:
+            if entry.get("source_capture_id"):
+                raise ValueError(f"unavailable placeholder {capture_id} must not map another capture")
+            result[capture_id] = dict(entry)
+            continue
         source_capture_id = str(entry.get("source_capture_id") or "")
         if source_capture_id not in CAPTURE_SPECS or source_capture_id == capture_id:
             raise ValueError(f"invalid placeholder source for {capture_id}")
@@ -203,6 +208,8 @@ def resolve_demo_source(
     placeholder_map = placeholders if placeholders is not None else load_placeholder_map()
     entry = placeholder_map.get(capture_id)
     if not entry:
+        return None
+    if entry.get("unavailable") is True:
         return None
     source_capture_id = str(entry["source_capture_id"])
     placeholder_image = image_for_capture(image_root, source_capture_id)
@@ -329,7 +336,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Open the production cleanroom review UI with real-save-first local sources."
     )
-    parser.add_argument("--capture-id", default="2.1.1", choices=sorted(CAPTURE_SPECS))
+    parser.add_argument("--capture-id", default="2.1.1R", choices=sorted(CAPTURE_SPECS))
     parser.add_argument("--list", action="store_true", help="List each capture and its resolved source.")
     parser.add_argument("--evidence-root", type=Path, default=EVIDENCE_ROOT)
     parser.add_argument(

@@ -21,7 +21,6 @@ PYTHON_ENV_LOCAL = CLEANROOM_ROOT / "python_env"
 sys.path.insert(0, str(PYTHON_ENV_LOCAL))
 
 from cleanroom_workflow import (  # noqa: E402
-    CAMERA_CENTERING_PRESERVE_THROUGH,
     CAMERA_CENTERING_SOURCE_BY_DESTINATION,
     CAPTURE_SETTINGS_SETTLE_DELAY_MS,
     CAPTURE_ORDER_BY_TARGET,
@@ -41,6 +40,11 @@ from cleanroom_workflow import (  # noqa: E402
 )
 from cleanroom_autofocus import SCHEMA_VERSION as AUTOFOCUS_SCHEMA_VERSION  # noqa: E402
 from cleanroom_manual_save import SCHEMA_VERSION as MANUAL_SAVE_SCHEMA_VERSION  # noqa: E402
+from cleanroom_optical_alignment import (  # noqa: E402
+    ALLOWED_ALIGNMENT_STAGES as OPTICAL_ALIGNMENT_STAGES,
+    SCHEMA_VERSION as OPTICAL_ALIGNMENT_SCHEMA_VERSION,
+)
+from cleanroom_rb_vision import RB_PROFILES_FILENAME  # noqa: E402
 
 
 WORKFLOW_DIR = CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow"
@@ -51,10 +55,14 @@ MANUAL_DIR = CLEANROOM_ROOT / "SUB_cleanroom_manual"
 DATA_PATH_LOCAL = PYTHON_ENV_LOCAL / "cleanroom_data.json"
 MEASUREMENT_PLAN_PATH_LOCAL = CLEANROOM_ROOT / "measurement_plan.json"
 STANDARD_IMAGE_DIR = CLEANROOM_ROOT / "data" / "standard_images"
+DEMO_PLACEHOLDER_PATH = CLEANROOM_ROOT / "tools" / "demo_capture_placeholders.json"
+MANUAL_LAYOUT_PATH = PYTHON_ENV_LOCAL / "log" / "manual_saved_position_images" / "layout_placeholder.json"
 # Bundled locally so the root cleanroom package has no migration dependency.
 REFERENCE_DATA_DIR = CLEANROOM_ROOT / "reference_data"
 ROLE_DEFAULTS_SOURCE = REFERENCE_DATA_DIR / "vision_role_defaults.json"
 ROLE_DEFAULTS_SOURCE_LABEL = "reference_data/vision_role_defaults.json"
+RB_PROFILE_CALIBRATION_SOURCE = REFERENCE_DATA_DIR / "cleanroom_rb_step_profiles_calibration_v3.json"
+RB_PROFILE_DEPLOY_PATH = PYTHON_ENV_LOCAL / RB_PROFILES_FILENAME
 
 PYTHON_ENV = "D:/TestMasterData/Process/Python_Automation/python_env"
 LOG_DIR = f"{PYTHON_ENV}/log"
@@ -73,6 +81,11 @@ AUTOFOCUS_CLASS = "CleanroomAutofocusStep"
 AUTOFOCUS_FOCUS_STAGE = "Camera_Y"
 AUTOFOCUS_STATE_PATH = f"{LOG_DIR}/cleanroom_autofocus_state.json"
 AUTOFOCUS_RESULT_PATH = f"{LOG_DIR}/cleanroom_autofocus_result.json"
+OPTICAL_ALIGNMENT_MODULE = "cleanroom_optical_alignment"
+OPTICAL_ALIGNMENT_CLASS = "CleanroomOpticalAlignmentStep"
+OPTICAL_ALIGNMENT_STATE_PATH = f"{LOG_DIR}/cleanroom_optical_alignment_state.json"
+OPTICAL_ALIGNMENT_RESULT_PATH = f"{LOG_DIR}/cleanroom_optical_alignment_result.json"
+OPTICAL_ALIGNMENT_EVIDENCE_ROOT = f"{LOG_DIR}/cleanroom_optical_alignment"
 # Settle pause between a Camera_Y move finishing and the Grab that scores it:
 # the frame is still smeared immediately after motion, and a smeared frame
 # scores as blurred, which is indistinguishable from being out of focus. Not
@@ -102,10 +115,12 @@ QUERY_STAGES = [
 
 ILLUMINATION_LINES = ("Illu_Coax", "Illu_1", "Illu_2")
 BLACK_GEOMETRY_CAPTURE_IDS = frozenset({
-    "2.1.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
-    "6.1.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
+    "2.1.1R", "2.1.1B", "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B",
+    "4.1.1R", "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R", "4.1.4B",
+    "6.1.1R", "6.1.1B", "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B",
+    "8.1.1R", "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R", "8.1.4B",
 })
-LIVE_POSE_ONLY_CAPTURE_IDS = frozenset({"2.1.2", "6.1.2"})
+LIVE_POSE_ONLY_CAPTURE_IDS = frozenset({"2.1.2R", "6.1.2R"})
 FIRST_CAPTURE_BY_TARGET = {
     target: capture_ids[0]
     for target, capture_ids in CAPTURE_ORDER_BY_TARGET.items()
@@ -184,7 +199,9 @@ ENTRY_POINT_FILES = [
     "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomBall1Workflow_Guarded.xseq",
     "SUB_CleanroomBall2Workflow_Guarded.xseq",
+    "SUB_CleanroomCombinedWorkflow_Guarded.xseq",
     "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
+    "SUB_CleanroomOpticalAlignment_Guarded.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
 ]
 
@@ -234,10 +251,18 @@ def main(argv: Sequence[str] = ()) -> None:
         final_path.write_text(final_placement_sequence(), encoding="utf-8")
         validate_generated_files((final_path,))
         return
+    if args == ["--optical-only"]:
+        optical_path = WORKFLOW_DIR / "SUB_CleanroomOpticalAlignment_Guarded.xseq"
+        optical_path.write_text(optical_alignment_sequence(), encoding="utf-8")
+        validate_generated_files((optical_path,))
+        return
     if args:
-        raise SystemExit("usage: generate_cleanroom_yase.py [--final-only]")
+        raise SystemExit("usage: generate_cleanroom_yase.py [--final-only|--optical-only]")
     write_cleanroom_data()
+    write_rb_detector_profiles()
     copy_standard_images()
+    write_new_name_placeholders()
+    write_manual_archive_layout()
     export_measurement_plan(MEASUREMENT_PLAN_PATH_LOCAL)
     generated = {
         "SUB_CleanroomStartRun_ReadOnly.xseq": start_run_sequence(),
@@ -253,7 +278,9 @@ def main(argv: Sequence[str] = ()) -> None:
         "SUB_CleanroomCameraOnly_To_6.1.xseq": camera_only_sequence("6.1"),
         "SUB_CleanroomBall1Workflow_Guarded.xseq": ball_workflow_sequence("ball_1"),
         "SUB_CleanroomBall2Workflow_Guarded.xseq": ball_workflow_sequence("ball_2"),
+        "SUB_CleanroomCombinedWorkflow_Guarded.xseq": combined_workflow_sequence(),
         "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq": final_placement_sequence(),
+        "SUB_CleanroomOpticalAlignment_Guarded.xseq": optical_alignment_sequence(),
         "SUB_CleanroomAutofocus_Guarded.xseq": autofocus_sequence(),
     }
     for filename in ENTRY_POINT_FILES:
@@ -283,6 +310,26 @@ def write_cleanroom_data() -> None:
         data["role_default_source"] = ROLE_DEFAULTS_SOURCE_LABEL
     export_default_data(DATA_PATH_LOCAL)
     DATA_PATH_LOCAL.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def write_rb_detector_profiles() -> None:
+    """Publish calibrated profiles under new-only operational capture IDs."""
+
+    document = json.loads(RB_PROFILE_CALIBRATION_SOURCE.read_text(encoding="utf-8"))
+    profiles = document.get("profiles")
+    if not isinstance(profiles, dict):
+        raise ValueError("R/B profile calibration source is missing profiles")
+    expected_profile_ids = set(CAPTURE_SPECS) - {"2.2.1", "6.2.1", "4.1.3R"}
+    if set(profiles) != expected_profile_ids:
+        raise ValueError("R/B profile calibration keys do not match the operational capture contract")
+    deployed = json.loads(json.dumps(document))
+    deployed["profile_set_version"] = "cleanroom-rb-v1"
+    deployed["capture_id_scheme"] = "cleanroom_r_b_capture_ids_v2"
+    for task_id, profile in deployed["profiles"].items():
+        profile["source_capture_id"] = task_id
+    RB_PROFILE_DEPLOY_PATH.write_text(
+        json.dumps(deployed, indent=2, sort_keys=True), encoding="utf-8"
+    )
 
 
 def canonical_role_defaults(raw: dict[str, Any]) -> dict[str, Any]:
@@ -325,6 +372,51 @@ def copy_standard_images() -> None:
         image = source / f"{capture_id}.PNG"
         if image.is_file():
             shutil.copy2(image, target / image.name)
+
+
+def write_new_name_placeholders() -> None:
+    standard_folder = STANDARD_IMAGE_DIR / "newhead"
+    standard_ids = {
+        path.stem
+        for path in standard_folder.glob("*")
+        if path.is_file() and path.suffix.lower() in {".png", ".bmp"}
+    }
+    missing = sorted(set(CAPTURE_SPECS) - standard_ids)
+    payload = {
+        "schema_version": 1,
+        "record_type": "cleanroom_demo_placeholder_manifest",
+        "policy": (
+            "No historical capture is substituted for a new R/B ID. An unavailable entry "
+            "is replaced only by same-ID current-contract run evidence, manual save, or standard image."
+        ),
+        "placeholders": {
+            capture_id: {
+                "unavailable": True,
+                "reason": f"no same-ID {capture_id} image has been captured under the R/B contract",
+            }
+            for capture_id in missing
+        },
+    }
+    DEMO_PLACEHOLDER_PATH.write_text(
+        json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8"
+    )
+
+
+def write_manual_archive_layout() -> None:
+    payload = {
+        "schema_version": SCHEMA_VERSION,
+        "record_type": "cleanroom_manual_archive_layout_placeholder",
+        "archive_root_relative_to_python_env": "log/manual_saved_position_images",
+        "folder_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>",
+        "image_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/image.bmp",
+        "metadata_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/metadata.json",
+        "evidence": False,
+        "save_labels": ["1.0", "1.1", *CAPTURE_SPECS.keys(), "5.0", "5.1", "9.0"],
+    }
+    MANUAL_LAYOUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    MANUAL_LAYOUT_PATH.write_text(
+        json.dumps(payload, indent=2, sort_keys=True), encoding="utf-8"
+    )
 
 
 def start_run_sequence() -> str:
@@ -461,9 +553,9 @@ def camera_move_statements(
 ) -> list[str]:
     # Camera_Y can be stored per position or overridden for one capture.
     # Camera_X/Camera_Z normally come from stored_positions, but capture_block()
-    # disables those axes for prediction-centered zoom captures. Canonical
-    # 4.1.4/8.1.4 also disable Zoom so each inherits the live fine-rectangle
-    # lateral pose and zoom while still applying its own Camera_Y.
+    # disables those axes for prediction-centered R captures. Paired B captures
+    # do not call this helper at all: they inherit every live camera/Zoom axis
+    # from R and may subsequently move only Camera_Y through autofocus.
     position = DEFAULT_CLEANROOM_DATA["stored_positions"][position_id]
     camera = (
         capture_camera_pose(DEFAULT_CLEANROOM_DATA, capture_id)
@@ -683,6 +775,191 @@ def autofocus_sequence() -> str:
     )
 
 
+def optical_alignment_sequence() -> str:
+    """Standalone post-placement optical coupling and six-axis maximization."""
+
+    sequence_name = "SUB_CleanroomOpticalAlignment_Guarded"
+    start_payload = {
+        "schema_version": OPTICAL_ALIGNMENT_SCHEMA_VERSION,
+        "command": "start_session",
+        "state_path": OPTICAL_ALIGNMENT_STATE_PATH,
+        "output_path": OPTICAL_ALIGNMENT_RESULT_PATH,
+        "evidence_root_dir": OPTICAL_ALIGNMENT_EVIDENCE_ROOT,
+        "image_path": IMAGE_PATH,
+    }
+    next_payload = {
+        "schema_version": OPTICAL_ALIGNMENT_SCHEMA_VERSION,
+        "command": "next_operation",
+        "state_path": OPTICAL_ALIGNMENT_STATE_PATH,
+        "output_path": OPTICAL_ALIGNMENT_RESULT_PATH,
+    }
+    record_move_payload = {
+        "schema_version": OPTICAL_ALIGNMENT_SCHEMA_VERSION,
+        "command": "record_move",
+        "state_path": OPTICAL_ALIGNMENT_STATE_PATH,
+        "output_path": OPTICAL_ALIGNMENT_RESULT_PATH,
+    }
+    record_frame_payload = {
+        "schema_version": OPTICAL_ALIGNMENT_SCHEMA_VERSION,
+        "command": "record_frame",
+        "state_path": OPTICAL_ALIGNMENT_STATE_PATH,
+        "output_path": OPTICAL_ALIGNMENT_RESULT_PATH,
+        "image_path": IMAGE_PATH,
+    }
+    loop_label = "L_Optical_Loop"
+    move_label = "L_Optical_Move"
+    capture_label = "L_Optical_Capture"
+    after_move_label = "L_Optical_AfterMove"
+    after_frame_label = "L_Optical_AfterFrame"
+    done_label = "L_Optical_Done"
+    cancelled_label = "L_Optical_Cancelled"
+    stage_order = (
+        "Align_X2",
+        "Align_Z2",
+        "Align_Y2",
+        "Align_X1",
+        "Align_Z1",
+        "Align_Y1",
+    )
+    if frozenset(stage_order) != frozenset(OPTICAL_ALIGNMENT_STAGES):
+        raise RuntimeError("generator optical stage order drifted from the Python allowlist")
+
+    statements = [
+        *start(sequence_name),
+        *stage_check("L_Error_Fiducial"),
+        *get_velocities("align"),
+        *display_literal(
+            "Standalone post-placement optical alignment: draw trench and grating boxes, "
+            "then review each six-axis gradient iteration.",
+            "s_OpticalStatus",
+        ),
+        *query_stage("Optical"),
+        grab(),
+        imaq_write(),
+        *build_json(start_payload, numeric_fields(flat_fields("Optical")), "s_PythonInputJson"),
+        tmpython(OPTICAL_ALIGNMENT_CLASS, module=OPTICAL_ALIGNMENT_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python", expected_schema_version=OPTICAL_ALIGNMENT_SCHEMA_VERSION),
+        json_get("String", "action", "s_OpticalAction"),
+        json_get("Numeric", "move_count", "d_OpticalMoveCount"),
+        ifnum("d_OpticalMoveCount", "=", "0.0"),
+        goto("L_Optical_StartAction"),
+        goto("L_Error_MoveCount"),
+        label("L_Optical_StartAction"),
+        ifstring("s_OpticalAction", "=", "loop"),
+        goto(loop_label),
+        ifstring("s_OpticalAction", "=", "cancelled"),
+        goto(cancelled_label),
+        goto("L_Error_Python"),
+        label(loop_label),
+        *query_stage("Optical"),
+        *build_json(next_payload, numeric_fields(flat_fields("Optical")), "s_PythonInputJson"),
+        tmpython(OPTICAL_ALIGNMENT_CLASS, module=OPTICAL_ALIGNMENT_MODULE),
+        display("s_PythonResultJson"),
+        *parse_ok("L_Error_Python", expected_schema_version=OPTICAL_ALIGNMENT_SCHEMA_VERSION),
+        json_get("String", "action", "s_OpticalAction"),
+        json_get("Numeric", "move_count", "d_OpticalMoveCount"),
+        ifstring("s_OpticalAction", "=", "move"),
+        goto("L_Optical_ValidateMove"),
+        ifstring("s_OpticalAction", "=", "capture"),
+        goto("L_Optical_ValidateNoMove"),
+        ifstring("s_OpticalAction", "=", "complete"),
+        goto("L_Optical_ValidateDone"),
+        ifstring("s_OpticalAction", "=", "cancelled"),
+        goto("L_Optical_ValidateCancelled"),
+        goto("L_Error_Python"),
+        ifnum("d_OpticalMoveCount", "=", "1.0", label="L_Optical_ValidateMove"),
+        goto(move_label),
+        goto("L_Error_MoveCount"),
+        ifnum("d_OpticalMoveCount", "=", "0.0", label="L_Optical_ValidateNoMove"),
+        goto(capture_label),
+        goto("L_Error_MoveCount"),
+        ifnum("d_OpticalMoveCount", "=", "0.0", label="L_Optical_ValidateDone"),
+        goto(done_label),
+        goto("L_Error_MoveCount"),
+        ifnum("d_OpticalMoveCount", "=", "0.0", label="L_Optical_ValidateCancelled"),
+        goto(cancelled_label),
+        goto("L_Error_MoveCount"),
+        json_get("String", "stage1", "s_OpticalMoveStage", label=move_label),
+        json_get("Numeric", "target1_um", "d_OpticalMoveTargetUm"),
+    ]
+    for stage in stage_order:
+        statements.extend(
+            [
+                ifstring("s_OpticalMoveStage", "=", stage),
+                goto(f"L_Optical_Move_{stage}"),
+            ]
+        )
+    statements.append(goto("L_Error_Stage"))
+    for stage in stage_order:
+        statements.append(label(f"L_Optical_Move_{stage}"))
+        # Keep the stage literal in MoveStage so the generated artifact and
+        # preflight both independently enforce the six-axis allowlist.
+        statements.extend(move_stage_target_variable(stage, "d_OpticalMoveTargetUm", "d_Vel_Align_Medium"))
+        statements.append(goto(after_move_label))
+    statements.extend(
+        [
+            label(after_move_label),
+            *query_stage("Optical"),
+            *build_json(
+                record_move_payload,
+                numeric_fields(flat_fields("Optical")),
+                "s_PythonInputJson",
+            ),
+            tmpython(OPTICAL_ALIGNMENT_CLASS, module=OPTICAL_ALIGNMENT_MODULE),
+            display("s_PythonResultJson"),
+            *parse_ok("L_Error_Python", expected_schema_version=OPTICAL_ALIGNMENT_SCHEMA_VERSION),
+            json_get("String", "action", "s_OpticalAction"),
+            json_get("Numeric", "move_count", "d_OpticalMoveCount"),
+            ifnum("d_OpticalMoveCount", "=", "0.0"),
+            goto("L_Optical_ValidateMoveRecorded"),
+            goto("L_Error_MoveCount"),
+            ifstring("s_OpticalAction", "=", "move_recorded", label="L_Optical_ValidateMoveRecorded"),
+            goto(loop_label),
+            goto("L_Error_Python"),
+            label(capture_label),
+            grab(),
+            imaq_write(),
+            *query_stage("Optical"),
+            *build_json(
+                record_frame_payload,
+                numeric_fields(flat_fields("Optical")),
+                "s_PythonInputJson",
+            ),
+            tmpython(OPTICAL_ALIGNMENT_CLASS, module=OPTICAL_ALIGNMENT_MODULE),
+            display("s_PythonResultJson"),
+            *parse_ok("L_Error_Python", expected_schema_version=OPTICAL_ALIGNMENT_SCHEMA_VERSION),
+            json_get("String", "action", "s_OpticalAction"),
+            json_get("Numeric", "move_count", "d_OpticalMoveCount"),
+            ifnum("d_OpticalMoveCount", "=", "0.0"),
+            goto(after_frame_label),
+            goto("L_Error_MoveCount"),
+            ifstring("s_OpticalAction", "=", "frame_recorded", label=after_frame_label),
+            goto(loop_label),
+            ifstring("s_OpticalAction", "=", "sample_recorded"),
+            goto(loop_label),
+            goto("L_Error_Python"),
+            *success(
+                sequence_name,
+                "Standalone optical alignment ended at the best measured pose.",
+                label_name=done_label,
+            ),
+            *success(
+                sequence_name,
+                "Standalone optical alignment cancelled; post-placement pose restored.",
+                label_name=cancelled_label,
+            ),
+            *common_errors(),
+            *end(),
+        ]
+    )
+    return document(
+        sequence_name,
+        statements,
+        "Standalone post-placement trench/grating alignment and operator-reviewed six-axis luminosity maximization.",
+    )
+
+
 def autofocus_loop_statements(
     prefix: str,
     *,
@@ -817,52 +1094,61 @@ def autofocus_loop_statements(
     ]
 
 
+def target_workflow_statements(target: str) -> list[str]:
+    """Return the shared entry/capture/transition block used by all workflows."""
+
+    is_ball_1 = target == "ball_1"
+    entry_transition = "1.2.0" if is_ball_1 else "5.2.0"
+    captures = CAPTURE_ORDER_BY_TARGET[target]
+    coarse_transition = "2.2.0" if is_ball_1 else "6.2.0"
+    rise_transition = "4.1.0" if is_ball_1 else "8.1.0"
+    after_entry_label = f"L_AfterEntry_{target}"
+    entry_continue_label = f"L_Entry_{target}_ContinueWithMoves"
+    statements: list[str] = []
+    statements.extend(query_stage("Current"))
+    statements.extend(call_python_for_moves(
+        base_payload("next_entry_move", target=target),
+        "CleanroomWorkflowStep",
+        "L_Error_Python",
+        after_entry_label,
+        "Current",
+        entry_continue_label,
+    ))
+    statements.extend(apply_returned_moves(f"entry_{target}", entry_transition))
+    statements.append(label(after_entry_label))
+    for capture_id in captures[:4]:
+        statements.extend(capture_block(capture_id))
+    statements.extend(transition_block(coarse_transition))
+    statements.extend(capture_block(captures[4]))
+    for capture_id in captures[5:9]:
+        statements.extend(capture_block(capture_id))
+    statements.extend(transition_block(rise_transition))
+    for capture_id in captures[9:]:
+        statements.extend(capture_block(capture_id))
+    if is_ball_1:
+        statements.extend(transition_block("4.2.0"))
+    statements.extend(call_python_no_move(base_payload("mark_workflow_ready", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
+    return statements
+
+
 def ball_workflow_sequence(target: str) -> str:
     is_ball_1 = target == "ball_1"
     sequence_name = "SUB_CleanroomBall1Workflow_Guarded" if is_ball_1 else "SUB_CleanroomBall2Workflow_Guarded"
-    entry_transition = "1.2.0" if is_ball_1 else "5.2.0"
-    captures = CAPTURE_ORDER_BY_TARGET[target]
-    transitions = ["2.2.0", "4.1.0"] if is_ball_1 else ["6.2.0", "8.1.0"]
     statements = start(sequence_name)
     statements.extend(stage_check("L_Error_Fiducial"))
     statements.extend(get_velocities("camera", "align"))
     statements.append(set_zoom_velocity())
     statements.extend(call_python_no_move(base_payload("require_active_run"), "CleanroomWorkflowStep", "L_Error_Python"))
     statements.extend(call_python_no_move(base_payload("require_calibration", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
-    statements.extend(query_stage("Current"))
-    statements.extend(call_python_for_moves(
-        base_payload("next_entry_move", target=target),
-        "CleanroomWorkflowStep",
-        "L_Error_Python",
-        "L_AfterEntry",
-        "Current",
-        "L_Entry_ContinueWithMoves",
-    ))
-    statements.extend(apply_returned_moves("entry", entry_transition))
-    statements.append(label("L_AfterEntry"))
-    statements.extend(capture_block(captures[0]))
-    statements.extend(capture_block(captures[1]))
-    statements.extend(transition_block(transitions[0]))
-    statements.extend(capture_block(captures[2]))
-    statements.extend(capture_block(captures[3]))
-    statements.extend(capture_block(captures[4]))
-    statements.extend(transition_block(transitions[1]))
-    for capture_id in captures[5:]:
-        statements.extend(capture_block(capture_id))
-    statements.extend(call_python_no_move(base_payload("mark_workflow_ready", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
+    statements.extend(target_workflow_statements(target))
     statements.extend(success(sequence_name, f"{target} canonical fine workflow is ready for final placement."))
     statements.extend(common_errors())
     statements.extend(end())
     return document(sequence_name, statements, f"Cleanroom guarded {target} workflow through fine top capture.")
 
 
-def final_placement_sequence() -> str:
-    sequence_name = "SUB_CleanroomFinalPlacement_BothBalls_Guarded"
-    statements = start(sequence_name)
-    statements.extend(stage_check("L_Error_Fiducial"))
-    statements.extend(get_velocities("align", "camera"))
-    statements.append(set_zoom_velocity())
-    statements.extend(call_python_no_move(base_payload("require_active_run"), "CleanroomWorkflowStep", "L_Error_Python"))
+def final_placement_statements() -> list[str]:
+    statements: list[str] = []
     for transition_id in FINAL_PLACEMENT_TRANSITION_ORDER:
         statements.extend(transition_block(transition_id))
     statements.extend(query_stage("Current"))
@@ -928,10 +1214,46 @@ def final_placement_sequence() -> str:
         position_prefix="Current",
     ))
     statements.append(write_file(f"{LOG_DIR}/cleanroom_complete_run.json", "s_PythonResultJson", "b_CompleteRunResultWritten"))
+    return statements
+
+
+def final_placement_sequence() -> str:
+    sequence_name = "SUB_CleanroomFinalPlacement_BothBalls_Guarded"
+    statements = start(sequence_name)
+    statements.extend(stage_check("L_Error_Fiducial"))
+    statements.extend(get_velocities("align", "camera"))
+    statements.append(set_zoom_velocity())
+    statements.extend(call_python_no_move(base_payload("require_active_run"), "CleanroomWorkflowStep", "L_Error_Python"))
+    statements.extend(final_placement_statements())
     statements.extend(success(sequence_name, "Final placement and camera inspection complete: ball 2 first, then ball 1."))
     statements.extend(common_errors())
     statements.extend(end())
     return document(sequence_name, statements, "Final cleanroom placement onto the laser optical axis, then the fixed final camera/Zoom inspection pose.")
+
+
+def combined_workflow_sequence() -> str:
+    sequence_name = "SUB_CleanroomCombinedWorkflow_Guarded"
+    statements = start(sequence_name)
+    statements.extend(stage_check("L_Error_Fiducial"))
+    statements.extend(get_velocities("camera", "align"))
+    statements.append(set_zoom_velocity())
+    statements.extend(call_python_no_move(base_payload("require_active_run"), "CleanroomWorkflowStep", "L_Error_Python"))
+    for target in ("ball_1", "ball_2"):
+        statements.extend(call_python_no_move(base_payload("require_calibration", target=target), "CleanroomWorkflowStep", "L_Error_Python"))
+    statements.extend(target_workflow_statements("ball_1"))
+    statements.extend(target_workflow_statements("ball_2"))
+    statements.extend(final_placement_statements())
+    statements.extend(success(
+        sequence_name,
+        "Combined Ball 1 then Ball 2 workflow, final placement, and final inspection complete.",
+    ))
+    statements.extend(common_errors())
+    statements.extend(end())
+    return document(
+        sequence_name,
+        statements,
+        "Primary cleanroom workflow: Ball 1 R/B, Ball 1 +500 um Z park, Ball 2 R/B, then existing Ball 2 to Ball 1 final placement and inspection.",
+    )
 
 
 def capture_block(
@@ -966,25 +1288,17 @@ def capture_block(
     # lighting preset is applied only on the way into the first image: Retake,
     # post-autofocus recapture, and the autofocus-failure retake all re-enter at
     # the acquire label so the operator's live settings survive untouched.
-    preserve_camera_pose_capture_ids = frozenset(CAMERA_CENTERING_PRESERVE_THROUGH.values())
-    if capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
+    target_kind = str(CAPTURE_SPECS[capture_id].get("target_kind") or "")
+    if target_kind == "ball":
+        # The B review inherits the paired R capture's live Camera X/Z and
+        # Zoom. Its only permitted motion is the existing Camera-Y autofocus
+        # that starts from the visible review UI below.
+        pass
+    elif capture_id in LIVE_POSE_ONLY_CAPTURE_IDS:
         # The split coarse-side step is at the exact live top-step pose. It may
         # later run popup-confirmed Camera_Y autofocus, but introduces no setup
         # Camera_X/Z/Y, Zoom, or tower motion of its own.
         pass
-    elif capture_id in preserve_camera_pose_capture_ids:
-        # 4.1.4/8.1.4 inherit live Camera_X/Camera_Z and Zoom from the preceding
-        # fine-rectangle capture, but move Camera_Y to the fine-ball height.
-        statements.extend(
-            camera_move_statements(
-                position_id,
-                settings,
-                capture_id=capture_id,
-                include_lateral=False,
-                include_zoom=False,
-                include_settings=False,
-            )
-        )
     else:
         if capture_id in CAMERA_CENTERING_SOURCE_BY_DESTINATION:
             statements.extend(camera_centering_statements(capture_id))
@@ -1033,7 +1347,7 @@ def capture_block(
         parse_ok_allow_retake(
             "L_Error_Python",
             reacquire_label,
-            autofocus_start_label if autofocus_ball_capture(capture_id) else None,
+            autofocus_start_label if autofocus_review_capture(capture_id) else None,
         )
     )
     statements.append(json_get("String", "evidence_warning", f"s_Capture{safe}EvidenceWarning"))
@@ -1047,7 +1361,7 @@ def capture_block(
     statements.append(label(reacquire_label))
     statements.append(set_num(settings_commanded_var, "0"))
     statements.append(goto(acquire_label))
-    if autofocus_ball_capture(capture_id):
+    if autofocus_review_capture(capture_id):
         autofocus_failure_retake_label = f"L_Capture_{safe}_AutofocusFailureRetake"
         start_payload = {
             "schema_version": AUTOFOCUS_SCHEMA_VERSION,
@@ -1116,7 +1430,9 @@ def capture_block(
     return statements
 
 
-def autofocus_ball_capture(capture_id: str) -> bool:
+def autofocus_review_capture(capture_id: str) -> bool:
+    """Return whether this R or B review offers the autofocus-and-retake path."""
+
     return bool(CAPTURE_FOCUS_POLICY[capture_id]["enabled"])
 
 

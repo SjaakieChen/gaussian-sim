@@ -18,6 +18,7 @@ import pytest
 
 CLEANROOM_ROOT = Path(__file__).resolve().parents[1] / "cleanroom code"
 PYTHON_ENV = CLEANROOM_ROOT / "python_env"
+sys.path.insert(0, str(PYTHON_ENV))
 
 
 def _load_module(name: str, filename: str):
@@ -45,7 +46,7 @@ def _write_saved_run_capture(
     workflow,
     *,
     run_id: str,
-    capture_id: str = "2.1.1",
+    capture_id: str = "2.1.1B",
     pixel_value: int = 64,
     manifest_schema_version: int | None = None,
     include_capture_contract: bool = True,
@@ -155,25 +156,38 @@ def _best_vertical_transition(lab, image: np.ndarray, algorithm_name: str = "lar
 def test_capture_settings_use_the_explicit_active_lighting_regime() -> None:
     workflow = _load_module("active_capture_settings_workflow", "cleanroom_workflow.py")
     expected = {
-        "2.1.1": (200000.0, 0.05, 0.0, 0.0),
-        "2.1.2": (200000.0, 0.05, 0.0, 0.0),
+        "2.1.1R": (200000.0, 0.05, 0.0, 0.0),
+        "2.1.1B": (200000.0, 0.05, 0.0, 0.0),
+        "2.1.2R": (200000.0, 0.05, 0.0, 0.0),
+        "2.1.2B": (200000.0, 0.05, 0.0, 0.0),
         "2.2.1": (10990.0, 0.9, 0.9, 0.9),
-        # Refined side captures use 1e5; fine rectangle/ball captures run both auxiliaries off.
-        "3.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "3.1.2": (100000.0, 0.2, 0.0, 0.0),
-        "4.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "4.1.2": (100000.0, 0.2, 0.0, 0.0),
-        "4.1.3": (200000.0, 0.2, 0.0, 0.0),
-        "4.1.4": (75005.0, 0.9, 0.0, 0.0),
-        "6.1.1": (200000.0, 0.05, 0.0, 0.0),
-        "6.1.2": (200000.0, 0.05, 0.0, 0.0),
+        # Refined side captures inherit the move-back 2e5 exposure. Ball 2's
+        # fine rectangle keeps both auxiliary illuminators on, also unchanged.
+        "3.1.1R": (100000.0, 0.2, 0.0, 0.0),
+        "3.1.1B": (100000.0, 0.2, 0.0, 0.0),
+        "3.1.2R": (200000.0, 0.2, 0.0, 0.0),
+        "3.1.2B": (200000.0, 0.2, 0.0, 0.0),
+        "4.1.1R": (100000.0, 0.2, 0.0, 0.0),
+        "4.1.1B": (100000.0, 0.2, 0.0, 0.0),
+        "4.1.2R": (100000.0, 0.2, 0.0, 0.0),
+        "4.1.2B": (100000.0, 0.2, 0.0, 0.0),
+        "4.1.3R": (200000.0, 0.2, 0.0, 0.0),
+        "4.1.4B": (75005.0, 0.9, 0.0, 0.0),
+        "6.1.1R": (200000.0, 0.05, 0.0, 0.0),
+        "6.1.1B": (200000.0, 0.05, 0.0, 0.0),
+        "6.1.2R": (200000.0, 0.05, 0.0, 0.0),
+        "6.1.2B": (200000.0, 0.05, 0.0, 0.0),
         "6.2.1": (10990.0, 0.9, 0.9, 0.9),
-        "7.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "7.1.2": (100000.0, 0.2, 0.0, 0.0),
-        "8.1.1": (100000.0, 0.2, 0.0, 0.0),
-        "8.1.2": (100000.0, 0.2, 0.0, 0.0),
-        "8.1.3": (200000.0, 0.2, 0.0, 0.0),
-        "8.1.4": (75005.0, 0.9, 0.0, 0.0),
+        "7.1.1R": (100000.0, 0.2, 0.0, 0.0),
+        "7.1.1B": (100000.0, 0.2, 0.0, 0.0),
+        "7.1.2R": (200000.0, 0.2, 0.0, 0.0),
+        "7.1.2B": (200000.0, 0.2, 0.0, 0.0),
+        "8.1.1R": (100000.0, 0.2, 0.0, 0.0),
+        "8.1.1B": (100000.0, 0.2, 0.0, 0.0),
+        "8.1.2R": (100000.0, 0.2, 0.0, 0.0),
+        "8.1.2B": (100000.0, 0.2, 0.0, 0.0),
+        "8.1.3R": (200000.0, 0.2, 0.9, 0.9),
+        "8.1.4B": (75005.0, 0.9, 0.0, 0.0),
     }
 
     assert workflow.CAPTURE_LIGHTING_PRESETS == expected
@@ -379,13 +393,15 @@ def test_active_lab_default_roi_loader_accepts_only_edge_and_circle_kinds(tmp_pa
         json.dumps(
             {
                 "capture_defaults": {
-                    "2.1.1": {
+                    "2.1.1B": {
                         "ball_1_gross_ball": {"roi": roi("circle")},
+                    },
+                    "2.1.1R": {
                         "laser_top_long_edge_topview": {"roi": roi("edges")},
                         "laser_bottom_long_edge_topview": {"roi": roi("unsupported")},
                         "trench_side_left": {"roi": roi("unsupported")},
                     },
-                    "2.1.2": {
+                    "2.1.2B": {
                         "ball_1_side_ball": {"roi": roi("unsupported")},
                         "laser_lasing_edge_sideview": {"roi": roi("unsupported")},
                     },
@@ -397,11 +413,13 @@ def test_active_lab_default_roi_loader_accepts_only_edge_and_circle_kinds(tmp_pa
 
     loaded = lab.load_role_default_rois(defaults_path)
 
-    assert tuple((role, parsed_roi.kind) for role, parsed_roi in loaded["2.1.1"]) == (
+    assert tuple((role, parsed_roi.kind) for role, parsed_roi in loaded["2.1.1B"]) == (
         ("ball_1_gross_ball", "circle"),
+    )
+    assert tuple((role, parsed_roi.kind) for role, parsed_roi in loaded["2.1.1R"]) == (
         ("laser_top_long_edge_topview", "edges"),
     )
-    assert "2.1.2" not in loaded
+    assert "2.1.2B" not in loaded
 
 
 def test_active_lab_session_preload_accepts_only_edge_and_circle_rois() -> None:
@@ -499,7 +517,7 @@ def test_cleanroom_review_ui_automatic_dispatches_to_cleanroom_defaults(monkeypa
     assert review.DETECTION_IMPORT_ERROR is None
 
     app = object.__new__(review.CleanroomReviewApp)
-    app.capture_id = "8.1.2"
+    app.capture_id = "8.1.2B"
     app.rois = (review.VisionROI("circle", 2, 2, 20, 20),)
     app.demo_mode = True
     app.demo_algorithm_var = SimpleNamespace(get=lambda: review.DEMO_AUTOMATIC_ALGORITHM_LABEL)
@@ -527,7 +545,7 @@ def test_cleanroom_review_ui_automatic_dispatches_to_cleanroom_defaults(monkeypa
     assert result is expected
     assert len(calls) == 1
     assert calls[0][0][1] == app.rois
-    assert calls[0][0][2] == "8.1.2"
+    assert calls[0][0][2] == "8.1.2B"
     assert calls[0][1]["feature_role"] == "ball_2_top_ball"
 
 
@@ -542,7 +560,7 @@ def test_cleanroom_review_ui_explicit_dropdown_dispatches_only_selected_recogniz
         recognizer.display_name for recognizer in review.RECOGNIZERS if recognizer.name == selected_name
     )
     app = object.__new__(review.CleanroomReviewApp)
-    app.capture_id = "4.1.3"
+    app.capture_id = "4.1.3R"
     app.rois = (review.VisionROI("edges", 2, 2, 20, 20, orientation="down"),)
     app.demo_mode = True
     app.demo_algorithm_var = SimpleNamespace(get=lambda: selected_label)
@@ -641,9 +659,10 @@ def test_active_lab_role_options_exactly_match_the_cleanroom_capture_contract() 
         assert len(offered_roles) == len(set(offered_roles))
         assert set(offered_roles) - {"ignore"} == set(required_roles)
 
-    assert lab.expected_role_for_capture("8.1.1", "circle") == "ball_2_top_ball"
-    assert lab.expected_role_for_capture("8.1.2", "circle") == "ball_2_top_ball"
-    assert lab.expected_role_for_capture("8.1.1", "line") == "trench_side_left"
+    assert lab.expected_role_for_capture("8.1.1B", "circle") == "ball_2_top_ball"
+    assert lab.expected_role_for_capture("8.1.2B", "circle") == "ball_2_top_ball"
+    assert lab.expected_role_for_capture("8.1.1B", "line") == "ignore"
+    assert lab.expected_role_for_capture("8.1.1R", "line") == "trench_side_left"
 
 
 def test_active_lab_default_library_startup_excludes_saved_run_evidence(
@@ -655,7 +674,7 @@ def test_active_lab_default_library_startup_excludes_saved_run_evidence(
     reference_root = tmp_path / "reference"
     reference_root.mkdir()
     assert cv2.imwrite(
-        str(reference_root / "2.1.1.PNG"),
+        str(reference_root / "2.1.1B.PNG"),
         np.zeros((12, 16), dtype=np.uint8),
     )
     evidence_root = tmp_path / "cleanroom_run_evidence"
@@ -677,7 +696,7 @@ def test_active_lab_default_library_startup_excludes_saved_run_evidence(
     app.reload_library()
 
     assert [(image.position_id, image.batch) for image in app.library.images] == [
-        ("2.1.1", "reference")
+        ("2.1.1B", "reference")
     ]
     assert all(not image.batch.startswith(lab.RUN_EVIDENCE_BATCH_PREFIX) for image in app.library.images)
 
@@ -689,18 +708,8 @@ def test_active_lab_no_argument_library_is_exactly_the_current_reference_picture
     defaults = lab.load_role_default_rois()
 
     assert [image.path.name for image in library.images] == [
-        "2.1.1.PNG",
         "2.2.1.PNG",
-        "3.1.1.PNG",
-        "4.1.1.PNG",
-        "4.1.3.PNG",
-        "4.1.4.PNG",
-        "6.1.1.PNG",
         "6.2.1.PNG",
-        "7.1.1.PNG",
-        "8.1.1.PNG",
-        "8.1.3.PNG",
-        "8.1.4.PNG",
     ]
     assert {image.batch for image in library.images} == {lab.CLEANROOM_REFERENCE_BATCH}
     assert all(image.path.parent.resolve() == lab.DEFAULT_STANDARD_POSITION_IMAGE_ROOT.resolve() for image in library.images)
@@ -710,12 +719,17 @@ def test_active_lab_no_argument_library_is_exactly_the_current_reference_picture
         assert image.default_rois == tuple(roi for _role, roi in expected)
 
 
-def test_active_lab_loading_reference_image_autoruns_three_chip_anchored_rois(monkeypatch) -> None:
+def test_active_lab_loading_new_r_image_uses_only_same_id_defaults(monkeypatch, tmp_path) -> None:
     lab = _load_module("active_reference_default_roi_autorun_lab", "vision_recognition_lab.py")
-    image = next(
-        image
-        for image in lab.load_standard_position_library().images
-        if image.position_id == "2.1.1"
+    image_path = tmp_path / "2.1.1R.PNG"
+    assert cv2.imwrite(str(image_path), np.zeros((12, 16), dtype=np.uint8))
+    image = lab.VisionPositionImage(
+        position_id="2.1.1R",
+        position_label="Ball 1 coarse top rectangle",
+        batch="test",
+        path=image_path,
+        default_rois=(lab.VisionROI("edges", 1, 1, 8, 8),),
+        default_roi_roles=("laser_top_long_edge_topview",),
     )
     assert image.default_rois
 
@@ -751,7 +765,7 @@ def test_active_lab_loading_reference_image_autoruns_three_chip_anchored_rois(mo
         ("laser_top_long_edge_topview", lab.VisionROI("edges", 10, 20, 80, 40, orientation="down")),
     )
     anchor = lab.StructuralAnchor(
-        capture_id="2.1.1",
+        capture_id="2.1.1R",
         view="top",
         x=50.0,
         y=30.0,
@@ -769,20 +783,22 @@ def test_active_lab_loading_reference_image_autoruns_three_chip_anchored_rois(mo
 
     lab.VisionRecognitionLab._load_image(app, image)
 
-    assert app.applied_capture_id == "2.1.1"
-    assert tuple(app._rois) == tuple(roi for _role, roi in anchored_rois)
-    assert recognition_calls == [tuple(roi for _role, roi in anchored_rois)]
-    assert app._structural_anchor == anchor
-    assert "Three-chip structural anchor" in app.tool_status_var.value
-    assert "laser_top_long_edge_topview" in app.tool_status_var.value
+    assert app.applied_capture_id == "2.1.1R"
+    assert tuple(app._rois) == image.default_rois
+    assert recognition_calls == [image.default_rois]
+    assert app._structural_anchor is None
+    assert "Loaded and ran 1 saved default ROI" in app.tool_status_var.value
 
 
-def test_standalone_lab_loads_only_silhouette_until_operator_draws_roi(monkeypatch) -> None:
+def test_active_lab_without_adapter_does_not_invent_new_id_structural_templates(monkeypatch, tmp_path) -> None:
     lab = _load_module("active_reference_silhouette_only_lab", "vision_recognition_lab.py")
-    image = next(
-        image
-        for image in lab.load_standard_position_library().images
-        if image.position_id == "2.1.1"
+    image_path = tmp_path / "2.1.1R.PNG"
+    assert cv2.imwrite(str(image_path), np.zeros((12, 16), dtype=np.uint8))
+    image = lab.VisionPositionImage(
+        position_id="2.1.1R",
+        position_label="Ball 1 coarse top rectangle",
+        batch="test",
+        path=image_path,
     )
 
     class Variable:
@@ -816,7 +832,7 @@ def test_standalone_lab_loads_only_silhouette_until_operator_draws_roi(monkeypat
     recognition_calls = []
     app.run_recognition = lambda: recognition_calls.append(tuple(app._rois))
     anchor = lab.StructuralAnchor(
-        capture_id="2.1.1",
+        capture_id="2.1.1R",
         view="top",
         x=50.0,
         y=30.0,
@@ -835,8 +851,8 @@ def test_standalone_lab_loads_only_silhouette_until_operator_draws_roi(monkeypat
 
     lab.VisionRecognitionLab._load_image(app, image)
 
-    assert app.applied_capture_id == "2.1.1"
-    assert app._structural_anchor == anchor
+    assert app.applied_capture_id == "2.1.1R"
+    assert app._structural_anchor is None
     assert app._rois == []
     assert recognition_calls == []
     assert "draw an ROI to detect shapes" in app.tool_status_var.value
@@ -861,7 +877,7 @@ def test_active_lab_explicitly_loads_validated_run_image_with_saved_default_rois
         json.dumps(
             {
                 "capture_defaults": {
-                    "2.1.1": {
+                    "2.1.1B": {
                         "ball_1_gross_ball": {
                             "roi": {
                                 "kind": "circle",
@@ -884,7 +900,7 @@ def test_active_lab_explicitly_loads_validated_run_image_with_saved_default_rois
         evidence_root / "run-newest",
         role_defaults_path=defaults_path,
     )
-    images = library.images_for_position("2.1.1")
+    images = library.images_for_position("2.1.1B")
 
     assert len(images) == 1
     assert images[0].batch == "run:run-newest"
@@ -902,7 +918,7 @@ def test_active_lab_explicit_run_loading_requires_current_acquisition_compatibil
     monkeypatch.setitem(sys.modules, "cleanroom_workflow", workflow)
     lab = _load_module("active_run_compatibility_lab", "vision_recognition_lab.py")
     evidence_root = tmp_path / "cleanroom_run_evidence"
-    exact_contract = workflow.capture_contract_payload("2.1.1")
+    exact_contract = workflow.capture_contract_payload("2.1.1B")
     wrong_acquisition_contract = deepcopy(exact_contract)
     wrong_acquisition_contract["view"] = "obsolete_view"
 
@@ -950,7 +966,7 @@ def test_active_lab_explicit_run_loading_requires_current_acquisition_compatibil
     )
 
     assert {image.batch for image in library.images} == {"run:20260817T120005_valid_exact"}
-    assert {image.position_id for image in library.images} == {"2.1.1"}
+    assert {image.position_id for image in library.images} == {"2.1.1B"}
 
     for rejected_run_id in (
         "20260817T120004_reject_bad_hash",
@@ -1005,7 +1021,7 @@ def test_active_lab_direct_capture_loads_canonical_defaults_and_capture_context(
             self.options.update(options)
 
     app = object.__new__(lab.VisionRecognitionLab)
-    app._capture_id = "2.1.1"
+    app._capture_id = "2.1.1B"
     app._recognition_item_role_overrides = {"stale": "ignore"}
     app.position_combobox = Widget()
     app.refresh_button = Widget()
@@ -1022,17 +1038,15 @@ def test_active_lab_direct_capture_loads_canonical_defaults_and_capture_context(
 
     lab.VisionRecognitionLab.load_captured_image(app, tmp_path / "frame.bmp")
     image = populated[0]
-    assert image.position_id == "2.1.1"
-    assert image.default_roi_roles == tuple(
-        role for role, _roi in lab.load_role_default_rois(lab.DEFAULT_ROLE_DEFAULTS_PATH)["2.1.1"]
-    )
+    assert image.position_id == "2.1.1B"
+    assert image.default_roi_roles == ()
 
     lab.VisionRecognitionLab._apply_capture_context(app, image.position_id)
-    assert app._capture_id == "2.1.1"
+    assert app._capture_id == "2.1.1B"
     assert app._feature_role_keys == tuple(
-        role for role, _label in lab.CAPTURE_FEATURE_ROLE_OPTIONS["2.1.1"]
+        role for role, _label in lab.CAPTURE_FEATURE_ROLE_OPTIONS["2.1.1B"]
     )
-    assert "BALL 1 - COARSE TOP VIEW" in app.feature_role_context_var.value
+    assert "BALL 1 - COARSE TOP BALL" in app.feature_role_context_var.value
     assert app._recognition_item_role_overrides == {}
 
 
@@ -1050,7 +1064,7 @@ def test_active_lab_explicit_dropdown_choice_bypasses_automatic_cleanroom_helper
     app._source_gray_image = np.zeros((32, 32), dtype=np.uint8)
     app._rois = [lab.VisionROI("edges", 2, 2, 28, 12, orientation="down")]
     app._selected_image = None
-    app._capture_id = "2.1.1"
+    app._capture_id = "2.1.1B"
     app._recognizer_explicitly_selected = False
     app.tool_status_var = Variable()
     app._refresh_parameter_visibility = lambda: None
@@ -1120,7 +1134,7 @@ def test_active_lab_automatic_mode_uses_cleanroom_circle_and_edge_defaults(monke
             lab.VisionROI("circle", 2, 2, 12, 12),
             lab.VisionROI("edges", 16, 2, 30, 14, orientation="down"),
         ),
-        "8.1.2",
+        "8.1.2B",
     )
 
     assert [(algorithm, kinds) for algorithm, kinds, _kwargs in calls] == [

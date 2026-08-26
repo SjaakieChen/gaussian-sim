@@ -23,7 +23,9 @@ EXPECTED_WORKFLOW_FILES = {
     "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
     "SUB_CleanroomBall1Workflow_Guarded.xseq",
     "SUB_CleanroomBall2Workflow_Guarded.xseq",
+    "SUB_CleanroomCombinedWorkflow_Guarded.xseq",
     "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
+    "SUB_CleanroomOpticalAlignment_Guarded.xseq",
 }
 # Manually-invoked utility sequences: autofocus, camera-only moves, manual
 # position save, guarded safe positioning, and saved-position/replay utilities
@@ -257,37 +259,43 @@ ALLOWED_STAGE_NAMES = {
     "Zoom",
 }
 CANONICAL_CAPTURE_IDS = {
-    "2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4",
-    "6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4",
+    "2.1.1R", "2.1.1B", "2.1.2R", "2.1.2B", "2.2.1",
+    "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B",
+    "4.1.1R", "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R", "4.1.4B",
+    "6.1.1R", "6.1.1B", "6.1.2R", "6.1.2B", "6.2.1",
+    "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B",
+    "8.1.1R", "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R", "8.1.4B",
 }
 CANONICAL_STORED_POSITION_IDS = {"1.1", "2.1", "2.2", "3.1", "4.1", "5.1", "6.1", "6.2", "7.1", "8.1"}
 EXPECTED_MANUAL_SAVE_LABELS = CANONICAL_CAPTURE_IDS | {"1.0", "1.1", "5.0", "5.1", "9.0"}
 BLACK_GEOMETRY_CAPTURE_IDS = {
-    "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3",
-    "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3",
+    "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B",
+    "4.1.1R", "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R",
+    "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B",
+    "8.1.1R", "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R",
 }
 EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS = {
-    "3.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "3.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "4.1.3": (200000.0, 0.2, 0.0, 0.0),
-    "7.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "7.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.1": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.2": (100000.0, 0.2, 0.0, 0.0),
-    "8.1.3": (200000.0, 0.2, 0.0, 0.0),
+    "3.1.1R": (100000.0, 0.2, 0.0, 0.0), "3.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "3.1.2R": (200000.0, 0.2, 0.0, 0.0), "3.1.2B": (200000.0, 0.2, 0.0, 0.0),
+    "4.1.1R": (100000.0, 0.2, 0.0, 0.0), "4.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.2R": (100000.0, 0.2, 0.0, 0.0), "4.1.2B": (100000.0, 0.2, 0.0, 0.0),
+    "4.1.3R": (200000.0, 0.2, 0.0, 0.0),
+    "7.1.1R": (100000.0, 0.2, 0.0, 0.0), "7.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "7.1.2R": (200000.0, 0.2, 0.0, 0.0), "7.1.2B": (200000.0, 0.2, 0.0, 0.0),
+    "8.1.1R": (100000.0, 0.2, 0.0, 0.0), "8.1.1B": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.2R": (100000.0, 0.2, 0.0, 0.0), "8.1.2B": (100000.0, 0.2, 0.0, 0.0),
+    "8.1.3R": (200000.0, 0.2, 0.9, 0.9),
 }
 EXPECTED_CAPTURE_LIGHTING_SETTINGS = {
-    "2.1.1": (200000.0, 0.05, 0.0, 0.0),
-    "2.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.1R": (200000.0, 0.05, 0.0, 0.0), "2.1.1B": (200000.0, 0.05, 0.0, 0.0),
+    "2.1.2R": (200000.0, 0.05, 0.0, 0.0), "2.1.2B": (200000.0, 0.05, 0.0, 0.0),
     "2.2.1": (10990.0, 0.9, 0.9, 0.9),
     **EXPECTED_ACCEPTED_RUN_BLACK_SETTINGS,
-    "4.1.4": (75005.0, 0.9, 0.0, 0.0),
-    "6.1.1": (200000.0, 0.05, 0.0, 0.0),
-    "6.1.2": (200000.0, 0.05, 0.0, 0.0),
+    "4.1.4B": (75005.0, 0.9, 0.0, 0.0),
+    "6.1.1R": (200000.0, 0.05, 0.0, 0.0), "6.1.1B": (200000.0, 0.05, 0.0, 0.0),
+    "6.1.2R": (200000.0, 0.05, 0.0, 0.0), "6.1.2B": (200000.0, 0.05, 0.0, 0.0),
     "6.2.1": (10990.0, 0.9, 0.9, 0.9),
-    "8.1.4": (75005.0, 0.9, 0.0, 0.0),
+    "8.1.4B": (75005.0, 0.9, 0.0, 0.0),
 }
 REMOVED_ROLE_NAMES = {
     "laser_rectangle_sideview",
@@ -435,7 +443,9 @@ def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
                     "capture settings do not identify the explicit active lighting regime",
                 )
             )
-    for folder in (cleanroom_root / "reference_data" / "newhead", cleanroom_root / "data" / "standard_images" / "newhead"):
+    # reference_data/newhead is calibration/archive material, not an active-ID
+    # namespace. Only the generated same-ID standard-image folder is active.
+    for folder in (cleanroom_root / "data" / "standard_images" / "newhead",):
         if not folder.is_dir():
             continue
         stale_images = sorted(path.name for path in folder.glob("*.PNG") if path.stem not in CANONICAL_CAPTURE_IDS and path.stem != "1.1.1")
@@ -466,6 +476,10 @@ def check_canonical_cleanroom_data(cleanroom_root: Path) -> list[CheckResult]:
         for capture_id, entry in placeholder_entries.items():
             if not isinstance(entry, dict):
                 raise ValueError(f"placeholder {capture_id} is not an object")
+            if entry.get("unavailable") is True:
+                if entry.get("source_capture_id"):
+                    raise ValueError(f"unavailable placeholder {capture_id} must not map another capture")
+                continue
             source_id = str(entry.get("source_capture_id") or "")
             if source_id not in standard_ids or source_id not in CANONICAL_CAPTURE_IDS:
                 raise ValueError(f"placeholder {capture_id} has unavailable source {source_id}")
@@ -607,16 +621,23 @@ def check_one_xseq(path: Path) -> list[CheckResult]:
     elif path.name in {
         "SUB_CleanroomBall1Workflow_Guarded.xseq",
         "SUB_CleanroomBall2Workflow_Guarded.xseq",
+        "SUB_CleanroomCombinedWorkflow_Guarded.xseq",
         "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
     }:
         guard_index = semantic_text.find('"command":"require_active_run"')
         move_index = semantic_text.find('Name="MoveStage"')
         if guard_index < 0 or (move_index >= 0 and guard_index > move_index):
             results.append(fail(f"{path.name}:active_run_order", "active-run guard must precede the first MoveStage"))
-    if path.name.startswith("SUB_CleanroomBall") and "Workflow_Guarded" in path.name:
+    if (
+        (path.name.startswith("SUB_CleanroomBall") and "Workflow_Guarded" in path.name)
+        or path.name == "SUB_CleanroomCombinedWorkflow_Guarded.xseq"
+    ):
         if "cleanroom_run_evidence" not in text:
             results.append(fail(f"{path.name}:evidence_root", "accepted capture payloads do not name the run evidence root"))
-    if path.name == "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq":
+    if path.name in {
+        "SUB_CleanroomFinalPlacement_BothBalls_Guarded.xseq",
+        "SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+    }:
         final_index = semantic_text.find('"command":"final_ball_to_laser"')
         complete_index = semantic_text.find('"command":"complete_run"')
         if final_index < 0 or complete_index < final_index:
@@ -846,6 +867,23 @@ def check_move_count_contract(file_name: str, statements: list[ET.Element]) -> l
                         f"{file_name}:autofocus_move_count_contract",
                         "autofocus action must be gated to exactly zero or one move",
                         {"found": sorted(autofocus_gates)},
+                    )
+                )
+            continue
+        if value_variable == "d_OpticalMoveCount":
+            optical_gates = {
+                parameter_value(candidate, "Num2")
+                for candidate in statements[index + 1:index + 24]
+                if candidate.attrib.get("Name") == "ifnum"
+                and parameter_value(candidate, "Num1") == value_variable
+                and parameter_value(candidate, "Comp") == "="
+            }
+            if not optical_gates or not optical_gates.issubset({"0.0", "1.0"}):
+                results.append(
+                    fail(
+                        f"{file_name}:optical_move_count_contract",
+                        "optical action must be gated to exactly zero or one move",
+                        {"found": sorted(optical_gates)},
                     )
                 )
             continue

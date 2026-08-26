@@ -1,0 +1,1379 @@
+{
+  "record_type": "vision_lab_rb_step_profiles",
+  "schema_version": 1,
+  "profile_version": "rb-authority-2026-08-25-v2",
+  "chip_specific_overrides_allowed": false,
+  "allowed_search_prior_tiles": [
+    "lower_left",
+    "lower_right",
+    "upper_left",
+    "upper_right"
+  ],
+  "calibration_warning": "A changed process, zoom, camera resolution, or chip geometry requires a newly calibrated profile. Never silently reuse or invent dimensions.",
+  "profiles": {
+    "2.1.1R": {
+      "task_id": "2.1.1R",
+      "source_capture_id": "2.1.1",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:2.1.1R",
+        "chip_2:2.1.1R",
+        "chip_3:2.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 122.0,
+      "observed_height_spread_px": 3.0,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 35.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:2.1.1:revision_001",
+        "chip_3:2.1.1:revision_001",
+        "chip_1:2.1.1:revision_001"
+      ]
+    },
+    "2.1.1B": {
+      "task_id": "2.1.1B",
+      "source_capture_id": "2.1.1",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:2.1.1B",
+        "chip_2:2.1.1B",
+        "chip_3:2.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 63.20000076293945,
+      "observed_radius_spread_px": 1.4000015258789062,
+      "interruption_scale_px": 5.0560000610351565,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.5772348589357833,
+      "observed_radial_contrast_spread": 0.038463510369560416,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:2.1.1B",
+        "chip_2:2.1.1B",
+        "chip_3:2.1.1B"
+      ]
+    },
+    "2.1.2R": {
+      "task_id": "2.1.2R",
+      "source_capture_id": "2.1.2",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:2.1.2R",
+        "chip_2:2.1.2R",
+        "chip_3:2.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 36.733444001003136,
+      "observed_height_spread_px": 3.3501669452252827,
+      "expected_width_px": 485.0,
+      "observed_width_spread_px": 175.0,
+      "interruption_scale_px": 6.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:2.1.2:revision_001",
+        "chip_3:2.1.2:revision_001",
+        "chip_1:2.1.2:revision_001"
+      ]
+    },
+    "2.1.2B": {
+      "task_id": "2.1.2B",
+      "source_capture_id": "2.1.2",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:2.1.2B",
+        "chip_2:2.1.2B",
+        "chip_3:2.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 53.0,
+      "observed_radius_spread_px": 0.0,
+      "interruption_scale_px": 4.24,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": -0.04766346382984275,
+      "observed_radial_contrast_spread": 0.006603557947272069,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.35,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:2.1.2B",
+        "chip_2:2.1.2B",
+        "chip_3:2.1.2B"
+      ]
+    },
+    "3.1.1R": {
+      "task_id": "3.1.1R",
+      "source_capture_id": "3.1.1",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right",
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:3.1.1R",
+        "chip_2:3.1.1R",
+        "chip_3:3.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 67.25,
+      "observed_height_spread_px": 3.3564529380913655,
+      "expected_width_px": 896.0,
+      "observed_width_spread_px": 2.0,
+      "interruption_scale_px": 16.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:3.1.1:revision_001",
+        "chip_3:3.1.1:revision_001",
+        "chip_1:3.1.1:revision_001"
+      ]
+    },
+    "3.1.1B": {
+      "task_id": "3.1.1B",
+      "source_capture_id": "3.1.1",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right",
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:3.1.1B",
+        "chip_2:3.1.1B",
+        "chip_3:3.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 96.0,
+      "observed_radius_spread_px": 3.0,
+      "interruption_scale_px": 7.68,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": -0.09352160674853506,
+      "observed_radial_contrast_spread": 0.053631236495217796,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:3.1.1B",
+        "chip_2:3.1.1B",
+        "chip_3:3.1.1B"
+      ]
+    },
+    "3.1.2R": {
+      "task_id": "3.1.2R",
+      "source_capture_id": "3.1.2",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4500.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:3.1.2R",
+        "chip_2:3.1.2R",
+        "chip_3:3.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 182.0,
+      "observed_height_spread_px": 9.350849359254426,
+      "expected_width_px": 1016.0,
+      "observed_width_spread_px": 38.0,
+      "interruption_scale_px": 0.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:3.1.2:revision_001",
+        "chip_3:3.1.2:revision_001",
+        "chip_1:3.1.2:revision_001"
+      ]
+    },
+    "3.1.2B": {
+      "task_id": "3.1.2B",
+      "source_capture_id": "3.1.2",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4500.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:3.1.2B",
+        "chip_2:3.1.2B",
+        "chip_3:3.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 282.0,
+      "observed_radius_spread_px": 26.0,
+      "interruption_scale_px": 22.56,
+      "detector_method": "radial_gradient_large",
+      "expected_radial_contrast": -0.05386169435298166,
+      "observed_radial_contrast_spread": 0.0545558487449823,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:3.1.2B",
+        "chip_2:3.1.2B",
+        "chip_3:3.1.2B"
+      ]
+    },
+    "4.1.1R": {
+      "task_id": "4.1.1R",
+      "source_capture_id": "4.1.1",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.1R",
+        "chip_2:4.1.1R",
+        "chip_3:4.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 120.0,
+      "observed_height_spread_px": 9.0,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 62.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:4.1.1:revision_001",
+        "chip_3:4.1.1:revision_001",
+        "chip_1:4.1.1:revision_001"
+      ]
+    },
+    "4.1.1B": {
+      "task_id": "4.1.1B",
+      "source_capture_id": "4.1.1",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.1B",
+        "chip_2:4.1.1B",
+        "chip_3:4.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 60.0,
+      "observed_radius_spread_px": 1.0,
+      "interruption_scale_px": 4.8,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.5381109197638356,
+      "observed_radial_contrast_spread": 0.02737321963600614,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:4.1.1B",
+        "chip_2:4.1.1B",
+        "chip_3:4.1.1B"
+      ]
+    },
+    "4.1.2R": {
+      "task_id": "4.1.2R",
+      "source_capture_id": "4.1.2",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.2R",
+        "chip_2:4.1.2R",
+        "chip_3:4.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 231.49744433682758,
+      "observed_height_spread_px": 8.997444336827584,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 21.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:4.1.2:revision_001",
+        "chip_3:4.1.2:revision_001",
+        "chip_1:4.1.2:revision_001"
+      ]
+    },
+    "4.1.2B": {
+      "task_id": "4.1.2B",
+      "source_capture_id": "4.1.2",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right",
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.2B",
+        "chip_2:4.1.2B",
+        "chip_3:4.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 108.0,
+      "observed_radius_spread_px": 0.0,
+      "interruption_scale_px": 8.64,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.5167791962149485,
+      "observed_radial_contrast_spread": 0.04353956633276024,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:4.1.2B",
+        "chip_2:4.1.2B",
+        "chip_3:4.1.2B"
+      ]
+    },
+    "4.1.3R": {
+      "task_id": "4.1.3R",
+      "source_capture_id": "4.1.3",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.3R",
+        "chip_2:4.1.3R",
+        "chip_3:4.1.3R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 523.2470420391726,
+      "observed_height_spread_px": 2.1827519769124137,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 52.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:4.1.3:revision_001",
+        "chip_3:4.1.3:revision_001",
+        "chip_1:4.1.3:revision_001"
+      ]
+    },
+    "4.1.4B": {
+      "task_id": "4.1.4B",
+      "source_capture_id": "4.1.4",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:4.1.4B",
+        "chip_2:4.1.4B",
+        "chip_3:4.1.4B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 258.0,
+      "observed_radius_spread_px": 0.0,
+      "interruption_scale_px": 20.64,
+      "detector_method": "radial_gradient_large",
+      "expected_radial_contrast": 0.6044987458495403,
+      "observed_radial_contrast_spread": 0.048911976734943075,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:4.1.4B",
+        "chip_2:4.1.4B",
+        "chip_3:4.1.4B"
+      ]
+    },
+    "6.1.1R": {
+      "task_id": "6.1.1R",
+      "source_capture_id": "6.1.1",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:6.1.1R",
+        "chip_2:6.1.1R",
+        "chip_3:6.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 121.0,
+      "observed_height_spread_px": 7.762498036569241,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 52.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:6.1.1:revision_002",
+        "chip_3:6.1.1:revision_001",
+        "chip_1:6.1.1:revision_001"
+      ]
+    },
+    "6.1.1B": {
+      "task_id": "6.1.1B",
+      "source_capture_id": "6.1.1",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_right",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:6.1.1B",
+        "chip_2:6.1.1B",
+        "chip_3:6.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 61.099998474121094,
+      "observed_radius_spread_px": 10.900001525878906,
+      "interruption_scale_px": 4.887999877929688,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.5740625336131492,
+      "observed_radial_contrast_spread": 0.09492941207728706,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "rightmost",
+      "candidate_order_score_band": 0.15,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "rightmost",
+          "score_band": 0.15,
+          "reason": "Ball 2 is the right-side ball in the reviewed coarse top scene."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:6.1.1B",
+        "chip_2:6.1.1B",
+        "chip_3:6.1.1B"
+      ]
+    },
+    "6.1.2R": {
+      "task_id": "6.1.2R",
+      "source_capture_id": "6.1.2",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:6.1.2R",
+        "chip_2:6.1.2R",
+        "chip_3:6.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 37.5,
+      "observed_height_spread_px": 3.0,
+      "expected_width_px": 486.0,
+      "observed_width_spread_px": 175.0,
+      "interruption_scale_px": 1.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:6.1.2:revision_001",
+        "chip_3:6.1.2:revision_001",
+        "chip_1:6.1.2:revision_001"
+      ]
+    },
+    "6.1.2B": {
+      "task_id": "6.1.2B",
+      "source_capture_id": "6.1.2",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:6.1.2B",
+        "chip_2:6.1.2B",
+        "chip_3:6.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 54.0,
+      "observed_radius_spread_px": 6.373835392494321,
+      "interruption_scale_px": 4.32,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": -0.060997239166128175,
+      "observed_radial_contrast_spread": 0.0011913480400538579,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "rightmost",
+      "candidate_order_score_band": 0.36,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "rightmost",
+          "score_band": 0.36,
+          "reason": "Ball 2 is the right-side ball beyond the side-view laser endpoint."
+        }
+      },
+      "radius_tolerance_fraction": 0.35,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:6.1.2B",
+        "chip_2:6.1.2B",
+        "chip_3:6.1.2B"
+      ]
+    },
+    "7.1.1R": {
+      "task_id": "7.1.1R",
+      "source_capture_id": "7.1.1",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right",
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:7.1.1R",
+        "chip_2:7.1.1R",
+        "chip_3:7.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 65.25,
+      "observed_height_spread_px": 5.935926758110327,
+      "expected_width_px": 870.0,
+      "observed_width_spread_px": 25.0,
+      "interruption_scale_px": 70.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:7.1.1:revision_001",
+        "chip_3:7.1.1:revision_001",
+        "chip_1:7.1.1:revision_001"
+      ]
+    },
+    "7.1.1B": {
+      "task_id": "7.1.1B",
+      "source_capture_id": "7.1.1",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right",
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:7.1.1B",
+        "chip_2:7.1.1B",
+        "chip_3:7.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 100.0,
+      "observed_radius_spread_px": 0.0,
+      "interruption_scale_px": 8.0,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": -0.10162211760341695,
+      "observed_radial_contrast_spread": 0.0344132331090808,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "rightmost",
+      "candidate_order_score_band": 0.3,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "rightmost",
+          "score_band": 0.3,
+          "reason": "The reviewed Ball 2 is right of the screw-like circular distractor."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:7.1.1B",
+        "chip_2:7.1.1B",
+        "chip_3:7.1.1B"
+      ]
+    },
+    "7.1.2R": {
+      "task_id": "7.1.2R",
+      "source_capture_id": "7.1.2",
+      "target_kind": "rectangle",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4500.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:7.1.2R",
+        "chip_2:7.1.2R",
+        "chip_3:7.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 181.91148152874575,
+      "observed_height_spread_px": 4.004236582858709,
+      "expected_width_px": 671.0,
+      "observed_width_spread_px": 75.0,
+      "interruption_scale_px": 0.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:7.1.2:revision_001",
+        "chip_3:7.1.2:revision_001",
+        "chip_1:7.1.2:revision_001"
+      ]
+    },
+    "7.1.2B": {
+      "task_id": "7.1.2B",
+      "source_capture_id": "7.1.2",
+      "target_kind": "ball",
+      "view": "side",
+      "polarity": "bright",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4500.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:7.1.2B",
+        "chip_2:7.1.2B",
+        "chip_3:7.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 300.0,
+      "observed_radius_spread_px": 0.2250844383406161,
+      "interruption_scale_px": 24.0,
+      "detector_method": "radial_gradient_large",
+      "expected_radial_contrast": -0.07618453440072898,
+      "observed_radial_contrast_spread": 0.05022986224783958,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "lowest",
+      "candidate_order_score_band": 0.4,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "lowest",
+          "score_band": 0.4,
+          "reason": "The reviewed Ball 2 is below the upper laser-band reflections."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:7.1.2B",
+        "chip_2:7.1.2B",
+        "chip_3:7.1.2B"
+      ]
+    },
+    "8.1.1R": {
+      "task_id": "8.1.1R",
+      "source_capture_id": "8.1.1",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.1R",
+        "chip_2:8.1.1R",
+        "chip_3:8.1.1R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 125.0,
+      "observed_height_spread_px": 3.0,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 35.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.4,
+      "geometry_provenance": [
+        "chip_2:8.1.1:revision_001",
+        "chip_3:8.1.1:revision_001",
+        "chip_1:8.1.1:revision_001"
+      ]
+    },
+    "8.1.1B": {
+      "task_id": "8.1.1B",
+      "source_capture_id": "8.1.1",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 0.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_right",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.1B",
+        "chip_2:8.1.1B",
+        "chip_3:8.1.1B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 56.0,
+      "observed_radius_spread_px": 9.0,
+      "interruption_scale_px": 4.48,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.42718342604638465,
+      "observed_radial_contrast_spread": 0.07161886963264918,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "lowest",
+      "candidate_order_score_band": 0.12,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "lowest",
+          "score_band": 0.12,
+          "reason": "The reviewed Ball 2 is below the top-view laser rectangle."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": true,
+      "geometry_provenance": [
+        "chip_1:8.1.1B",
+        "chip_2:8.1.1B",
+        "chip_3:8.1.1B"
+      ]
+    },
+    "8.1.2R": {
+      "task_id": "8.1.2R",
+      "source_capture_id": "8.1.2",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.2R",
+        "chip_2:8.1.2R",
+        "chip_3:8.1.2R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 226.5,
+      "observed_height_spread_px": 5.507190996127974,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 93.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": 0.0,
+      "geometry_provenance": [
+        "chip_2:8.1.2:revision_001",
+        "chip_3:8.1.2:revision_001",
+        "chip_1:8.1.2:revision_001"
+      ]
+    },
+    "8.1.2B": {
+      "task_id": "8.1.2B",
+      "source_capture_id": "8.1.2",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 2000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.2B",
+        "chip_2:8.1.2B",
+        "chip_3:8.1.2B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 111.0,
+      "observed_radius_spread_px": 8.0,
+      "interruption_scale_px": 8.88,
+      "detector_method": "adaptive_component_radial_gradient",
+      "expected_radial_contrast": 0.46116113064963576,
+      "observed_radial_contrast_spread": 0.05575175704347585,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "lowest",
+      "candidate_order_score_band": 0.12,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "lowest",
+          "score_band": 0.12,
+          "reason": "The reviewed Ball 2 is below the top-view laser rectangle."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:8.1.2B",
+        "chip_2:8.1.2B",
+        "chip_3:8.1.2B"
+      ]
+    },
+    "8.1.3R": {
+      "task_id": "8.1.3R",
+      "source_capture_id": "8.1.3",
+      "target_kind": "rectangle",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "upper_left",
+          "upper_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.3R",
+        "chip_2:8.1.3R",
+        "chip_3:8.1.3R"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_height_px": 520.128659748206,
+      "observed_height_spread_px": 10.262517950557935,
+      "expected_width_px": null,
+      "observed_width_spread_px": 0.0,
+      "interruption_scale_px": 42.0,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "adaptive_threshold_sigma": -0.75,
+      "geometry_provenance": [
+        "chip_2:8.1.3:revision_001",
+        "chip_3:8.1.3:revision_001",
+        "chip_1:8.1.3:revision_001"
+      ]
+    },
+    "8.1.4B": {
+      "task_id": "8.1.4B",
+      "source_capture_id": "8.1.4",
+      "target_kind": "ball",
+      "view": "top",
+      "polarity": "dark",
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "zoom_um": 4000.0,
+      "search_prior": {
+        "kind": "soft_normalized_quadrant_union",
+        "tiles": [
+          "lower_left",
+          "lower_right"
+        ],
+        "hard_crop": false,
+        "decay_normalized": 0.1,
+        "rationale": "Authority-derived coarse tile union for this task. It adds a continuous ranking preference across tile boundaries and never excludes or crops a candidate."
+      },
+      "provenance": [
+        "chip_1:8.1.4B",
+        "chip_2:8.1.4B",
+        "chip_3:8.1.4B"
+      ],
+      "profile_version": "rb-authority-2026-08-25-v2",
+      "expected_radius_px": 254.0,
+      "observed_radius_spread_px": 8.0,
+      "interruption_scale_px": 20.32,
+      "detector_method": "radial_gradient_large",
+      "expected_radial_contrast": 0.518128221246076,
+      "observed_radial_contrast_spread": 0.05460907674986004,
+      "expected_visible_arc_fraction": 1.0,
+      "observed_visible_arc_spread": 0.0,
+      "candidate_order_tiebreak": "appearance_score",
+      "candidate_order_score_band": 0.0,
+      "candidate_preferences": {
+        "full_expected_circle_visibility": {
+          "preferred_fraction": 0.95,
+          "fallback_to_partial_candidates": true,
+          "reason": "Every included authority ball is fully inside the frame; prefer that support when available while retaining a fallback for partial arcs."
+        },
+        "relative_order": {
+          "kind": "appearance_score",
+          "score_band": 0.0,
+          "reason": "No task-specific ordering preference; use calibrated appearance support."
+        }
+      },
+      "radius_tolerance_fraction": 0.2,
+      "use_hough_candidates": false,
+      "geometry_provenance": [
+        "chip_1:8.1.4B",
+        "chip_2:8.1.4B",
+        "chip_3:8.1.4B"
+      ]
+    }
+  }
+}

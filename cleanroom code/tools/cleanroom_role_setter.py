@@ -35,6 +35,7 @@ VISION_LAB_AUTHORITY_SOURCE = "vision_lab_authority"
 sys.path.insert(0, str(PYTHON_ENV))
 
 from cleanroom_workflow import (  # noqa: E402
+    CAPTURE_ID_SCHEME,
     CAPTURE_ORDER_BY_TARGET,
     CAPTURE_SPECS,
     ROLE_SPECS,
@@ -636,7 +637,7 @@ def save_capture_defaults(
     existing.update(promoted)
     capture_defaults[capture_id] = existing
     defaults["schema_version"] = 3
-    defaults["capture_id_scheme"] = "cleanroom_root_split_top_side_v1"
+    defaults["capture_id_scheme"] = CAPTURE_ID_SCHEME
     data["role_defaults"] = defaults
     data["role_default_source"] = "reference_data/vision_role_defaults.json"
 
@@ -907,7 +908,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.image_path is not None or args.image_root is not None:
-        capture_id = str(args.capture_id or "2.1.1")
+        capture_id = str(args.capture_id or "2.1.1R")
         if not ROLE_SPECS.get(capture_id):
             raise SystemExit(
                 f"Capture {capture_id} defines no authorable roles; choose a capture that requires ROIs."

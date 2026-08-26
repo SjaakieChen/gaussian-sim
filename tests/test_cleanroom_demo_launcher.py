@@ -21,7 +21,7 @@ def _write_run(
     schema_version: int,
     current_contract: bool,
 ) -> Path:
-    capture_id = "2.1.1"
+    capture_id = "2.1.1B"
     revision = 1
     record_root = evidence_root / run_id / "captures" / capture_id / "revision_001"
     record_root.mkdir(parents=True)
@@ -78,12 +78,12 @@ def test_discovers_current_and_vision_only_archives_and_verifies_images(tmp_path
     by_id = {run["run_id"]: run for run in runs}
     assert by_id["20260813T120000Z_current"]["current_compatible"] is True
     assert by_id["20260812T120000Z_archived"]["current_compatible"] is False
-    assert Path(launcher.selected_source(by_id["20260813T120000Z_current"], "2.1.1")["image_path"]) == current_raw
-    assert Path(launcher.selected_source(by_id["20260812T120000Z_archived"], "2.1.1")["image_path"]) == archived_raw
+    assert Path(launcher.selected_source(by_id["20260813T120000Z_current"], "2.1.1B")["image_path"]) == current_raw
+    assert Path(launcher.selected_source(by_id["20260812T120000Z_archived"], "2.1.1B")["image_path"]) == archived_raw
 
     archived_raw.write_bytes(b"BM-corrupt")
     try:
-        launcher.selected_source(by_id["20260812T120000Z_archived"], "2.1.1")
+        launcher.selected_source(by_id["20260812T120000Z_archived"], "2.1.1B")
     except ValueError as exc:
         assert "SHA-256 mismatch" in str(exc)
     else:
@@ -109,7 +109,7 @@ def test_integrated_request_uses_real_review_ui_and_absolute_saved_image(tmp_pat
     request, result_path = launcher.integrated_review_request(
         runs,
         preferred_run_id="20260813T120000Z_current",
-        preferred_capture_id="2.1.1",
+        preferred_capture_id="2.1.1B",
     )
 
     assert request["demo_mode"] is True
@@ -123,4 +123,4 @@ def test_integrated_request_uses_real_review_ui_and_absolute_saved_image(tmp_pat
     assert archived["current_compatible"] is False
     # Load Run was retired; the demo catalog no longer carries a loaded-run model.
     assert "loaded_run_request" not in archived
-    assert archived["capture_sources"]["2.1.1"]["source_kind"] == "run_evidence_archive"
+    assert archived["capture_sources"]["2.1.1B"]["source_kind"] == "run_evidence_archive"

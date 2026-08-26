@@ -110,8 +110,8 @@ def validate_capture_lighting_boundaries() -> None:
     assert mismatched["setting_differences_allowed"] is True
     recorded = workflow.capture_settings_payload(
         {
-            "capture_id": "4.1.1",
-            "camera_settings": workflow.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"]["4.1.1"],
+            "capture_id": "4.1.1R",
+            "camera_settings": workflow.DEFAULT_CLEANROOM_DATA["capture_settings_overrides"]["4.1.1R"],
             "commanded_setting_keys": list(SETTING_KEYS),
             "required_setting_readback_keys": list(SETTING_KEYS),
             "actual_exposure": 77777.0,
@@ -160,12 +160,40 @@ def fine_top_session(target: str, capture_id: str, *, include_ball: bool = True)
     return session(*items, capture_id=capture_id)
 
 
-def validate_symmetric_midpoint_and_side_isolation() -> None:
-    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.1"]
-    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.2"]
-    assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.1"]
-    assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.2"]
-    for target, capture_ids in (("ball_1", ("4.1.1", "4.1.2")), ("ball_2", ("8.1.1", "8.1.2"))):
+def validate_rb_split_and_geometry() -> None:
+    expected_order = {
+        "ball_1": [
+            "2.1.1R", "2.1.1B", "2.1.2R", "2.1.2B", "2.2.1",
+            "3.1.1R", "3.1.1B", "3.1.2R", "3.1.2B", "4.1.1R",
+            "4.1.1B", "4.1.2R", "4.1.2B", "4.1.3R", "4.1.4B",
+        ],
+        "ball_2": [
+            "6.1.1R", "6.1.1B", "6.1.2R", "6.1.2B", "6.2.1",
+            "7.1.1R", "7.1.1B", "7.1.2R", "7.1.2B", "8.1.1R",
+            "8.1.1B", "8.1.2R", "8.1.2B", "8.1.3R", "8.1.4B",
+        ],
+    }
+    assert workflow.CAPTURE_ORDER_BY_TARGET == expected_order
+    assert workflow.CAPTURE_ID_SCHEME == "cleanroom_r_b_capture_ids_v2"
+    for capture_id, spec in workflow.CAPTURE_SPECS.items():
+        roles = workflow.ROLE_SPECS[capture_id]
+        if spec["target_kind"] == "rectangle":
+            assert capture_id.endswith("R") and roles
+            assert all("ball" not in role for role in roles)
+        elif spec["target_kind"] == "ball":
+            assert capture_id.endswith("B") and len(roles) == 1
+            assert "ball" in roles[0]
+        else:
+            assert capture_id in {"2.2.1", "6.2.1"} and not roles
+
+    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.1B"]
+    assert "ball_1_top_ball" in workflow.ROLE_SPECS["4.1.2B"]
+    assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.1B"]
+    assert "ball_2_top_ball" in workflow.ROLE_SPECS["8.1.2B"]
+    for target, capture_ids in (
+        ("ball_1", ("4.1.1B", "4.1.2B")),
+        ("ball_2", ("8.1.1B", "8.1.2B")),
+    ):
         for capture_id in capture_ids:
             prediction = workflow.camera_center_prediction(capture_id, fine_top_session(target, capture_id))
             assert prediction["prediction_kind"] == "top_ball_short_edge_midpoint"
@@ -180,42 +208,31 @@ def validate_symmetric_midpoint_and_side_isolation() -> None:
             else:
                 raise AssertionError(f"{capture_id} accepted missing {target} geometry")
 
-    record = {
-        "run_id": "validator_run",
-        "capture_id": "8.1.2",
-        "target": "ball_2",
-        "revision": 1,
-        "source_image_sha256": "a" * 64,
-        "session": fine_top_session("ball_2", "8.1.2"),
-        "machine_positions_um": {
-            "camera": {"machine_x_um": 100.0, "machine_y_um": 200.0, "machine_z_um": 300.0},
-            "zoom": {"zoom_um": 2000.0},
-        },
-        "image_dimensions_px": {"image_width_px": 2000, "image_height_px": 1000},
-    }
-    plan = workflow.build_camera_centering_plan(record, {})
-    assert "ball_2_fine_top_framing_correction" not in plan
-    assert plan["midpoint_framing_provenance"]["applied"] is True
+    for capture_id in (
+        "2.1.1B", "2.1.2B", "3.1.1B", "3.1.2B", "4.1.1B",
+        "4.1.2B", "4.1.4B", "6.1.1B", "6.1.2B", "7.1.1B",
+        "7.1.2B", "8.1.1B", "8.1.2B", "8.1.4B",
+    ):
+        stages = {
+            parameter_value(statement, "Stage")
+            for statement in parsed_block(capture_id)
+            if statement.attrib.get("Name") == "MoveStage"
+        }
+        assert stages <= {"Camera_Y"}, (capture_id, stages)
 
-    moves = [
+    setup_moves = [
         parameter_value(statement, "Stage")
-        for statement in parsed_block("8.1.2")
+        for statement in parsed_block("8.1.3R")
         if statement.attrib.get("Name") == "MoveStage"
     ]
-    assert moves.index("Camera_X") < moves.index("Camera_Z") < moves.index("Zoom")
-    preserved = [
-        parameter_value(statement, "Stage")
-        for statement in parsed_block("8.1.4")
-        if statement.attrib.get("Name") == "MoveStage"
-    ]
-    assert not ({"Camera_X", "Camera_Z", "Zoom"} & set(preserved))
+    assert setup_moves.index("Camera_X") < setup_moves.index("Camera_Z") < setup_moves.index("Zoom")
 
     base = session(
         role_item("ball_1_side_ball", "circle", {"x": 550, "y": 150, "radius": 40}),
         role_item("laser_lasing_edge_sideview", "line", {"x1": 500, "y1": 100, "x2": 100, "y2": 100}),
         role_item("laser_air_edge_sideview", "line", {"x1": 500, "y1": 250, "x2": 100, "y2": 250}),
         role_item("laser_short_edge_sideview", "line", {"x1": 500, "y1": 100, "x2": 500, "y2": 250}),
-        capture_id="3.1.2",
+        capture_id="3.1.2B",
     )
     legacy = dict(base)
     legacy["selected_recognition"] = dict(base["selected_recognition"])
@@ -235,6 +252,46 @@ def validate_symmetric_midpoint_and_side_isolation() -> None:
         assert active_geometry[key] == legacy_geometry[key]
     assert "trench_left_edge_sideview" not in review_ui.ROLE_SHAPE_KIND
     assert "trench_left_edge_sideview" not in vision_lab.FEATURE_ROLE_CHOICES
+
+
+def validate_combined_workflow_and_no_detector_gate() -> None:
+    combined_path = ROOT / "SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq"
+    rows = list(ET.parse(combined_path).getroot().findall("Statement"))
+    labels = [(index, row.attrib.get("Label", "")) for index, row in enumerate(rows)]
+    preset_order = [
+        label.removeprefix("L_Capture_").removesuffix("_Preset").replace("_", ".")
+        for _index, label in labels
+        if label.startswith("L_Capture_") and label.endswith("_Preset")
+    ]
+    assert preset_order == [
+        *workflow.CAPTURE_ORDER_BY_TARGET["ball_1"],
+        *workflow.CAPTURE_ORDER_BY_TARGET["ball_2"],
+    ]
+    label_index = {label: index for index, label in labels if label}
+    assert (
+        label_index["L_Capture_4_1_4B_Done"]
+        < label_index["L_Transition_4_2_0_Start"]
+        < label_index["L_Capture_6_1_1R_Preset"]
+        < label_index["L_Transition_9_1_0_Start"]
+        < label_index["L_Transition_9_2_0_Start"]
+    )
+    assert workflow.LASER_CLEARANCE_UM == 100.0
+    assert workflow.BALL_1_PARK_DELTA_Z_UM == 500.0
+    assert workflow.FINAL_PLACEMENT_TRANSITION_ORDER == ("9.1.0", "9.2.0")
+    assert [
+        spec["kind"] for spec in workflow.TRANSITION_SPECS.values()
+    ].count("park_ball_1") == 1
+    sources = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (
+            PYTHON_ENV / "cleanroom_workflow.py",
+            PYTHON_ENV / "cleanroom_review_ui.py",
+            ROOT / "tools/generate_cleanroom_yase.py",
+        )
+    )
+    assert "rb_detection.confidence" not in sources
+    assert "YELLOW_UNSUPPORTED" not in sources
+    assert '"memory_updated": False' in sources
 
 
 def validate_replay_selector_and_waits() -> None:
@@ -324,7 +381,8 @@ def validate_replay_selector_and_waits() -> None:
 
 def main() -> int:
     validate_capture_lighting_boundaries()
-    validate_symmetric_midpoint_and_side_isolation()
+    validate_rb_split_and_geometry()
+    validate_combined_workflow_and_no_detector_gate()
     validate_replay_selector_and_waits()
     print("Active cleanroom lighting/workflow validation passed (repository only; no hardware motion).")
     return 0

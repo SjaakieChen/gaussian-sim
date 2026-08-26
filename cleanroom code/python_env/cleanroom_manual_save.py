@@ -40,26 +40,32 @@ ATOMIC_REPLACE_RETRY_SECONDS = 0.05
 MANUAL_SAVE_CHOICES: tuple[JsonDict, ...] = (
     {"save_label": "1.0", "position_id": "1.0", "settings_source_position_id": "1.1", "position_label": "ball_1_calibration_clearance", "source": "canonical_calibration_approach"},
     {"save_label": "1.1", "position_id": "1.1", "position_label": "pickup_b1_lowered_vacuum", "source": "standard_position"},
-    {"save_label": "2.1.1", "position_id": "2.1", "position_label": "coarse_top", "target": "ball_1", "view": "coarse_top"},
-    {"save_label": "2.1.2", "position_id": "2.1", "position_label": "coarse_side", "target": "ball_1", "view": "coarse_side"},
-    {"save_label": "2.2.1", "position_id": "2.2", "position_label": "side_height_dual", "target": "ball_1", "view": "side_confirm"},
-    {"save_label": "3.1.1", "position_id": "3.1", "position_label": "side_intermediate", "target": "ball_1", "view": "side_zoom_intermediate"},
-    {"save_label": "3.1.2", "position_id": "3.1", "position_label": "side_refined_geometry", "target": "ball_1", "view": "side_zoom_refine"},
-    {"save_label": "4.1.1", "position_id": "4.1", "position_label": "wide_top", "target": "ball_1", "view": "top_ball_and_laser_confirm"},
-    {"save_label": "4.1.2", "position_id": "4.1", "position_label": "top_half_zoom", "target": "ball_1", "view": "top_half_zoom"},
-    {"save_label": "4.1.3", "position_id": "4.1", "position_label": "fine_top_rectangle", "target": "ball_1", "view": "fine_top_laser"},
-    {"save_label": "4.1.4", "position_id": "4.1", "position_label": "fine_top_ball", "target": "ball_1", "view": "fine_top_ball"},
+    *(
+        {
+            "save_label": capture_id,
+            "position_id": str(spec["position_id"]),
+            "position_label": f"{spec['view']}_{spec['target_kind']}",
+            "target": str(spec["target"]),
+            "view": str(spec["view"]),
+            "target_kind": str(spec["target_kind"]),
+        }
+        for capture_id, spec in CAPTURE_SPECS.items()
+        if str(spec["target"]) == "ball_1"
+    ),
     {"save_label": "5.0", "position_id": "5.0", "settings_source_position_id": "5.1", "position_label": "ball_2_calibration_clearance", "source": "canonical_calibration_approach"},
     {"save_label": "5.1", "position_id": "5.1", "position_label": "pickup_ball_2_vac", "source": "standard_position"},
-    {"save_label": "6.1.1", "position_id": "6.1", "position_label": "coarse_top", "target": "ball_2", "view": "coarse_top"},
-    {"save_label": "6.1.2", "position_id": "6.1", "position_label": "coarse_side", "target": "ball_2", "view": "coarse_side"},
-    {"save_label": "6.2.1", "position_id": "6.2", "position_label": "wide_side_confirm", "target": "ball_2", "view": "side_confirm"},
-    {"save_label": "7.1.1", "position_id": "7.1", "position_label": "side_intermediate", "target": "ball_2", "view": "side_zoom_intermediate"},
-    {"save_label": "7.1.2", "position_id": "7.1", "position_label": "side_refined_geometry", "target": "ball_2", "view": "side_zoom_refine"},
-    {"save_label": "8.1.1", "position_id": "8.1", "position_label": "wide_top", "target": "ball_2", "view": "top_ball_and_laser_confirm"},
-    {"save_label": "8.1.2", "position_id": "8.1", "position_label": "top_half_zoom", "target": "ball_2", "view": "top_half_zoom"},
-    {"save_label": "8.1.3", "position_id": "8.1", "position_label": "fine_top_rectangle", "target": "ball_2", "view": "fine_top_laser"},
-    {"save_label": "8.1.4", "position_id": "8.1", "position_label": "fine_top_ball", "target": "ball_2", "view": "fine_top_ball"},
+    *(
+        {
+            "save_label": capture_id,
+            "position_id": str(spec["position_id"]),
+            "position_label": f"{spec['view']}_{spec['target_kind']}",
+            "target": str(spec["target"]),
+            "view": str(spec["view"]),
+            "target_kind": str(spec["target_kind"]),
+        }
+        for capture_id, spec in CAPTURE_SPECS.items()
+        if str(spec["target"]) == "ball_2"
+    ),
     {"save_label": "9.0", "position_id": "9.0", "position_label": "final_ball_placement", "source": "final_position"},
 )
 CUSTOM_SAVE_LABEL = "custom"

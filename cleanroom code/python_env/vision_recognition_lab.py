@@ -7,6 +7,7 @@ from copy import deepcopy
 import json
 import math
 import re
+import sys
 import tkinter as tk
 import traceback
 from dataclasses import dataclass, replace
@@ -41,8 +42,8 @@ CLEANROOM_REFERENCE_BATCH = "reference"
 DEFAULT_STANDARD_BATCH_NAMES = None
 IMAGE_EXTENSIONS = frozenset({".bmp", ".gif", ".jpeg", ".jpg", ".png", ".tif", ".tiff"})
 LEGACY_POSITION_ID_RE = re.compile(r"^\d{3}$")
-SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+\.\d+$")
-IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+\.\d+)(?:[_-].*)?$")
+SEMANTIC_POSITION_ID_RE = re.compile(r"^\d+\.\d+\.\d+[RB]?$")
+IMAGE_POSITION_STEM_RE = re.compile(r"^(?P<id>\d{3}|\d+\.\d+\.\d+[RB]?)(?:[_-].*)?$")
 MAX_OVERLAY_ITEMS = 80
 DETECTION_HIT_WIDTH_PX = 12.0
 ROI_DETECTION_COLORS = (
@@ -2083,7 +2084,8 @@ def normalize_standard_position_id(value: Any) -> str:
 def standard_position_sort_key(position_id: str) -> tuple[int, tuple[int, int, int], str]:
     normalized_id = normalize_standard_position_id(position_id)
     if SEMANTIC_POSITION_ID_RE.fullmatch(normalized_id):
-        parts = tuple(int(part) for part in normalized_id.split("."))
+        numeric_id = normalized_id[:-1] if normalized_id.endswith(("R", "B")) else normalized_id
+        parts = tuple(int(part) for part in numeric_id.split("."))
         return (0, parts, normalized_id)
     return (1, (0, 0, 0), normalized_id)
 
@@ -3484,30 +3486,21 @@ def recognition_payload_center(item: dict[str, Any]) -> tuple[float, float] | No
 
 
 def expected_role_for_capture(capture_id: str, shape_kind: str) -> str:
-    capture_key = str(capture_id)
-    roles = {
-        "2.1.1": "ball_1_gross_ball",
-        "2.1.2": "ball_1_side_ball",
-        "3.1.1": "ball_1_side_ball",
-        "3.1.2": "ball_1_side_ball",
-        "4.1.1": "trench_side_left",
-        "4.1.2": "trench_side_left",
-        "4.1.3": "trench_side_left",
-        "4.1.4": "ball_1_top_ball",
-        "6.1.1": "ball_2_gross_ball",
-        "6.1.2": "ball_2_side_ball",
-        "7.1.1": "ball_2_side_ball",
-        "7.1.2": "ball_2_side_ball",
-        "8.1.1": "trench_side_left",
-        "8.1.2": "trench_side_left",
-        "8.1.3": "trench_side_left",
-        "8.1.4": "ball_2_top_ball",
-    }
-    if capture_key in {"8.1.1", "8.1.2"} and shape_kind == "circle":
-        return "ball_2_top_ball"
-    if capture_key in {"3.1.1", "3.1.2", "7.1.1", "7.1.2"} and shape_kind == "line":
-        return "laser_air_edge_sideview"
-    return roles.get(capture_key, default_feature_role_for_selection(shape_kind, shape_kind))
+    offered = tuple(
+        role
+        for role, _label in CAPTURE_FEATURE_ROLE_OPTIONS.get(str(capture_id), ())
+        if role != "ignore"
+    )
+    if shape_kind == "circle":
+        candidates = tuple(role for role in offered if "ball" in role)
+    elif shape_kind == "line":
+        candidates = tuple(role for role in offered if "ball" not in role)
+    else:
+        candidates = ()
+    for preferred in ("laser_air_edge_sideview", "trench_side_left"):
+        if preferred in candidates:
+            return preferred
+    return candidates[0] if candidates else "ignore"
 
 
 def circle_roi_mask(full_x: np.ndarray, full_y: np.ndarray, roi: VisionROI) -> np.ndarray:
@@ -7218,6 +7211,56 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any] | None:
     lab.protocol("WM_DELETE_WINDOW", root.destroy)
     root.mainloop()
     return None
+
+
+def _activate_current_rb_capture_contract() -> None:
+    """Bind the active Lab UI directly to the new cleanroom R/B IDs."""
+
+    module_dir = str(Path(__file__).resolve().parent)
+    if module_dir not in sys.path:
+        sys.path.insert(0, module_dir)
+    from cleanroom_workflow import CAPTURE_SPECS as active_specs, ROLE_SPECS as active_roles
+
+    global DEFAULT_START_POSITION_ID
+    global COARSE_TOP_CAPTURE_IDS
+    global SIDE_VIEW_CAPTURE_IDS
+    global CAPTURE_REVIEW_CONTEXT_LABELS
+    global CURRENT_CLEANROOM_CAPTURE_IDS
+    global CAPTURE_FEATURE_ROLE_OPTIONS
+
+    DEFAULT_START_POSITION_ID = "2.1.1R"
+    COARSE_TOP_CAPTURE_IDS = frozenset(
+        capture_id
+        for capture_id, spec in active_specs.items()
+        if str(spec.get("view") or "") == "coarse_top"
+    )
+    SIDE_VIEW_CAPTURE_IDS = frozenset(
+        capture_id
+        for capture_id, spec in active_specs.items()
+        if "side" in str(spec.get("view") or "")
+    )
+    CAPTURE_REVIEW_CONTEXT_LABELS = {
+        capture_id: (
+            f"{str(spec['target']).replace('_', ' ').upper()} - "
+            f"{str(spec['view']).replace('_', ' ').upper()} "
+            f"{str(spec['target_kind']).upper()}"
+        )
+        for capture_id, spec in active_specs.items()
+    }
+    CURRENT_CLEANROOM_CAPTURE_IDS = frozenset(active_specs)
+    CAPTURE_FEATURE_ROLE_OPTIONS = {
+        capture_id: (
+            *(
+                (role, role.replace("_", " ").title())
+                for role in active_roles[capture_id]
+            ),
+            ("ignore", "Ignore this detection"),
+        )
+        for capture_id in active_specs
+    }
+
+
+_activate_current_rb_capture_contract()
 
 
 if __name__ == "__main__":

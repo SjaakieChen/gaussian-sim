@@ -26,6 +26,7 @@ from typing import Any, Callable
 from cleanroom_workflow import (
     CAMERA_CENTERING_DESTINATION_BY_SOURCE,
     CAPTURE_FOCUS_POLICY,
+    CAPTURE_ORDER_BY_TARGET,
     CAPTURE_SPECS,
     DEFAULT_BALL_RADIUS_UM,
     FINAL_TARGETS_UM,
@@ -35,6 +36,8 @@ from cleanroom_workflow import (
     ROLE_SPECS,
     capture_settings,
     circle_for_role,
+    combine_review_sessions,
+    confirmed_roles,
     camera_center_prediction,
     capture_camera_pose,
     load_cleanroom_data,
@@ -44,6 +47,11 @@ from cleanroom_workflow import (
     top_line_frame,
 )
 from cleanroom_autofocus import open_autofocus_dialog
+from cleanroom_rb_vision import (
+    LabYellowCircle,
+    LabYellowRectangle,
+    detect_lab_target,
+)
 
 
 JsonDict = dict[str, Any]
@@ -58,6 +66,8 @@ CAMERA_TARGET_COLOR = "#2787ff"
 LOADED_SEED_COLOR = "#2f7df6"
 GEOMETRY_COLOR = "#ff3b30"
 FIXED_SCALE_COLOR = "#00d4ff"
+CYAN_SEGMENT_COLOR = "#00e5ff"
+YELLOW_GEOMETRY_COLOR = "#ffe14a"
 CANVAS_BG = "#111111"
 ROI_COLORS = {"circle": "#00c8ff", "edges": "#ffd23f"}
 MAX_VIEW_SCALE = 2.0
@@ -68,80 +78,43 @@ DETECTION_HIT_WIDTH_PX = 12.0
 SAVED_ROLE_PREFIX = "[saved] "
 
 SIDE_VIEW_CAPTURE_IDS = frozenset(
-    {
-        "2.1.2",
-        "2.2.1",
-        "3.1.1",
-        "3.1.2",
-        "6.1.2",
-        "6.2.1",
-        "7.1.1",
-        "7.1.2",
-    }
+    capture_id
+    for capture_id, spec in CAPTURE_SPECS.items()
+    if "side" in str(spec.get("view") or "")
 )
-TOWER_MOVEMENT_PREVIEW_IDS = frozenset({"2.1.2", "3.1.2", "4.1.4", "6.1.2", "7.1.2", "8.1.4"})
-CAMERA_MOVEMENT_PREVIEW_IDS = frozenset({"2.2.1", "3.1.1", "4.1.1", "4.1.2", "4.1.3", "6.2.1", "7.1.1", "8.1.1", "8.1.2", "8.1.3"})
+TOWER_MOVEMENT_PREVIEW_IDS = frozenset({"2.1.2B", "3.1.2B", "4.1.4B", "6.1.2B", "7.1.2B", "8.1.4B"})
+CAMERA_MOVEMENT_PREVIEW_IDS = frozenset({"2.2.1", "3.1.1B", "4.1.1B", "4.1.2B", "6.2.1", "7.1.1B", "8.1.1B", "8.1.2B"})
 MOVEMENT_PREVIEW_IDS = TOWER_MOVEMENT_PREVIEW_IDS | CAMERA_MOVEMENT_PREVIEW_IDS
 NEXT_ZOOM_CAPTURE_BY_SOURCE = {
-    "2.2.1": "3.1.1",
-    "3.1.1": "3.1.2",
-    "3.1.2": "4.1.1",
-    "4.1.1": "4.1.2",
-    "4.1.2": "4.1.3",
-    "6.2.1": "7.1.1",
-    "7.1.1": "7.1.2",
-    "7.1.2": "8.1.1",
-    "8.1.1": "8.1.2",
-    "8.1.2": "8.1.3",
+    "2.2.1": "3.1.1R",
+    "3.1.1B": "3.1.2R",
+    "3.1.2B": "4.1.1R",
+    "4.1.1B": "4.1.2R",
+    "4.1.2B": "4.1.3R",
+    "6.2.1": "7.1.1R",
+    "7.1.1B": "7.1.2R",
+    "7.1.2B": "8.1.1R",
+    "8.1.1B": "8.1.2R",
+    "8.1.2B": "8.1.3R",
 }
 NEXT_CAPTURE_BY_SOURCE = {
     capture_id: capture_ids[index + 1]
-    for capture_ids in (
-        ("2.1.1", "2.1.2", "2.2.1", "3.1.1", "3.1.2", "4.1.1", "4.1.2", "4.1.3", "4.1.4"),
-        ("6.1.1", "6.1.2", "6.2.1", "7.1.1", "7.1.2", "8.1.1", "8.1.2", "8.1.3", "8.1.4"),
-    )
+    for capture_ids in CAPTURE_ORDER_BY_TARGET.values()
     for index, capture_id in enumerate(capture_ids[:-1])
 }
-DEMO_CAPTURE_ORDER = (
-    "2.1.1",
-    "2.1.2",
-    "2.2.1",
-    "3.1.1",
-    "3.1.2",
-    "4.1.1",
-    "4.1.2",
-    "4.1.3",
-    "4.1.4",
-    "6.1.1",
-    "6.1.2",
-    "6.2.1",
-    "7.1.1",
-    "7.1.2",
-    "8.1.1",
-    "8.1.2",
-    "8.1.3",
-    "8.1.4",
+DEMO_CAPTURE_ORDER = tuple(
+    capture_id
+    for target in ("ball_1", "ball_2")
+    for capture_id in CAPTURE_ORDER_BY_TARGET[target]
 )
 DEMO_MOVE_LABELS = {
-    "2.1.1": "Ball 1 coarse TOP review; no tower move",
-    "2.1.2": "Ball 1 coarse SIDE review at same pose; next tower move is 2.2.0",
-    "2.2.1": "Ball 1 wide side visual confirmation",
-    "3.1.1": "Ball 1 intermediate side camera recenter",
-    "3.1.2": "Ball 1 refined side geometry; next tower move is 4.1.0",
-    "4.1.1": "Ball 1 wide top framing",
-    "4.1.2": "Ball 1 half-zoom top camera recenter",
-    "4.1.3": "Ball 1 fine top laser edges",
-    "4.1.4": "Ball 1 fine top ball",
-    "6.1.1": "Ball 2 coarse TOP review; no tower move",
-    "6.1.2": "Ball 2 coarse SIDE review at same pose; next tower move is 6.2.0",
-    "6.2.1": "Ball 2 wide side visual confirmation",
-    "7.1.1": "Ball 2 intermediate side camera recenter",
-    "7.1.2": "Ball 2 refined side geometry; next tower move is 8.1.0",
-    "8.1.1": "Ball 2 wide top framing",
-    "8.1.2": "Ball 2 half-zoom top camera recenter",
-    "8.1.3": "Ball 2 fine top laser edges",
-    "8.1.4": "Ball 2 fine top ball",
+    capture_id: f"{str(spec['target']).replace('_', ' ').title()} {spec['view']} {spec['target_kind']} review"
+    for capture_id, spec in CAPTURE_SPECS.items()
 }
+DEMO_MOVE_LABELS.update({
+    "2.2.1": "Ball 1 wide side visual confirmation",
+    "6.2.1": "Ball 2 wide side visual confirmation",
+})
 
 DETECTION_IMPORT_ERROR: str | None = None
 try:
@@ -649,9 +622,9 @@ def next_position_indicators(capture_id: str, session: JsonDict) -> list[JsonDic
                 item["kind"] = "ball_target"
                 item["label"] = "next tower position"
         return indicators
-    if capture_id in {"3.1.2", "7.1.2"}:
+    if capture_id in {"3.1.2B", "7.1.2B"}:
         return [_rise_side_image_indicator(session, target)]
-    if capture_id in {"4.1.4", "8.1.4"}:
+    if capture_id in {"4.1.4B", "8.1.4B"}:
         desired = FINAL_TARGETS_UM[target]
         reference_session = session.get("final_reference_session")
         if not isinstance(reference_session, dict):
@@ -676,7 +649,7 @@ def measurement_scale_indicators(capture_id: str, session: JsonDict) -> list[Jso
     """Show every physical distance that converts image pixels to micrometres."""
 
     indicators: list[JsonDict] = []
-    roles = set(ROLE_SPECS[capture_id])
+    roles = confirmed_roles(session)
     if {"laser_top_long_edge_topview", "laser_bottom_long_edge_topview", "trench_side_left"}.issubset(roles):
         frame = top_line_frame(session)
         bottom = frame["P_bottom_px"]
@@ -934,6 +907,16 @@ class CleanroomReviewApp(tk.Tk):
             if isinstance(request.get("paired_top_provenance"), dict)
             else {}
         )
+        self.paired_rectangle_session = (
+            json.loads(json.dumps(request.get("paired_rectangle_session")))
+            if isinstance(request.get("paired_rectangle_session"), dict)
+            else {}
+        )
+        self.paired_rectangle_provenance = (
+            json.loads(json.dumps(request.get("paired_rectangle_provenance")))
+            if isinstance(request.get("paired_rectangle_provenance"), dict)
+            else {}
+        )
         self.final_reference_session = (
             json.loads(json.dumps(request.get("final_reference_session")))
             if isinstance(request.get("final_reference_session"), dict)
@@ -1016,6 +999,8 @@ class CleanroomReviewApp(tk.Tk):
         self.photo: tk.PhotoImage | None = None
         self.display_photo: tk.PhotoImage | None = None
         self.gray_image: Any = None
+        self.rb_detection: Any = None
+        self.rb_detection_error = ""
         self.temp_files: list[Path] = []
         self.last_canvas_size: tuple[int, int] | None = None
 
@@ -1036,6 +1021,7 @@ class CleanroomReviewApp(tk.Tk):
         )
         self._build()
         self.load_image_once()
+        self.refresh_rb_detection()
         self.update_status()
         self.render_image(force=True)
         if self.required_roles and not self.role_setter_mode:
@@ -1395,6 +1381,19 @@ class CleanroomReviewApp(tk.Tk):
             self.gray_image = read_grayscale_image(self.image_path)
         return self.gray_image
 
+    def refresh_rb_detection(self) -> None:
+        """Recalculate independent cyan and cyan-supported yellow for this image."""
+
+        self.rb_detection = None
+        self.rb_detection_error = ""
+        target_kind = str(CAPTURE_SPECS[self.capture_id].get("target_kind") or "")
+        if target_kind not in {"rectangle", "ball"}:
+            return
+        try:
+            self.rb_detection = detect_lab_target(self.load_gray_once(), self.capture_id)
+        except Exception as exc:
+            self.rb_detection_error = f"{type(exc).__name__}: {exc}"
+
     def on_side_content_configure(self, _event: tk.Event) -> None:
         self.side_scroll_canvas.configure(scrollregion=self.side_scroll_canvas.bbox("all"))
 
@@ -1579,6 +1578,8 @@ class CleanroomReviewApp(tk.Tk):
         self.photo = None
         self.display_photo = None
         self.gray_image = None
+        self.rb_detection = None
+        self.rb_detection_error = ""
         self.image_size = (0, 0)
         self.display_size = (0, 0)
         self.requested_scale = None
@@ -1593,6 +1594,7 @@ class CleanroomReviewApp(tk.Tk):
         self.populate_detection_tree()
         self.refresh_confirmed_tree()
         self.load_image_once()
+        self.refresh_rb_detection()
         self.update_status()
         self.render_image(force=True)
 
@@ -1746,6 +1748,8 @@ class CleanroomReviewApp(tk.Tk):
         self.photo = None
         self.display_photo = None
         self.gray_image = None
+        self.rb_detection = None
+        self.rb_detection_error = ""
         self.image_size = (0, 0)
         self.display_size = (0, 0)
         self.requested_scale = None
@@ -1762,6 +1766,7 @@ class CleanroomReviewApp(tk.Tk):
         self.populate_detection_tree()
         self.refresh_confirmed_tree()
         self.load_image_once()
+        self.refresh_rb_detection()
         self.update_status()
         self.render_image(force=True)
         if self.required_roles:
@@ -1925,6 +1930,14 @@ class CleanroomReviewApp(tk.Tk):
         self.populate_detection_tree()
         self.redraw_overlays()
 
+    def rb_status_suffix(self) -> str:
+        if self.rb_detection_error:
+            return f" | cyan/yellow unavailable: {self.rb_detection_error}"
+        if self.rb_detection is None:
+            return ""
+        yellow_state = "yellow shown" if self.rb_detection.yellow is not None else "manual autofocus ROI available"
+        return f" | cyan/yellow {self.rb_detection.status}; {yellow_state}"
+
     def update_status(self) -> None:
         if not self.required_roles:
             self.shape_label_var.set(
@@ -1943,7 +1956,7 @@ class CleanroomReviewApp(tk.Tk):
             self.shape_label_var.set(
                 f"Draw a {roi_kind} ROI for {role_label}. The pink detection is a preview only; only the ROI is saved."
             )
-            self.status_var.set(roi_count_status(self.capture_id, set(self.role_rois)))
+            self.status_var.set(roi_count_status(self.capture_id, set(self.role_rois)) + self.rb_status_suffix())
             self.refresh_confirmed_tree()
             return
         if self.mode_var.get() == "roi":
@@ -1956,7 +1969,7 @@ class CleanroomReviewApp(tk.Tk):
             self.shape_label_var.set(f"Hand-draw {role_label}: press at the circle center, drag to the edge, release.")
         elif shape_kind == "line":
             self.shape_label_var.set(f"Hand-draw {role_label}: drag from one line endpoint to the other.")
-        self.status_var.set(role_count_status(self.capture_id, set(self.confirmed)))
+        self.status_var.set(role_count_status(self.capture_id, set(self.confirmed)) + self.rb_status_suffix())
         self.refresh_confirmed_tree()
         if (
             not self.role_setter_mode
@@ -2163,12 +2176,50 @@ class CleanroomReviewApp(tk.Tk):
 
     def redraw_overlays(self) -> None:
         self.canvas.delete("overlay")
+        self.draw_rb_cyan_yellow()
         self.draw_defaults()
         self.draw_loaded_seeds()
         self.draw_rois()
         self.draw_auto_items()
         self.draw_confirmed()
         self.draw_next_position_indicators()
+
+    def draw_rb_cyan_yellow(self) -> None:
+        result = self.rb_detection
+        if result is None:
+            return
+        for contour in result.cyan_contours:
+            if len(contour) < 2:
+                continue
+            canvas_points = [self.image_to_canvas(float(x), float(y)) for x, y in contour]
+            canvas_points.append(canvas_points[0])
+            flattened = [coordinate for point in canvas_points for coordinate in point]
+            self.canvas.create_line(
+                *flattened,
+                fill=CYAN_SEGMENT_COLOR,
+                width=2,
+                tags=("overlay", "rb_cyan"),
+            )
+        yellow = result.yellow
+        if isinstance(yellow, LabYellowRectangle):
+            x1, y1, x2, y2 = yellow.bounds
+            cx1, cy1 = self.image_to_canvas(x1, y1)
+            cx2, cy2 = self.image_to_canvas(x2, y2)
+            self.canvas.create_rectangle(
+                cx1, cy1, cx2, cy2,
+                outline=YELLOW_GEOMETRY_COLOR,
+                width=3,
+                tags=("overlay", "rb_yellow"),
+            )
+        elif isinstance(yellow, LabYellowCircle):
+            cx, cy = self.image_to_canvas(*yellow.center)
+            radius = float(yellow.radius_px) * self.scale
+            self.canvas.create_oval(
+                cx - radius, cy - radius, cx + radius, cy + radius,
+                outline=YELLOW_GEOMETRY_COLOR,
+                width=3,
+                tags=("overlay", "rb_yellow"),
+            )
 
     def draw_defaults(self) -> None:
         entries = (
@@ -2935,6 +2986,8 @@ class CleanroomReviewApp(tk.Tk):
         }
         if getattr(self, "final_reference_provenance", None):
             session["final_reference_provenance"] = json.loads(json.dumps(self.final_reference_provenance))
+        if self.paired_rectangle_provenance:
+            session["paired_rectangle_provenance"] = json.loads(json.dumps(self.paired_rectangle_provenance))
         return session
 
     @staticmethod
@@ -2997,8 +3050,15 @@ class CleanroomReviewApp(tk.Tk):
             return
         try:
             session = self.selected_session(entries)
+            calculation_session = (
+                combine_review_sessions(self.paired_rectangle_session, session)
+                if self.paired_rectangle_session
+                else session
+            )
+            calculation_session["capture_id"] = self.capture_id
             if getattr(self, "final_reference_session", None):
                 session["final_reference_session"] = json.loads(json.dumps(self.final_reference_session))
+                calculation_session["final_reference_session"] = json.loads(json.dumps(self.final_reference_session))
             if self.capture_id in CAMERA_CENTERING_DESTINATION_BY_SOURCE:
                 paired_top_session = (
                     self.paired_top_session
@@ -3007,9 +3067,10 @@ class CleanroomReviewApp(tk.Tk):
                 )
                 session["camera_center_prediction"] = camera_center_prediction(
                     self.capture_id,
-                    session,
+                    calculation_session,
                     paired_top_session=paired_top_session,
                 )
+                calculation_session["camera_center_prediction"] = session["camera_center_prediction"]
                 midpoint_preview = midpoint_camera_preview(
                     session["camera_center_prediction"],
                     self.request,
@@ -3017,9 +3078,9 @@ class CleanroomReviewApp(tk.Tk):
                 )
                 if midpoint_preview:
                     session["camera_center_preview"] = midpoint_preview
-            indicators = measurement_scale_indicators(self.capture_id, session)
+            indicators = measurement_scale_indicators(self.capture_id, calculation_session)
             if self.capture_id in MOVEMENT_PREVIEW_IDS:
-                indicators.extend(next_position_indicators(self.capture_id, session))
+                indicators.extend(next_position_indicators(self.capture_id, calculation_session))
         except Exception as exc:
             self.next_position_indicators = []
             self.redraw_overlays()
@@ -3220,6 +3281,21 @@ class CleanroomReviewApp(tk.Tk):
         self.destroy()
 
     def autofocus_seed_roi(self) -> JsonDict | None:
+        detection = self.__dict__.get("rb_detection")
+        yellow = detection.yellow if detection is not None else None
+        if isinstance(yellow, LabYellowRectangle):
+            x1, y1, x2, y2 = yellow.bounds
+            return {"kind": "rectangle", "x1": x1, "y1": y1, "x2": x2, "y2": y2}
+        if isinstance(yellow, LabYellowCircle):
+            x, y = yellow.center
+            radius = float(yellow.radius_px)
+            return {
+                "kind": "rectangle",
+                "x1": x - radius,
+                "y1": y - radius,
+                "x2": x + radius,
+                "y2": y + radius,
+            }
         role = self.current_role() if self.required_roles else ""
         for source in (self.confirmed.get(role), self.loaded_seeds.get(role), self.defaults.get(role)):
             if isinstance(source, dict) and isinstance(source.get("roi"), dict):

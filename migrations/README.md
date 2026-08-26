@@ -3,28 +3,23 @@
 The working tree retains only these self-contained deployment packages:
 
 ```text
-migration_v15\  frozen audited predecessor
-migration_v17\  frozen complaint-fixed predecessor
-migration_v18\  latest frozen intended cleanroom package
+migration_v18\  frozen audited predecessor
+migration_v20\  current self-contained staged-deployment package
 ```
 
-The known-good V16 deployed source payload is retained separately at
-`migration_v16_good_deployment_snapshot\`. It is an immutable 76-file recovery
-snapshot from commit `39f4e78`, not a current package.
-
-Migration V1 through V14 and the superseded V16 staging package were removed
-from the working tree. Git history is the archive; do not restore an old bundle
-as a current correctness baseline. The ignored `move back/` directory is
-recovery/evidence material, not a retained deployment package.
+All other migration packages and the previous root-level V19 assessment were
+removed at the user's request. Git history remains the archive. The ignored
+`move back/` directory was deliberately cleared when V20 was sealed; do not
+mistake its local presence for a validated recovery snapshot.
 
 Each retained package contains its own README, byte manifest, Python runtime,
 generated XSEQ directories, provenance, and package-local validator. Validate
 the selected package before copying it. Deployment must replace both XSEQ
 directories exactly rather than overlaying one version on another.
 
-Migration packages are immutable snapshots. Active development continues in
-`cleanroom code\` and is not copied back into V18; a future deployment package
-requires another explicitly requested migration.
+Migration packages are immutable snapshots. V18 remains unchanged. Active
+development continues in `cleanroom code\`; a future deployment package
+requires another explicitly requested migration rather than editing V20.
 
 For active development use `cleanroom code\`. For machine configuration and
 recurring YASE/TMPython mistakes use repository-root

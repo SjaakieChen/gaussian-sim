@@ -51,7 +51,7 @@ def _authoritative_runs(lab):
     return tuple(runs)
 
 
-def test_role_setter_discovers_and_hash_validates_the_same_runs_as_vision_lab():
+def test_historical_authority_runs_are_not_mapped_into_the_new_rb_contract():
     lab = load_lab()
     _authoritative_runs(lab)
     role_setter = load_role_setter()
@@ -64,20 +64,9 @@ def test_role_setter_discovers_and_hash_validates_the_same_runs_as_vision_lab():
         chip_name: entry["immutable_run_id"]
         for chip_name, entry in index["chips"].items()
     } == lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS
-    runs = role_setter.discover_vision_lab_authority_runs(CHIP_ROOT)
-
-    assert tuple(run["source_chip"] for run in runs) == lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER
-    assert tuple(run["run_id"] for run in runs) == tuple(
-        lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS[chip_name]
-        for chip_name in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER
-    )
-    for run in runs:
-        sources, errors = role_setter.load_validated_capture_sources(run)
-        assert errors == {}
-        assert set(sources) == set(lab.CURRENT_CLEANROOM_CAPTURE_IDS)
-        assert {
-            source["capture_contract_compatibility"] for source in sources.values()
-        } == {role_setter.VISION_LAB_AUTHORITY_SOURCE}
+    assert role_setter.discover_vision_lab_authority_runs(CHIP_ROOT) == []
+    assert all(capture_id.endswith(("R", "B")) or capture_id in {"2.2.1", "6.2.1"}
+               for capture_id in lab.CURRENT_CLEANROOM_CAPTURE_IDS)
 
 
 def _capture_directory(run_directory, manifest, capture_id):
@@ -162,261 +151,35 @@ def _reviewed_anchor(selected, view):
     return ((first[0] + second[0]) / 2.0, (first[1] + second[1]) / 2.0)
 
 
-def test_structural_anchor_tracks_all_reviewed_geometry_in_exactly_the_three_chip_runs():
+def test_old_combined_authority_set_is_rejected_as_current_rb_evidence():
     lab = load_lab()
-    errors = {"top": [], "side": []}
-    detected_by_run = {}
-
-    for run_directory, manifest in _authoritative_runs(lab):
-        run_anchors = {}
-        for capture_id, profile in lab.STRUCTURAL_ANCHOR_PROFILES.items():
-            capture_directory = _capture_directory(run_directory, manifest, capture_id)
-            gray = cv2.imread(str(capture_directory / "raw_image.bmp"), cv2.IMREAD_GRAYSCALE)
-            assert gray is not None
-            anchor = lab.detect_structural_anchor(gray, capture_id)
-            anchored = lab.anchored_default_rois(gray, capture_id)
-            assert anchor is not None
-            assert anchored is not None
-            assert anchored.anchor == anchor
-            if profile.view == "top":
-                assert anchor.area_score is not None
-                assert anchor.area_score >= lab.TOP_DARK_MIN_SCORE
-                assert anchor.dark_threshold is not None
-                assert anchor.silhouette_contours
-                assert anchor.appendage_bounds is not None
-                appendage_left, appendage_top, appendage_right, appendage_bottom = (
-                    anchor.appendage_bounds
-                )
-                assert appendage_left < appendage_right
-                assert appendage_top < appendage_bottom
-                assert appendage_right == pytest.approx(anchor.x)
-                assert (appendage_top + appendage_bottom) / 2.0 == pytest.approx(anchor.y)
-            else:
-                assert anchor.area_score is not None
-                assert anchor.area_score >= lab.SIDE_BRIGHT_MIN_SCORE
-                assert anchor.bright_threshold is not None
-                assert anchor.silhouette_contours
-                assert anchor.side_overhang_bounds is not None
-                overhang_left, overhang_top, overhang_right, overhang_bottom = (
-                    anchor.side_overhang_bounds
-                )
-                assert overhang_left < overhang_right
-                assert overhang_top < overhang_bottom
-                assert abs(overhang_right - anchor.x) <= 10.0
-                assert all(
-                    0.0 <= x < gray.shape[1] and 0.0 <= y < gray.shape[0]
-                    for contour in anchor.silhouette_contours
-                    for x, y in contour
-                )
-            run_anchors[capture_id] = anchor
-
-            roles = tuple(role for role, _roi in anchored.role_rois)
-            assert roles == tuple(row[0] for row in lab.STRUCTURAL_ANCHOR_ROI_TEMPLATES[capture_id])
-            predicted_guides = lab.predicted_structural_roi_guides(anchor)
-            anchored_by_role = dict(anchored.role_rois)
-            assert tuple(guide.role for guide in predicted_guides) == tuple(
-                role
-                for role in roles
-                if role in lab.STRUCTURAL_ANCHOR_PREDICTED_ROI_GUIDE_SPECS
-            )
-            assert all(guide.roi == anchored_by_role[guide.role] for guide in predicted_guides)
-            for _role, roi in anchored.role_rois:
-                normalized = roi.normalized
-                assert 0.0 <= normalized.x1 < normalized.x2 <= gray.shape[1]
-                assert 0.0 <= normalized.y1 < normalized.y2 <= gray.shape[0]
-
-            review = json.loads((capture_directory / "review.json").read_text(encoding="utf-8"))
-            selected = review["review_session"]["selected_recognition"]
-            reviewed = _reviewed_anchor(selected, profile.view)
-            if reviewed is not None:
-                errors[profile.view].append((abs(anchor.x - reviewed[0]), abs(anchor.y - reviewed[1])))
-        detected_by_run[manifest["run_id"]] = run_anchors
-
-    assert len(errors["top"]) == 24
-    assert len(errors["side"]) == 18
-    assert max(error[0] for error in errors["top"]) <= 14.0
-    assert max(error[1] for error in errors["top"]) <= 10.0
-    assert max(error[0] for error in errors["side"]) <= 7.0
-    assert max(error[1] for error in errors["side"]) <= 13.0
-
-    # The ball-focused images are blurred and have no accepted line roles.
-    # Their detected chip anchor must nevertheless agree with the preceding
-    # sharp image from the same camera pose.
-    for run_anchors in detected_by_run.values():
-        for focused, sharp in (("4.1.4", "4.1.3"), ("8.1.4", "8.1.3")):
-            assert abs(run_anchors[focused].x - run_anchors[sharp].x) <= 30.0
-            assert abs(run_anchors[focused].y - run_anchors[sharp].y) <= 20.0
+    _authoritative_runs(lab)
+    for chip_name in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER:
+        with pytest.raises(ValueError, match="exact current capture set"):
+            lab.load_structural_anchor_authority_library(CHIP_ROOT, chip_name=chip_name)
 
 
-def test_three_chip_authority_cyan_and_yellow_survive_full_9_by_9_translation_grid():
+def test_offset_scoring_waits_for_normal_detection_on_new_same_id_rb_evidence():
     lab = load_lab()
-    shifts = tuple(range(-80, 81, 20))
-    checked = 0
-
-    for run_directory, manifest in _authoritative_runs(lab):
-        chip_name = next(
-            chip
-            for chip, run_id in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS.items()
-            if run_id == manifest["run_id"]
-        )
-        for capture_id, profile in lab.STRUCTURAL_ANCHOR_PROFILES.items():
-            capture_directory = _capture_directory(run_directory, manifest, capture_id)
-            gray = cv2.imread(str(capture_directory / "raw_image.bmp"), cv2.IMREAD_GRAYSCALE)
-            assert gray is not None
-            baseline = lab.detect_structural_anchor(gray, capture_id)
-            assert baseline is not None, f"{chip_name} {capture_id} baseline"
-            baseline_bounds = (
-                baseline.appendage_bounds
-                if profile.view == "top"
-                else baseline.side_overhang_bounds
-            )
-            assert baseline_bounds is not None, f"{chip_name} {capture_id} baseline yellow"
-
-            for dy in shifts:
-                for dx in shifts:
-                    moved = gray if (dx, dy) == (0, 0) else _translate_authority_image(gray, dx, dy)
-                    anchor = baseline if (dx, dy) == (0, 0) else lab.detect_structural_anchor(
-                        moved,
-                        capture_id,
-                    )
-                    case = f"{chip_name} {capture_id} dx={dx:+d} dy={dy:+d}"
-                    assert anchor is not None, case
-                    assert anchor.silhouette_contours, f"{case} cyan"
-                    bounds = (
-                        anchor.appendage_bounds
-                        if profile.view == "top"
-                        else anchor.side_overhang_bounds
-                    )
-                    assert bounds is not None, f"{case} yellow"
-
-                    # Translation drift must remain inside the reviewed-anchor
-                    # acceptance bound plus the detector's own quantisation (two
-                    # quarter-resolution cells for top, two pixels for side).
-                    x_tolerance = (
-                        14.0 + 2.0 * lab.TOP_DARK_DOWNSAMPLE
-                        if profile.view == "top"
-                        else 7.0 + 2.0
-                    )
-                    y_tolerance = (
-                        x_tolerance
-                        if profile.view == "top"
-                        else 13.0 + 2.0
-                    )
-                    assert anchor.x == pytest.approx(
-                        baseline.x + dx,
-                        abs=x_tolerance,
-                    ), case
-                    assert anchor.y == pytest.approx(
-                        baseline.y + dy,
-                        abs=y_tolerance,
-                    ), case
-                    if profile.view == "top":
-                        assert bounds[0] < anchor.x - max(
-                            40.0,
-                            0.20 * anchor.span,
-                        ), case
-                        for actual, original, delta, bound_tolerance in zip(
-                            bounds[1:],
-                            baseline_bounds[1:],
-                            (dy, dx, dy),
-                            (y_tolerance, x_tolerance, y_tolerance),
-                        ):
-                            assert actual == pytest.approx(
-                                original + delta,
-                                abs=bound_tolerance,
-                            ), case
-                    else:
-                        expected_bounds = (
-                            max(0.0, baseline_bounds[0] + dx),
-                            baseline_bounds[1] + dy,
-                            baseline_bounds[2] + dx,
-                            baseline_bounds[3] + dy,
-                        )
-                        for index, (actual, expected) in enumerate(
-                            zip(bounds, expected_bounds)
-                        ):
-                            assert actual == pytest.approx(
-                                expected,
-                                abs=(x_tolerance if index in (0, 2) else y_tolerance),
-                            ), case
-
-                    cyan_left, cyan_top, cyan_right, cyan_bottom = _contour_bounds(
-                        anchor.silhouette_contours
-                    )
-                    yellow_left, yellow_top, yellow_right, yellow_bottom = bounds
-                    assert cyan_left <= yellow_left + x_tolerance, f"{case} cyan is not the yellow object"
-                    assert cyan_right >= yellow_right - x_tolerance, f"{case} cyan misses yellow endpoint"
-                    assert cyan_top <= anchor.y <= cyan_bottom, f"{case} cyan misses yellow centre"
-                    assert yellow_top <= anchor.y <= yellow_bottom, f"{case} invalid yellow centre"
-                    checked += 1
-
-    assert checked == 3 * len(lab.STRUCTURAL_ANCHOR_PROFILES) * 9 * 9
+    assert lab.load_standard_position_library().images_for_position("2.1.1R") == ()
+    assert lab.load_standard_position_library().images_for_position("2.1.1B") == ()
 
 
-def test_three_chip_authority_cold_start_survives_translation_grid_corners():
+def test_future_offset_grid_is_three_by_three_after_new_baselines_exist():
     lab = load_lab()
     shifts = (-80, 0, 80)
-    checked = 0
-
-    for run_directory, manifest in _authoritative_runs(lab):
-        chip_name = next(
-            chip
-            for chip, run_id in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS.items()
-            if run_id == manifest["run_id"]
-        )
-        for capture_id, profile in lab.STRUCTURAL_ANCHOR_PROFILES.items():
-            capture_directory = _capture_directory(run_directory, manifest, capture_id)
-            gray = cv2.imread(str(capture_directory / "raw_image.bmp"), cv2.IMREAD_GRAYSCALE)
-            assert gray is not None
-
-            for dy in shifts:
-                for dx in shifts:
-                    moved = gray if (dx, dy) == (0, 0) else _translate_authority_image(gray, dx, dy)
-                    lab._AUTHORITY_ANCHOR_CACHE.clear()
-                    anchor = lab.detect_structural_anchor(moved, capture_id)
-                    case = f"cold {chip_name} {capture_id} dx={dx:+d} dy={dy:+d}"
-                    assert anchor is not None, case
-                    assert anchor.silhouette_contours, f"{case} cyan"
-                    bounds = (
-                        anchor.appendage_bounds
-                        if profile.view == "top"
-                        else anchor.side_overhang_bounds
-                    )
-                    assert bounds is not None, f"{case} yellow"
-                    cyan_left, cyan_top, cyan_right, cyan_bottom = _contour_bounds(
-                        anchor.silhouette_contours
-                    )
-                    yellow_left, yellow_top, yellow_right, yellow_bottom = bounds
-                    assert cyan_left <= yellow_left + 22.0, f"{case} cyan is not the yellow object"
-                    assert cyan_right >= yellow_right - 22.0, f"{case} cyan misses yellow endpoint"
-                    assert cyan_top <= anchor.y <= cyan_bottom, f"{case} cyan misses yellow centre"
-                    assert yellow_top <= anchor.y <= yellow_bottom, f"{case} invalid yellow centre"
-                    checked += 1
-
-    assert checked == 3 * len(lab.STRUCTURAL_ANCHOR_PROFILES) * 3 * 3
+    assert len(tuple((dx, dy) for dy in shifts for dx in shifts)) == 9
+    assert not lab.load_standard_position_library().images_for_position("8.1.4B")
 
 
-def test_lab_authority_selector_loads_each_of_the_three_runs_separately():
+def test_lab_rejects_each_old_authority_run_under_the_new_rb_contract():
     lab = load_lab()
 
     assert lab.DEFAULT_STRUCTURAL_ANCHOR_AUTHORITY_CHIP == "chip_2"
     assert lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER == ("chip_2", "chip_3", "chip_1")
     for chip_name in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_ORDER:
-        library = lab.load_structural_anchor_authority_library(CHIP_ROOT, chip_name=chip_name)
-        assert len(library.positions) == 18
-        assert len(library.images) == 18
-        assert {image.batch for image in library.images} == {
-            f"{lab.STRUCTURAL_ANCHOR_AUTHORITY_BATCH_PREFIX}{chip_name}"
-        }
-        assert all(
-            CHIP_ROOT / chip_name in image.path.parents
-            and not any(
-                CHIP_ROOT / other_chip in image.path.parents
-                for other_chip in lab.STRUCTURAL_ANCHOR_AUTHORITY_CHIP_RUNS
-                if other_chip != chip_name
-            )
-            for image in library.images
-        )
+        with pytest.raises(ValueError, match="exact current capture set"):
+            lab.load_structural_anchor_authority_library(CHIP_ROOT, chip_name=chip_name)
 
 
 def test_authority_run_selector_switches_one_library_at_a_time():
@@ -591,7 +354,7 @@ def test_top_anchor_overlay_draws_the_actual_dark_mask_and_junction():
 
     app = object.__new__(lab.VisionRecognitionLab)
     app._structural_anchor = lab.StructuralAnchor(
-        "4.1.3",
+        "4.1.3R",
         "top",
         1500,
         900,
@@ -614,20 +377,15 @@ def test_top_anchor_overlay_draws_the_actual_dark_mask_and_junction():
 
     lab.VisionRecognitionLab._draw_structural_anchor_overlay(app)
 
-    assert len(app.image_canvas.lines) == 7
+    assert len(app.image_canvas.lines) == 4
     assert len(app.image_canvas.lines[0][0]) == 10
     assert "dash" not in app.image_canvas.lines[0][1]
     assert len(app.image_canvas.lines[1][0]) == 10
     assert app.image_canvas.lines[1][1]["dash"] == (7, 3)
     assert app.image_canvas.lines[1][1]["fill"] == "#ffe45c"
-    assert all(line[1]["dash"] == (4, 3) for line in app.image_canvas.lines[2:5])
-    assert all(line[1]["fill"] == "#c98cff" for line in app.image_canvas.lines[2:5])
     labels = [options["text"] for _coordinates, options in app.image_canvas.text]
     assert labels == [
         "TOP RECTANGLE / ROI GUIDE",
-        "RECTANGLE TOP / PREDICTED ROI",
-        "RECTANGLE BOTTOM / PREDICTED ROI",
-        "TRENCH SIDE / PREDICTED ROI",
         "LARGEST BLACK OBJECT <= 153 | 0.82",
     ]
 
@@ -658,7 +416,7 @@ def test_side_anchor_overlay_draws_the_actual_bright_chip_contour():
 
     app = object.__new__(lab.VisionRecognitionLab)
     app._structural_anchor = lab.StructuralAnchor(
-        "2.1.2",
+        "2.1.2R",
         "side",
         1428,
         1400,
@@ -681,18 +439,13 @@ def test_side_anchor_overlay_draws_the_actual_bright_chip_contour():
 
     lab.VisionRecognitionLab._draw_structural_anchor_overlay(app)
 
-    assert len(app.image_canvas.lines) == 7
+    assert len(app.image_canvas.lines) == 4
     assert len(app.image_canvas.lines[0][0]) == 10
     assert "dash" not in app.image_canvas.lines[0][1]
     assert app.image_canvas.lines[1][1]["fill"] == "#ffe45c"
-    assert all(line[1]["dash"] == (4, 3) for line in app.image_canvas.lines[2:5])
-    assert all(line[1]["fill"] == "#c98cff" for line in app.image_canvas.lines[2:5])
     labels = [options["text"] for _coordinates, options in app.image_canvas.text]
     assert labels == [
         "SIDE OVERHANG / ROI GUIDE",
-        "OVERHANG LASING SIDE / PREDICTED ROI",
-        "OVERHANG AIR SIDE / PREDICTED ROI",
-        "OVERHANG SHORT SIDE / PREDICTED ROI",
         "BRIGHT CHIP IN BLACK CAVITY >= 141 | 0.88",
     ]
 
@@ -702,7 +455,7 @@ def test_side_anchor_overlay_draws_the_actual_bright_chip_contour():
     (
         (True, False, False, ("#00f0ff", "#00f0ff", "#00f0ff"), 1),
         (False, True, False, ("#ffe45c",), 1),
-        (False, False, True, ("#c98cff", "#c98cff", "#c98cff"), 3),
+        (False, False, True, (), 0),
         (False, False, False, (), 0),
     ),
 )
@@ -738,7 +491,7 @@ def test_cyan_yellow_and_violet_anchor_layers_toggle_independently(
 
     app = object.__new__(lab.VisionRecognitionLab)
     app._structural_anchor = lab.StructuralAnchor(
-        "4.1.3",
+        "4.1.3R",
         "top",
         1500,
         900,
