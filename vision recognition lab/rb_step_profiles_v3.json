@@ -2352,11 +2352,15 @@
         "chip_2:7.1.2B",
         "chip_3:7.1.2B"
       ],
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-side-ball-sensitive-candidates-2026-08-28-v1",
       "expected_radius_px": 300.0,
       "observed_radius_spread_px": 0.2250844383406161,
       "interruption_scale_px": 24.0,
-      "detector_method": "radial_gradient_large",
+      "detector_method": "radial_gradient_large_sensitive_v2",
+      "hough_accumulator_thresholds": [
+        20.0,
+        16.0
+      ],
       "expected_radial_contrast": -0.07618453440072898,
       "observed_radial_contrast_spread": 0.05022986224783958,
       "expected_visible_arc_fraction": 1.0,

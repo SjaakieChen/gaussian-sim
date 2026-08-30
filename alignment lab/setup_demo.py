@@ -36,7 +36,8 @@ from interactive_setup import (
 # USER CONFIGURATION ---------------------------------------------------------
 
 # Source is an elliptical Gaussian waist at Surface 0. Astigmatic waist offset
-# is ignored: x and y share the same waist plane.
+# is ignored: the Machine Z and Y transverse planes share the same Machine X
+# waist position. Internal optical calculations retain conventional z/x/y names.
 SOURCE = LaserSource(
     name="Elliptical Gaussian laser waist",
     position=0.0,
@@ -73,9 +74,9 @@ def _print_source_of_truth() -> None:
     print("Default two-ball-lens SiN taper model")
     print(f"  wavelength:             {_fmt_um(SOURCE.wavelength)}")
     print(f"  source power:           {SOURCE.power * 1e3:.6g} mW")
-    print(f"  source waist x/y:       ({_fmt_um(SOURCE.waist_radius)}, {_fmt_um(SOURCE.waist_radius_y)})")
-    print(f"  source MFD x/y:         ({_fmt_um(2.0 * SOURCE.waist_radius)}, {_fmt_um(2.0 * SOURCE.waist_radius_y)})")
-    print(f"  Rayleigh x/y:           ({_fmt_um(SOURCE.rayleigh_range)}, {_fmt_um(SOURCE.rayleigh_range_y)})")
+    print(f"  source waist Z/Y:       ({_fmt_um(SOURCE.waist_radius)}, {_fmt_um(SOURCE.waist_radius_y)})")
+    print(f"  source MFD Z/Y:         ({_fmt_um(2.0 * SOURCE.waist_radius)}, {_fmt_um(2.0 * SOURCE.waist_radius_y)})")
+    print(f"  Rayleigh Z/Y:           ({_fmt_um(SOURCE.rayleigh_range)}, {_fmt_um(SOURCE.rayleigh_range_y)})")
     print()
     print("Ball lenses")
     print(f"  material index:         {ball_1.refractive_index:.6g}")
@@ -89,13 +90,13 @@ def _print_source_of_truth() -> None:
     print(f"  ball 1 back -> ball 2:  {_fmt_um(DEFAULT_BALL_GAP)}")
     print(f"  ball 2 thickness:       {_fmt_um(DEFAULT_BALL_DIAMETER)}")
     print(f"  ball 2 back -> taper:   {_fmt_um(DEFAULT_BALL2_TAPER_GAP)}")
-    print(f"  total length:           {_fmt_um(FINAL_Z)}")
+    print(f"  total Machine X length: {_fmt_um(FINAL_Z)}")
     print()
     print("SiN inverse taper")
-    print(f"  physical width x:       {_fmt_um(taper.width)}")
-    print(f"  physical thickness y:   {_fmt_um(taper.height)}")
-    print(f"  Gaussian mode radii x/y:({_fmt_um(taper.mode_radius_x)}, {_fmt_um(taper.mode_radius_y)})")
-    print(f"  Gaussian MFD x/y:       ({_fmt_um(2.0 * taper.mode_radius_x)}, {_fmt_um(2.0 * taper.mode_radius_y)})")
+    print(f"  physical width Z:       {_fmt_um(taper.width)}")
+    print(f"  physical thickness Y:   {_fmt_um(taper.height)}")
+    print(f"  Gaussian mode radii Z/Y:({_fmt_um(taper.mode_radius_x)}, {_fmt_um(taper.mode_radius_y)})")
+    print(f"  Gaussian MFD Z/Y:       ({_fmt_um(2.0 * taper.mode_radius_x)}, {_fmt_um(2.0 * taper.mode_radius_y)})")
     print(f"  facet index:            {taper.facet_refractive_index:.6g}")
     print(f"  facet transmission:     {fresnel_power_transmission(1.0, taper.facet_refractive_index):.6g}")
     print(f"  extra transmission:     {taper.extra_transmission:.6g}")
@@ -118,7 +119,14 @@ def _plot_default_layout() -> None:
     lower = [center - radius for center, radius in zip(x_um, wx_um)]
 
     fig, ax = plt.subplots(figsize=(10, 4.8))
-    ax.fill_between(z_um, lower, upper, color="tab:red", alpha=0.22, label="x-plane 1/e^2 beam radius")
+    ax.fill_between(
+        z_um,
+        lower,
+        upper,
+        color="tab:red",
+        alpha=0.22,
+        label="Machine Z-plane 1/e^2 beam radius",
+    )
     ax.plot(z_um, x_um, color="tab:red", linewidth=1.6, label="beam center")
     ax.plot(z_um, upper, color="tab:red", linewidth=0.8, linestyle="--")
     ax.plot(z_um, lower, color="tab:red", linewidth=0.8, linestyle="--")
@@ -151,8 +159,8 @@ def _plot_default_layout() -> None:
     ax.axvline(taper.position * 1e6, color="#4f4f4f", linewidth=1.0, linestyle=":", label="taper plane")
 
     ax.set_title("Default two-ball-lens SiN taper coupling layout")
-    ax.set_xlabel("z position (um)")
-    ax.set_ylabel("x position / beam radius (um)")
+    ax.set_xlabel("Machine X position - optical axis (um)")
+    ax.set_ylabel("Machine Z position / beam radius (um)")
     ax.set_xlim(0.0, FINAL_Z * 1e6 * 1.03)
     ax.set_aspect("equal", adjustable="box")
     ax.grid(True, color="0.9")

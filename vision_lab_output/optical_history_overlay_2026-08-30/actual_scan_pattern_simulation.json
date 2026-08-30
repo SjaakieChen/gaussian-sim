@@ -1,0 +1,584 @@
+{
+  "simulation_only": true,
+  "objective": "normalized synthetic four-dimensional Gaussian light field",
+  "active_axis_order": [
+    "Align_Z1",
+    "Align_Y1",
+    "Align_Z2",
+    "Align_Y2"
+  ],
+  "active_scan_offset_order": [
+    {
+      "Align_Z1": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1
+    },
+    {
+      "Align_Y1": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1
+    },
+    {
+      "Align_Z1": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1
+    },
+    {
+      "Align_Y1": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z2": 1
+    },
+    {
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": 1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z2": -1
+    },
+    {
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": 1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": -1,
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    },
+    {
+      "Align_Z1": 1,
+      "Align_Y1": -1,
+      "Align_Z2": 1,
+      "Align_Y2": -1
+    }
+  ],
+  "optimizer_steps_um": [
+    1.0,
+    0.5,
+    0.25,
+    0.125,
+    0.1
+  ],
+  "improvement_tolerance": 0.0005,
+  "synthetic_optimum_offset_um": {
+    "Align_Z1": 1.34,
+    "Align_Y1": -0.66,
+    "Align_Z2": -1.18,
+    "Align_Y2": 0.57
+  },
+  "grids": [
+    {
+      "iteration": 1,
+      "step_um": 1.0,
+      "center_pose_um": {
+        "Align_Z1": 0.0,
+        "Align_Y1": 0.0,
+        "Align_Z2": 0.0,
+        "Align_Y2": 0.0
+      },
+      "base_score": 0.5348923538870753,
+      "best_score": 0.8455947115439838,
+      "best_offset_signs": {
+        "Align_Z1": 1,
+        "Align_Y1": -1,
+        "Align_Z2": -1,
+        "Align_Y2": 1
+      },
+      "improved": true,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 2,
+      "step_um": 1.0,
+      "center_pose_um": {
+        "Align_Z1": 1.0,
+        "Align_Y1": -1.0,
+        "Align_Z2": -1.0,
+        "Align_Y2": 1.0
+      },
+      "base_score": 0.8455947115439838,
+      "best_score": 0.8455947115439838,
+      "best_offset_signs": {
+        "Align_Z1": 0,
+        "Align_Y1": 0,
+        "Align_Z2": 0,
+        "Align_Y2": 0
+      },
+      "improved": false,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 3,
+      "step_um": 0.5,
+      "center_pose_um": {
+        "Align_Z1": 1.0,
+        "Align_Y1": -1.0,
+        "Align_Z2": -1.0,
+        "Align_Y2": 1.0
+      },
+      "base_score": 0.8455947115439838,
+      "best_score": 0.9071100594150294,
+      "best_offset_signs": {
+        "Align_Z1": 1,
+        "Align_Y1": 1,
+        "Align_Z2": 0,
+        "Align_Y2": -1
+      },
+      "improved": true,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 4,
+      "step_um": 0.5,
+      "center_pose_um": {
+        "Align_Z1": 1.5,
+        "Align_Y1": -0.5,
+        "Align_Z2": -1.0,
+        "Align_Y2": 0.5
+      },
+      "base_score": 0.9071100594150294,
+      "best_score": 0.9071100594150294,
+      "best_offset_signs": {
+        "Align_Z1": 0,
+        "Align_Y1": 0,
+        "Align_Z2": 0,
+        "Align_Y2": 0
+      },
+      "improved": false,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 5,
+      "step_um": 0.25,
+      "center_pose_um": {
+        "Align_Z1": 1.5,
+        "Align_Y1": -0.5,
+        "Align_Z2": -1.0,
+        "Align_Y2": 0.5
+      },
+      "base_score": 0.9071100594150294,
+      "best_score": 0.9158502800030447,
+      "best_offset_signs": {
+        "Align_Z1": -1,
+        "Align_Y1": -1,
+        "Align_Z2": -1,
+        "Align_Y2": 0
+      },
+      "improved": true,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 6,
+      "step_um": 0.25,
+      "center_pose_um": {
+        "Align_Z1": 1.25,
+        "Align_Y1": -0.75,
+        "Align_Z2": -1.25,
+        "Align_Y2": 0.5
+      },
+      "base_score": 0.9158502800030447,
+      "best_score": 0.9158502800030447,
+      "best_offset_signs": {
+        "Align_Z1": 0,
+        "Align_Y1": 0,
+        "Align_Z2": 0,
+        "Align_Y2": 0
+      },
+      "improved": false,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 7,
+      "step_um": 0.125,
+      "center_pose_um": {
+        "Align_Z1": 1.25,
+        "Align_Y1": -0.75,
+        "Align_Z2": -1.25,
+        "Align_Y2": 0.5
+      },
+      "base_score": 0.9158502800030447,
+      "best_score": 0.918622298300409,
+      "best_offset_signs": {
+        "Align_Z1": 1,
+        "Align_Y1": 1,
+        "Align_Z2": 1,
+        "Align_Y2": 1
+      },
+      "improved": true,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 8,
+      "step_um": 0.125,
+      "center_pose_um": {
+        "Align_Z1": 1.375,
+        "Align_Y1": -0.625,
+        "Align_Z2": -1.125,
+        "Align_Y2": 0.625
+      },
+      "base_score": 0.918622298300409,
+      "best_score": 0.918622298300409,
+      "best_offset_signs": {
+        "Align_Z1": 0,
+        "Align_Y1": 0,
+        "Align_Z2": 0,
+        "Align_Y2": 0
+      },
+      "improved": false,
+      "measured_cell_count": 81
+    },
+    {
+      "iteration": 9,
+      "step_um": 0.1,
+      "center_pose_um": {
+        "Align_Z1": 1.375,
+        "Align_Y1": -0.625,
+        "Align_Z2": -1.125,
+        "Align_Y2": 0.625
+      },
+      "base_score": 0.918622298300409,
+      "best_score": 0.9189499370015217,
+      "best_offset_signs": {
+        "Align_Z1": 0,
+        "Align_Y1": 0,
+        "Align_Z2": -1,
+        "Align_Y2": -1
+      },
+      "improved": false,
+      "measured_cell_count": 81
+    }
+  ]
+}

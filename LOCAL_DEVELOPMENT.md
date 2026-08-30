@@ -24,6 +24,7 @@ Install or refresh the local packages with:
   "matplotlib>=3.10,<3.11" `
   "opencv-python-headless>=4.10,<5" `
   "scikit-image>=0.25,<0.26" `
+  "scipy>=1.15,<1.16" `
   pytest
 ```
 
@@ -36,14 +37,12 @@ Check the environment:
 Run the current cleanroom smoke tests:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest\tmp\current
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest-tmp-current
 ```
 
-Parked alignment, vision-lab, and simulator tests are listed in
-`TESTS_TO_DECOMMISSION.md`.
-
-The retained V15/V17 package and known-good V16 snapshot commands are listed
-in `TESTING.md`.
+Deferred alignment, Vision Lab, autofocus-sandbox, and simulator tests are
+listed in [TESTING.md](TESTING.md), together with the retained V18/V20 and
+current V21 package-validation commands.
 
 Do not use the shared `C:\Main\Coding\DevTools\MiniConda\python.exe` for this
 repo's vision stack. It contains unrelated packages with conflicting NumPy

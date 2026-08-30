@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import dataclasses
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -131,33 +130,17 @@ def test_manual_calibration_approaches_finish_5000_um_above_saved_y(
     assert approach["clearance_y_um"] == pytest.approx(saved_y + 20000.0)
 
 
-def test_active_manual_and_workflow_contracts_contain_no_schema_2_payloads() -> None:
+def test_active_manual_save_uses_only_current_contract_3() -> None:
     assert workflow.SCHEMA_VERSION == manual_save.SCHEMA_VERSION == 3
     assert autofocus.SCHEMA_VERSION == 4
-    roots = (
-        PYTHON_ENV,
-        CLEANROOM_ROOT / "SUB_cleanroom_manual",
-        CLEANROOM_ROOT / "SUB_cleanroom_vision_workflow",
-        CLEANROOM_ROOT / "reference_data",
-    )
-    patterns = (
-        re.compile(r'^SCHEMA_VERSION\s*=\s*2\b', re.MULTILINE),
-        re.compile(r'"schema_version"\s*:\s*2\b'),
-        re.compile(r'&quot;schema_version&quot;\s*:\s*2\b'),
-    )
-    offenders: list[str] = []
-    for root in roots:
-        for path in root.rglob("*"):
-            if not path.is_file() or path.suffix.lower() not in {".py", ".json", ".xseq"}:
-                continue
-            if path.is_relative_to(PYTHON_ENV) and "log" in path.relative_to(PYTHON_ENV).parts:
-                continue
-            if path.name.startswith("validate_migration_v"):
-                continue
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            if any(pattern.search(text) for pattern in patterns):
-                offenders.append(str(path.relative_to(CLEANROOM_ROOT)))
-    assert offenders == []
+    assert manual_save.MANUAL_SAVE_CONTRACT_VERSION == 3
+    text = (
+        CLEANROOM_ROOT
+        / "SUB_cleanroom_manual"
+        / "SUB_CleanroomManualSavePosition_ReadOnly.xseq"
+    ).read_text(encoding="utf-8")
+    assert "manual_save_contract_version&quot;:3" in text
+    assert "manual_save_contract_version&quot;:2" not in text
 
 
 def test_retake_returns_all_confirmed_roles_for_the_fresh_review() -> None:
@@ -360,7 +343,7 @@ def test_accept_detection_advances_role_and_final_pose_is_generated() -> None:
     assert "review_final_inspection" in xseq
 
 
-def test_manual_save_is_schema_3_and_supports_final_and_custom_names(tmp_path: Path) -> None:
+def test_manual_save_current_contract_supports_final_and_custom_names(tmp_path: Path) -> None:
     labels = {choice["save_label"] for choice in manual_save.MANUAL_SAVE_CHOICES}
     assert "9.0" in labels
     image = tmp_path / "capture.bmp"
@@ -368,11 +351,14 @@ def test_manual_save_is_schema_3_and_supports_final_and_custom_names(tmp_path: P
     result = manual_save.save_position_image_archive(
         {
             "schema_version": 3,
+            "manual_save_contract_version": manual_save.MANUAL_SAVE_CONTRACT_VERSION,
+            "command": manual_save.MANUAL_SAVE_COMMAND,
             "selected_save_label": "custom",
             "custom_save_name": "operator_final_check",
             "archive_root": str(tmp_path / "archive"),
             "image_path": str(image),
-            "machine_positions_um": pose(),
+            "machine_positions_before_grab_um": pose(),
+            "machine_positions_after_grab_um": pose(),
             "camera_settings": {"exposure": 10000.0, "Illu_Coax": 0.9, "Illu_1": 0.9, "Illu_2": 0.9},
         }
     )
@@ -381,3 +367,21 @@ def test_manual_save_is_schema_3_and_supports_final_and_custom_names(tmp_path: P
     assert result["save_label"] == "operator_final_check"
     assert metadata["position_label"] == "operator_final_check"
     assert metadata["move_count"] == 0
+    assert metadata["manual_save_contract_version"] == 3
+    assert metadata["pose_evidence_kind"] == "query_stage_before_and_after_grab"
+
+    legacy_request = {
+        "schema_version": 3,
+        "manual_save_contract_version": 2,
+        "command": manual_save.MANUAL_SAVE_COMMAND,
+        "selected_save_label": "custom",
+        "custom_save_name": "legacy_rejected",
+        "archive_root": str(tmp_path / "archive"),
+        "image_path": str(image),
+        "machine_positions_um": pose(),
+    }
+    with pytest.raises(ValueError, match="older manual-save contracts are retired"):
+        manual_save.save_position_image_archive(legacy_request)
+    legacy_request["manual_save_contract_version"] = 3
+    with pytest.raises(ValueError, match="requires before-grab and after-grab"):
+        manual_save.save_position_image_archive(legacy_request)

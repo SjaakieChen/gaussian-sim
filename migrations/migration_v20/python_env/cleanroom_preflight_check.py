@@ -614,8 +614,13 @@ def check_one_xseq(path: Path) -> list[CheckResult]:
         statement_names = [statement.attrib.get("Name") for statement in root.findall("Statement")]
         if "MoveStage" in statement_names or "SetAnalogOut" in statement_names:
             results.append(fail(f"{path.name}:read_only_contract", "manual saver must not move or change settings"))
-        if statement_names.count("QueryStage") != 10 or statement_names.count("GetAnalogOut") != 4:
-            results.append(fail(f"{path.name}:readback_contract", "manual saver must query all pose and setting values"))
+        if statement_names.count("QueryStage") != 20 or statement_names.count("GetAnalogOut") != 4:
+            results.append(fail(f"{path.name}:readback_contract", "manual saver must bracket the grab with all ten pose readbacks and read all four settings"))
+        if '"manual_save_contract_version":2' not in semantic_text:
+            results.append(fail(f"{path.name}:version_contract", "manual saver must use contract version 2"))
+        for field in ("before_camera_machine_x_um", "after_camera_machine_x_um"):
+            if f'"{field}"' not in semantic_text:
+                results.append(fail(f"{path.name}:pose_bracket", f"manual saver is missing {field}"))
         if "Grab" not in statement_names or "IMAQWriteFile" not in statement_names:
             results.append(fail(f"{path.name}:image_contract", "manual saver must grab and write one CAM_12 image"))
     elif path.name in {

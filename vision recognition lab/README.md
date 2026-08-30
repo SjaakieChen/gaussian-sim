@@ -1,26 +1,23 @@
-# Vision System: Current State, Fragility, and Remaining Work
+# Standalone Vision Recognition Lab
 
-Status: current source of truth as of 2026-08-26.
+Status: active standalone Lab documentation.
 
-This document describes the standalone Vision Recognition Lab and its shared
-detector integration in the active cleanroom workflow. The recorded detector
-evidence remains offline repository evidence: it does not authorize machine
-motion or replace supervised commissioning.
+This is the standalone Vision Recognition Lab's source of truth for detector
+behavior, frozen data, inspection evidence, fragility, and remaining algorithm
+work. The detector core is shared with the cleanroom UI, but workflow and motion
+contracts are documented under `../cleanroom code/`.
 
 ## Status at a glance
 
 | Area | Current state |
 |---|---|
 | Standalone Lab R/B names and UI | Implemented: 28 separate recognition tasks plus visual-only `2.2.1` and `6.2.1` |
-| Standalone rectangle and ball detection | Implemented with frozen profile v3 |
-| Authority baseline | 75/75 included unshifted cases pass |
-| Visible 3x3 translations | 591/591 pass; 84 additional panels are clipped and reported separately |
-| Older-run lighting challenge | 76/81 visually correct (93.8%); five genuine failures remain |
-| Active cleanroom R/B name split | Implemented with current-only R/B capture IDs; no historical runtime mapping |
-| Active cleanroom R/B autofocus lifecycle | Implemented: visible pre-focus review, Camera-Y autofocus, then fresh post-focus review |
-| Active cleanroom 100 um viewing clearance | Implemented for both pre-fine ball-to-rectangle gaps |
-| Ball 1 `Align_Z1 +500 um` park | Implemented exactly once after `4.1.4B`; no Ball 1 X/Y park and no Ball 2 park |
-| Combined cleanroom workflow | Implemented through Ball 1, park, Ball 2, final placement, and final inspection |
+| Standalone rectangle and ball detection | Implemented with task-specific, versioned profiles; intermediate side uses cyan-first v1 |
+| Frozen-v3 authority baseline (historical) | 75/75 included unshifted cases pass |
+| Frozen-v3 visible translations (historical) | 591/591 pass; 84 additional panels are clipped and reported separately |
+| Intermediate-side cyan-first replay | 8/8 real baselines and 72/72 translated panels pass semantic and geometry checks |
+| Refined Ball 2 side replay | 4/4 real baselines and 36/36 translated panels select Ball 2; visually inspected |
+| Frozen-v3 older-run lighting challenge (historical) | 76/81 visually correct (93.8%); five genuine failures remain |
 
 ## Standalone Lab review sequence
 
@@ -51,9 +48,8 @@ historical capture to its R and/or B screen in memory while retaining the same
 path, run, revision, and SHA-256. Old combined saved ROIs are not inherited by
 the virtual R/B screens.
 
-`4.1.3R` is shown in the sequence but reports `MISSING_STEP_PROFILE`. All three
-available authority captures at that step have positive-area ball/rectangle
-overlap, so the Lab does not invent a rectangle calibration from bad evidence.
+`4.1.3R` has an explicit equivalent-transfer profile. The three overlapping
+authority captures remain diagnostic rather than independent calibration truth.
 
 ## Data and configuration
 
@@ -69,12 +65,13 @@ non-overlapping cases and retains nine overlap cases as diagnostic-only.
 Eligibility was frozen before detector tuning; a detection failure cannot be
 removed from the dataset to make the score pass.
 
-`rb_step_profiles_v3.json` has 27 profiles shared by every chip. A profile can
-configure target kind, view, polarity, frame size, zoom, expected rectangle
-dimensions or circle radius, observed spread, interruption scale, adaptive
-threshold behavior, and ball appearance. The validator rejects chip-specific
-keys, absolute pixel windows, quadrant/location preferences, and
-rightmost/lowest ordering.
+The active `cleanroom_rb_step_profiles_v1.json` has 28 profiles shared by every
+chip. Profiles have explicit method-specific versions; they are not all forced
+to the original authority-v3 version. A profile can configure target kind,
+view, polarity, frame size, zoom, expected rectangle dimensions or circle
+radius, observed spread, interruption scale, adaptive threshold behavior, and
+ball appearance. The validator rejects chip-specific keys, absolute pixel
+windows, quadrant/location preferences, and rightmost/lowest ordering.
 
 These profile values are process calibration, not universal vision constants.
 A changed chip geometry, zoom, camera resolution, ball size, or optical process
@@ -130,10 +127,10 @@ stopping at an internal line or where one cyan edge is locally occluded.
 
 This is the hardest-looking view because the desired rectangle is a thin white
 overhang, the open background can be brighter and larger, and narrow black
-splits can divide the overhang. It currently succeeds by detecting a pair of
-opposing horizontal edges rather than asking for the largest white blob.
+splits can divide the overhang. The active implementation deliberately uses
+different methods for coarse, intermediate, and refined side tasks.
 
-### Cyan
+### Coarse and refined side
 
 1. Downsample the full image to quarter resolution.
 2. Compute adaptive bright segmentation and image gradients.
@@ -148,7 +145,7 @@ opposing horizontal edges rather than asking for the largest white blob.
 The dark-below test is relative to each candidate. It is not a hardcoded image
 location. It prevents a large open white background from winning.
 
-### Yellow
+### Yellow for coarse and refined side
 
 Yellow repeats the consecutive-crossing-pair check inside the preserved cyan
 band, then refines the right endpoint to the strongest white-to-black
@@ -158,6 +155,33 @@ observed width spread, not an absolute coordinate or endpoint margin.
 The coarse side profiles expect a height of about 37 px and width of about
 485-486 px with an intentionally broad 175 px observed width spread. All six
 coarse-side R cases in the three older good runs were visually correct.
+
+### Intermediate side: `3.1.1R` and `7.1.1R`
+
+The intermediate method is cyan-first rather than yellow-first:
+
+1. Enumerate full-frame adaptive bright bands with opposing horizontal edges,
+   profile-derived height, horizontal continuity, dark-below evidence, and a
+   supported right endpoint.
+2. Before accepting any band, find a long, nearly horizontal chip/trench level
+   above it at the calibrated dimensionless offset.
+3. Build cyan from that horizon, its connected bright structure, and the
+   independently segmented lower band. The saturated upper background and
+   isolated bright distractors are rejected by structural support rather than a
+   hardcoded crop.
+4. Refine the lower laser rectangle and require at least `0.70` containment in
+   cyan.
+5. Rank interpretations using horizon support, cyan containment, vertical
+   relationship, band evidence, and authority-derived width fit. Absolute
+   coordinates, quadrants, chip identity, and per-capture rules are forbidden.
+
+The intended overlay is therefore literal: cyan follows the upper chip/trench
+structure and its supported laser structure; yellow marks the lower laser bar.
+Yellow never creates or repairs cyan after candidate selection.
+
+The known-wrong retained review
+`20260827T140900_laser_working:3.1.1R` remains immutable audit evidence but is
+excluded from profile provenance and acceptance geometry.
 
 ## Ball recognition
 
@@ -178,6 +202,13 @@ coarse-side R cases in the three older good runs were visually correct.
 The detector does not assume the ball is the largest, second-largest, rightmost,
 lowest, or inside a preferred quadrant.
 
+`7.1.2B` uses the versioned
+`radial_gradient_large_sensitive_v2` candidate method. It unions the ordinary
+and sensitive Hough candidate sets before the same appearance ranking and
+full-resolution boundary fit. The two accumulator sensitivities are algorithm
+settings, not screen coordinates. Its profile still has `search_prior: none`:
+there is no pixel window, crop, quadrant, chip identity, or right-side rule.
+
 ### Yellow
 
 1. Fit a least-squares circle to the selected cyan points.
@@ -189,6 +220,50 @@ lowest, or inside a preferred quadrant.
 An unsupported fit returns `YELLOW_UNSUPPORTED` without deleting cyan.
 
 ## Current evidence
+
+### Cyan-first intermediate-side rebuild, 2026-08-28
+
+Eight real baselines were evaluated: both intermediate tasks from the three
+authority chips plus the retained current run. Each was translated through the
+3x3 `-80/0/+80` offset grid. All 72 panels returned `OK`, met cyan support, and
+tracked the translated top, bottom, and right edges within profile tolerance.
+The left edge was checked only when observable. Visual inspection confirmed the
+semantics before the geometry score: current `3.1.1R` uses the lower-left laser
+bar, while current `7.1.1R` retains the intended cyan-over-yellow effect.
+
+Evidence:
+
+- [72-panel contact sheet](../vision_lab_output/cyan_first_intermediate_side_2026-08-28_v1/intermediate_side_3x3_contact_sheet.png)
+- [Machine-readable diagnostics](../vision_lab_output/cyan_first_intermediate_side_2026-08-28_v1/diagnostics.json)
+
+This is offline image validation. It does not establish daily machine lighting,
+camera calibration, stage behavior, or unattended acceptance.
+
+### Refined Ball 2 side correction, 2026-08-28
+
+The retained current `7.1.2B` frame exposed a genuine semantic failure: the
+old single-sensitivity candidate pass omitted Ball 2 and fitted the saturated
+upper-left hardware feature. Lowering the Hough sensitivity alone found Ball 2
+but destabilized one translated fit because OpenCV peak suppression replaced a
+useful seed. The final method unions the ordinary `20` and sensitive `16`
+candidate passes, then lets the existing location-free appearance descriptor
+and circle fit choose between them.
+
+The three immutable authority images and the retained current frame were each
+translated through the 3x3 `-80/0/+80` grid. All 36 panels returned `OK`; the
+maximum center difference from the reviewed/reference circle was 25.7 px.
+Visual inspection of every panel confirmed that cyan follows Ball 2 and yellow
+fits that same ball, including the offset that exposed the single-threshold
+instability. The saturated upper-left feature is no longer selected.
+
+Evidence:
+
+- [36-panel Ball 2 contact sheet](../vision_lab_output/ball2_side_sensitive_2026-08-28_v2/ball2_side_all_four_3x3.png)
+- [Machine-readable Ball 2 diagnostics](../vision_lab_output/ball2_side_sensitive_2026-08-28_v2/summary.json)
+- [Retained-current all-algorithm contact sheet](../vision_lab_output/current_retained_all_algorithms_2026-08-28_v2/current_retained_contact_sheet.png)
+
+This correction is offline active-tree evidence only. It performed no camera
+acquisition, stage motion, or TestMaster commissioning.
 
 ### Frozen authority set
 
@@ -207,6 +282,9 @@ vision_lab_output/rb_verified_baselines_2026-08-25_v6_edge_fixed_dataset_v3
 vision_lab_output/rb_cyan_yellow_2026-08-25_v12_edge_fixed_dataset_v3_3x3
 ```
 
+These rendered galleries are local inspection artifacts and are not committed
+as part of the detector source.
+
 ### Independent older-run lighting challenge
 
 Frozen profile v3 was applied without tuning to three completed, reviewed runs
@@ -223,7 +301,9 @@ The five visually confirmed failures are:
 1. `run 1:3.1.2R`: very dark side image; cyan exists but no supported yellow.
 2. `run 1:4.1.1R`: wrong upper rectangle returned `OK`; confidence 0.06.
 3. `run 2:2.1.1R`: heavily saturated image suppresses the usable dark band.
-4. `run 2:3.1.1R`: unrelated upper bright strip returned `OK`; confidence 0.56.
+4. `run 2:3.1.1R`: unrelated upper bright strip returned `OK`; confidence 0.56
+   under the historical frozen-v3 challenge. That older challenge has not been
+   rescored as part of the eight-baseline cyan-first acceptance grid.
 5. `run 3:8.1.2B`: circular rectangle feature returned `OK` instead of the
    ball; confidence 0.26.
 
@@ -251,36 +331,15 @@ The present result is useful for reviewed Lab operation, not ready for
 unattended machine acceptance. In particular, three of five older-run failures
 returned `OK`, so operator review is still required.
 
-## Active cleanroom integration
+## Cleanroom integration boundary
 
-The active cleanroom and V20 use only the new R/B capture-name contract. R
-records contain rectangle line roles; B records contain only the matching ball
-role. `2.2.1` and `6.2.1` remain visual-only. Historical combined-name images
-are not renamed or mapped into operational evidence.
-
-Every role-bearing R/B capture now follows:
-
-```text
-fresh unfocused image -> visible cyan/yellow review -> Camera-Y autofocus
--> fresh focused image -> fresh cyan/yellow review -> accepted role evidence
-```
-
-Yellow seeds the existing autofocus ROI when available. If yellow is absent,
-the operator can draw or edit the existing ROI; no detector-confidence or
-supported-yellow motion gate was added. Pre-focus geometry cannot be submitted
-as accepted measurement evidence.
-
-R performs the logical view setup. Its paired B capture inherits Camera X,
-Camera Z, and Zoom and adds no tower motion. R and B have independent Camera-Y
-autofocus results, images, hashes, revisions, readbacks, and review evidence.
-The current development contract deliberately combines raw R/B pixels without
-correcting autofocus-induced scale or registration differences; this needs
-physical evaluation.
-
-The primary Combined workflow performs Ball 1, the single `Align_Z1 +500 um`
-park after `4.1.4B`, Ball 2, existing Ball 2-then-Ball 1 final placement, and
-final inspection. Both temporary pre-fine surface gaps are 100 um. Final
-targets and all other movement formulas remain unchanged.
+The active UI calls the shared detector core, but this Lab document does not
+own capture sequencing, autofocus motion, clearances, parking, or final
+placement. Use the active [cleanroom workflow](../cleanroom%20code/README.md),
+[vision integration](../cleanroom%20code/VISION_SYSTEM_CURRENT_STATE.md), and
+[movement logic](../cleanroom%20code/CLEANROOM_MOVEMENT_LOGIC.md) for those
+contracts. Immutable migration-package documentation describes only its sealed
+snapshot.
 
 ## Remaining development and validation
 
@@ -293,11 +352,6 @@ targets and all other movement formulas remain unchanged.
 4. Add reviewed runs from more days, lighting states, autofocus results,
    contamination states, and realistic process-position errors.
 5. Reduce typical rectangle latency while preserving p95 behavior.
-6. Collect fresh same-name R/B cleanroom runs and evaluate the deliberately
-   ignored Camera-Y scale/registration difference between paired images.
-7. Commission the combined workflow and separate optical-alignment sequence
-   under supervision. Offline tests do not validate physical motion, axis sign,
-   limits, interlocks, focus direction, lighting, or timing.
 
 ## Status values
 

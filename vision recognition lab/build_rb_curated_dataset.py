@@ -9,6 +9,7 @@ cannot change which cases are eligible.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import importlib.util
 import json
 import math
@@ -115,6 +116,15 @@ BALL_RADIUS_TOLERANCE_FRACTION = {
 }
 
 BALL_HOUGH_STEPS = {"6.1.1B", "8.1.1B"}
+
+# The refined Ball 2 side image has a low-contrast outer boundary.  This is a
+# Hough sensitivity setting only: it changes neither the full-frame search nor
+# the location-free appearance ranking used after candidate generation.
+BALL_HOUGH_ACCUMULATOR_THRESHOLDS = {"7.1.2B": [20.0, 16.0]}
+
+BALL_PROFILE_VERSIONS = {
+    "7.1.2B": "rb-side-ball-sensitive-candidates-2026-08-28-v1",
+}
 
 
 def _sha256(path: Path) -> str:
@@ -396,7 +406,10 @@ def _ball_context_template(
 
 def build() -> tuple[dict[str, Any], dict[str, Any]]:
     lab = _load_lab()
-    logic = sys.modules["lab_vision_logic"]
+    # The adapter intentionally wildcard-exports only public runtime names.
+    # Calibration also needs the core's private authority measurement helpers,
+    # so use the active deployable core directly rather than the thin adapter.
+    logic = importlib.import_module("cleanroom_rb_vision")
     chip_index = json.loads((AUTHORITY_ROOT / "CHIPS.json").read_text(encoding="utf-8"))
     cases: list[dict[str, Any]] = []
     case_by_task: dict[str, list[dict[str, Any]]] = {}
@@ -511,7 +524,7 @@ def build() -> tuple[dict[str, Any], dict[str, Any]]:
                 ),
             },
             "provenance": [row["case_id"] for row in included_task_cases],
-            "profile_version": PROFILE_VERSION,
+            "profile_version": BALL_PROFILE_VERSIONS.get(task_id, PROFILE_VERSION),
         }
         if target_kind == "rectangle":
             expectation = _included_rectangle_expectation(
@@ -591,6 +604,11 @@ def build() -> tuple[dict[str, Any], dict[str, Any]]:
                     "geometry_provenance": [row["case_id"] for row in radius_rows],
                 }
             )
+            if task_id in BALL_HOUGH_ACCUMULATOR_THRESHOLDS:
+                profile["hough_accumulator_thresholds"] = list(
+                    BALL_HOUGH_ACCUMULATOR_THRESHOLDS[task_id]
+                )
+                profile["detector_method"] = "radial_gradient_large_sensitive_v2"
         profiles[task_id] = profile
 
     dataset = {

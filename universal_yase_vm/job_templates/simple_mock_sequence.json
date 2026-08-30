@@ -1,0 +1,20 @@
+{
+  "program_api_version": 1,
+  "program": "programs.simple_mock_sequence:run",
+  "session_id": "simple_mock_demo",
+  "session_root": "universal_yase_vm/output/sessions",
+  "program_input": {
+    "artifact_prefix": "simple_mock_sequence",
+    "image_output_dir": "universal_yase_vm/output/sessions/simple_mock_demo/frames",
+    "camera": "CAM_12",
+    "scan_stage": "Camera_X",
+    "focus_stage": "Camera_Y",
+    "exposure_line": "cam_12_ExpTime",
+    "scan_delta_um": 25.0,
+    "focus_delta_um": 20.0,
+    "velocity_um_s": 1000.0,
+    "mock_exposure": 12000.0,
+    "settle_ms": 250,
+    "simulation_only_notice": "These are demonstration values, not physical calibration or machine limits."
+  }
+}

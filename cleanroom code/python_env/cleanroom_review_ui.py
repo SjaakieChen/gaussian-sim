@@ -353,6 +353,78 @@ def selected_session_payload(
     return result
 
 
+def accepted_yellow_role_entries(
+    capture_id: str,
+    yellow: LabYellowRectangle | LabYellowCircle | None,
+) -> dict[str, JsonDict]:
+    """Convert the visible yellow fit into operator-confirmable role shapes.
+
+    Yellow is still only a proposal derived from cyan.  This function is used
+    only after the operator explicitly clicks Accept Yellow; detector status or
+    confidence never accepts a role automatically.
+
+    A top-view yellow rectangle identifies the two laser long edges and its
+    actual right endpoint identifies the established trench-left reference.
+    It does not invent the separately reviewed trench-right wall required by
+    ``6.1.1R``.  A side-view rectangle identifies the lasing, air, and short
+    edges.  A yellow circle identifies the capture's single ball role.
+    """
+
+    required_roles = ROLE_SPECS.get(capture_id, [])
+    source = "operator_accepted_cyan_supported_yellow"
+    if isinstance(yellow, LabYellowCircle):
+        circle_roles = [role for role in required_roles if role_shape_kind(role) == "circle"]
+        if len(circle_roles) != 1:
+            return {}
+        center_x, center_y = yellow.center
+        radius = float(yellow.radius_px)
+        role = circle_roles[0]
+        return {
+            role: {
+                "shape_kind": "circle",
+                "shape": {
+                    "x": float(center_x),
+                    "y": float(center_y),
+                    "radius": radius,
+                    "score": 1.0,
+                    "label": "operator-accepted yellow circle",
+                },
+                "source": source,
+            }
+        }
+
+    if not isinstance(yellow, LabYellowRectangle):
+        return {}
+    left, top, right, bottom = (float(value) for value in yellow.bounds)
+    left, right = sorted((left, right))
+    top, bottom = sorted((top, bottom))
+    if right <= left or bottom <= top:
+        return {}
+
+    view = str(CAPTURE_SPECS.get(capture_id, {}).get("view") or "")
+    if "side" in view:
+        shapes = {
+            "laser_lasing_edge_sideview": {"x1": left, "y1": top, "x2": right, "y2": top},
+            "laser_air_edge_sideview": {"x1": left, "y1": bottom, "x2": right, "y2": bottom},
+            "laser_short_edge_sideview": {"x1": right, "y1": top, "x2": right, "y2": bottom},
+        }
+    else:
+        shapes = {
+            "laser_top_long_edge_topview": {"x1": left, "y1": top, "x2": right, "y2": top},
+            "laser_bottom_long_edge_topview": {"x1": left, "y1": bottom, "x2": right, "y2": bottom},
+            "trench_side_left": {"x1": right, "y1": top, "x2": right, "y2": bottom},
+        }
+    return {
+        role: {
+            "shape_kind": "line",
+            "shape": {**shape, "score": 1.0, "label": "operator-accepted yellow edge"},
+            "source": source,
+        }
+        for role, shape in shapes.items()
+        if role in required_roles
+    }
+
+
 def overlay_snapshot_payload(
     *,
     required_roles: list[str] | tuple[str, ...],
@@ -1214,6 +1286,14 @@ class CleanroomReviewApp(tk.Tk):
             detect_actions = ttk.LabelFrame(side, text="Detection", padding=6)
             detect_actions.pack(fill="x", pady=(0, 6))
             if not self.role_setter_mode:
+                self.accept_yellow_button = ttk.Button(
+                    detect_actions,
+                    text="Accept Yellow",
+                    command=self.accept_yellow,
+                    style="Accept.TButton",
+                    state="disabled",
+                )
+                self.accept_yellow_button.pack(fill="x", pady=2)
                 ttk.Button(
                     detect_actions,
                     text="Accept selected detection",
@@ -1393,6 +1473,9 @@ class CleanroomReviewApp(tk.Tk):
             self.rb_detection = detect_lab_target(self.load_gray_once(), self.capture_id)
         except Exception as exc:
             self.rb_detection_error = f"{type(exc).__name__}: {exc}"
+        if hasattr(self, "accept_yellow_button"):
+            yellow = self.rb_detection.yellow if self.rb_detection is not None else None
+            self.accept_yellow_button.configure(state="normal" if yellow is not None else "disabled")
 
     def on_side_content_configure(self, _event: tk.Event) -> None:
         self.side_scroll_canvas.configure(scrollregion=self.side_scroll_canvas.bbox("all"))
@@ -2902,6 +2985,46 @@ class CleanroomReviewApp(tk.Tk):
             return
         self.update_status()
         self.redraw_overlays()
+
+    def accept_yellow(self) -> None:
+        """Accept the currently displayed cyan-supported yellow proposal."""
+
+        detection = self.__dict__.get("rb_detection")
+        yellow = detection.yellow if detection is not None else None
+        entries = accepted_yellow_role_entries(self.capture_id, yellow)
+        if not entries:
+            messagebox.showwarning(
+                "No yellow detection",
+                "No yellow detection is available for a role in this capture. Use the manual ROI controls instead.",
+            )
+            return
+        accepted_roles = []
+        for role, entry in entries.items():
+            if role in self.confirmed:
+                continue
+            self.confirmed[role] = json.loads(json.dumps(entry))
+            accepted_roles.append(role)
+        self.clear_next_position_preview()
+        remaining = [role for role in self.required_roles if role not in self.confirmed]
+        previous_role = self.current_role()
+        next_role = remaining[0] if remaining else previous_role
+        self.refresh_role_selector(preserve_role=next_role)
+        if remaining and next_role != previous_role:
+            self.on_role_changed()
+        else:
+            self.update_status()
+        self.redraw_overlays()
+        if accepted_roles:
+            accepted_labels = ", ".join(role_display_label(role) for role in accepted_roles)
+            suffix = (
+                " Confirm the remaining role(s): "
+                + ", ".join(role_display_label(role) for role in remaining)
+                if remaining
+                else " All required roles are now confirmed."
+            )
+            self.status_var.set(f"Accepted Yellow for {accepted_labels}.{suffix}")
+        else:
+            self.status_var.set("Yellow-derived roles were already confirmed; no manual role was overwritten.")
 
     def open_role_dropdown(self) -> None:
         """Open the readonly role selector after advancing to the next role."""

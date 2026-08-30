@@ -1,0 +1,28 @@
+{
+  "protocol_version": "universal-yase/1.0",
+  "backend": "testmaster_yase_tmpython",
+  "commissioning_status": "repository_design_only",
+  "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+  "tmpython_module": "universal_yase_host",
+  "tmpython_host_class": "UniversalYaseHost",
+  "job_path": "D:/TestMasterData/Process/Python_Automation/python_env/universal_job.json",
+  "capabilities": [
+    "read_stage",
+    "move_stage",
+    "read_analog",
+    "write_analog",
+    "wait",
+    "grab",
+    "display",
+    "review",
+    "done",
+    "abort"
+  ],
+  "camera_bridge": {
+    "camera": "CAM_12",
+    "format": "BMP",
+    "frame_width_px": 2592,
+    "frame_height_px": 1944,
+    "status": "current repository contract; machine commissioning still required"
+  }
+}

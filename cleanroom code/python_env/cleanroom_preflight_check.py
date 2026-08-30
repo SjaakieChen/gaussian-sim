@@ -39,6 +39,7 @@ EXPECTED_MANUAL_FILES = {
     "SUB_CleanroomCameraOnly_To_5.1.xseq",
     "SUB_CleanroomCameraOnly_To_6.1.xseq",
     "SUB_CleanroomAutofocus_Guarded.xseq",
+    "SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
     # Guarded Replay is the only saved-run operator path. Load Run and Resume
     # From Loaded Checkpoint were retired as redundant entry points.
     "SUB_CleanroomReplaySavedRun_Guarded.xseq",
@@ -614,8 +615,13 @@ def check_one_xseq(path: Path) -> list[CheckResult]:
         statement_names = [statement.attrib.get("Name") for statement in root.findall("Statement")]
         if "MoveStage" in statement_names or "SetAnalogOut" in statement_names:
             results.append(fail(f"{path.name}:read_only_contract", "manual saver must not move or change settings"))
-        if statement_names.count("QueryStage") != 10 or statement_names.count("GetAnalogOut") != 4:
-            results.append(fail(f"{path.name}:readback_contract", "manual saver must query all pose and setting values"))
+        if statement_names.count("QueryStage") != 20 or statement_names.count("GetAnalogOut") != 4:
+            results.append(fail(f"{path.name}:readback_contract", "manual saver must bracket the grab with all ten pose readbacks and read all four settings"))
+        if '"manual_save_contract_version":3' not in semantic_text:
+            results.append(fail(f"{path.name}:version_contract", "manual saver must use current-only contract version 3"))
+        for field in ("before_camera_machine_x_um", "after_camera_machine_x_um"):
+            if f'"{field}"' not in semantic_text:
+                results.append(fail(f"{path.name}:pose_bracket", f"manual saver is missing {field}"))
         if "Grab" not in statement_names or "IMAQWriteFile" not in statement_names:
             results.append(fail(f"{path.name}:image_contract", "manual saver must grab and write one CAM_12 image"))
     elif path.name in {
@@ -799,6 +805,48 @@ def check_stage_statement(
         )
         if file_name == "SUB_CleanroomReplaySavedRun_Guarded.xseq":
             accepted_readback_command = '"command":"record_move"'
+        optical_schema_by_file = {
+            "SUB_CleanroomOpticalAlignment_Guarded.xseq": 7,
+            "SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq": 2,
+        }
+        if file_name in optical_schema_by_file:
+            accepted_readback_command = '"command":"record_move"'
+            try:
+                python_index = following_names.index("TMPython_ExecuteScript")
+            except ValueError:
+                python_index = len(following)
+            optical_handoff = following[:python_index]
+            optical_handoff_names = [candidate.attrib.get("Name") for candidate in optical_handoff]
+            optical_handoff_text = unescape(
+                " ".join(
+                    value
+                    for candidate in optical_handoff
+                    for parameter in candidate.findall("Parameter")
+                    for value in parameter.attrib.values()
+                )
+            )
+            if optical_handoff_names.count("QueryStage") != 10:
+                results.append(
+                    fail(
+                        f"{file_name}:optical_move_readbacks",
+                        "optical MoveStage must hand ten fresh pose readbacks to record_move",
+                    )
+                )
+            expected_optical_schema = optical_schema_by_file[file_name]
+            if f'"schema_version":{expected_optical_schema}' not in optical_handoff_text:
+                results.append(
+                    fail(
+                        f"{file_name}:optical_move_schema",
+                        f"optical record_move handoff must use schema {expected_optical_schema}",
+                    )
+                )
+            if '"command":"validate_stage_readback"' in semantic_following:
+                results.append(
+                    fail(
+                        f"{file_name}:optical_uncommissioned_tolerance",
+                        "optical moves must not claim the general 1 um target tolerance as a sub-micron gate",
+                    )
+                )
         if accepted_readback_command not in semantic_following:
             results.append(
                 fail(

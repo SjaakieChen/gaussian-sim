@@ -1,6 +1,10 @@
 ﻿# Python Automation Machine Configuration
 
-Last verified: 2026-07-23 16:51 local cleanroom run
+Last physical verification: 2026-07-23 16:51 local cleanroom run
+
+Documentation reconciled with the repository: 2026-08-26. That documentation
+review did not run TestMaster or move hardware and does not advance the physical
+verification date above.
 
 This document records the local TestMaster, YASE, and TMPython configuration
 used by the Python Automation process. Use it as the reference when creating
@@ -12,7 +16,7 @@ this guide. A successful runtime test does not guarantee that an unsaved YASE
 editor buffer was written back to disk.
 
 This root file is the repository source of truth. Do not depend on copies under
-`migration\...` for current machine configuration.
+`migrations\...` for current machine configuration.
 
 The official TestMaster/YASE PDFs are kept in:
 
@@ -27,7 +31,7 @@ For recurring failure signatures and prevention checks, also read:
 COMMON_MISTAKES.md
 ```
 
-## Current authoritative status
+## Last physically verified machine baseline
 
 | Item | Status |
 | --- | --- |
@@ -43,8 +47,54 @@ COMMON_MISTAKES.md
 | TMPython worker stdout print | Confirmed cause of a V6 hang on 2026-07-23; patched by `patch_tmpython_stdout.py`, verified `ok` by the V6 cleanroom runtime check |
 | Tkinter review GUI under TMPython | Confirmed on 2026-07-23 that it must run in its own subprocess (`_vision_review_subprocess_runner.py`); a background-thread `mainloop()` is unreliable on Windows |
 | Cleanroom final ball-to-laser geometry | Reference-point convention fixed and repo-tested on 2026-07-31 (see below); not yet confirmed by a guarded move on real hardware |
-| Cleanroom manual position/image saver | `SUB_CleanroomManualSavePosition_ReadOnly.xseq` and loose module `cleanroom_manual_save` are repo-tested in V12; the sequence queries pose/settings and grabs CAM_12 with no `MoveStage` or `SetAnalogOut`; not yet machine-run |
+| Cleanroom manual position/image saver | Active Manual Save contract 3 requires all ten before/after pose queries around one CAM_12 grab, reads four settings, and archives SHA-256-verified schema-3 evidence with no `MoveStage` or `SetAnalogOut`; contract 2 and unbracketed single-pose requests are rejected by the active runtime. Repository-tested only and not yet machine-run. The sealed V20 package remains historical contract 2 and is not runtime-compatible with the active contract-3 module. |
 | Cleanroom `SetAnalogOut` prototype | V14 generator and generated XSEQ now use official Library `IO` parameters `Analog Line` (String Input), `Value` (DBL Input), and bound `LastChangeTime` (DBL Output); repo-tested against the official manual and the 2026-08-04 deployed prototype, not yet re-saved/run on the machine |
+
+## Repository changes after that baseline
+
+The active cleanroom tree and current hash-sealed V21 package contain the Combined
+R/B workflow, separate R and B autofocus reviews, 100 um pre-fine viewing
+clearances, one Ball 1 `Align_Z1 +500 um` park, final placement, and a separate
+experimental optical-alignment sequence. These are repository-validated but
+have not been physically commissioned. See
+[cleanroom code/README.md](cleanroom%20code/README.md) for the current workflow
+and [cleanroom code/docs/README.md](cleanroom%20code/docs/README.md) for the
+document ownership map.
+
+The active Manual Save Position entry point now uses current-only manual-save
+contract 3. It brackets its single CAM_12 grab with all ten stage readbacks,
+stores both poses and their observed difference, and retains the four live
+analog readbacks and SHA-256 image-copy verification. It rejects contract 2 and
+single-pose fallback input. It still contains no `MoveStage` or `SetAnalogOut`.
+The V20 package remains hash-sealed with its self-contained contract-2 runtime
+from 2026-08-27; do not mix its XSEQ with the active or V21 contract-3 Python
+module. V21 packages the active contract-3 manual saver and the current-only
+optical contracts. Supervised machine verification is still required before
+either package is used.
+
+The separate active optical optimizer accepts schema 7 only and strategy
+implementation 2 only. The separate common/differential evaluation accepts
+schema 2 only. Their generated XSEQs, Python state files, and response files
+must not be mixed with schemas 4/5/6 or evaluation schema 1. Both flows record
+target/readback differences without claiming an uncommissioned numerical
+tolerance; their final/restore paths instead require explicit operator review
+of fresh four-axis readbacks before completion.
+
+Schema and strategy version fields must be exact integer JSON numbers;
+fractional numbers and numeric strings are rejected rather than truncated or
+coerced.
+
+For those optical tools, Machine X is fixed and `(Z1,Y1,Z2,Y2)` is the ordered
+transverse coordinate vector. A differential value is the signed half-
+difference `(ball1_coordinate - ball2_coordinate)/2`; its `2d` quantity is a
+coordinate-difference change, not a commissioned claim about the sign of
+physical ball-to-ball separation.
+
+Nothing in V21, a retained predecessor, or a green local test changes the machine facts recorded in the
+table above. Before first use, verify the live YASE fields, TMPython/global JSON
+registration, interlocks and limits, stage allowlists, axis signs, velocities,
+camera/lighting timing, autofocus direction, and every intended move under
+supervision.
 
 Never use `Python_37_PYTHON_AUTOMATION_INTERPRETER` or
 `Python_310_ALIGNMENT_TEST`. They are historical mistakes, not aliases.

@@ -2,6 +2,14 @@
 
 Date: 2026-08-26
 
+Historical status: this comparison records the review performed before V20 was
+sealed. The local `migrations/move back` snapshot described below was later
+replaced by a newer recovery snapshot. V20 is now a retained historical
+package. Use the active cleanroom documents and hash-sealed V21 package for the
+current state; do not treat this audit as a restore procedure. In particular,
+the six-axis, schema-4, 0.1 um optical optimizer described later in this dated
+record was retired and is not the V21 optical contract.
+
 ## Scope and baseline
 
 This audit compares the active `cleanroom code` tree with the latest restored

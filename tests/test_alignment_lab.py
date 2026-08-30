@@ -274,7 +274,10 @@ def test_alignment_algorithm_registry_matches_dropdown_algorithms():
     assert get_algorithm("blind_power_j_newton").display_name == "Blind power J: Newton"
     assert get_algorithm("blind_power_j_gradient").display_name == "Blind power J: Gradient"
     assert get_algorithm("blind_power_j_best_of_9").display_name == "Blind power J: Best-of-9"
-    assert get_algorithm("fixed_z_j_matrix").display_name == "Fixed-Z J-matrix local solve"
+    assert (
+        get_algorithm("fixed_z_j_matrix").display_name
+        == "Fixed-Machine-X J-matrix local solve"
+    )
     assert get_algorithm("position_solve").display_name == "Position solve/noiseless model"
     assert get_algorithm("position_solve_j_steps").display_name == "Position solve/show J steps"
 
@@ -1899,7 +1902,7 @@ def test_fixed_z_j_matrix_uses_probe_matrices_without_z_moves():
 
     assert result.final_reading.received_power > before.received_power
     assert result.final_reading.mode_efficiency > 0.9
-    assert "no z moves" in result.message
+    assert "no Machine X moves" in result.message
     assert all(np.isclose(move.dz, 0.0) for move in moves)
     assert tuple(pose[2] for pose in result.final_poses) == starting_z
     assert any(np.isclose(move.dx, TRANSVERSE_RESPONSE_STEP) for move in moves)
@@ -2001,8 +2004,8 @@ def test_alignment_lab_live_simulation_updates_power_and_pose_readouts():
         assert "Received power:" in app.received_power_var.get()
         assert "Coupling total:" in app.total_efficiency_var.get()
         assert "Mode match:" in app.mode_efficiency_var.get()
-        assert "Source error: x" in app.source_height_var.get()
-        assert "Detector error: x" in app.detector_height_var.get()
+        assert "Source error: Machine Z" in app.source_height_var.get()
+        assert "Detector error: Machine Z" in app.detector_height_var.get()
         assert "Ball pose errors:" in app.lens_offsets_var.get()
     finally:
         app.destroy()
@@ -2221,7 +2224,9 @@ def test_alignment_lab_parameter_table_shows_y_units_and_mfd_without_size_or_pow
         columns = tuple(app.tree["columns"])
 
         assert columns == ("kind", "z", "x", "y", "mfd", "extra")
-        assert app.tree.heading("z")["text"] == "z"
+        assert app.tree.heading("z")["text"] == "Machine X"
+        assert app.tree.heading("x")["text"] == "Machine Z"
+        assert app.tree.heading("y")["text"] == "Machine Y"
         assert "size" not in columns
         assert "power" not in columns
 

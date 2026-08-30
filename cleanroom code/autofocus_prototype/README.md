@@ -1,88 +1,53 @@
-# autofocus_prototype
+# Autofocus Prototype
 
-Historical manual-confirm hill-climb autofocus prototype UI.
+Historical manual-confirm hill-climb autofocus UI.
 
 **Status: standalone, simulated, and not representative of the current
-autofocus UI or scan controller** -- kept only as a sandbox for the older
-hill-climb experiment without touching the real machine.
-Not a `SUB_` folder because it holds Python, not `.xseq` sequences -- see
-`cleanroom code/python_env/cleanroom_autofocus.py` for that.
+autofocus UI or scan controller.** It remains only as a sandbox for the older
+hill-climb experiment. The active machine-facing implementation is
+`../python_env/cleanroom_autofocus.py`.
 
-```
+```powershell
 python "cleanroom code\autofocus_prototype\autofocus_ui.py"
 ```
 
-## What it does
+## Prototype behavior
 
-1. Shows the current camera frame. Its old circle/ring ROI interaction is
-   intentionally retained for this historical experiment. The current
-   cleanroom implementation uses a drawn box ROI.
-2. **Start Autofocus** records the focus score at the current position as
-   the baseline and locks the ROI.
-3. **Step** moves the camera by the current step size (100 µm to start),
-   retakes the image, and rescores:
-   - sharper than the previous reading → keep going the same direction,
-     same step size, next time.
-   - not sharper → the peak was just crossed: reverse direction and halve
-     the step size for the next step.
+1. It displays a camera frame and keeps the old circle/ring ROI interaction.
+   The active cleanroom UI uses a drawn box ROI.
+2. **Start Autofocus** records the current focus score and locks the ROI.
+3. Each explicit **Step** moves the simulated camera by the current step size
+   (100 um initially), reacquires, and rescores. Improvement continues in the
+   same direction; a worse score reverses direction and halves the next step.
+4. **Focused -- stop here** ends the session. **Save session log** writes the
+   ROI and step history to `sessions/<timestamp>.json`.
 
-   Every step needs this explicit click — nothing moves on its own between
-   clicks.
-4. **Focused — stop here** ends the session. **Save session log** then
-   writes the ROI and full step history to `sessions/<timestamp>.json`.
+Scoring reuses `focus_metrics.py` from the top-level `autofocus lab`: an
+annulus-mask Laplacian-variance/Tenengrad measure around the drawn circle.
 
-The scoring itself reuses `focus_metrics.py` from the top-level
-`autofocus lab` unchanged (annulus-mask Laplacian variance / Tenengrad
-around the drawn circle) — see that folder for how the metric was validated
-against real captures.
+## Boundary from the active autofocus
 
-## Why this stays simulated, and where the real one lives
+`camera_interface.RealCameraInterface` intentionally remains a
+`NotImplementedError` stub. This prototype never moves the rig. The active
+generated `SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq` issues
+YASE `QueryStage`, `MoveStage`, and `Grab` statements for `Camera_Y`; Python
+only computes targets and scores reacquired frames.
 
-This prototype's `camera_interface.RealCameraInterface` was deliberately
-left as a `NotImplementedError` stub: at the time it was written, there was
-no known-correct way to issue a real camera move from Python on this rig.
-That's since been resolved by reading the real, working `.xseq` files in
-`migrations/migration_v17/` — the real move is `MoveStage` on `Camera_Y`,
-issued by YASE itself, with Python only computing the target and scoring
-the retaken frame.
+The active controller in `../python_env/peak_scan.py` uses a five-position
+batch scan, not this prototype's single-step reverse-and-halve loop. It starts
+with a 400 um interval, refines after an interior peak, can expand directionally
+up to 500 um, and stops refining at 25 um. A tied or indeterminate result fails
+closed. Camera-Y sign and physical focus behavior still require supervised
+machine commissioning.
 
-**The real, machine-targeted implementation is
-`cleanroom code/python_env/cleanroom_autofocus.py`**, called from the
-generated `SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq`
-(built by `tools/generate_cleanroom_yase.py`'s `autofocus_sequence()`). It
-uses a box-draw ROI dialog and drives real `QueryStage`/`MoveStage`/`Grab` statements
-instead of `camera_interface.SimulatedCameraInterface`.
-
-Its algorithm has since diverged from this prototype's single-step
-hill-climb: the real module runs `python_env/peak_scan.py`'s five-position
-batch-scan controller instead of `hill_climb.py`'s per-step
-reverse-and-halve controller. The real scan is centered on the current
-Camera_Y, starts at a 400 um interval, halves the interval after an interior
-peak, and expands directionally up to 500 um when the peak is outside the
-window, refining down to 25 um. It moves to the unique highest measured sample
-and continues automatically; tied or indeterminate results fail closed.
-See that module's docstring for what's confirmed vs. what still needs a
-supervised first run on the real machine (the `Camera_Y` sign convention).
-
-This folder keeps `camera_interface.SimulatedCameraInterface` around
-because it's still useful: it takes one real, already-sharp sample image (the
-active `reference_data/newhead/8.1.4.PNG` capture) and applies a
-synthetic Gaussian blur that grows with simulated distance from a hidden
-"true focus" Z, so the whole hill-climb loop and UI can still be exercised
-end-to-end here -- without a rig -- for quick UI iteration. The UI always
-labels this mode `[SIMULATED]` in the title bar so it can't be mistaken for
-a live reading.
+The simulator uses a real sharp sample image and applies synthetic Gaussian
+blur with distance from a hidden focus point. Its title always includes
+`[SIMULATED]`.
 
 ## Files
 
-- `hill_climb.py` — the step-size/direction state machine
-  (`HillClimbController`), pure logic with no UI/camera/image dependency.
-  Identical to `python_env/hill_climb.py`.
-- `camera_interface.py` — `CameraInterface` protocol, the
-  `SimulatedCameraInterface` used here, and the `RealCameraInterface` stub
-  (superseded by `python_env/cleanroom_autofocus.py`'s real `QueryStage`/
-  `MoveStage` calls -- kept here only as the documented reason this
-  sandbox stays simulated).
-- `autofocus_ui.py` — the Tkinter app tying ROI drawing, the controller,
-  and the camera interface together.
-- `sessions/` — saved session logs (created on first save; not committed).
+- `hill_climb.py`: pure step-size/direction state machine.
+- `camera_interface.py`: interface, simulator, and deliberately unimplemented
+  real-camera stub.
+- `autofocus_ui.py`: Tk UI joining ROI drawing, controller, and simulator.
+- `sessions/`: locally saved logs, created on first save and not committed.

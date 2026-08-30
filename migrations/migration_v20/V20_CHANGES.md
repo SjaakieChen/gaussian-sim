@@ -1,9 +1,25 @@
-# Migration V20 changes - 2026-08-26
+# Migration V20 changes - refreshed 2026-08-27
 
 V20 freezes the active cleanroom implementation after the standalone Vision
 Lab rebuild, the R/B workflow split, the combined Ball 1 to Ball 2 workflow,
 and the post-placement optical-alignment prototype. It supersedes V19 as a
 staged package but preserves V18 as the retained recovery predecessor.
+
+## Manual Save contract 2 refresh
+
+- Refreshes V20 to the active Manual Save contract 2 implementation rather
+  than leaving the package on the prior archive contract.
+- Reads four live camera/light outputs, queries all ten pose axes before one
+  CAM_12 grab, queries the same ten axes after it, and records both pose vectors
+  and the observed after-minus-before delta in schema-3 archive metadata.
+- Preserves SHA-256 verification of the copied BMP and current R/B capture
+  provenance. The observed pose delta is diagnostic only; it has no threshold
+  and cannot block saving.
+- The generated Manual Save XSEQ contains exactly one `Grab`, twenty
+  `QueryStage` statements, four `GetAnalogOut` statements, and no `MoveStage`
+  or `SetAnalogOut`.
+- Synchronizes the runtime module, subprocess bridge, generator, preflight,
+  generated XSEQ, and layout placeholder, then reseals the package hashes.
 
 ## Capture and vision changes
 

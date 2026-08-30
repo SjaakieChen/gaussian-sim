@@ -6,7 +6,9 @@ Run:
 
 This app reuses the existing ball-lens/taper simulator but starts with a
 deterministic random height error on the laser source and taper detector. It is
-intended as a manual and future automated optical-alignment test bench.
+intended as a manual and future automated optical-alignment test bench. The UI
+uses Machine X for the optical axis, Machine Z for the first transverse plane,
+and Machine Y for the second transverse plane.
 """
 
 from __future__ import annotations
@@ -68,9 +70,9 @@ from vision_recognition_lab import VisionRecognitionLab
 DEFAULT_ALIGNMENT_SEED = 42
 DEFAULT_INITIAL_BALL_X_OFFSET = 300e-6
 DEFAULT_INITIAL_BALL_Y_OFFSET = 200e-6
-# Max |offset| from nominal perfect alignment for source and taper x/y (metres).
+# Max |offset| from nominal alignment for source/taper Machine Z/Y (metres).
 DEFAULT_SOURCE_DETECTOR_TOLERANCE = 5.0e-6
-# Max |offset| from nominal perfect alignment per lens x/y/z axis (metres).
+# Internal tuple order is Machine Z, Machine Y, Machine X (metres).
 DEFAULT_LENS_POSE_TOLERANCE = 2.0e-6
 DEFAULT_HEIGHT_TOLERANCE = DEFAULT_SOURCE_DETECTOR_TOLERANCE
 DEFAULT_ALGORITHM_SHOW_DELAY_MS = 180
@@ -296,8 +298,10 @@ def _coerce_axis_tolerances(name: str, tolerances: float | Sequence[float]) -> A
     else:
         axis_tolerances = tuple(float(value) for value in tolerances)
     if len(axis_tolerances) != 3:
-        raise ValueError(f"{name} tolerance must provide x, y, and z values")
-    for axis, tolerance in zip(("x", "y", "z"), axis_tolerances):
+        raise ValueError(
+            f"{name} tolerance must provide Machine Z, Machine Y, and Machine X values"
+        )
+    for axis, tolerance in zip(("Machine Z", "Machine Y", "Machine X"), axis_tolerances):
         _validate_tolerance(f"{name} {axis}", tolerance)
     return axis_tolerances  # type: ignore[return-value]
 
@@ -820,7 +824,10 @@ class AlignmentLabEditor(OpticalLayoutEditor):
         )
         self.scramble_tolerance_sections[title] = section
         section.columnconfigure(0, weight=1)
-        for column, label in enumerate(("X +/- um", "Y +/- um", "Z +/- um"), start=1):
+        for column, label in enumerate(
+            ("Machine Z +/- um", "Machine Y +/- um", "Machine X +/- um"),
+            start=1,
+        ):
             ttk.Label(section, text=label).grid(row=0, column=column, padx=(0, 4), sticky="w")
         for row_index, (label, axis_vars) in enumerate(rows, start=1):
             ttk.Label(section, text=label).grid(row=row_index, column=0, padx=(0, 8), pady=1, sticky="w")
@@ -994,9 +1001,9 @@ class AlignmentLabEditor(OpticalLayoutEditor):
         name: str,
     ) -> AxisTolerances:
         return (
-            self._parse_tolerance_um(variables[0], f"{name} x"),
-            self._parse_tolerance_um(variables[1], f"{name} y"),
-            self._parse_tolerance_um(variables[2], f"{name} z"),
+            self._parse_tolerance_um(variables[0], f"{name} Machine Z"),
+            self._parse_tolerance_um(variables[1], f"{name} Machine Y"),
+            self._parse_tolerance_um(variables[2], f"{name} Machine X"),
         )
 
     def _parse_ball_axis_tolerances(
@@ -1435,7 +1442,7 @@ class AlignmentLabEditor(OpticalLayoutEditor):
         if not offsets:
             return "none"
         return "; ".join(
-            f"B{index + 1} (x {x_offset * 1e6:.4g}, y {y_offset * 1e6:.4g}, z {z_offset * 1e6:.4g}) um"
+            f"B{index + 1} (X {z_offset * 1e6:.4g}, Y {y_offset * 1e6:.4g}, Z {x_offset * 1e6:.4g}) um"
             for index, (x_offset, y_offset, z_offset) in enumerate(offsets)
         )
 
@@ -1707,12 +1714,12 @@ class AlignmentLabEditor(OpticalLayoutEditor):
         self.total_efficiency_var.set(f"Coupling total: {evaluation.total_efficiency * 100:.6g}%")
         self.mode_efficiency_var.set(f"Mode match: {evaluation.mode_efficiency * 100:.6g}%")
         self.source_height_var.set(
-            f"Source error: x {evaluation.source_x_offset * 1e6:.4g}, "
-            f"y {evaluation.source_y_offset * 1e6:.4g} um"
+            f"Source error: Machine Z {evaluation.source_x_offset * 1e6:.4g}, "
+            f"Machine Y {evaluation.source_y_offset * 1e6:.4g} um"
         )
         self.detector_height_var.set(
-            f"Detector error: x {evaluation.taper_x_offset * 1e6:.4g}, "
-            f"y {evaluation.taper_y_offset * 1e6:.4g} um"
+            f"Detector error: Machine Z {evaluation.taper_x_offset * 1e6:.4g}, "
+            f"Machine Y {evaluation.taper_y_offset * 1e6:.4g} um"
         )
         self.lens_offsets_var.set(
             f"Ball pose errors: {self._format_lens_pose_offsets(evaluation.ball_pose_offsets)}"

@@ -39,7 +39,11 @@ from cleanroom_workflow import (  # noqa: E402
     export_measurement_plan,
 )
 from cleanroom_autofocus import SCHEMA_VERSION as AUTOFOCUS_SCHEMA_VERSION  # noqa: E402
-from cleanroom_manual_save import SCHEMA_VERSION as MANUAL_SAVE_SCHEMA_VERSION  # noqa: E402
+from cleanroom_manual_save import (  # noqa: E402
+    MANUAL_SAVE_CHOICES,
+    MANUAL_SAVE_CONTRACT_VERSION,
+    SCHEMA_VERSION as MANUAL_SAVE_SCHEMA_VERSION,
+)
 from cleanroom_optical_alignment import (  # noqa: E402
     ALLOWED_ALIGNMENT_STAGES as OPTICAL_ALIGNMENT_STAGES,
     SCHEMA_VERSION as OPTICAL_ALIGNMENT_SCHEMA_VERSION,
@@ -405,13 +409,14 @@ def write_new_name_placeholders() -> None:
 def write_manual_archive_layout() -> None:
     payload = {
         "schema_version": SCHEMA_VERSION,
+        "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
         "record_type": "cleanroom_manual_archive_layout_placeholder",
         "archive_root_relative_to_python_env": "log/manual_saved_position_images",
         "folder_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>",
         "image_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/image.bmp",
         "metadata_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/metadata.json",
         "evidence": False,
-        "save_labels": ["1.0", "1.1", *CAPTURE_SPECS.keys(), "5.0", "5.1", "9.0"],
+        "save_labels": [str(choice["save_label"]) for choice in MANUAL_SAVE_CHOICES],
     }
     MANUAL_LAYOUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     MANUAL_LAYOUT_PATH.write_text(
@@ -459,13 +464,16 @@ def manual_save_position_sequence() -> str:
     sequence_name = "SUB_CleanroomManualSavePosition_ReadOnly"
     payload = {
         "schema_version": MANUAL_SAVE_SCHEMA_VERSION,
+        "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
         "command": "save_position_image_archive",
         "image_path": IMAGE_PATH,
         "archive_root": MANUAL_SAVE_ARCHIVE_ROOT,
         "output_path": f"{LOG_DIR}/cleanroom_manual_save_position_result.json",
-        "camera_settings": {"source": "live_get_analog_out_before_manual_save"},
+        "camera_settings": {
+            "source": "live_get_analog_out_immediately_before_manual_save_grab"
+        },
     }
-    fields = flat_fields("Current")
+    fields = flat_fields("Before") + flat_fields("After")
     for _line, suffix, value_field, time_field in MANUAL_SAVE_ANALOG_READBACKS:
         fields.append((value_field, f"d_{suffix}Value"))
         fields.append((time_field, f"d_{suffix}LastChangeTime"))
@@ -474,10 +482,9 @@ def manual_save_position_sequence() -> str:
         *start(sequence_name),
         *stage_check("L_Error_Fiducial"),
         *display_literal(
-            "Manual read-only save: query camera/towers/zoom and light/exposure, grab CAM_12, then choose the archive label.",
+            "Manual read-only save v2: query pose before and after one CAM_12 grab, record live light/exposure, then choose the current R/B or custom archive label.",
             "s_ManualSaveStatus",
         ),
-        *query_stage("Current"),
     ]
     for line, suffix, _value_field, _time_field in MANUAL_SAVE_ANALOG_READBACKS:
         statements.append(
@@ -485,7 +492,9 @@ def manual_save_position_sequence() -> str:
         )
     statements.extend(
         [
+            *query_stage("Before"),
             grab(),
+            *query_stage("After"),
             imaq_write(),
             *build_json(payload, fields, "s_PythonInputJson"),
             write_file(
@@ -517,7 +526,7 @@ def manual_save_position_sequence() -> str:
     return document(
         sequence_name,
         statements,
-        "Read-only operator-selected archive of the current camera, tower, Zoom, settings, and CAM_12 image.",
+        "Read-only operator-selected archive of one CAM_12 image, before/after grab pose readbacks, live settings, and the current R/B capture contract.",
     )
 
 

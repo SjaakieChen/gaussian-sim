@@ -21,7 +21,9 @@ def test_plot_beam_3d_creates_figure():
     fig, ax = plot_beam_3d(sample.z, sample.w, lenses=[lens])
 
     assert fig is ax.figure
-    assert ax.get_xlabel() == "z (m)"
+    assert ax.get_xlabel() == "Machine X - optical axis (m)"
+    assert ax.get_ylabel() == "Machine Z (mm)"
+    assert ax.get_zlabel() == "Machine Y (mm)"
     plt.close(fig)
 
 

@@ -181,7 +181,7 @@
     "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
     "reference_feature": "reviewed Trench left - TOP view line is Machine X/source zero"
   },
-  "generated_at_utc": "2026-08-26T15:09:49Z",
+  "generated_at_utc": "2026-08-30T19:35:07Z",
   "motion_ordering_policy": {
     "ball_1_park_axis_order": [
       "machine_z_um"

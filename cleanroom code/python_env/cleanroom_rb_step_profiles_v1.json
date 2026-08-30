@@ -433,7 +433,7 @@
     },
     "2.1.2R": {
       "adaptive_threshold_sigma": 0.0,
-      "detector_method": "cyan_consecutive_crossing_pairs",
+      "detector_method": "trench_relative_side_rectangle_v1",
       "expected_height_px": 36.733444001003136,
       "expected_width_px": 485.0,
       "frame_size_px": [
@@ -449,16 +449,32 @@
       "observed_height_spread_px": 3.3501669452252827,
       "observed_width_spread_px": 175.0,
       "polarity": "bright",
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-trench-relative-2026-08-27-v2",
       "provenance": [
         "chip_1:2.1.2R",
         "chip_2:2.1.2R",
-        "chip_3:2.1.2R"
+        "chip_3:2.1.2R",
+        "live_validation:20260827T104141_no_probes_rbfix:2.1.2R"
       ],
       "search_prior": {
         "hard_crop": false,
         "kind": "none",
         "rationale": "No coordinate, quadrant, rightmost, lowest, or chip-specific candidate preference. Candidates are ranked by local image evidence and configured target geometry only."
+      },
+      "side_context": {
+        "expected_laser_top_offset_height_ratio": 10.75,
+        "expected_pair_gap_height_ratio": 1.35,
+        "expected_surface_to_lower_edge_height_ratio": 6.9,
+        "fallback_laser_top_offset_height_ratio": 2.2,
+        "fallback_laser_top_offset_ratio_tolerance": 0.8,
+        "fallback_pair_gap_height_ratio": 1.35,
+        "fallback_pair_gap_ratio_tolerance": 0.75,
+        "laser_top_offset_ratio_tolerance": 4.25,
+        "max_abs_slope": 0.04,
+        "max_interruption_height_ratio": 2.0,
+        "pair_gap_ratio_tolerance": 0.75,
+        "reference_feature": "bright_u_surface",
+        "surface_to_lower_edge_ratio_tolerance": 3.7
       },
       "source_capture_id": "2.1.2R",
       "target_kind": "rectangle",
@@ -666,7 +682,7 @@
     },
     "3.1.1R": {
       "adaptive_threshold_sigma": 0.0,
-      "detector_method": "cyan_consecutive_crossing_pairs",
+      "detector_method": "cyan_first_chip_horizon_side_rectangle_v2",
       "expected_height_px": 67.25,
       "expected_width_px": 896.0,
       "frame_size_px": [
@@ -682,7 +698,7 @@
       "observed_height_spread_px": 3.3564529380913655,
       "observed_width_spread_px": 2.0,
       "polarity": "bright",
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-cyan-first-chip-horizon-2026-08-28-v1",
       "provenance": [
         "chip_1:3.1.1R",
         "chip_2:3.1.1R",
@@ -692,6 +708,15 @@
         "hard_crop": false,
         "kind": "none",
         "rationale": "No coordinate, quadrant, rightmost, lowest, or chip-specific candidate preference. Candidates are ranked by local image evidence and configured target geometry only."
+      },
+      "side_context": {
+        "expected_laser_top_offset_height_ratio": 2.2,
+        "expected_pair_gap_height_ratio": 1.05,
+        "laser_top_offset_ratio_tolerance": 0.8,
+        "max_abs_slope": 0.04,
+        "max_interruption_height_ratio": 2.0,
+        "pair_gap_ratio_tolerance": 0.5,
+        "reference_feature": "cyan_chip_horizon"
       },
       "source_capture_id": "3.1.1R",
       "target_kind": "rectangle",
@@ -1398,6 +1423,41 @@
       "view": "top",
       "zoom_um": 2000.0
     },
+    "4.1.3R": {
+      "adaptive_threshold_sigma": -0.75,
+      "detector_method": "cyan_consecutive_crossing_pairs",
+      "expected_height_px": 520.128659748206,
+      "expected_width_px": null,
+      "frame_size_px": [
+        2592,
+        1944
+      ],
+      "geometry_provenance": [
+        "legacy_reviewed:4.1.3:2777769b8cc5f69f55c2c00de6b1cb790629d8e6c0714ef1d36b097971ff491b",
+        "equivalent_profile:8.1.3R",
+        "live_validation:4.1.3R:139b4db92532b81bfb1fd4b9bcb5b854bb7e9d03e77ac2880f9a7edbb7f07e64"
+      ],
+      "interruption_scale_px": 42.0,
+      "observed_height_spread_px": 10.262517950557935,
+      "observed_width_spread_px": 0.0,
+      "polarity": "dark",
+      "profile_version": "rb-equivalent-transfer-2026-08-27-v1",
+      "provenance": [
+        "legacy_reviewed:4.1.3:2777769b8cc5f69f55c2c00de6b1cb790629d8e6c0714ef1d36b097971ff491b",
+        "equivalent_profile:8.1.3R",
+        "live_validation:4.1.3R:139b4db92532b81bfb1fd4b9bcb5b854bb7e9d03e77ac2880f9a7edbb7f07e64"
+      ],
+      "search_prior": {
+        "hard_crop": false,
+        "kind": "none",
+        "rationale": "No coordinate, quadrant, rightmost, lowest, or chip-specific candidate preference. Candidates are ranked by local image evidence and configured target geometry only."
+      },
+      "source_capture_id": "4.1.3R",
+      "target_kind": "rectangle",
+      "task_id": "4.1.3R",
+      "view": "top",
+      "zoom_um": 4000.0
+    },
     "4.1.4B": {
       "candidate_order_tiebreak": "appearance_context",
       "context_descriptor": {
@@ -2029,7 +2089,7 @@
     },
     "6.1.2R": {
       "adaptive_threshold_sigma": 0.0,
-      "detector_method": "cyan_consecutive_crossing_pairs",
+      "detector_method": "trench_relative_side_rectangle_v1",
       "expected_height_px": 37.5,
       "expected_width_px": 486.0,
       "frame_size_px": [
@@ -2045,16 +2105,32 @@
       "observed_height_spread_px": 3.0,
       "observed_width_spread_px": 175.0,
       "polarity": "bright",
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-trench-relative-2026-08-27-v2",
       "provenance": [
         "chip_1:6.1.2R",
         "chip_2:6.1.2R",
-        "chip_3:6.1.2R"
+        "chip_3:6.1.2R",
+        "live_validation:20260827T104141_no_probes_rbfix:6.1.2R"
       ],
       "search_prior": {
         "hard_crop": false,
         "kind": "none",
         "rationale": "No coordinate, quadrant, rightmost, lowest, or chip-specific candidate preference. Candidates are ranked by local image evidence and configured target geometry only."
+      },
+      "side_context": {
+        "expected_laser_top_offset_height_ratio": 10.75,
+        "expected_pair_gap_height_ratio": 1.35,
+        "expected_surface_to_lower_edge_height_ratio": 6.9,
+        "fallback_laser_top_offset_height_ratio": 2.1,
+        "fallback_laser_top_offset_ratio_tolerance": 0.8,
+        "fallback_pair_gap_height_ratio": 1.35,
+        "fallback_pair_gap_ratio_tolerance": 0.75,
+        "laser_top_offset_ratio_tolerance": 4.25,
+        "max_abs_slope": 0.04,
+        "max_interruption_height_ratio": 2.0,
+        "pair_gap_ratio_tolerance": 0.75,
+        "reference_feature": "bright_u_surface",
+        "surface_to_lower_edge_ratio_tolerance": 3.7
       },
       "source_capture_id": "6.1.2R",
       "target_kind": "rectangle",
@@ -2262,7 +2338,7 @@
     },
     "7.1.1R": {
       "adaptive_threshold_sigma": 0.0,
-      "detector_method": "cyan_consecutive_crossing_pairs",
+      "detector_method": "cyan_first_chip_horizon_side_rectangle_v2",
       "expected_height_px": 65.25,
       "expected_width_px": 870.0,
       "frame_size_px": [
@@ -2278,7 +2354,7 @@
       "observed_height_spread_px": 5.935926758110327,
       "observed_width_spread_px": 25.0,
       "polarity": "bright",
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-cyan-first-chip-horizon-2026-08-28-v1",
       "provenance": [
         "chip_1:7.1.1R",
         "chip_2:7.1.1R",
@@ -2288,6 +2364,15 @@
         "hard_crop": false,
         "kind": "none",
         "rationale": "No coordinate, quadrant, rightmost, lowest, or chip-specific candidate preference. Candidates are ranked by local image evidence and configured target geometry only."
+      },
+      "side_context": {
+        "expected_laser_top_offset_height_ratio": 2.25,
+        "expected_pair_gap_height_ratio": 1.1,
+        "laser_top_offset_ratio_tolerance": 0.8,
+        "max_abs_slope": 0.04,
+        "max_interruption_height_ratio": 2.0,
+        "pair_gap_ratio_tolerance": 0.55,
+        "reference_feature": "cyan_chip_horizon"
       },
       "source_capture_id": "7.1.1R",
       "target_kind": "rectangle",
@@ -2456,7 +2541,7 @@
           0.2305704802274704
         ]
       },
-      "detector_method": "radial_gradient_large",
+      "detector_method": "radial_gradient_large_sensitive_v2",
       "expected_radial_contrast": -0.07618453440072898,
       "expected_radius_px": 300.0,
       "expected_visible_arc_fraction": 1.0,
@@ -2469,12 +2554,16 @@
         "chip_2:7.1.2B",
         "chip_3:7.1.2B"
       ],
+      "hough_accumulator_thresholds": [
+        20.0,
+        16.0
+      ],
       "interruption_scale_px": 24.0,
       "observed_radial_contrast_spread": 0.05022986224783958,
       "observed_radius_spread_px": 0.2250844383406161,
       "observed_visible_arc_spread": 0.0,
       "polarity": "bright",
-      "profile_version": "rb-authority-2026-08-25-v3",
+      "profile_version": "rb-side-ball-sensitive-candidates-2026-08-28-v1",
       "provenance": [
         "chip_1:7.1.2B",
         "chip_2:7.1.2B",

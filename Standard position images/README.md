@@ -1,15 +1,15 @@
-# Standard Position Image Batches
+# Legacy Standard-Position Image Batches
 
-This folder is versioned by batch. Keep each captured-image/notes/JSON batch in
-its own subfolder, for example:
+This folder contains versioned evidence for the legacy standard-position and
+v4 scoring/sequence-memory toolchain. `v4/` is the latest retained batch;
+`v2/` is an older frozen batch. Never overwrite either one. A future legacy
+batch must use a new version directory.
 
-```text
-v2\
-```
+The IDs in these batches, such as `2.2.1` and `4.6.2`, belong to the legacy
+standard-position schema. They are not the active cleanroom R/B capture
+contract and must not be renamed into R/B operational evidence.
 
-Future standard-position batches should use the next version folder instead of
-overwriting an older batch.
-
-Canonical default-position IDs use `major.minor.patch` strings such as
-`1.0.0` and `3.0.0`. Captured image filenames should use the same position ID
-when a position has one primary image, for example `3.0.0.png`.
+Active cleanroom same-name defaults live under
+`cleanroom code/data/standard_images/newhead/` and follow the current cleanroom
+evidence rules. The standalone Vision Recognition Lab uses its separately
+curated authority manifest rather than treating this directory as authority.

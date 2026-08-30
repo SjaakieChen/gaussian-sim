@@ -16,7 +16,10 @@ tmp/
 .pytest-tmp/
 .pytest_tmp/
 .pytest_tmp_*/
+/.pytest-tmp-*/
 *.xseq.lock
+/cleanroom code/inspection_output/
+/universal_yase_vm/output/
 /cleanroom code/migration back/
 /migrations/move back/
 /cleanroom code/python_env/log/*

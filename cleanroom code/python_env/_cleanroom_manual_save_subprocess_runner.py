@@ -23,6 +23,8 @@ def main() -> int:
             choices=args["choices"],
             machine_positions=args["machine_positions"],
             camera_settings=args["camera_settings"],
+            capture_pose_pair=args["capture_pose_pair"],
+            pose_delta=args["pose_delta"],
         )
         result_path.write_text(json.dumps({"ok": True, "result": result}), encoding="utf-8")
         return 0

@@ -34,6 +34,8 @@ except Exception:  # pragma: no cover - developer machines do not have TMPython
 JsonDict = dict[str, Any]
 ATOMIC_REPLACE_ATTEMPTS = 20
 ATOMIC_REPLACE_RETRY_SECONDS = 0.05
+MANUAL_SAVE_CONTRACT_VERSION = 2
+MANUAL_SAVE_COMMAND = "save_position_image_archive"
 
 # Canonical current-root operator choices. Historical migration labels are deliberately
 # not exposed here, so a newly saved record cannot revive a stale position ID.
@@ -80,6 +82,7 @@ class CleanroomManualSavePositionStep(TMPythonStatementJ):
         except Exception as exc:  # pragma: no cover - machine fail-closed boundary
             result = {
                 "schema_version": SCHEMA_VERSION,
+                "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
                 "ok": False,
                 "action": "manual_save_position_failed",
                 "status": f"CleanroomManualSavePositionStep failed: {exc}",
@@ -108,7 +111,7 @@ def choices_payload() -> list[JsonDict]:
 def save_position_image_archive(params_in: JsonDict) -> JsonDict:
     """Save one exact image plus current pose without touching run memory."""
 
-    require_schema(params_in)
+    require_manual_save_request(params_in)
     ui_result = as_dict(params_in.get("ui_result"))
     selected_label = str(
         params_in.get("selected_save_label")
@@ -127,7 +130,12 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         write_json_atomic(result, params_in.get("output_path"))
         return result
 
-    machine_positions = required_machine_positions(params_in)
+    capture_pose_pair = required_capture_pose_pair(params_in)
+    machine_positions = capture_pose_pair["machine_positions_before_grab_um"]
+    pose_delta = machine_position_delta(
+        capture_pose_pair["machine_positions_before_grab_um"],
+        capture_pose_pair["machine_positions_after_grab_um"],
+    )
     camera_settings = camera_settings_payload(params_in, machine_positions)
     choices = choices_payload()
     if not selected_label:
@@ -136,6 +144,8 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
             choices=choices,
             machine_positions=machine_positions,
             camera_settings=camera_settings,
+            capture_pose_pair=capture_pose_pair,
+            pose_delta=pose_delta,
         )
         if truthy(ui_result.get("cancelled")):
             result = cancelled_response()
@@ -192,6 +202,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
     analog_readbacks = analog_readbacks_payload(params_in)
     metadata = {
         "schema_version": SCHEMA_VERSION,
+        "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
         "record_type": "cleanroom_manual_saved_position_image",
         "archive_type": "manual_save_position_image",
         "read_only": True,
@@ -220,6 +231,14 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "saved_image_relative_to_python_env": portable_python_env_path(saved_image),
         "saved_metadata_relative_to_python_env": portable_python_env_path(metadata_path),
         "machine_positions_um": machine_positions,
+        "machine_positions_before_grab_um": capture_pose_pair[
+            "machine_positions_before_grab_um"
+        ],
+        "machine_positions_after_grab_um": capture_pose_pair[
+            "machine_positions_after_grab_um"
+        ],
+        "observed_machine_position_delta_during_grab_um": pose_delta,
+        "pose_evidence_kind": capture_pose_pair["pose_evidence_kind"],
         "camera_settings": camera_settings,
         "lighting_settings": {
             key: camera_settings[key]
@@ -238,6 +257,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
     write_json_atomic(metadata, metadata_path)
     result = {
         "schema_version": SCHEMA_VERSION,
+        "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
         "ok": True,
         "action": "manual_save_position_archived",
         "status": f"saved manual position/image {archive_label} copy {copy_number:03d}",
@@ -256,6 +276,8 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
         "saved_metadata_relative_to_python_env": portable_python_env_path(metadata_path),
         "source_image_sha256": source_hash,
         "saved_image_sha256": saved_hash,
+        "pose_evidence_kind": capture_pose_pair["pose_evidence_kind"],
+        "observed_machine_position_delta_during_grab_um": pose_delta,
     }
     write_json_atomic(result, params_in.get("output_path"))
     return result
@@ -264,6 +286,7 @@ def save_position_image_archive(params_in: JsonDict) -> JsonDict:
 def cancelled_response() -> JsonDict:
     return {
         "schema_version": SCHEMA_VERSION,
+        "manual_save_contract_version": MANUAL_SAVE_CONTRACT_VERSION,
         "ok": True,
         "action": "manual_save_position_cancelled",
         "status": "operator cancelled manual save-position archive",
@@ -294,17 +317,7 @@ def portable_python_env_path(path: Path) -> str | None:
 def required_machine_positions(params_in: JsonDict) -> JsonDict:
     nested = as_dict(params_in.get("machine_positions_um"))
     if nested:
-        result = {
-            stage: {
-                axis: finite_float(as_dict(nested.get(stage)).get(axis), f"{stage}.{axis}")
-                for axis in ("machine_x_um", "machine_y_um", "machine_z_um")
-            }
-            for stage in ("camera", "tower_1", "tower_2")
-        }
-        result["zoom"] = {
-            "zoom_um": finite_float(as_dict(nested.get("zoom")).get("zoom_um"), "zoom.zoom_um")
-        }
-        return result
+        return normalized_machine_positions(nested, "machine_positions_um")
 
     result = {}
     for stage in ("camera", "tower_1", "tower_2"):
@@ -313,6 +326,90 @@ def required_machine_positions(params_in: JsonDict) -> JsonDict:
             for axis in ("machine_x_um", "machine_y_um", "machine_z_um")
         }
     result["zoom"] = {"zoom_um": finite_float(params_in.get("zoom_um"), "zoom_um")}
+    return result
+
+
+def normalized_machine_positions(payload: JsonDict, context: str) -> JsonDict:
+    result = {
+        stage: {
+            axis: finite_float(
+                as_dict(payload.get(stage)).get(axis), f"{context}.{stage}.{axis}"
+            )
+            for axis in ("machine_x_um", "machine_y_um", "machine_z_um")
+        }
+        for stage in ("camera", "tower_1", "tower_2")
+    }
+    result["zoom"] = {
+        "zoom_um": finite_float(
+            as_dict(payload.get("zoom")).get("zoom_um"), f"{context}.zoom.zoom_um"
+        )
+    }
+    return result
+
+
+def flat_machine_positions(params_in: JsonDict, prefix: str) -> JsonDict:
+    result: JsonDict = {}
+    for stage in ("camera", "tower_1", "tower_2"):
+        result[stage] = {
+            axis: finite_float(
+                params_in.get(f"{prefix}{stage}_{axis}"), f"{prefix}{stage}_{axis}"
+            )
+            for axis in ("machine_x_um", "machine_y_um", "machine_z_um")
+        }
+    result["zoom"] = {
+        "zoom_um": finite_float(params_in.get(f"{prefix}zoom_um"), f"{prefix}zoom_um")
+    }
+    return result
+
+
+def required_capture_pose_pair(params_in: JsonDict) -> JsonDict:
+    """Return the pose immediately before and after the archived camera grab.
+
+    Contract v2 YASE sends the flat before/after fields used by ordinary
+    cleanroom capture evidence. The nested form is useful to offsite callers.
+    Legacy single-pose callers remain readable, but their metadata explicitly
+    says that the image was not bracketed.
+    """
+
+    before_nested = as_dict(params_in.get("machine_positions_before_grab_um"))
+    after_nested = as_dict(params_in.get("machine_positions_after_grab_um"))
+    if before_nested or after_nested:
+        if not before_nested or not after_nested:
+            raise ValueError("both before-grab and after-grab machine positions are required")
+        before = normalized_machine_positions(
+            before_nested, "machine_positions_before_grab_um"
+        )
+        after = normalized_machine_positions(
+            after_nested, "machine_positions_after_grab_um"
+        )
+        kind = "query_stage_before_and_after_grab"
+    elif any(key.startswith(("before_", "after_")) for key in params_in):
+        before = flat_machine_positions(params_in, "before_")
+        after = flat_machine_positions(params_in, "after_")
+        kind = "query_stage_before_and_after_grab"
+    else:
+        before = required_machine_positions(params_in)
+        after = json.loads(json.dumps(before))
+        kind = "legacy_single_pose_not_bracketed"
+    return {
+        "machine_positions_before_grab_um": before,
+        "machine_positions_after_grab_um": after,
+        "pose_evidence_kind": kind,
+    }
+
+
+def machine_position_delta(before: JsonDict, after: JsonDict) -> JsonDict:
+    """Record after-minus-before readback differences without imposing a gate."""
+
+    result: JsonDict = {}
+    for stage in ("camera", "tower_1", "tower_2"):
+        result[stage] = {
+            axis: float(after[stage][axis]) - float(before[stage][axis])
+            for axis in ("machine_x_um", "machine_y_um", "machine_z_um")
+        }
+    result["zoom"] = {
+        "zoom_um": float(after["zoom"]["zoom_um"]) - float(before["zoom"]["zoom_um"])
+    }
     return result
 
 
@@ -360,6 +457,8 @@ def open_manual_save_ui(
     choices: list[JsonDict],
     machine_positions: JsonDict,
     camera_settings: JsonDict,
+    capture_pose_pair: JsonDict,
+    pose_delta: JsonDict,
 ) -> JsonDict:
     runner = Path(__file__).with_name("_cleanroom_manual_save_subprocess_runner.py")
     if not runner.is_file():
@@ -369,6 +468,8 @@ def open_manual_save_ui(
         "choices": choices,
         "machine_positions": machine_positions,
         "camera_settings": camera_settings,
+        "capture_pose_pair": capture_pose_pair,
+        "pose_delta": pose_delta,
     }
     with tempfile.TemporaryDirectory(prefix="cleanroom_manual_save_") as temporary:
         args_path = Path(temporary) / "args.json"
@@ -400,12 +501,14 @@ def run_manual_save_selection_ui(
     choices: list[JsonDict],
     machine_positions: JsonDict,
     camera_settings: JsonDict,
+    capture_pose_pair: JsonDict,
+    pose_delta: JsonDict,
 ) -> JsonDict:
     import tkinter as tk
     from tkinter import ttk
 
     root = tk.Tk()
-    root.title("Cleanroom Manual Save Position - read only")
+    root.title("Cleanroom Manual Save Position v2 - read only")
     root.geometry("980x680")
     root.minsize(760, 520)
     result: JsonDict = {"cancelled": True}
@@ -462,8 +565,18 @@ def run_manual_save_selection_ui(
     custom_entry.grid(row=4, column=0, sticky="ew", pady=(4, 10))
     details = tk.Text(panel, height=24, wrap="none")
     details.grid(row=5, column=0, sticky="nsew")
-    details.insert("end", "Coordinates\n")
-    details.insert("end", flattened_values_text(machine_positions))
+    details.insert("end", "Pose immediately before grab\n")
+    details.insert(
+        "end",
+        flattened_values_text(capture_pose_pair["machine_positions_before_grab_um"]),
+    )
+    details.insert("end", "\nPose immediately after grab\n")
+    details.insert(
+        "end",
+        flattened_values_text(capture_pose_pair["machine_positions_after_grab_um"]),
+    )
+    details.insert("end", "\nObserved after-minus-before difference (diagnostic only)\n")
+    details.insert("end", flattened_values_text(pose_delta))
     details.insert("end", "\nCamera and light\n")
     details.insert("end", flattened_values_text(camera_settings))
     details.configure(state="disabled")
@@ -526,6 +639,17 @@ def flattened_values_text(payload: JsonDict, *, prefix: str = "") -> str:
         else:
             lines.append(f"{label}: {value}")
     return "\n".join(line for line in lines if line) + ("\n" if lines else "")
+
+
+def require_manual_save_request(params_in: JsonDict) -> None:
+    require_schema(params_in)
+    if str(params_in.get("command") or "") != MANUAL_SAVE_COMMAND:
+        raise ValueError(f"command must be {MANUAL_SAVE_COMMAND!r}")
+    if int(params_in.get("manual_save_contract_version") or 0) != MANUAL_SAVE_CONTRACT_VERSION:
+        raise ValueError(
+            "manual_save_contract_version must be "
+            f"{MANUAL_SAVE_CONTRACT_VERSION}"
+        )
 
 
 def next_archive_folder(label_folder: Path, saved_at_utc: str) -> tuple[Path, int]:

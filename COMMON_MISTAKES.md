@@ -1,16 +1,16 @@
 # Common YASE, TMPython, JSON, and Image-Bridge Mistakes
 
-Last updated: 2026-08-17
+Last updated: 2026-08-30
 
 Record every confirmed integration mistake here when it is discovered. Include
 the visible error, actual cause, correction, and a prevention check. Machine
 paths and full bridge details remain in `MACHINE_CONFIGURATION.md`.
 
-Historical note: migration V1 through V14 are no longer active working-tree
-packages. The ignored `migrations/move back` directory is recovery evidence,
-and `migrations/migration_v16_good_deployment_snapshot` preserves the known-good
-V16 deployed source payload. Old-version paths quoted below are not current
-copy or run paths.
+Historical note: V18 and V20 are retained predecessors and V21 is the current
+staged package. The ignored `migrations/move back` directory is a separate
+local recovery archive, not a tracked migration. Superseded packages remain in
+Git history. Old-version paths quoted in dated incidents below are historical
+examples, not current copy or run paths.
 
 ## 1. Goto and destination labels must match exactly
 
@@ -865,3 +865,35 @@ explicitly requested and separately commissioned.
 Implement in the user-specified active tree. Never create, synchronize, or
 increment a `migration_v...` directory unless the user explicitly requests
 that migration package.
+
+## 30. Do not fit an optimizer model at commanded coordinates when readbacks exist.
+
+A commanded probe and a measured probe are not the same datum. Keep the
+requested offset for request identity and motion classification, but calculate
+the actual normalized offset from fresh stage readbacks. Gradients, SPSA
+estimates, quadratic models, and Bayesian acquisitions must use the measured
+coordinate. Otherwise a small stage error is silently attributed to the wrong
+location and can reverse or bias the next proposed move.
+
+Do not hide this distinction behind one overloaded `offset` field. Current
+optical strategy observations require both `requested_offset` and
+`actual_offset`; older serialized observations are rejected by the schema and
+strategy implementation version.
+
+## 31. A recorded restoration error is not a restoration guard.
+
+Writing `target_error_um` while continuing to report “restored” verifies only
+that arithmetic was performed. If no numerical tolerance has been physically
+commissioned, do not invent one and do not claim the diagnostic is a gate. The
+active optical tools instead display the final fresh four-axis readbacks and
+require an explicit operator confirmation before completion. Rejection or
+window close enters the zero-move error path and schedules no blind recovery.
+
+## 32. Modal `2d` is a coordinate difference, not automatically physical separation.
+
+For the common/differential evaluation,
+`d = (ball1_coordinate - ball2_coordinate)/2`; commanding `(+d,-d)` changes
+that signed coordinate difference by `2d`. Whether this increases physical
+ball-to-ball separation depends on the independently verified positive stage
+directions. Until that is commissioned, label and store `2d` as a coordinate-
+difference change and keep `physical_separation_sign_commissioned=false`.

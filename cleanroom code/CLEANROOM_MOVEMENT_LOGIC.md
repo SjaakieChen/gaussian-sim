@@ -113,25 +113,53 @@ and run completion checks are unchanged.
 sequence above. It is a separately started commissioning tool that begins from
 the current post-placement pose and stores separate evidence.
 
-The operator draws a narrow trench target box and an expected grating-light
-box. If the trench spot is absent, Align_Y2 is measured at ten additional 1 um
-levels from -5 through -1 and +1 through +5 um around the already measured
-starting value. The strongest valid level is selected. Align_Z2 then follows
-the detected point at 1 um steps until it enters the trench box. In the top
-view, image-right is +Align X and image-up is +Align Z, so +Align_Z2 moves the
-point toward smaller pixel Y. If the point disappears, the cycle is restored
-and restarted; no blind Z direction or invented Z range is used.
+The initial UI requires an explicit algorithm and one editable grating-light
+ROI. Machine X is the fixed optical axis; optimization is only in the Machine
+Z/Y cross-section, ordered `(Z1, Y1, Z2, Y2)`. All seven strategies share the
+exact `1 -> 0.5 -> 0.25 um` schedule, two fresh frames per sample, the measured
+noise/drift threshold, and the 1600-sample complete-block budget guard.
 
-After the operator confirms coupled grating light, the program estimates the
-full six-axis luminosity gradient from +/- probes of both balls. Updates are
-not clamped to an invented software position box. The step starts at 1 um and
-halves after a non-improving proposal down to 0.1 um. Each iteration starts by
-returning to the best measured pose and taking a fresh centre sample.
-The combined proposal must improve on the best centre or probe from that same
-iteration; otherwise that winner is restored before review. Every iteration
-ends in a visible Continue / Finish at Best / Cancel and Restore review. Python
-never moves hardware; the generated YASE applies one allowlisted absolute move,
-waits, reads back, and reacquires before Python scores it.
+Every completed decision block is reviewed. Multi-coordinate probes are one
+conceptual measurement but YASE executes absolute targets in `Align_Z1`,
+`Align_Y1`, `Align_Z2`, `Align_Y2` order and captures only after the final move.
+The review shows measured-only sparse maps and overlays; unmeasured values are
+never interpolated. Approve follows the strategy's move/refine/repeat/escalate/
+stop recommendation, Finish uses only the best confirmed pose, and Cancel
+restores the original post-placement pose. Contract schema 7 rejects every
+older optimizer schema. Requested probe offsets remain as identities, while
+every numerical strategy calculation uses offsets derived from fresh stage
+readbacks. Finish/Stop/Cancel require explicit review of the final four-axis
+readback; rejection stops through the zero-move error path. Python never moves hardware; the
+generated YASE retains waits, fresh readbacks, and the literal four-stage
+allowlist.
+
+## Separate common/differential profile evaluation
+
+`SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq`
+is independent from both Combined and the optimizer. The operator confirms the
+current good-alignment centre, draws the grating ROI, and enters divisible
+common/differential ranges and increments. The four scans are Z common
+`(+Z1,+Z2)`, Z differential `(+Z1,-Z2)`, Y common `(+Y1,+Y2)`, and Y
+differential `(+Y1,-Y2)`; Machine X is never proposed.
+
+Here `d = (ball1_coordinate - ball2_coordinate)/2`. A differential placement
+therefore changes that signed coordinate difference by `2d`. The software does
+not call this a physical separation change: whether positive `2d` increases or
+decreases real ball-to-ball separation depends on independently commissioned
+positive directions, and that physical sign is currently uncommissioned.
+
+Each mode follows centre, positive arm, centre, negative arm, centre with three
+fresh frames per placement. A review can accept the measured profile, extend
+it symmetrically using the existing increment, or cancel. Normal completion
+and cancellation both schedule the original starting pose. Target/readback
+error is recorded, then schema 2 requires a mandatory operator review of the
+fresh readbacks. Confirmation accepts the return; rejection enters the
+zero-move error path. No sub-micron acceptance tolerance is invented.
+
+The saved PNG/CSV/JSON evidence plots actual modal readbacks and two explicitly
+named camera responses: the optimizer's local high-pass score and ROI-border
+brightness excess. Both receive visual quadratic and offset-Gaussian fits.
+Those fits are never connected to motion and are not a model verdict.
 
 ## Validation boundary
 

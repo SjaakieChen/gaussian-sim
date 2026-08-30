@@ -1,0 +1,13 @@
+{
+  "program_api_version": 1,
+  "program": "programs.combined_cleanroom:run",
+  "session_id": "combined_cleanroom_demo",
+  "session_root": "universal_yase_vm/output/sessions",
+  "program_input": {
+    "image_output_dir": "universal_yase_vm/output/sessions/combined_cleanroom_demo/frames",
+    "autofocus_offsets_um": [-30.0, 0.0, 30.0],
+    "rectangle_focus_bias_um": 20.0,
+    "ball_focus_bias_um": -15.0,
+    "simulation_only_notice": "Autofocus scan values model the lifecycle only and are not physical machine calibration."
+  }
+}

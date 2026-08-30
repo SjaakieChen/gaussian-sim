@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cleanroom_optical_optimizer_contract_v7.schema.json",
+  "title": "Unified Cleanroom optical optimizer contract v7",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" },
+    { "$ref": "#/$defs/session" }
+  ],
+  "$defs": {
+    "finiteNumber": { "type": "number" },
+    "offset": {
+      "type": "array",
+      "prefixItems": [
+        { "$ref": "#/$defs/finiteNumber" },
+        { "$ref": "#/$defs/finiteNumber" },
+        { "$ref": "#/$defs/finiteNumber" },
+        { "$ref": "#/$defs/finiteNumber" }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "pose": {
+      "type": "object",
+      "required": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"],
+      "properties": {
+        "Align_Z1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Z2": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y2": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "algorithmId": {
+      "enum": [
+        "full_grid_81",
+        "pattern_eager",
+        "pattern_confidence",
+        "hybrid_pattern_quadratic",
+        "spsa",
+        "quadratic_trust",
+        "bayesian_trust"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "required": ["schema_version", "command", "state_path", "output_path"],
+      "properties": {
+        "schema_version": { "const": 7 },
+        "command": {
+          "enum": ["start_session", "next_operation", "record_move", "record_frame"]
+        },
+        "state_path": { "type": "string", "minLength": 1 },
+        "output_path": { "type": "string", "minLength": 1 },
+        "image_path": { "type": "string", "minLength": 1 },
+        "evidence_root_dir": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "response": {
+      "type": "object",
+      "required": ["schema_version", "ok", "action", "status", "move_count"],
+      "properties": {
+        "schema_version": { "const": 7 },
+        "ok": { "type": "boolean" },
+        "action": {
+          "enum": [
+            "loop", "move", "capture", "move_recorded", "frame_recorded",
+            "sample_recorded", "complete", "cancelled", "error"
+          ]
+        },
+        "status": { "type": "string", "minLength": 1 },
+        "move_count": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "stage1": { "enum": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"] },
+        "target1_um": { "$ref": "#/$defs/finiteNumber" },
+        "algorithm_id": { "$ref": "#/$defs/algorithmId" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "move" } } },
+          "then": {
+            "required": ["stage1", "target1_um"],
+            "properties": { "move_count": { "const": 1 } }
+          },
+          "else": { "properties": { "move_count": { "const": 0 } } }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "observation": {
+      "type": "object",
+      "required": [
+        "request_id", "role", "requested_offset", "actual_offset", "score", "mad", "pose"
+      ],
+      "properties": {
+        "request_id": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "minLength": 1 },
+        "requested_offset": { "$ref": "#/$defs/offset" },
+        "actual_offset": { "$ref": "#/$defs/offset" },
+        "score": { "$ref": "#/$defs/finiteNumber" },
+        "mad": { "$ref": "#/$defs/finiteNumber" },
+        "pose": { "$ref": "#/$defs/pose" }
+      },
+      "additionalProperties": true
+    },
+    "strategyState": {
+      "type": "object",
+      "required": [
+        "implementation_version", "algorithm_id", "seed", "step_index",
+        "block_serial", "minimum_failures"
+      ],
+      "properties": {
+        "implementation_version": { "const": 2 },
+        "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+        "seed": { "type": "string", "minLength": 1 },
+        "step_index": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "block_serial": { "type": "integer", "minimum": 0 },
+        "minimum_failures": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "schema_version", "record_type", "session_id", "status", "phase",
+        "selection", "configuration", "original_machine_positions_um",
+        "accepted_center_pose", "best_observed_pose", "best_confirmed_pose",
+        "strategy_state", "queue", "samples", "decision_history",
+        "review_history", "machine_readbacks", "final_pose_verification"
+      ],
+      "properties": {
+        "schema_version": { "const": 7 },
+        "record_type": { "const": "cleanroom_optical_optimization_session" },
+        "session_id": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["running", "complete", "cancelled", "error"] },
+        "phase": {
+          "enum": [
+            "optimizer", "block_review", "final_pose_review",
+            "final_pose_failed", "complete", "cancelled"
+          ]
+        },
+        "selection": {
+          "type": "object",
+          "required": ["algorithm_id", "algorithm_implementation_version"],
+          "properties": {
+            "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+            "algorithm_implementation_version": { "const": 2 }
+          },
+          "additionalProperties": false
+        },
+        "configuration": {
+          "type": "object",
+          "required": [
+            "axis_order", "step_schedule_um", "frames_per_sample", "maximum_samples",
+            "score_definition_version", "primary_score_id", "brightness_excess_score_id"
+          ],
+          "properties": {
+            "axis_order": { "const": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"] },
+            "step_schedule_um": { "const": [1.0, 0.5, 0.25] },
+            "frames_per_sample": { "const": 2 },
+            "maximum_samples": { "const": 1600 },
+            "score_definition_version": { "const": 2 },
+            "primary_score_id": { "const": "positive_local_highpass_residual_fraction" },
+            "brightness_excess_score_id": { "const": "border_median_positive_excess_mean_graylevel" }
+          },
+          "additionalProperties": false
+        },
+        "accepted_center_pose": { "$ref": "#/$defs/pose" },
+        "best_observed_pose": { "$ref": "#/$defs/pose" },
+        "best_confirmed_pose": { "$ref": "#/$defs/pose" },
+        "strategy_state": { "$ref": "#/$defs/strategyState" },
+        "queue": { "type": "array" },
+        "samples": { "type": "array", "maxItems": 1600 },
+        "decision_history": { "type": "array" },
+        "review_history": { "type": "array" },
+        "machine_readbacks": { "type": "array", "minItems": 1 },
+        "final_pose_verification": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["requested_pose", "intended_outcome", "operator_confirmed"],
+              "properties": {
+                "requested_pose": { "$ref": "#/$defs/pose" },
+                "intended_outcome": { "enum": ["complete", "cancelled"] },
+                "operator_confirmed": { "type": ["boolean", "null"] }
+              },
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "capture_defaults": {},
+  "capture_id_scheme": "cleanroom_r_b_capture_ids_v2",
+  "description": "Migration V21 starts with no promoted R/B role defaults. Promote only explicitly reviewed same-name evidence; retired combined-name defaults are not mapped.",
+  "schema_version": 3
+}

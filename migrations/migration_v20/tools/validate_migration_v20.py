@@ -1,7 +1,7 @@
 """Validate Migration V20 as a self-contained repository-audited package.
 
 This validator proves package layout, hashes, portable regeneration, generated
-XSEQ structure, and the frozen cleanroom contracts.  It does not commission
+XSEQ structure, and the sealed cleanroom contracts.  It does not commission
 motion, optics, autofocus, or detector performance on the physical machine.
 """
 
@@ -189,6 +189,7 @@ def check_package_manifest() -> None:
     require(manifest.get("migration") == "v20", "package manifest is not V20")
     require(manifest.get("capture_contract_version") == 6, "capture contract changed")
     require(manifest.get("active_run_contract_version") == 3, "active-run contract changed")
+    require(manifest.get("manual_save_contract_version") == 2, "manual-save contract changed")
     require(manifest.get("capture_id_scheme") == "cleanroom_r_b_capture_ids_v2", "capture-name scheme changed")
     counts = manifest.get("expected_counts", {})
     require(counts.get("xseq") == 18 and counts.get("workflow_xseq") == 8 and counts.get("manual_xseq") == 10,
@@ -209,6 +210,20 @@ def check_package_manifest() -> None:
     optical = manifest.get("optical_contract", {})
     require(optical.get("included_in_combined_workflow") is False, "optical alignment unexpectedly entered Combined")
     require(optical.get("invented_position_box") is False, "manifest permits an invented position box")
+    manual = manifest.get("manual_save_contract", {})
+    require(manual.get("version") == 2 and manual.get("archive_schema_version") == 3,
+            "manifest manual-save version/schema changed")
+    require(manual.get("analog_readbacks") == 4
+            and manual.get("pose_queries_before_grab") == 10
+            and manual.get("pose_queries_after_grab") == 10
+            and manual.get("grab_count") == 1,
+            "manifest manual-save acquisition bracket changed")
+    require(manual.get("move_stage_count") == 0 and manual.get("set_analog_out_count") == 0,
+            "manifest manual-save contract permits motion or lighting writes")
+    require(manual.get("pose_delta_policy") == "recorded diagnostic only; no threshold or save gate",
+            "manifest manual-save pose-delta policy changed")
+    require(manual.get("image_copy_sha256_verified") is True,
+            "manifest manual-save image hash verification changed")
 
 
 def check_hash_manifest() -> None:
@@ -244,20 +259,27 @@ def check_syntax_and_serialization() -> None:
             require(forbidden not in source, f"retired machine contract {forbidden!r} in {path.name}")
 
 
-def import_package_modules() -> tuple[Any, Any, Any, Any]:
+def import_package_modules() -> tuple[Any, Any, Any, Any, Any]:
     sys.path.insert(0, str(TOOLS_DIR))
     sys.path.insert(0, str(PYTHON_ENV))
-    for name in ("cleanroom_workflow", "cleanroom_preflight_check", "cleanroom_optical_alignment", "peak_scan"):
+    for name in (
+        "cleanroom_workflow",
+        "cleanroom_preflight_check",
+        "cleanroom_optical_alignment",
+        "cleanroom_manual_save",
+        "peak_scan",
+    ):
         sys.modules.pop(name, None)
     import cleanroom_workflow as workflow
     import cleanroom_preflight_check as preflight
     import cleanroom_optical_alignment as optical
+    import cleanroom_manual_save as manual
     import peak_scan
-    return workflow, preflight, optical, peak_scan
+    return workflow, preflight, optical, manual, peak_scan
 
 
 def check_data_and_behavior_contracts() -> None:
-    workflow, preflight, optical, peak_scan = import_package_modules()
+    workflow, preflight, optical, manual, peak_scan = import_package_modules()
     data = json.loads((PYTHON_ENV / "cleanroom_data.json").read_text(encoding="utf-8"))
     defaults = json.loads((V20_ROOT / "reference_data/vision_role_defaults.json").read_text(encoding="utf-8"))
     profiles = json.loads((PYTHON_ENV / "cleanroom_rb_step_profiles_v1.json").read_text(encoding="utf-8"))
@@ -298,6 +320,44 @@ def check_data_and_behavior_contracts() -> None:
         "schema_version": 3,
     }, "role-default source changed")
     require(measurement.get("schema_version") == 3, "measurement-plan schema changed")
+
+    require(manual.SCHEMA_VERSION == 3, "manual-save archive schema changed")
+    require(manual.MANUAL_SAVE_CONTRACT_VERSION == 2, "manual-save runtime contract changed")
+    require(manual.MANUAL_SAVE_COMMAND == "save_position_image_archive", "manual-save command changed")
+    manual_xseq_path = MANUAL_DIR / "SUB_CleanroomManualSavePosition_ReadOnly.xseq"
+    manual_xseq_root = ET.parse(manual_xseq_path).getroot()
+    statement_names = [statement.get("Name", "") for statement in manual_xseq_root.iter("Statement")]
+    require(statement_names.count("GetAnalogOut") == 4, "manual-save analog readback count changed")
+    require(statement_names.count("QueryStage") == 20, "manual-save pose query count changed")
+    require(statement_names.count("Grab") == 1, "manual-save grab count changed")
+    require(statement_names.count("IMAQWriteFile") == 1, "manual-save image-write count changed")
+    require("MoveStage" not in statement_names and "SetAnalogOut" not in statement_names,
+            "manual-save XSEQ introduced motion or lighting writes")
+    grab_index = statement_names.index("Grab")
+    write_index = statement_names.index("IMAQWriteFile")
+    query_indices = [index for index, name in enumerate(statement_names) if name == "QueryStage"]
+    require(sum(index < grab_index for index in query_indices) == 10,
+            "manual-save before-grab pose bracket changed")
+    require(sum(grab_index < index < write_index for index in query_indices) == 10,
+            "manual-save after-grab pose bracket changed")
+    manual_xseq_text = manual_xseq_path.read_text(encoding="iso-8859-1")
+    for required_text in (
+        "manual_save_contract_version",
+        "before_camera_machine_x_um",
+        "after_camera_machine_x_um",
+        "d_BeforeCameraXUm",
+        "d_AfterCameraXUm",
+    ):
+        require(required_text in manual_xseq_text, f"manual-save XSEQ lost {required_text}")
+    manual_layout = json.loads(
+        (PYTHON_ENV / "log/manual_saved_position_images/layout_placeholder.json").read_text(encoding="utf-8")
+    )
+    expected_save_labels = [str(choice["save_label"]) for choice in manual.MANUAL_SAVE_CHOICES]
+    require(manual_layout.get("schema_version") == 3
+            and manual_layout.get("manual_save_contract_version") == 2,
+            "manual-save layout version changed")
+    require(manual_layout.get("save_labels") == expected_save_labels,
+            "manual-save layout choices differ from the runtime selector")
 
     expected_profile_ids = set(workflow.CAPTURE_SPECS) - {"2.2.1", "6.2.1", "4.1.3R"}
     for document, label in ((profiles, "deployed"), (source_profiles, "calibration")):

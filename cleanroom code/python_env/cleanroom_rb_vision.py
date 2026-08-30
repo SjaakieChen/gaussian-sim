@@ -1,7 +1,9 @@
 """Shared segmentation-first R/B vision for Vision Lab and cleanroom review.
 
-Cyan is always an independently segmented object. Yellow geometry is derived
-from and supported by that cyan region; it never replaces cyan.
+Cyan is always independently segmented image evidence.  For the coarse and
+intermediate side-rectangle tasks it contains the trench/chip reference plus
+the associated laser band; yellow is the selected laser geometry inside that
+context.  Other tasks retain their target-only cyan behavior.
 """
 
 from __future__ import annotations
@@ -128,6 +130,65 @@ class _BallCandidateSelection:
     contours: tuple[tuple[tuple[float, float], ...], ...]
     cyan_support: float
     fit: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class _SideReferenceLine:
+    """One robust near-horizontal signed-gradient line in reduced pixels."""
+
+    slope: float
+    intercept: float
+    support_fraction: float
+    strength: float
+
+    def y_at(self, x: np.ndarray | float) -> np.ndarray | float:
+        return self.slope * x + self.intercept
+
+
+@dataclass(frozen=True)
+class _TrenchPair:
+    """Opposite-polarity edges bounding one dark horizontal chip reference."""
+
+    upper: _SideReferenceLine
+    lower: _SideReferenceLine
+    support_fraction: float
+    contrast: float
+    score: float
+
+
+@dataclass(frozen=True)
+class _TrenchRelativeCandidate:
+    """A laser candidate and the trench pair that supplies its ruler."""
+
+    rectangle: CyanRectangleCandidate
+    trench: _TrenchPair
+    offset_ratio: float
+    context_score: float
+    score: float
+
+
+@dataclass(frozen=True)
+class _SideBandEvidence:
+    """One independently segmented bright side band before yellow fitting."""
+
+    mask: np.ndarray
+    threshold: float
+    scale: int
+    area: int
+    candidate: CyanRectangleCandidate
+    rank_key: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class _CyanFirstSideCandidate:
+    """One cyan chip-horizon interpretation and its contained laser band."""
+
+    cyan_mask: np.ndarray
+    rectangle: CyanRectangleCandidate
+    horizon_y: float
+    horizon_score: float
+    cyan_support: float
+    score: float
 
 
 AUTHORITY_RECTANGLE_EXPECTATIONS: dict[str, AuthorityRectangleExpectation] = {}
@@ -589,13 +650,13 @@ def _side_bright_band_component(
     )
 
 
-def _calibrated_side_bright_band_component(
+def _calibrated_side_bright_band_evidence(
     image: np.ndarray,
     expectation: AuthorityRectangleExpectation,
     *,
     small_image: np.ndarray | None = None,
-) -> tuple[np.ndarray, float, int, int] | None:
-    """Segment the reviewed-height enclosed white band over the full frame."""
+) -> tuple[_SideBandEvidence, ...]:
+    """Enumerate reviewed-height enclosed white bands over the full frame."""
 
     scale = SIDE_SEGMENTATION_DOWNSAMPLE
     expected_size = (
@@ -672,7 +733,7 @@ def _calibrated_side_bright_band_component(
             )
         )
     if not candidate_batches:
-        return None
+        return ()
 
     candidates = np.vstack(candidate_batches)
     # Keep the strongest span for each (X, top) coordinate without a Python
@@ -755,7 +816,7 @@ def _calibrated_side_bright_band_component(
 
     tracks = [rows for rows in tracks if len(rows) >= 2]
     if not tracks:
-        return None
+        return ()
 
     def track_rank(rows: list[tuple[int, int, int, float]]):
         width_px = float((rows[-1][0] - rows[0][0]) * scale)
@@ -825,19 +886,81 @@ def _calibrated_side_bright_band_component(
             -below_dark_support,
         )
 
-    selected_track = min(tracks, key=track_rank)
-    selected = np.zeros_like(bright)
-    for x, top, span, _score in selected_track:
-        selected[top : top + span, x] = 255
-    selected = _close_horizontal(
-        selected,
-        expectation.bridge_gap_px,
-        scale,
+    evidence_rows: list[_SideBandEvidence] = []
+    for rank_key, track in sorted((track_rank(track), track) for track in tracks)[:16]:
+        selected = np.zeros_like(bright)
+        for x, top, span, _score in track:
+            selected[top : top + span, x] = 255
+        selected = _close_horizontal(
+            selected,
+            expectation.bridge_gap_px,
+            scale,
+        )
+        area = int(np.count_nonzero(selected))
+        if area <= 0:
+            continue
+        xs = np.asarray([row[0] for row in track], dtype=float)
+        tops = np.asarray([row[1] for row in track], dtype=float)
+        bottoms = np.asarray([row[1] + row[2] for row in track], dtype=float)
+        top = float(np.median(tops) * scale)
+        bottom = float(np.median(bottoms) * scale)
+        left = float(xs[0] * scale)
+        right = float(min(image.shape[1] - 1, (xs[-1] + 1.0) * scale))
+        if right <= left or bottom <= top:
+            continue
+        expected_samples = max(1, int(round((xs[-1] - xs[0]) + 1.0)))
+        support = min(1.0, len(np.unique(xs)) / float(expected_samples))
+        height_error = abs((bottom - top) - expectation.expected_height_px)
+        flatness = float(
+            np.median(np.abs(tops - np.median(tops)) + np.abs(bottoms - np.median(bottoms)))
+            * scale
+        )
+        uncertainty = float(scale) + expectation.observed_spread_px
+        candidate = CyanRectangleCandidate(
+            bounds=(left, top, right, bottom),
+            contour_index=0,
+            support_fraction=support,
+            height_error_px=height_error,
+            flatness_px=flatness,
+            score=float(
+                support
+                / (
+                    1.0
+                    + height_error / max(1.0, uncertainty)
+                    + flatness / max(1.0, uncertainty)
+                )
+            ),
+        )
+        evidence_rows.append(
+            _SideBandEvidence(
+                mask=selected,
+                threshold=float(threshold),
+                scale=scale,
+                area=area,
+                candidate=candidate,
+                rank_key=tuple(float(value) for value in rank_key),
+            )
+        )
+    return tuple(evidence_rows)
+
+
+def _calibrated_side_bright_band_component(
+    image: np.ndarray,
+    expectation: AuthorityRectangleExpectation,
+    *,
+    small_image: np.ndarray | None = None,
+) -> tuple[np.ndarray, float, int, int] | None:
+    """Return the strongest independently segmented calibrated bright band."""
+
+    evidence = _calibrated_side_bright_band_evidence(
+        image,
+        expectation,
+        small_image=small_image,
     )
-    area = int(np.count_nonzero(selected))
-    if area <= 0:
+    if not evidence:
         return None
-    return selected, threshold, scale, area
+    selected = evidence[0]
+    return selected.mask, selected.threshold, selected.scale, selected.area
 
 
 def _mask_contours(
@@ -862,6 +985,1444 @@ def _mask_contours(
         if len(points) >= 3:
             contours.append((*points, points[0]))
     return tuple(contours)
+
+
+def _side_context_values(profile: dict[str, Any]) -> dict[str, Any]:
+    """Return validated relational calibration for trench-relative side tasks."""
+
+    raw = profile.get("side_context") or {}
+    values: dict[str, Any] = {
+        "reference_feature": str(raw.get("reference_feature") or "edge_pair"),
+        "expected_pair_gap_height_ratio": float(
+            raw["expected_pair_gap_height_ratio"]
+        ),
+        "pair_gap_ratio_tolerance": float(raw["pair_gap_ratio_tolerance"]),
+        "expected_laser_top_offset_height_ratio": float(
+            raw["expected_laser_top_offset_height_ratio"]
+        ),
+        "laser_top_offset_ratio_tolerance": float(
+            raw["laser_top_offset_ratio_tolerance"]
+        ),
+        "max_abs_slope": float(raw["max_abs_slope"]),
+        "max_interruption_height_ratio": float(
+            raw["max_interruption_height_ratio"]
+        ),
+    }
+    if values["reference_feature"] == "bright_u_surface":
+        values.update(
+            {
+                "fallback_pair_gap_height_ratio": float(
+                    raw["fallback_pair_gap_height_ratio"]
+                ),
+                "fallback_pair_gap_ratio_tolerance": float(
+                    raw["fallback_pair_gap_ratio_tolerance"]
+                ),
+                "fallback_laser_top_offset_height_ratio": float(
+                    raw["fallback_laser_top_offset_height_ratio"]
+                ),
+                "fallback_laser_top_offset_ratio_tolerance": float(
+                    raw["fallback_laser_top_offset_ratio_tolerance"]
+                ),
+                "expected_surface_to_lower_edge_height_ratio": float(
+                    raw["expected_surface_to_lower_edge_height_ratio"]
+                ),
+                "surface_to_lower_edge_ratio_tolerance": float(
+                    raw["surface_to_lower_edge_ratio_tolerance"]
+                ),
+            }
+        )
+    elif values["reference_feature"] == "bright_in_dark_surface":
+        values.update(
+            {
+                "expected_surface_to_laser_top_height_ratio": float(
+                    raw["expected_surface_to_laser_top_height_ratio"]
+                ),
+                "surface_to_laser_top_ratio_tolerance": float(
+                    raw["surface_to_laser_top_ratio_tolerance"]
+                ),
+            }
+        )
+    return values
+
+
+def _side_local_maximum_rows(scores: np.ndarray, limit: int = 18) -> tuple[int, ...]:
+    rows = [
+        row
+        for row in range(4, int(scores.size) - 4)
+        if float(scores[row]) >= float(np.max(scores[row - 4 : row + 5]))
+    ]
+    return tuple(sorted(rows, key=lambda row: float(scores[row]), reverse=True)[:limit])
+
+
+def _fit_side_reference_line(
+    signed_gradient: np.ndarray,
+    center_row: int,
+    *,
+    expected_height: float,
+    max_abs_slope: float,
+) -> _SideReferenceLine | None:
+    """Fit a robust line through the strongest same-polarity edge per column."""
+
+    height, width = signed_gradient.shape
+    center_x = 0.5 * float(width - 1)
+    radius = max(
+        4,
+        int(math.ceil(0.55 * expected_height + max_abs_slope * center_x)),
+    )
+    top = max(0, int(center_row) - radius)
+    bottom = min(height, int(center_row) + radius + 1)
+    if bottom - top < 3:
+        return None
+    window = np.maximum(signed_gradient[top:bottom], 0.0)
+    offsets = np.argmax(window, axis=0)
+    strengths = window[offsets, np.arange(width)]
+    finite = strengths[np.isfinite(strengths)]
+    if finite.size < max(12, width // 8) or float(np.max(finite)) <= 0.0:
+        return None
+    threshold = max(
+        4.0,
+        float(np.percentile(finite, 62.0)),
+        0.12 * float(np.max(finite)),
+    )
+    keep = strengths >= threshold
+    xs = np.arange(width, dtype=np.float64)
+    ys = (top + offsets).astype(np.float64)
+    tolerance = max(1.5, 0.22 * float(expected_height))
+    for _iteration in range(4):
+        if int(np.count_nonzero(keep)) < max(12, width // 10):
+            return None
+        coefficients = np.polyfit(
+            xs[keep],
+            ys[keep],
+            1,
+            w=np.sqrt(np.maximum(strengths[keep], 1.0)),
+        )
+        residuals = np.abs(ys - np.polyval(coefficients, xs))
+        updated = (strengths >= threshold) & (residuals <= tolerance)
+        if np.array_equal(updated, keep):
+            break
+        keep = updated
+    slope = float(coefficients[0])
+    if abs(slope) > max_abs_slope:
+        return None
+    support = float(np.count_nonzero(keep)) / float(width)
+    if support < 0.18:
+        return None
+    intercept = float(coefficients[1])
+    return _SideReferenceLine(
+        slope=slope,
+        intercept=intercept,
+        support_fraction=support,
+        strength=float(np.mean(strengths[keep])),
+    )
+
+
+def _trench_column_contrast(
+    small: np.ndarray,
+    upper: _SideReferenceLine,
+    lower: _SideReferenceLine,
+) -> np.ndarray:
+    """Measure dark-between-lines evidence against both adjacent image sides."""
+
+    height, width = small.shape
+    xs = np.arange(width, dtype=np.float64)
+    upper_y = np.rint(upper.y_at(xs)).astype(int)
+    lower_y = np.rint(lower.y_at(xs)).astype(int)
+    contrast = np.zeros(width, dtype=np.float32)
+    for x in range(width):
+        first = max(0, min(height - 1, int(upper_y[x])))
+        second = max(first + 1, min(height, int(lower_y[x])))
+        gap = second - first
+        strip = max(1, gap // 3)
+        above = small[max(0, first - strip) : first, x]
+        inside = small[first:second, x]
+        below = small[second : min(height, second + strip), x]
+        if not above.size or not inside.size or not below.size:
+            continue
+        contrast[x] = max(
+            0.0,
+            min(
+                float(np.mean(above) - np.mean(inside)),
+                float(np.mean(below) - np.mean(inside)),
+            ),
+        )
+    return contrast
+
+
+def _detect_trench_pairs(
+    small: np.ndarray,
+    vertical_gradient: np.ndarray,
+    *,
+    expected_height: float,
+    context: dict[str, float],
+) -> tuple[_TrenchPair, ...]:
+    """Detect dark horizontal chip bands as negative/positive edge pairs."""
+
+    width = small.shape[1]
+    coverage = max(1, int(round(0.20 * width)))
+
+    def row_scores(values: np.ndarray) -> np.ndarray:
+        positive = np.maximum(values, 0.0)
+        return np.mean(
+            np.partition(positive, -coverage, axis=1)[:, -coverage:],
+            axis=1,
+        )
+
+    upper_scores = row_scores(-vertical_gradient)
+    lower_scores = row_scores(vertical_gradient)
+    upper_rows = _side_local_maximum_rows(upper_scores)
+    lower_rows = _side_local_maximum_rows(lower_scores)
+    max_slope = context["max_abs_slope"]
+    upper_lines = {
+        row: _fit_side_reference_line(
+            -vertical_gradient,
+            row,
+            expected_height=expected_height,
+            max_abs_slope=max_slope,
+        )
+        for row in upper_rows
+    }
+    lower_lines = {
+        row: _fit_side_reference_line(
+            vertical_gradient,
+            row,
+            expected_height=expected_height,
+            max_abs_slope=max_slope,
+        )
+        for row in lower_rows
+    }
+    expected_gap = context["expected_pair_gap_height_ratio"]
+    gap_tolerance = context["pair_gap_ratio_tolerance"]
+    minimum_gap = max(2.0, (expected_gap - gap_tolerance) * expected_height)
+    maximum_gap = (expected_gap + gap_tolerance) * expected_height
+    center_x = 0.5 * float(width - 1)
+    pairs: list[_TrenchPair] = []
+    for upper_row, upper in upper_lines.items():
+        if upper is None:
+            continue
+        for lower_row, lower in lower_lines.items():
+            if lower is None:
+                continue
+            gap = float(lower.y_at(center_x) - upper.y_at(center_x))
+            if not minimum_gap <= gap <= maximum_gap:
+                continue
+            if abs(lower.slope - upper.slope) > max(0.012, 0.5 * max_slope):
+                continue
+            column_contrast = _trench_column_contrast(small, upper, lower)
+            contrast_threshold = max(3.0, 0.10 * float(np.std(small)))
+            support = float(np.mean(column_contrast >= contrast_threshold))
+            positive = column_contrast[column_contrast > 0.0]
+            contrast = 0.0 if not positive.size else float(np.mean(positive)) / 255.0
+            if support < 0.12 or contrast < 0.015:
+                continue
+            gap_fit = max(0.0, 1.0 - abs(gap / expected_height - expected_gap) / gap_tolerance)
+            line_support = 0.5 * (
+                upper.support_fraction + lower.support_fraction
+            )
+            line_strength = min(1.0, (upper.strength + lower.strength) / 700.0)
+            contrast_score = min(1.0, contrast / 0.22)
+            score = (
+                0.27 * support
+                + 0.23 * contrast_score
+                + 0.20 * line_support
+                + 0.18 * line_strength
+                + 0.12 * gap_fit
+            )
+            pairs.append(
+                _TrenchPair(
+                    upper=upper,
+                    lower=lower,
+                    support_fraction=support,
+                    contrast=contrast,
+                    score=float(score),
+                )
+            )
+    return tuple(sorted(pairs, key=lambda pair: pair.score, reverse=True)[:12])
+
+
+def _shift_side_reference_line(
+    line: _SideReferenceLine,
+    delta_y: float,
+) -> _SideReferenceLine:
+    return _SideReferenceLine(
+        slope=line.slope,
+        intercept=line.intercept + float(delta_y),
+        support_fraction=line.support_fraction,
+        strength=line.strength,
+    )
+
+
+def _detect_bright_chip_surfaces(
+    small: np.ndarray,
+    *,
+    expected_height: float,
+    context: dict[str, Any],
+) -> tuple[_TrenchPair, ...]:
+    """Find a thin U/notch horizon embedded in the bright chip field.
+
+    A mirror edge is also long and horizontal, but it has dark material on one
+    side.  The chip-surface horizon is a thin dark trace with bright white
+    structure on both sides, plus upward notch evidence where it is visible.
+    """
+
+    height, width = small.shape
+    distance = max(4, int(round(0.75 * expected_height)))
+    if height <= 2 * distance + 6:
+        return ()
+    local_white = cv2.boxFilter(
+        small,
+        cv2.CV_32F,
+        (1, 2 * distance + 1),
+        normalize=True,
+    )
+    dark_trace = np.maximum(local_white - small, 0.0)
+    bright_floor = max(150.0, 0.72 * float(np.percentile(small, 75.0)))
+    contrast_floor = max(6.0, 0.055 * float(np.std(small)))
+    row_scores = np.zeros(height, dtype=np.float32)
+    row_support = np.zeros(height, dtype=np.float32)
+    for row in range(distance + 2, height - distance - 2):
+        center = np.mean(small[row - 1 : row + 2], axis=0)
+        above = np.mean(small[row - distance : row - distance // 2], axis=0)
+        below = np.mean(small[row + distance // 2 : row + distance], axis=0)
+        contrast = np.minimum(above - center, below - center)
+        active = (
+            (above >= bright_floor)
+            & (below >= bright_floor)
+            & (contrast >= contrast_floor)
+        )
+        support = float(np.mean(active))
+        if support < 0.045:
+            continue
+        strongest_count = max(1, width // 5)
+        strongest = np.partition(np.maximum(contrast, 0.0), -strongest_count)[
+            -strongest_count:
+        ]
+        row_support[row] = support
+        row_scores[row] = float(np.mean(strongest)) * (
+            0.30 + min(1.0, support / 0.20)
+        )
+
+    rows = _side_local_maximum_rows(row_scores, limit=24)
+    candidates: list[_TrenchPair] = []
+    xs = np.arange(width, dtype=np.int32)
+    rise = max(5, int(round(3.2 * expected_height)))
+    for row in rows:
+        if row_scores[row] <= 0.0:
+            continue
+        line = _fit_side_reference_line(
+            dark_trace,
+            row,
+            expected_height=expected_height,
+            max_abs_slope=context["max_abs_slope"],
+        )
+        if line is None:
+            continue
+        line_rows = np.rint(line.y_at(xs)).astype(np.int32)
+        valid = (
+            (line_rows >= distance + 1)
+            & (line_rows < height - distance - 1)
+        )
+        if int(np.count_nonzero(valid)) < max(12, width // 10):
+            continue
+        valid_x = xs[valid]
+        valid_y = line_rows[valid]
+        above = small[valid_y - distance, valid_x]
+        below = small[valid_y + distance, valid_x]
+        center = small[valid_y, valid_x]
+        contrast = np.minimum(above - center, below - center)
+        supported = (
+            (above >= bright_floor)
+            & (below >= bright_floor)
+            & (contrast >= contrast_floor)
+        )
+        support = float(np.count_nonzero(supported)) / float(width)
+        if support < 0.055:
+            continue
+        white_score = min(
+            1.0,
+            float(np.mean(np.minimum(above[supported], below[supported]))) / 235.0,
+        )
+        contrast_score = min(1.0, float(np.mean(contrast[supported])) / 90.0)
+
+        elevated = np.zeros(width, dtype=bool)
+        for x in valid_x:
+            baseline = int(line_rows[x])
+            top = max(0, baseline - rise)
+            stop = max(top + 1, baseline - max(2, int(0.40 * expected_height)))
+            column = dark_trace[top:stop, x]
+            elevated[x] = bool(
+                column.size and float(np.max(column)) >= max(10.0, 1.25 * contrast_floor)
+            )
+        elevated = _close_boolean_runs(
+            elevated,
+            max(1, int(round(0.60 * expected_height))),
+        )
+        notch_support = float(np.mean(elevated))
+        notch_score = min(1.0, notch_support / 0.16)
+        score = (
+            0.34 * support
+            + 0.26 * contrast_score
+            + 0.22 * white_score
+            + 0.12 * notch_score
+            + 0.06 * min(1.0, line.support_fraction / 0.35)
+        )
+        candidates.append(
+            _TrenchPair(
+                upper=_shift_side_reference_line(line, -1.0),
+                lower=_shift_side_reference_line(line, 1.0),
+                support_fraction=support,
+                contrast=float(np.mean(contrast[supported])) / 255.0,
+                score=float(score),
+            )
+        )
+    ranked = sorted(candidates, key=lambda candidate: candidate.score, reverse=True)
+    deduplicated: list[_TrenchPair] = []
+    center_x = 0.5 * float(width - 1)
+    for candidate in ranked:
+        candidate_y = float(candidate.lower.y_at(center_x))
+        if any(
+            abs(candidate_y - float(previous.lower.y_at(center_x)))
+            < max(3.0, 0.55 * expected_height)
+            for previous in deduplicated
+        ):
+            continue
+        deduplicated.append(candidate)
+        if len(deduplicated) >= 12:
+            break
+    return tuple(deduplicated)
+
+
+def _associate_chip_surface_with_lower_edge(
+    small: np.ndarray,
+    surfaces: tuple[_TrenchPair, ...],
+    lower_edges: tuple[_TrenchPair, ...],
+    *,
+    expected_height: float,
+    context: dict[str, Any],
+) -> tuple[tuple[_TrenchPair, _TrenchPair], ...]:
+    """Associate a bright-field U horizon with the chip's lower mirror edge."""
+
+    height, width = small.shape
+    xs = np.arange(width, dtype=np.int32)
+    center_x = 0.5 * float(width - 1)
+    expected_gap = context["expected_surface_to_lower_edge_height_ratio"]
+    gap_tolerance = context["surface_to_lower_edge_ratio_tolerance"]
+    associations: list[tuple[float, _TrenchPair, _TrenchPair]] = []
+    for surface in surfaces:
+        surface_center = float(surface.lower.y_at(center_x))
+        for lower_edge in lower_edges:
+            lower_center = float(lower_edge.upper.y_at(center_x))
+            gap_ratio = (lower_center - surface_center) / expected_height
+            if abs(gap_ratio - expected_gap) > gap_tolerance:
+                continue
+            surface_rows = np.rint(surface.lower.y_at(xs)).astype(np.int32)
+            lower_rows = np.rint(lower_edge.upper.y_at(xs)).astype(np.int32)
+            valid = (
+                (surface_rows >= 0)
+                & (lower_rows < height)
+                & (lower_rows - surface_rows >= max(3, int(expected_height)))
+            )
+            bright_columns: list[float] = []
+            for x in xs[valid]:
+                top = int(surface_rows[x]) + 1
+                bottom = int(lower_rows[x])
+                if bottom > top:
+                    bright_columns.append(float(np.mean(small[top:bottom, x])))
+            if not bright_columns:
+                continue
+            white_support = float(np.mean(np.asarray(bright_columns) >= 150.0))
+            if white_support < 0.12:
+                continue
+            gap_fit = max(0.0, 1.0 - abs(gap_ratio - expected_gap) / gap_tolerance)
+            score = (
+                0.38 * surface.score
+                + 0.34 * lower_edge.score
+                + 0.18 * white_support
+                + 0.10 * gap_fit
+            )
+            associated_edge = _TrenchPair(
+                upper=lower_edge.upper,
+                lower=lower_edge.lower,
+                support_fraction=lower_edge.support_fraction,
+                contrast=lower_edge.contrast,
+                score=float(score),
+            )
+            associations.append((float(score), associated_edge, surface))
+    associations.sort(key=lambda item: item[0], reverse=True)
+    return tuple((edge, surface) for _score, edge, surface in associations[:12])
+
+
+def _close_boolean_runs(active: np.ndarray, maximum_gap: int) -> np.ndarray:
+    result = np.asarray(active, dtype=np.uint8)[None, :] * 255
+    if maximum_gap > 0:
+        result = cv2.morphologyEx(
+            result,
+            cv2.MORPH_CLOSE,
+            cv2.getStructuringElement(cv2.MORPH_RECT, (maximum_gap + 1, 1)),
+        )
+    return result[0] > 0
+
+
+def _boolean_runs(active: np.ndarray) -> tuple[tuple[int, int], ...]:
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, enabled in enumerate(np.append(active, False)):
+        if enabled and start is None:
+            start = index
+        elif not enabled and start is not None:
+            runs.append((start, index))
+            start = None
+    return tuple(runs)
+
+
+def _rectangle_iou(
+    first: tuple[float, float, float, float],
+    second: tuple[float, float, float, float],
+) -> float:
+    left = max(first[0], second[0])
+    top = max(first[1], second[1])
+    right = min(first[2], second[2])
+    bottom = min(first[3], second[3])
+    intersection = max(0.0, right - left) * max(0.0, bottom - top)
+    if intersection <= 0.0:
+        return 0.0
+    first_area = (first[2] - first[0]) * (first[3] - first[1])
+    second_area = (second[2] - second[0]) * (second[3] - second[1])
+    return intersection / max(1.0, first_area + second_area - intersection)
+
+
+def _trench_relative_laser_candidates(
+    small: np.ndarray,
+    vertical_gradient: np.ndarray,
+    horizontal_gradient: np.ndarray,
+    trench: _TrenchPair,
+    *,
+    expectation: AuthorityRectangleExpectation,
+    context: dict[str, float],
+    scale: int,
+) -> tuple[_TrenchRelativeCandidate, ...]:
+    """Find bright laser bands at a calibrated offset below one trench pair."""
+
+    height, width = small.shape
+    expected_height = expectation.expected_height_px / scale
+    height_uncertainty = max(
+        1.5,
+        (expectation.observed_spread_px + scale) / scale,
+    )
+    minimum_span = max(2, int(math.floor(expected_height - height_uncertainty)))
+    maximum_span = max(minimum_span, int(math.ceil(expected_height + height_uncertainty)))
+    expected_offset = context["expected_laser_top_offset_height_ratio"]
+    offset_tolerance = context["laser_top_offset_ratio_tolerance"]
+    center_x = 0.5 * float(width - 1)
+    lower_center = float(trench.lower.y_at(center_x))
+    minimum_top = int(
+        math.floor(lower_center + (expected_offset - offset_tolerance) * expected_height)
+    )
+    maximum_top = int(
+        math.ceil(lower_center + (expected_offset + offset_tolerance) * expected_height)
+    )
+    minimum_top = max(1, minimum_top)
+    maximum_top = min(height - minimum_span - 2, maximum_top)
+    if maximum_top < minimum_top:
+        return ()
+    xs = np.arange(width, dtype=np.int32)
+    maximum_gap = max(
+        1,
+        int(math.ceil(context["max_interruption_height_ratio"] * expected_height)),
+    )
+    candidates: list[_TrenchRelativeCandidate] = []
+    for center_top in range(minimum_top, maximum_top + 1):
+        base_top = center_top + trench.lower.slope * (xs.astype(float) - center_x)
+        for span in range(minimum_span, maximum_span + 1):
+            tops = np.rint(base_top).astype(np.int32)
+            bottoms = tops + span
+            valid = (tops >= 1) & (bottoms < height - 2)
+            if int(np.count_nonzero(valid)) < max(12, width // 10):
+                continue
+            top_edge = np.zeros(width, dtype=np.float32)
+            bottom_edge = np.zeros(width, dtype=np.float32)
+            middle_brightness = np.zeros(width, dtype=np.float32)
+            below_brightness = np.zeros(width, dtype=np.float32)
+            valid_x = xs[valid]
+            valid_top = tops[valid]
+            valid_bottom = bottoms[valid]
+            top_edge[valid] = np.maximum(
+                vertical_gradient[valid_top, valid_x],
+                0.0,
+            )
+            bottom_edge[valid] = np.maximum(
+                -vertical_gradient[valid_bottom, valid_x],
+                0.0,
+            )
+            middle_rows = np.minimum(height - 1, valid_top + max(1, span // 2))
+            below_rows = np.minimum(height - 1, valid_bottom + max(1, span // 3))
+            middle_brightness[valid] = small[middle_rows, valid_x]
+            below_brightness[valid] = small[below_rows, valid_x]
+            brightness_contrast = middle_brightness - below_brightness
+            evidence = top_edge + bottom_edge + 1.5 * np.maximum(brightness_contrast, 0.0)
+            finite = evidence[valid]
+            if not finite.size or float(np.max(finite)) <= 0.0:
+                continue
+            evidence_threshold = max(
+                8.0,
+                float(np.percentile(finite, 64.0)),
+                0.16 * float(np.max(finite)),
+            )
+            raw_active = valid & (evidence >= evidence_threshold) & (
+                brightness_contrast >= -0.08 * float(np.std(small))
+            )
+            active = _close_boolean_runs(raw_active, maximum_gap)
+            for run_start, run_stop in _boolean_runs(active):
+                run_width = run_stop - run_start
+                if run_width < max(3, int(math.floor(expected_height))):
+                    continue
+                raw_support = float(np.mean(raw_active[run_start:run_stop]))
+                if raw_support < 0.20:
+                    continue
+                run_top = float(np.median(tops[run_start:run_stop]) * scale)
+                run_bottom = float(np.median(bottoms[run_start:run_stop]) * scale)
+                left = float(run_start * scale)
+                right = float(min(width * scale - 1, run_stop * scale))
+                candidate_height = run_bottom - run_top
+                height_error = abs(candidate_height - expectation.expected_height_px)
+                if height_error > expectation.observed_spread_px + 2.0 * scale:
+                    continue
+                offset_ratio = (
+                    float(np.median(tops[run_start:run_stop]))
+                    - float(np.median(trench.lower.y_at(xs[run_start:run_stop])))
+                ) / expected_height
+                offset_fit = max(
+                    0.0,
+                    1.0 - abs(offset_ratio - expected_offset) / offset_tolerance,
+                )
+                height_fit = max(0.0, 1.0 - height_error / (height_uncertainty * scale))
+                local_contrast = np.maximum(
+                    brightness_contrast[run_start:run_stop],
+                    0.0,
+                )
+                contrast_score = min(
+                    1.0,
+                    float(np.mean(local_contrast)) / max(8.0, 0.30 * float(np.std(small))),
+                )
+                right_sample = min(width - 2, max(1, run_stop - 1))
+                endpoint_rows = np.arange(
+                    max(0, int(round(run_top / scale))),
+                    min(height, int(round(run_bottom / scale)) + 1),
+                )
+                endpoint_strength = (
+                    0.0
+                    if not endpoint_rows.size
+                    else float(
+                        np.max(
+                            np.maximum(
+                                -horizontal_gradient[
+                                    endpoint_rows,
+                                    max(0, right_sample - 1) : min(width, right_sample + 2),
+                                ],
+                                0.0,
+                            )
+                        )
+                    )
+                )
+                endpoint_score = min(1.0, endpoint_strength / 300.0)
+                if endpoint_score < 0.025:
+                    continue
+                width_px = right - left
+                if expectation.expected_width_px is None:
+                    width_fit = min(1.0, width_px / max(1.0, expectation.expected_height_px))
+                else:
+                    width_uncertainty = max(
+                        0.40 * expectation.expected_width_px,
+                        2.0 * expectation.observed_width_spread_px + 2.0 * scale,
+                    )
+                    width_fit = max(
+                        0.0,
+                        1.0
+                        - abs(width_px - expectation.expected_width_px) / width_uncertainty,
+                    )
+                edge_score = min(
+                    1.0,
+                    float(np.mean(evidence[run_start:run_stop])) / 420.0,
+                )
+                joint_score = (
+                    0.25 * trench.score
+                    + 0.22 * offset_fit
+                    + 0.15 * raw_support
+                    + 0.11 * edge_score
+                    + 0.10 * contrast_score
+                    + 0.08 * endpoint_score
+                    + 0.05 * height_fit
+                    + 0.04 * width_fit
+                )
+                rectangle = CyanRectangleCandidate(
+                    bounds=(left, run_top, right, run_bottom),
+                    contour_index=0,
+                    support_fraction=raw_support,
+                    height_error_px=height_error,
+                    flatness_px=float(abs(trench.lower.slope) * width_px),
+                    score=float(joint_score),
+                )
+                candidates.append(
+                    _TrenchRelativeCandidate(
+                        rectangle=rectangle,
+                        trench=trench,
+                        offset_ratio=float(offset_ratio),
+                        context_score=trench.score,
+                        score=float(joint_score),
+                    )
+                )
+    ranked = sorted(candidates, key=lambda candidate: candidate.score, reverse=True)
+    deduplicated: list[_TrenchRelativeCandidate] = []
+    for candidate in ranked:
+        if any(
+            _rectangle_iou(candidate.rectangle.bounds, previous.rectangle.bounds) >= 0.62
+            for previous in deduplicated
+        ):
+            continue
+        deduplicated.append(candidate)
+        if len(deduplicated) >= 16:
+            break
+    return tuple(deduplicated)
+
+
+def _trench_context_mask(
+    small: np.ndarray,
+    trench: _TrenchPair,
+    *,
+    candidates: tuple[_TrenchRelativeCandidate, ...] = (),
+    maximum_gap: int,
+) -> np.ndarray:
+    """Build cyan from the complete chip ruler and its associated laser bands."""
+
+    height, width = small.shape
+    xs = np.arange(width, dtype=np.float64)
+    upper_y = np.rint(trench.upper.y_at(xs)).astype(int)
+    lower_y = np.rint(trench.lower.y_at(xs)).astype(int)
+    column_contrast = _trench_column_contrast(small, trench.upper, trench.lower)
+    contrast_threshold = max(2.0, 0.08 * float(np.std(small)))
+    supported = _close_boolean_runs(column_contrast >= contrast_threshold, maximum_gap)
+    mask = np.zeros_like(small, dtype=np.uint8)
+    for x in np.flatnonzero(supported):
+        top = max(0, min(height - 1, int(upper_y[x])))
+        bottom = max(top + 1, min(height, int(lower_y[x])))
+        mask[top:bottom, x] = 255
+    for candidate in candidates:
+        left, top, right, bottom = candidate.rectangle.bounds
+        x1 = max(0, min(width - 1, int(math.floor(left / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        x2 = max(x1 + 1, min(width, int(math.ceil(right / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        y1 = max(0, min(height - 1, int(math.floor(top / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        y2 = max(y1 + 1, min(height, int(math.ceil(bottom / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        mask[y1:y2, x1:x2] = 255
+    return mask
+
+
+def _bright_chip_context_mask(
+    small: np.ndarray,
+    surface: _TrenchPair,
+    *,
+    candidates: tuple[_TrenchRelativeCandidate, ...],
+    expected_height: float,
+    maximum_gap: int,
+) -> np.ndarray:
+    """Render the trench-bearing chip trace without filling intervening floor."""
+
+    height, width = small.shape
+    xs = np.arange(width, dtype=np.int32)
+    surface_rows = np.rint(surface.lower.y_at(xs)).astype(np.int32)
+    mask = np.zeros_like(small, dtype=np.uint8)
+    local_white = cv2.boxFilter(
+        small,
+        cv2.CV_32F,
+        (1, max(3, 2 * int(round(3.2 * expected_height)) + 1)),
+        normalize=True,
+    )
+    dark_trace = np.maximum(local_white - small, 0.0)
+    trace_threshold = max(12.0, float(np.percentile(dark_trace, 91.0)))
+    baseline_supported = np.zeros(width, dtype=bool)
+    for x in xs:
+        baseline = int(surface_rows[x])
+        top = max(0, baseline - 2)
+        bottom = min(height, baseline + 3)
+        baseline_supported[x] = bool(
+            bottom > top
+            and float(np.max(dark_trace[top:bottom, x])) >= 0.70 * trace_threshold
+        )
+    baseline_supported = _close_boolean_runs(
+        baseline_supported,
+        max(maximum_gap, int(round(8.0 * expected_height))),
+    )
+    baseline_half_width = max(1, int(round(0.18 * expected_height)))
+    for x in np.flatnonzero(baseline_supported):
+        baseline = int(surface_rows[x])
+        top = max(0, baseline - baseline_half_width)
+        bottom = min(height, baseline + baseline_half_width + 1)
+        mask[top:bottom, x] = 255
+
+    trace = np.zeros_like(mask)
+    rise = max(4, int(round(3.2 * expected_height)))
+    for x in xs:
+        baseline = int(surface_rows[x])
+        top = max(0, baseline - rise)
+        bottom = min(height, baseline + 3)
+        trace[top:bottom, x] = np.where(
+            dark_trace[top:bottom, x] >= trace_threshold,
+            255,
+            0,
+        )
+    trace = cv2.dilate(trace, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)))
+    count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        (trace > 0).astype(np.uint8),
+        connectivity=8,
+    )
+    clean_trace = np.zeros_like(trace)
+    minimum_area = max(8, int(round(0.12 * expected_height * expected_height)))
+    minimum_width = max(4, int(round(0.65 * expected_height)))
+    minimum_rise = max(2, int(round(0.35 * expected_height)))
+    for label in range(1, count):
+        x = int(statistics[label, cv2.CC_STAT_LEFT])
+        y = int(statistics[label, cv2.CC_STAT_TOP])
+        component_width = int(statistics[label, cv2.CC_STAT_WIDTH])
+        component_height = int(statistics[label, cv2.CC_STAT_HEIGHT])
+        area = int(statistics[label, cv2.CC_STAT_AREA])
+        right = min(width, x + component_width)
+        local_baseline = float(np.median(surface_rows[x:right]))
+        touches_surface = y + component_height >= local_baseline - 4.0
+        rises_above_surface = y <= local_baseline - minimum_rise
+        if (
+            area >= minimum_area
+            and component_width >= minimum_width
+            and touches_surface
+            and rises_above_surface
+        ):
+            clean_trace[labels == label] = 255
+    mask = cv2.bitwise_or(mask, clean_trace)
+    for candidate in candidates:
+        left, top, right, bottom = candidate.rectangle.bounds
+        x1 = max(0, min(width - 1, int(math.floor(left / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        x2 = max(x1 + 1, min(width, int(math.ceil(right / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        y1 = max(0, min(height - 1, int(math.floor(top / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        y2 = max(y1 + 1, min(height, int(math.ceil(bottom / SIDE_SEGMENTATION_DOWNSAMPLE))))
+        mask[y1:y2, x1:x2] = 255
+    return mask
+
+
+def _bright_in_dark_surface_context(
+    small: np.ndarray,
+    candidate: _TrenchRelativeCandidate,
+    *,
+    expected_height: float,
+    context: dict[str, Any],
+) -> tuple[np.ndarray, float] | None:
+    """Find the bright chip/surface assembly containing a candidate laser."""
+
+    height, width = small.shape
+    threshold, _unused = cv2.threshold(
+        small.astype(np.uint8),
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    bright = (small >= max(150.0, float(threshold))).astype(np.uint8)
+    left, top, right, bottom = (
+        value / SIDE_SEGMENTATION_DOWNSAMPLE
+        for value in candidate.rectangle.bounds
+    )
+    x1 = max(0, min(width - 1, int(math.floor(left))))
+    x2 = max(x1 + 1, min(width, int(math.ceil(right))))
+    y1 = max(0, min(height - 1, int(math.floor(top))))
+    y2 = max(y1 + 1, min(height, int(math.ceil(bottom))))
+    expected_offset = context["expected_surface_to_laser_top_height_ratio"]
+    offset_tolerance = context["surface_to_laser_top_ratio_tolerance"]
+    candidate_width = max(1.0, right - left)
+    horizontal_margin = max(4.0 * expected_height, 1.25 * candidate_width)
+    roi_x1 = max(0, int(math.floor(left - 0.35 * horizontal_margin)))
+    roi_x2 = min(width, int(math.ceil(right + horizontal_margin)))
+    roi_y1 = max(
+        0,
+        int(math.floor(top - (expected_offset + offset_tolerance + 0.75) * expected_height)),
+    )
+    roi_y2 = min(height, int(math.ceil(bottom + expected_height)))
+    roi = bright[roi_y1:roi_y2, roi_x1:roi_x2]
+    if not roi.size:
+        return None
+    count, local_labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        roi,
+        connectivity=8,
+    )
+    ranked: list[tuple[float, int]] = []
+    for label in range(1, count):
+        component_x = roi_x1 + int(statistics[label, cv2.CC_STAT_LEFT])
+        component_y = roi_y1 + int(statistics[label, cv2.CC_STAT_TOP])
+        component_width = int(statistics[label, cv2.CC_STAT_WIDTH])
+        component_height = int(statistics[label, cv2.CC_STAT_HEIGHT])
+        component_area = int(statistics[label, cv2.CC_STAT_AREA])
+        if component_y <= roi_y1 + 1 or component_height > 6.5 * expected_height:
+            continue
+        overlap = float(
+            np.mean(
+                local_labels[
+                    max(0, y1 - roi_y1) : min(roi.shape[0], y2 - roi_y1),
+                    max(0, x1 - roi_x1) : min(roi.shape[1], x2 - roi_x1),
+                ]
+                == label
+            )
+        )
+        if overlap < 0.18:
+            continue
+        horizon_offset = (top - float(component_y)) / expected_height
+        if horizon_offset < 0.45 or abs(horizon_offset - expected_offset) > offset_tolerance:
+            continue
+        below_top = min(height, component_y + component_height + 2)
+        below_bottom = min(
+            height,
+            below_top + max(2, int(round(0.55 * expected_height))),
+        )
+        below = small[
+            below_top:below_bottom,
+            component_x : min(width, component_x + component_width),
+        ]
+        dark_below = 0.0 if not below.size else float(np.mean(below < threshold))
+        if dark_below < 0.18:
+            continue
+        offset_fit = max(
+            0.0,
+            1.0 - abs(horizon_offset - expected_offset) / offset_tolerance,
+        )
+        density = component_area / max(1.0, float(component_width * component_height))
+        width_score = min(1.0, component_width / max(1.0, 6.0 * expected_height))
+        score = (
+            0.32 * overlap
+            + 0.24 * offset_fit
+            + 0.18 * min(1.0, dark_below / 0.65)
+            + 0.16 * min(1.0, density / 0.55)
+            + 0.10 * width_score
+        )
+        ranked.append((float(score), label))
+    if not ranked:
+        return None
+    score, label = max(ranked)
+    mask = np.zeros_like(bright, dtype=np.uint8)
+    mask[roi_y1:roi_y2, roi_x1:roi_x2] = np.where(
+        local_labels == label,
+        255,
+        0,
+    ).astype(np.uint8)
+    mask[y1:y2, x1:x2] = 255
+    return mask, score
+
+
+def _side_mask_rectangle_support(
+    mask: np.ndarray,
+    bounds: tuple[float, float, float, float],
+    *,
+    scale: int,
+) -> float:
+    """Return the horizontal fraction of a rectangle contained in cyan."""
+
+    left, top, right, bottom = bounds
+    x1 = max(0, min(mask.shape[1] - 1, int(math.floor(left / scale))))
+    x2 = max(x1 + 1, min(mask.shape[1], int(math.ceil(right / scale))))
+    y1 = max(0, min(mask.shape[0] - 1, int(math.floor(top / scale))))
+    y2 = max(y1 + 1, min(mask.shape[0], int(math.ceil(bottom / scale))))
+    columns = mask[y1:y2, x1:x2] > 0
+    if not columns.size:
+        return 0.0
+    return float(np.mean(np.mean(columns, axis=0) >= 0.50))
+
+
+def _cyan_first_chip_horizon(
+    small: np.ndarray,
+    evidence: _SideBandEvidence,
+    *,
+    expected_height: float,
+    context: dict[str, Any],
+) -> tuple[np.ndarray, float, float] | None:
+    """Find the chip/trench horizon above an independently segmented band."""
+
+    height, width = small.shape
+    scale = evidence.scale
+    left, top, right, bottom = (
+        value / scale for value in evidence.candidate.bounds
+    )
+    seed_left = max(0, min(width - 1, int(math.floor(left))))
+    seed_right = max(seed_left + 1, min(width, int(math.ceil(right))))
+    seed_top = max(1, min(height - 2, int(round(top))))
+    seed_bottom = max(seed_top + 1, min(height - 1, int(round(bottom))))
+    expected_offset = context["expected_laser_top_offset_height_ratio"]
+    offset_tolerance = context["laser_top_offset_ratio_tolerance"]
+    minimum_gap = max(0.45, expected_offset - offset_tolerance)
+    maximum_gap = expected_offset + offset_tolerance
+    first_row = max(4, int(math.floor(seed_top - maximum_gap * expected_height)))
+    last_row = min(
+        height - 5,
+        int(math.ceil(seed_top - minimum_gap * expected_height)),
+    )
+    if last_row < first_row:
+        return None
+
+    blurred = cv2.GaussianBlur(small, (0, 0), 1.0).astype(np.float32)
+    vertical_gradient = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+    positive = np.maximum(vertical_gradient, 0.0)
+    coverage = max(
+        8,
+        min(
+            width,
+            int(round(max(0.12 * width, 0.35 * (seed_right - seed_left)))),
+        ),
+    )
+    row_scores = np.mean(
+        np.partition(positive, -coverage, axis=1)[:, -coverage:],
+        axis=1,
+    )
+    rows = [
+        row
+        for row in range(first_row, last_row + 1)
+        if float(row_scores[row])
+        >= float(np.max(row_scores[max(first_row, row - 4) : min(last_row + 1, row + 5)]))
+    ]
+    rows.sort(key=lambda row: float(row_scores[row]), reverse=True)
+    gradient_floor = max(6.0, 0.08 * float(np.std(small)))
+    xs = np.arange(width, dtype=np.int32)
+    ranked: list[tuple[float, _SideReferenceLine, np.ndarray, np.ndarray]] = []
+    for row in rows[:18]:
+        line = _fit_side_reference_line(
+            vertical_gradient,
+            row,
+            expected_height=expected_height,
+            max_abs_slope=context["max_abs_slope"],
+        )
+        if line is None:
+            continue
+        line_rows = np.rint(line.y_at(xs)).astype(np.int32)
+        valid = (line_rows >= 2) & (line_rows < height - 2)
+        strengths = np.zeros(width, dtype=np.float32)
+        valid_x = xs[valid]
+        valid_y = line_rows[valid]
+        strengths[valid] = np.max(
+            positive[
+                np.clip(valid_y[:, None] + np.arange(-2, 3)[None, :], 0, height - 1),
+                valid_x[:, None],
+            ],
+            axis=1,
+        )
+        seed_strengths = strengths[seed_left:seed_right]
+        seed_support = float(np.mean(seed_strengths >= gradient_floor))
+        if seed_support < 0.25:
+            continue
+        horizon_y = float(np.median(line_rows[seed_left:seed_right]))
+        gap_ratio = (float(seed_top) - horizon_y) / expected_height
+        if not minimum_gap <= gap_ratio <= maximum_gap:
+            continue
+        gap_fit = max(
+            0.0,
+            1.0 - abs(gap_ratio - expected_offset) / max(offset_tolerance, 1e-9),
+        )
+        strength_score = min(1.0, float(np.mean(seed_strengths)) / 420.0)
+        score = (
+            0.38 * seed_support
+            + 0.27 * line.support_fraction
+            + 0.20 * strength_score
+            + 0.15 * gap_fit
+        )
+        ranked.append((float(score), line, line_rows, strengths))
+    if not ranked:
+        return None
+
+    horizon_score, _line, line_rows, strengths = max(ranked, key=lambda row: row[0])
+    threshold = max(150.0, evidence.threshold)
+    bright = (small >= threshold).astype(np.uint8)
+    band = np.zeros_like(bright)
+    pad_above = max(1, int(round(0.30 * expected_height)))
+    pad_below = max(1, int(round(0.60 * expected_height)))
+    for x in xs:
+        y1 = max(0, int(line_rows[x]) - pad_above)
+        y2 = min(height, seed_bottom + pad_below)
+        if y2 > y1:
+            band[y1:y2, x] = bright[y1:y2, x]
+    maximum_gap = max(
+        1,
+        int(math.ceil(context["max_interruption_height_ratio"] * expected_height)),
+    )
+    band = cv2.morphologyEx(
+        band,
+        cv2.MORPH_CLOSE,
+        cv2.getStructuringElement(cv2.MORPH_RECT, (maximum_gap + 1, 1)),
+    )
+    count, labels, statistics, _centroids = cv2.connectedComponentsWithStats(
+        band,
+        connectivity=8,
+    )
+    selected = np.zeros_like(band)
+    for label in range(1, count):
+        component = labels == label
+        seed_overlap = int(np.count_nonzero(component & (evidence.mask > 0)))
+        x = int(statistics[label, cv2.CC_STAT_LEFT])
+        y = int(statistics[label, cv2.CC_STAT_TOP])
+        component_width = int(statistics[label, cv2.CC_STAT_WIDTH])
+        component_height = int(statistics[label, cv2.CC_STAT_HEIGHT])
+        component_right = min(width, x + component_width)
+        local_horizon = float(np.median(line_rows[x:component_right]))
+        crosses_horizon = (
+            y <= local_horizon + pad_above
+            and y + component_height >= local_horizon - pad_above
+            and component_width >= max(4, int(round(expected_height)))
+        )
+        if seed_overlap > 0 or crosses_horizon:
+            selected[component] = 255
+    supported_horizon = strengths >= gradient_floor
+    trace_half_height = max(1, int(round(0.12 * expected_height)))
+    for x in np.flatnonzero(supported_horizon):
+        y = int(line_rows[x])
+        selected[max(0, y - trace_half_height) : min(height, y + trace_half_height + 1), x] = 255
+    selected[evidence.mask > 0] = 255
+    if int(np.count_nonzero(selected)) <= evidence.area:
+        return None
+    horizon_y = float(np.median(line_rows[seed_left:seed_right]) * scale)
+    return selected, horizon_y, float(horizon_score)
+
+
+def _cyan_first_intermediate_side_detection(
+    image: np.ndarray,
+    profile: dict[str, Any],
+    expectation: AuthorityRectangleExpectation,
+    *,
+    small_image: np.ndarray | None = None,
+) -> tuple[
+    SegmentedCyanRegion | None,
+    CyanRectangleCandidate | None,
+    str | None,
+    float,
+]:
+    """Select yellow only after a chip-horizon cyan interpretation exists."""
+
+    context = _side_context_values(profile)
+    evidence_rows = _calibrated_side_bright_band_evidence(
+        image,
+        expectation,
+        small_image=small_image,
+    )
+    if not evidence_rows:
+        return None, None, "NO_TRENCH_REFERENCE", 0.0
+    scale = SIDE_SEGMENTATION_DOWNSAMPLE
+    expected_size = (
+        max(1, image.shape[1] // scale),
+        max(1, image.shape[0] // scale),
+    )
+    if small_image is None or tuple(small_image.shape[::-1]) != expected_size:
+        small = cv2.resize(image, expected_size, interpolation=cv2.INTER_AREA)
+    else:
+        small = np.asarray(small_image, dtype=np.uint8)
+    expected_height = expectation.expected_height_px / scale
+    ranked: list[_CyanFirstSideCandidate] = []
+    unsupported: list[_CyanFirstSideCandidate] = []
+    for evidence in evidence_rows:
+        structural = _cyan_first_chip_horizon(
+            small,
+            evidence,
+            expected_height=expected_height,
+            context=context,
+        )
+        if structural is None:
+            continue
+        cyan_mask, horizon_y, horizon_score = structural
+        rectangle = refine_side_rectangle_to_intensity_edge(
+            image,
+            evidence.candidate,
+            expectation,
+        )
+        support = _side_mask_rectangle_support(
+            cyan_mask,
+            rectangle.bounds,
+            scale=scale,
+        )
+        width = rectangle.bounds[2] - rectangle.bounds[0]
+        if expectation.expected_width_px is None:
+            width_fit = min(1.0, width / max(1.0, expectation.expected_height_px))
+        else:
+            width_uncertainty = max(
+                0.40 * expectation.expected_width_px,
+                2.0 * expectation.observed_width_spread_px + 2.0 * scale,
+            )
+            width_fit = max(
+                0.0,
+                1.0 - abs(width - expectation.expected_width_px) / width_uncertainty,
+            )
+        gap_ratio = (
+            rectangle.bounds[1] - horizon_y
+        ) / expectation.expected_height_px
+        gap_fit = max(
+            0.0,
+            1.0
+            - abs(
+                gap_ratio
+                - context["expected_laser_top_offset_height_ratio"]
+            )
+            / context["laser_top_offset_ratio_tolerance"],
+        )
+        score = (
+            0.30 * horizon_score
+            + 0.18 * support
+            + 0.18 * evidence.candidate.score
+            + 0.22 * gap_fit
+            + 0.12 * width_fit
+        )
+        candidate = _CyanFirstSideCandidate(
+            cyan_mask=cyan_mask,
+            rectangle=CyanRectangleCandidate(
+                bounds=rectangle.bounds,
+                contour_index=rectangle.contour_index,
+                support_fraction=support,
+                height_error_px=rectangle.height_error_px,
+                flatness_px=rectangle.flatness_px,
+                score=float(score),
+            ),
+            horizon_y=horizon_y,
+            horizon_score=horizon_score,
+            cyan_support=support,
+            score=float(score),
+        )
+        (ranked if support >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION else unsupported).append(
+            candidate
+        )
+    candidates = ranked or unsupported
+    if not candidates:
+        return None, None, "NO_TRENCH_REFERENCE", 0.0
+    candidates.sort(key=lambda candidate: candidate.score, reverse=True)
+    selected = candidates[0]
+    contours = _mask_contours(selected.cyan_mask, scale, external_only=True)
+    if not contours:
+        return None, None, "NO_TRENCH_REFERENCE", 0.0
+    cyan = SegmentedCyanRegion(
+        contours=contours,
+        threshold=float(evidence_rows[0].threshold),
+        area_fraction=float(np.count_nonzero(selected.cyan_mask))
+        / float(selected.cyan_mask.size),
+        sampled_mask=selected.cyan_mask,
+        sample_scale=scale,
+    )
+    if not ranked:
+        return cyan, selected.rectangle, "YELLOW_UNSUPPORTED", 0.0
+    distinct = [
+        candidate
+        for candidate in candidates[1:]
+        if _rectangle_iou(candidate.rectangle.bounds, selected.rectangle.bounds) < 0.45
+    ]
+    ambiguous = bool(distinct and selected.score - distinct[0].score < 0.08)
+    status = "OK_AMBIGUOUS" if ambiguous else "OK"
+    confidence = selected.score
+    if ambiguous:
+        confidence *= max(0.35, (selected.score - distinct[0].score) / 0.08)
+    return cyan, selected.rectangle, status, float(max(0.0, min(1.0, confidence)))
+
+
+def _trench_relative_side_detection(
+    image: np.ndarray,
+    profile: dict[str, Any],
+    expectation: AuthorityRectangleExpectation,
+    *,
+    small_image: np.ndarray | None = None,
+) -> tuple[
+    SegmentedCyanRegion | None,
+    CyanRectangleCandidate | None,
+    str | None,
+    float,
+]:
+    """Detect contextual cyan and the best trench-relative side laser."""
+
+    scale = SIDE_SEGMENTATION_DOWNSAMPLE
+    expected_size = (
+        max(1, image.shape[1] // scale),
+        max(1, image.shape[0] // scale),
+    )
+    if small_image is None or tuple(small_image.shape[::-1]) != expected_size:
+        small = cv2.resize(image, expected_size, interpolation=cv2.INTER_AREA)
+    else:
+        small = np.asarray(small_image, dtype=np.uint8)
+    blurred = cv2.GaussianBlur(small, (0, 0), 1.0).astype(np.float32)
+    vertical_gradient = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+    horizontal_gradient = cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3)
+    context = _side_context_values(profile)
+    expected_height = expectation.expected_height_px / scale
+    reference_feature = context["reference_feature"]
+    semantic_fallback = False
+    semantic_surfaces: dict[_TrenchPair, _TrenchPair] = {}
+    bright_context_masks: dict[_TrenchRelativeCandidate, np.ndarray] = {}
+    if reference_feature == "bright_u_surface":
+        candidate_context = dict(context)
+        candidate_context.update(
+            {
+                "expected_pair_gap_height_ratio": context[
+                    "fallback_pair_gap_height_ratio"
+                ],
+                "pair_gap_ratio_tolerance": context[
+                    "fallback_pair_gap_ratio_tolerance"
+                ],
+                "expected_laser_top_offset_height_ratio": context[
+                    "fallback_laser_top_offset_height_ratio"
+                ],
+                "laser_top_offset_ratio_tolerance": context[
+                    "fallback_laser_top_offset_ratio_tolerance"
+                ],
+            }
+        )
+        surfaces = _detect_bright_chip_surfaces(
+            blurred,
+            expected_height=expected_height,
+            context=context,
+        )
+        lower_edges = _detect_trench_pairs(
+            blurred,
+            vertical_gradient,
+            expected_height=expected_height,
+            context=candidate_context,
+        )
+        associations = _associate_chip_surface_with_lower_edge(
+            blurred,
+            surfaces,
+            lower_edges,
+            expected_height=expected_height,
+            context=context,
+        )
+        if associations:
+            trench_pairs = tuple(edge for edge, _surface in associations)
+            semantic_surfaces = {
+                edge: surface for edge, surface in associations
+            }
+        else:
+            semantic_fallback = True
+            trench_pairs = lower_edges
+    else:
+        candidate_context = context
+        trench_pairs = _detect_trench_pairs(
+            blurred,
+            vertical_gradient,
+            expected_height=expected_height,
+            context=context,
+        )
+    if not trench_pairs:
+        return None, None, "NO_TRENCH_REFERENCE", 0.0
+    all_candidates: list[_TrenchRelativeCandidate] = []
+    for trench in trench_pairs:
+        all_candidates.extend(
+            _trench_relative_laser_candidates(
+                blurred,
+                vertical_gradient,
+                horizontal_gradient,
+                trench,
+                expectation=expectation,
+                context=candidate_context,
+                scale=scale,
+            )
+        )
+    if reference_feature == "bright_in_dark_surface" and all_candidates:
+        contextual_candidates: list[_TrenchRelativeCandidate] = []
+        for candidate in all_candidates:
+            contextual = _bright_in_dark_surface_context(
+                blurred,
+                candidate,
+                expected_height=expected_height,
+                context=context,
+            )
+            if contextual is None:
+                contextual_candidates.append(candidate)
+                continue
+            contextual_mask, contextual_score = contextual
+            combined_score = 0.74 * candidate.score + 0.26 * contextual_score
+            enhanced = _TrenchRelativeCandidate(
+                rectangle=CyanRectangleCandidate(
+                    bounds=candidate.rectangle.bounds,
+                    contour_index=candidate.rectangle.contour_index,
+                    support_fraction=candidate.rectangle.support_fraction,
+                    height_error_px=candidate.rectangle.height_error_px,
+                    flatness_px=candidate.rectangle.flatness_px,
+                    score=float(combined_score),
+                ),
+                trench=candidate.trench,
+                offset_ratio=candidate.offset_ratio,
+                context_score=float(contextual_score),
+                score=float(combined_score),
+            )
+            contextual_candidates.append(enhanced)
+            bright_context_masks[enhanced] = contextual_mask
+        all_candidates = contextual_candidates
+    all_candidates.sort(key=lambda candidate: candidate.score, reverse=True)
+    selected = all_candidates[0] if all_candidates else None
+    if (
+        reference_feature == "bright_in_dark_surface"
+        and selected is not None
+        and selected not in bright_context_masks
+    ):
+        semantic_fallback = True
+    winning_trench = selected.trench if selected is not None else trench_pairs[0]
+    related = tuple(
+        candidate
+        for candidate in all_candidates
+        if candidate.trench == winning_trench
+        and (selected is None or candidate.score >= 0.78 * selected.score)
+    )
+    maximum_gap = max(
+        1,
+        int(
+            math.ceil(
+                candidate_context["max_interruption_height_ratio"] * expected_height
+            )
+        ),
+    )
+    winning_surface = semantic_surfaces.get(winning_trench)
+    selected_context_mask = None if selected is None else bright_context_masks.get(selected)
+    if selected_context_mask is not None:
+        cyan_mask = selected_context_mask
+    elif winning_surface is not None:
+        cyan_mask = _bright_chip_context_mask(
+            blurred,
+            winning_surface,
+            candidates=related[:6],
+            expected_height=expected_height,
+            maximum_gap=maximum_gap,
+        )
+    else:
+        cyan_mask = _trench_context_mask(
+            blurred,
+            winning_trench,
+            candidates=related[:6],
+            maximum_gap=maximum_gap,
+        )
+    contours = _mask_contours(cyan_mask, scale, external_only=True)
+    if not contours:
+        return None, None, "NO_TRENCH_REFERENCE", 0.0
+    threshold, _unused = cv2.threshold(
+        blurred.astype(np.uint8),
+        0,
+        255,
+        cv2.THRESH_BINARY + cv2.THRESH_OTSU,
+    )
+    cyan = SegmentedCyanRegion(
+        contours=contours,
+        threshold=float(threshold),
+        area_fraction=float(np.count_nonzero(cyan_mask)) / float(cyan_mask.size),
+        sampled_mask=cyan_mask,
+        sample_scale=scale,
+    )
+    if selected is None:
+        return cyan, None, "NO_YELLOW", 0.0
+    rectangle = refine_side_rectangle_to_intensity_edge(
+        image,
+        selected.rectangle,
+        expectation,
+    )
+    distinct = [
+        candidate
+        for candidate in all_candidates[1:]
+        if _rectangle_iou(candidate.rectangle.bounds, selected.rectangle.bounds) < 0.45
+    ]
+    ambiguous = semantic_fallback or bool(
+        distinct and selected.score - distinct[0].score < 0.08
+    )
+    status = "OK_AMBIGUOUS" if ambiguous else "OK"
+    confidence = selected.score
+    if ambiguous:
+        confidence *= max(0.35, (selected.score - distinct[0].score) / 0.08)
+    return cyan, rectangle, status, float(max(0.0, min(1.0, confidence)))
 
 
 def segment_cyan_region(
@@ -1638,6 +3199,80 @@ def validate_lab_step_profile_document(
             or not set(search_prior).issubset({"kind", "hard_crop", "rationale"})
         ):
             raise ValueError(f"spatial candidate prior is forbidden: {task_id}")
+        if profile.get("detector_method") in {
+            "trench_relative_side_rectangle_v1",
+            "cyan_first_chip_horizon_side_rectangle_v2",
+        }:
+            context = profile.get("side_context") or {}
+            required_context = {
+                "reference_feature",
+                "expected_pair_gap_height_ratio",
+                "pair_gap_ratio_tolerance",
+                "expected_laser_top_offset_height_ratio",
+                "laser_top_offset_ratio_tolerance",
+                "max_abs_slope",
+                "max_interruption_height_ratio",
+            }
+            reference_feature = context.get("reference_feature")
+            if reference_feature == "bright_u_surface":
+                required_context.update(
+                    {
+                        "fallback_pair_gap_height_ratio",
+                        "fallback_pair_gap_ratio_tolerance",
+                        "fallback_laser_top_offset_height_ratio",
+                        "fallback_laser_top_offset_ratio_tolerance",
+                        "expected_surface_to_lower_edge_height_ratio",
+                        "surface_to_lower_edge_ratio_tolerance",
+                    }
+                )
+            elif reference_feature == "bright_in_dark_surface":
+                required_context.update(
+                    {
+                        "expected_surface_to_laser_top_height_ratio",
+                        "surface_to_laser_top_ratio_tolerance",
+                    }
+                )
+            if (
+                profile.get("target_kind") != "rectangle"
+                or profile.get("view") != "side"
+                or reference_feature
+                not in {
+                    "edge_pair",
+                    "bright_u_surface",
+                    "bright_in_dark_surface",
+                    "cyan_chip_horizon",
+                }
+                or set(context) != required_context
+            ):
+                raise ValueError(f"invalid trench-relative side context: {task_id}")
+            numeric = {
+                key: float(context[key])
+                for key in required_context
+                if key != "reference_feature"
+            }
+            if (
+                not all(math.isfinite(value) and value > 0.0 for value in numeric.values())
+                or numeric["pair_gap_ratio_tolerance"]
+                >= numeric["expected_pair_gap_height_ratio"]
+                or numeric["laser_top_offset_ratio_tolerance"]
+                >= numeric["expected_laser_top_offset_height_ratio"]
+                or numeric["max_abs_slope"] > 0.10
+            ):
+                raise ValueError(f"unsafe trench-relative side context: {task_id}")
+            if reference_feature == "bright_u_surface" and (
+                numeric["fallback_pair_gap_ratio_tolerance"]
+                >= numeric["fallback_pair_gap_height_ratio"]
+                or numeric["fallback_laser_top_offset_ratio_tolerance"]
+                >= numeric["fallback_laser_top_offset_height_ratio"]
+                or numeric["surface_to_lower_edge_ratio_tolerance"]
+                >= numeric["expected_surface_to_lower_edge_height_ratio"]
+            ):
+                raise ValueError(f"unsafe bright-U fallback context: {task_id}")
+            if reference_feature == "bright_in_dark_surface" and (
+                numeric["surface_to_laser_top_ratio_tolerance"]
+                >= numeric["expected_surface_to_laser_top_height_ratio"]
+            ):
+                raise ValueError(f"unsafe bright-in-dark context: {task_id}")
         if profile.get("target_kind") == "ball":
             descriptor = profile.get("context_descriptor") or {}
             vector = descriptor.get("vector") or ()
@@ -1650,6 +3285,34 @@ def validate_lab_step_profile_document(
                 or not all(math.isfinite(float(value)) for value in vector)
             ):
                 raise ValueError(f"invalid location-free ball context: {task_id}")
+            accumulator_thresholds = profile.get("hough_accumulator_thresholds")
+            sensitive_method = (
+                profile.get("detector_method")
+                == "radial_gradient_large_sensitive_v2"
+            )
+            parsed_accumulator_thresholds: tuple[float, ...] = ()
+            if isinstance(accumulator_thresholds, list):
+                try:
+                    parsed_accumulator_thresholds = tuple(
+                        float(value) for value in accumulator_thresholds
+                    )
+                except (TypeError, ValueError):
+                    parsed_accumulator_thresholds = ()
+            if sensitive_method:
+                if (
+                    profile.get("view") != "side"
+                    or float(profile.get("expected_radius_px", 0.0)) < 150.0
+                    or len(parsed_accumulator_thresholds) < 2
+                    or len(set(parsed_accumulator_thresholds))
+                    != len(parsed_accumulator_thresholds)
+                    or not all(
+                        math.isfinite(value) and 4.0 <= value <= 100.0
+                        for value in parsed_accumulator_thresholds
+                    )
+                ):
+                    raise ValueError(f"invalid sensitive ball candidates: {task_id}")
+            elif accumulator_thresholds is not None:
+                raise ValueError(f"unexpected Hough threshold override: {task_id}")
     return {str(key): dict(value) for key, value in profiles.items()}
 
 
@@ -1900,9 +3563,36 @@ def _rectangle_component_candidates(
     image: np.ndarray,
     profile: dict[str, Any],
     preprocessed: LabPreprocessedImage | None = None,
-) -> tuple[SegmentedCyanRegion | None, CyanRectangleCandidate | None, int | None]:
+) -> tuple[
+    SegmentedCyanRegion | None,
+    CyanRectangleCandidate | None,
+    int | None,
+    str | None,
+    float | None,
+]:
     expectation = _expectation_from_lab_profile(profile)
     if profile["view"] == "side":
+        if (
+            profile.get("detector_method")
+            == "cyan_first_chip_horizon_side_rectangle_v2"
+        ):
+            cyan, candidate, status, confidence = (
+                _cyan_first_intermediate_side_detection(
+                    image,
+                    profile,
+                    expectation,
+                    small_image=None if preprocessed is None else preprocessed.small,
+                )
+            )
+            return cyan, candidate, 1 if cyan is not None else None, status, confidence
+        if profile.get("detector_method") == "trench_relative_side_rectangle_v1":
+            cyan, candidate, status, confidence = _trench_relative_side_detection(
+                image,
+                profile,
+                expectation,
+                small_image=None if preprocessed is None else preprocessed.small,
+            )
+            return cyan, candidate, 1 if cyan is not None else None, status, confidence
         cyan = segment_cyan_region(
             image,
             "bright",
@@ -1911,7 +3601,7 @@ def _rectangle_component_candidates(
             small_image=None if preprocessed is None else preprocessed.small,
         )
         if cyan is None:
-            return None, None, None
+            return None, None, None, None, None
         candidates = cyan_rectangle_candidates(
             cyan.contours,
             expectation=expectation,
@@ -1927,7 +3617,7 @@ def _rectangle_component_candidates(
                 candidate,
                 expectation,
             )
-        return cyan, candidate, 1
+        return cyan, candidate, 1, None, None
 
     mask, threshold, scale = _scaled_adaptive_mask(image, "dark")
     small = cv2.resize(
@@ -2018,10 +3708,10 @@ def _rectangle_component_candidates(
                 candidate,
                 expectation,
             )
-            return cyan, candidate, area_rank
+            return cyan, candidate, area_rank, None, None
     if fallback is None:
-        return None, None, None
-    return fallback[0], None, fallback[1]
+        return None, None, None, None, None
+    return fallback[0], None, fallback[1], None, None
 
 
 def ball_context_descriptor(
@@ -2140,29 +3830,38 @@ def _enumerate_ball_candidates(
     expected_radius = float(profile["expected_radius_px"])
     scale = preprocessed.scale
     sample_radius = expected_radius / scale
-    param2 = 16.0 if expected_radius < 130.0 else 20.0
-    raw_hough = None
+    default_accumulator_threshold = 16.0 if expected_radius < 130.0 else 20.0
+    accumulator_thresholds = tuple(
+        float(value)
+        for value in profile.get(
+            "hough_accumulator_thresholds",
+            (default_accumulator_threshold,),
+        )
+    )
+    raw_hough_rows: list[np.ndarray] = []
     if (
         profile["view"] == "side"
         or expected_radius >= 150.0
         or bool(profile.get("use_hough_candidates", False))
     ):
-        raw_hough = cv2.HoughCircles(
-            preprocessed.enhanced,
-            cv2.HOUGH_GRADIENT,
-            dp=1.0,
-            minDist=max(8.0, 0.65 * sample_radius),
-            param1=80.0,
-            param2=param2,
-            minRadius=max(3, int(math.floor(0.48 * sample_radius))),
-            maxRadius=max(4, int(math.ceil(1.52 * sample_radius))),
-        )
+        for accumulator_threshold in accumulator_thresholds:
+            raw_hough = cv2.HoughCircles(
+                preprocessed.enhanced,
+                cv2.HOUGH_GRADIENT,
+                dp=1.0,
+                minDist=max(8.0, 0.65 * sample_radius),
+                param1=80.0,
+                param2=accumulator_threshold,
+                minRadius=max(3, int(math.floor(0.48 * sample_radius))),
+                maxRadius=max(4, int(math.ceil(1.52 * sample_radius))),
+            )
+            if raw_hough is not None:
+                raw_hough_rows.extend(raw_hough[0][:48])
     raw_candidates: list[tuple[float, float, float]] = []
-    if raw_hough is not None:
-        raw_candidates.extend(
-            (float(x * scale), float(y * scale), float(radius * scale))
-            for x, y, radius in raw_hough[0][:48]
-        )
+    raw_candidates.extend(
+        (float(x * scale), float(y * scale), float(radius * scale))
+        for x, y, radius in raw_hough_rows
+    )
 
     _threshold, bright = cv2.threshold(
         cv2.GaussianBlur(preprocessed.small, (0, 0), 1.0),
@@ -2493,15 +4192,20 @@ def detect_lab_target(
         )
 
     if profile["target_kind"] == "rectangle":
-        cyan, candidate, area_rank = _rectangle_component_candidates(
+        cyan, candidate, area_rank, status_hint, confidence_hint = (
+            _rectangle_component_candidates(
             prepared.image,
             profile,
             prepared,
+            )
         )
         elapsed = (time.perf_counter() - started) * 1000.0
         if cyan is None:
             return _empty_lab_result(
-                str(task_id), "NO_CYAN", profile=profile, elapsed_ms=elapsed
+                str(task_id),
+                status_hint or "NO_CYAN",
+                profile=profile,
+                elapsed_ms=elapsed,
             )
         yellow = None
         status = "NO_YELLOW"
@@ -2517,12 +4221,19 @@ def detect_lab_target(
                 float(profile["observed_height_spread_px"]) + cyan.sample_scale,
             )
             geometry_confidence = max(0.0, 1.0 - geometry_error / uncertainty)
-            confidence = float(support * geometry_confidence)
-            status = (
-                "OK"
-                if support >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
-                else "YELLOW_UNSUPPORTED"
-            )
+            if status_hint is not None:
+                confidence = float(confidence_hint or 0.0)
+                status = status_hint
+            else:
+                confidence = float(support * geometry_confidence)
+                status = (
+                    "OK"
+                    if support >= CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+                    else "YELLOW_UNSUPPORTED"
+                )
+        elif status_hint is not None:
+            status = status_hint
+            confidence = float(confidence_hint or 0.0)
         return LabCyanYellowResult(
             task_id=str(task_id),
             source_capture_id=str(profile["source_capture_id"]),

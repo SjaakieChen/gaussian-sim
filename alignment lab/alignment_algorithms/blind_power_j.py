@@ -160,7 +160,10 @@ class BlindPowerJAlgorithm:
             final_poses=device.current_poses(),
             final_reading=best_reading,
             move_history=device.move_history(),
-            message="Blind power-only local quadratic/J step using lens x/y coordinates and power.",
+            message=(
+                "Blind power-only local quadratic/J step using Machine Z/Y "
+                "transverse coordinates and power."
+            ),
         )
 
     def _optimize_axis_pair(self, device: AlignmentDevice, axis: str, step: float) -> PowerReading:
@@ -315,4 +318,3 @@ class BlindPowerJAlgorithm:
         if largest > self.max_correction:
             offset = offset * (self.max_correction / largest)
         return (float(offset[0]), float(offset[1]))
-

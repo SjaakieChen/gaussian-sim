@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alignment Lab optimization report</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#f4f6f8;color:#18212b}main{max-width:1200px;margin:auto;padding:28px}
+h1{margin-bottom:6px}p{max-width:900px;line-height:1.55}.lead{font-size:1.08rem}figure{margin:28px 0;background:white;padding:14px;box-shadow:0 1px 5px #0002}
+img{display:block;width:100%;height:auto}figcaption{margin-top:8px;color:#53606d;font-size:.9rem}a{color:#005ea8}
+.decision{background:#eaf4ff;border-left:5px solid #2676b8;padding:14px 18px;margin:20px 0;max-width:900px}code{background:#e8edf2;padding:1px 4px}
+</style></head><body><main><h1>Alignment Lab optimization: step-halving and stopping</h1>
+<p class="lead">Graph-first offline comparison of seven optimization policies on the repository's default two-ball-lens power hill.</p>
+<div class="decision"><strong>Speed/robustness choice:</strong> the hybrid buys quadratic corners only after its cheap pattern block is inconclusive. In the strongest simulated stress condition, full quadratic trust was most robust.</div>
+<figure><img src="07_efficiency_vs_robustness.png" alt="07_efficiency_vs_robustness.png"><figcaption>07 efficiency vs robustness</figcaption></figure>
+<figure><img src="01_native_zy_slices.png" alt="01_native_zy_slices.png"><figcaption>01 native zy slices</figcaption></figure>
+<figure><img src="02_principal_mode_slices.png" alt="02_principal_mode_slices.png"><figcaption>02 principal mode slices</figcaption></figure>
+<figure><img src="03_eigenmode_profiles.png" alt="03_eigenmode_profiles.png"><figcaption>03 eigenmode profiles</figcaption></figure>
+<figure><img src="04_starting_situations.png" alt="04_starting_situations.png"><figcaption>04 starting situations</figcaption></figure>
+<figure><img src="05_representative_power_histories.png" alt="05_representative_power_histories.png"><figcaption>05 representative power histories</figcaption></figure>
+<figure><img src="06_representative_step_histories.png" alt="06_representative_step_histories.png"><figcaption>06 representative step histories</figcaption></figure>
+<figure><img src="08_final_power_distributions.png" alt="08_final_power_distributions.png"><figcaption>08 final power distributions</figcaption></figure>
+<figure><img src="09_premature_stop_heatmaps.png" alt="09_premature_stop_heatmaps.png"><figcaption>09 premature stop heatmaps</figcaption></figure>
+<figure><img src="10_halving_and_stop_cost.png" alt="10_halving_and_stop_cost.png"><figcaption>10 halving and stop cost</figcaption></figure>
+<figure><img src="11_modal_optimization_paths.png" alt="11_modal_optimization_paths.png"><figcaption>11 modal optimization paths</figcaption></figure>
+<p>Full numerical interpretation, assumptions, result tables, and links to raw data are in <a href="REPORT.md">REPORT.md</a>.</p>
+</main></body></html>

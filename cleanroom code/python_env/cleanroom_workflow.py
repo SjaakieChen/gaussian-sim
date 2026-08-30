@@ -507,7 +507,7 @@ def _camera_only_position(position_id: str, label: str, *, exposure: float = 109
 DEFAULT_CLEANROOM_DATA: JsonDict = {
     "schema_version": SCHEMA_VERSION,
     "description": (
-        "Migration V20 canonical R/B cleanroom source data. Position 1.1 and 5.1 are the "
+        "Migration V21 canonical R/B cleanroom source data. Position 1.1 and 5.1 are the "
         "operator-trusted Ball 1 and Ball 2 calibration coordinates; 2.1 and 6.1 "
         "are the operator-trusted chip-entry coordinates. Historical workflow "
         "logic is not inherited."
@@ -2118,6 +2118,55 @@ def pair_provenance(memory: JsonDict, capture_id: str) -> list[JsonDict]:
         }
         for item in ordered
     ]
+
+
+def provenance_identity_by_capture(value: Any) -> dict[str, tuple[int, str]]:
+    """Return an exact capture/revision/hash identity map for provenance lists."""
+
+    if not isinstance(value, list):
+        return {}
+    identities: dict[str, tuple[int, str]] = {}
+    for raw in value:
+        item = as_dict(raw)
+        capture_id = str(item.get("capture_id") or "").strip()
+        image_hash = str(item.get("source_image_sha256") or "").strip()
+        try:
+            revision = int(item.get("revision") or 0)
+        except (TypeError, ValueError):
+            return {}
+        if not capture_id or revision <= 0 or not image_hash or capture_id in identities:
+            return {}
+        identities[capture_id] = (revision, image_hash)
+    return identities
+
+
+def camera_plan_source_identity(plan: JsonDict) -> dict[str, tuple[int, str]]:
+    """Read the complete R/B source identity frozen into a camera plan."""
+
+    raw_capture_ids = plan.get("source_capture_ids")
+    revisions = as_dict(plan.get("source_capture_revisions"))
+    hashes = as_dict(plan.get("source_image_sha256_by_capture"))
+    if not isinstance(raw_capture_ids, list):
+        return {}
+    capture_ids = [str(value or "").strip() for value in raw_capture_ids]
+    if (
+        not capture_ids
+        or any(not capture_id for capture_id in capture_ids)
+        or len(capture_ids) != len(set(capture_ids))
+        or set(revisions) != set(capture_ids)
+        or set(hashes) != set(capture_ids)
+    ):
+        return {}
+    return provenance_identity_by_capture(
+        [
+            {
+                "capture_id": capture_id,
+                "revision": revisions[capture_id],
+                "source_image_sha256": hashes[capture_id],
+            }
+            for capture_id in capture_ids
+        ]
+    )
 
 
 def image_dimensions_payload(image_path: str, session: JsonDict) -> JsonDict:
@@ -4579,16 +4628,23 @@ def next_camera_center_move(params: JsonDict) -> JsonDict:
         raise ValueError(f"camera-centering plan for {destination_capture_id} is stale")
     if str(plan.get("source_image_sha256") or "") != required_text(source_record, "source_image_sha256"):
         raise ValueError(f"camera-centering plan for {destination_capture_id} has a stale image binding")
-    paired = as_dict(plan.get("paired_top_source"))
+    expected_source_pair = provenance_identity_by_capture(
+        pair_provenance(memory, expected_source)
+    )
+    planned_source_pair = camera_plan_source_identity(plan)
+    if planned_source_pair != expected_source_pair:
+        raise ValueError(
+            f"camera-centering plan for {destination_capture_id} has a stale R/B source binding"
+        )
     if expected_source in SPLIT_COARSE_CAMERA_CENTERING_SOURCE_IDS:
         paired_capture_id = COARSE_TOP_CAPTURE_BY_SIDE_SOURCE[expected_source]
-        paired_record = recorded_capture(memory, paired_capture_id)
-        if (
-            str(paired.get("capture_id") or "") != paired_capture_id
-            or int(paired.get("revision") or 0) != int(paired_record.get("revision") or 0)
-            or str(paired.get("source_image_sha256") or "")
-            != required_text(paired_record, "source_image_sha256")
-        ):
+        expected_paired_top = provenance_identity_by_capture(
+            pair_provenance(memory, paired_capture_id)
+        )
+        planned_paired_top = provenance_identity_by_capture(
+            plan.get("paired_top_source")
+        )
+        if planned_paired_top != expected_paired_top:
             raise ValueError(
                 f"camera-centering plan for {destination_capture_id} has a stale paired top binding"
             )

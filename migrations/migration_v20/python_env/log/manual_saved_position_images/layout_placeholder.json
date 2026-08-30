@@ -3,6 +3,7 @@
   "evidence": false,
   "folder_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>",
   "image_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/image.bmp",
+  "manual_save_contract_version": 2,
   "metadata_template_relative_to_python_env": "log/manual_saved_position_images/<save_label>/copy_###_<timestamp>/metadata.json",
   "record_type": "cleanroom_manual_archive_layout_placeholder",
   "save_labels": [
@@ -23,6 +24,8 @@
     "4.1.2B",
     "4.1.3R",
     "4.1.4B",
+    "5.0",
+    "5.1",
     "6.1.1R",
     "6.1.1B",
     "6.1.2R",
@@ -38,8 +41,6 @@
     "8.1.2B",
     "8.1.3R",
     "8.1.4B",
-    "5.0",
-    "5.1",
     "9.0"
   ],
   "schema_version": 3

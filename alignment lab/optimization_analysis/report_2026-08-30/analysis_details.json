@@ -1,0 +1,5184 @@
+{
+  "model": {
+    "peak_power_mw": 77.48543498814024,
+    "axes": [
+      "Z1",
+      "Y1",
+      "Z2",
+      "Y2"
+    ],
+    "alignment_lab_internal_to_machine_axes": {
+      "z": "X",
+      "x": "Z",
+      "y": "Y"
+    },
+    "log_power_hessian_per_um2": [
+      [
+        -1.3061100577530214,
+        0.0,
+        -1.2936483698444468,
+        0.0
+      ],
+      [
+        0.0,
+        -0.24816936856843688,
+        0.0,
+        -0.2343446116203566
+      ],
+      [
+        -1.2936483698444468,
+        0.0,
+        -1.284514018918699,
+        0.0
+      ],
+      [
+        0.0,
+        -0.2343446116203566,
+        0.0,
+        -0.2382692383447047
+      ]
+    ],
+    "eigenvalues_per_um2": [
+      -2.5890054726643057,
+      -0.4776161894002785,
+      -0.008822417512863195,
+      -0.0016186040074150391
+    ],
+    "eigenvectors": [
+      [
+        -0.710051639015255,
+        1.0211192087348285e-16,
+        -5.405845149119343e-15,
+        0.7041496076344501
+      ],
+      [
+        0.0,
+        0.7145342209379042,
+        -0.6996004910723421,
+        -5.440092820663267e-15
+      ],
+      [
+        -0.7041496076344501,
+        -1.1102230246251565e-16,
+        5.440092820663267e-15,
+        -0.710051639015255
+      ],
+      [
+        3.3628795469573984e-18,
+        0.6996004910723421,
+        0.7145342209379042,
+        5.387507965854041e-15
+      ]
+    ],
+    "mode_labels": [
+      "Z common",
+      "Y common",
+      "Y differential",
+      "Z differential"
+    ]
+  },
+  "assumptions": {
+    "frames_per_sample": 2,
+    "initial_step_um": 1.0,
+    "minimum_step_um": 0.25,
+    "target_power_fraction": 0.99,
+    "conditions": {
+      "ideal": {
+        "noise_fraction": 0.0,
+        "drift_per_100_frames": 0.0
+      },
+      "noise_0p1": {
+        "noise_fraction": 0.001,
+        "drift_per_100_frames": 0.0
+      },
+      "noise_0p5_drift": {
+        "noise_fraction": 0.005,
+        "drift_per_100_frames": 0.005
+      }
+    },
+    "monte_carlo_trials_per_scenario_condition": 8
+  },
+  "representative_histories": [
+    {
+      "algorithm": "full_grid_81",
+      "algorithm_label": "Complete 81-cell grid",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        1.4312258647895604,
+        -0.6029129150311011,
+        -1.3976573789169915,
+        0.44501903143171195
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.989660915044042,
+      "success": false,
+      "samples": 412,
+      "frames": 824,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "complete grid found no candidate above the drift/noise threshold",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8675587422845066,
+          "step_um": 1.0,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 330,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8709659149083404,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 496,
+          "true_fraction": 0.989660915044042,
+          "observed_fraction": 1.0156040021942925,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.6029129150311011,
+            -1.3976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 660,
+          "true_fraction": 0.989660915044042,
+          "observed_fraction": 1.0200122169610908,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.6029129150311011,
+            -1.3976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 824,
+          "true_fraction": 0.989660915044042,
+          "observed_fraction": 1.0273295694555844,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.6029129150311011,
+            -1.3976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved stop: complete grid found no candidate above the drift/noise threshold"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_eager",
+      "algorithm_label": "Pattern: eager halve/stop",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        1.4312258647895604,
+        -0.10291291503110112,
+        -1.3976573789169915,
+        -0.05498096856828805
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9924578374401912,
+      "success": true,
+      "samples": 109,
+      "frames": 218,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "pattern block found no confirmed gain",
+      "first_target_frame": 134,
+      "wasted_frames_after_target": 84,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 42,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8594793187408729,
+          "step_um": 1.0,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 82,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8631858544570958,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 108,
+          "true_fraction": 0.9814288853289584,
+          "observed_fraction": 0.9884859898454565,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 134,
+          "true_fraction": 0.9924578374401912,
+          "observed_fraction": 0.9966539896365596,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            -0.05498096856828805
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 176,
+          "true_fraction": 0.9924578374401912,
+          "observed_fraction": 0.9983396399203699,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            -0.05498096856828805
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 218,
+          "true_fraction": 0.9924578374401912,
+          "observed_fraction": 1.0025855728562363,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            -0.05498096856828805
+          ],
+          "event": "approved stop: pattern block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_confidence",
+      "algorithm_label": "Pattern: confidence guarded",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        1.4312258647895604,
+        -0.10291291503110112,
+        -1.3976573789169915,
+        0.19501903143171195
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9943039622517357,
+      "success": true,
+      "samples": 138,
+      "frames": 276,
+      "accepted_moves": 4,
+      "halvings": 2,
+      "stop_reason": "minimum-step candidate/centre guard found no significant gain",
+      "first_target_frame": 134,
+      "wasted_frames_after_target": 142,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 42,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8591981153297318,
+          "step_um": 1.0,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 82,
+          "true_fraction": 0.8596639513477827,
+          "observed_fraction": 0.8624321612179802,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.8976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 108,
+          "true_fraction": 0.9814288853289584,
+          "observed_fraction": 0.9861948058538369,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            0.44501903143171195
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 134,
+          "true_fraction": 0.9924578374401912,
+          "observed_fraction": 0.9985686276126119,
+          "step_um": 0.5,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            -0.05498096856828805
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 180,
+          "true_fraction": 0.9924578374401912,
+          "observed_fraction": 0.9983570413437315,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            -0.05498096856828805
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 226,
+          "true_fraction": 0.9943039622517357,
+          "observed_fraction": 1.0053826186078019,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            0.19501903143171195
+          ],
+          "event": "approved move: borderline pattern candidate confirmed by targeted repeats"
+        },
+        {
+          "frame_number": 276,
+          "true_fraction": 0.9943039622517357,
+          "observed_fraction": 1.0066567651636034,
+          "step_um": 0.25,
+          "x_um": [
+            1.4312258647895604,
+            -0.10291291503110112,
+            -1.3976573789169915,
+            0.19501903143171195
+          ],
+          "event": "approved stop: minimum-step candidate/centre guard found no significant gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "hybrid_pattern_quadratic",
+      "algorithm_label": "Hybrid pattern then quadratic",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        -0.08560412123795358,
+        0.12025748606117281,
+        0.09601204376794037,
+        -0.15922760629464627
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9995987916464588,
+      "success": true,
+      "samples": 130,
+      "frames": 260,
+      "accepted_moves": 1,
+      "halvings": 2,
+      "stop_reason": "hybrid quadratic block and minimum-step guard found no gain",
+      "first_target_frame": 64,
+      "wasted_frames_after_target": 196,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 24,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8534370120654926,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 64,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0026897269931325,
+          "step_um": 1.0,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 88,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0024647570674992,
+          "step_um": 1.0,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 128,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0038965471859385,
+          "step_um": 0.5,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0031757981509024,
+          "step_um": 0.5,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 192,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0086042316101056,
+          "step_um": 0.25,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 216,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.0128601860682946,
+          "step_um": 0.25,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 260,
+          "true_fraction": 0.9995987916464588,
+          "observed_fraction": 1.012984602177288,
+          "step_um": 0.25,
+          "x_um": [
+            -0.08560412123795358,
+            0.12025748606117281,
+            0.09601204376794037,
+            -0.15922760629464627
+          ],
+          "event": "approved stop: hybrid quadratic block and minimum-step guard found no gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "spsa",
+      "algorithm_label": "SPSA paired gradient",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        0.6261659935599864,
+        0.6470870849688989,
+        -0.7049492505178773,
+        -0.804980968568288
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9887881846247583,
+      "success": false,
+      "samples": 50,
+      "frames": 100,
+      "accepted_moves": 1,
+      "halvings": 2,
+      "stop_reason": "SPSA update found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 20,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8541600817048212,
+          "step_um": 0.5,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 40,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8583589273473569,
+          "step_um": 0.25,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 60,
+          "true_fraction": 0.9887881846247583,
+          "observed_fraction": 0.9914372259251696,
+          "step_um": 0.25,
+          "x_um": [
+            0.6261659935599864,
+            0.6470870849688989,
+            -0.7049492505178773,
+            -0.804980968568288
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 80,
+          "true_fraction": 0.9887881846247583,
+          "observed_fraction": 0.9912762769540413,
+          "step_um": 0.25,
+          "x_um": [
+            0.6261659935599864,
+            0.6470870849688989,
+            -0.7049492505178773,
+            -0.804980968568288
+          ],
+          "event": "approved repeat: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 100,
+          "true_fraction": 0.9887881846247583,
+          "observed_fraction": 0.9923140387591458,
+          "step_um": 0.25,
+          "x_um": [
+            0.6261659935599864,
+            0.6470870849688989,
+            -0.7049492505178773,
+            -0.804980968568288
+          ],
+          "event": "approved stop: SPSA update found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "quadratic_trust",
+      "algorithm_label": "Quadratic trust region",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        0.9174723632171776,
+        0.05004246710529692,
+        -0.8434375994628021,
+        -0.05492014086425545
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9944482950019249,
+      "success": true,
+      "samples": 140,
+      "frames": 280,
+      "accepted_moves": 1,
+      "halvings": 2,
+      "stop_reason": "quadratic trust-region block found no confirmed gain",
+      "first_target_frame": 56,
+      "wasted_frames_after_target": 224,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 56,
+          "true_fraction": 0.9944482950019249,
+          "observed_fraction": 0.9970254941453333,
+          "step_um": 1.0,
+          "x_um": [
+            0.9174723632171776,
+            0.05004246710529692,
+            -0.8434375994628021,
+            -0.05492014086425545
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9944482950019249,
+          "observed_fraction": 0.9990714552123809,
+          "step_um": 0.5,
+          "x_um": [
+            0.9174723632171776,
+            0.05004246710529692,
+            -0.8434375994628021,
+            -0.05492014086425545
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.9944482950019249,
+          "observed_fraction": 1.001440971218643,
+          "step_um": 0.25,
+          "x_um": [
+            0.9174723632171776,
+            0.05004246710529692,
+            -0.8434375994628021,
+            -0.05492014086425545
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.9944482950019249,
+          "observed_fraction": 1.0051473012870633,
+          "step_um": 0.25,
+          "x_um": [
+            0.9174723632171776,
+            0.05004246710529692,
+            -0.8434375994628021,
+            -0.05492014086425545
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9944482950019249,
+          "observed_fraction": 1.0083443461618604,
+          "step_um": 0.25,
+          "x_um": [
+            0.9174723632171776,
+            0.05004246710529692,
+            -0.8434375994628021,
+            -0.05492014086425545
+          ],
+          "event": "approved stop: quadratic trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "bayesian_trust",
+      "algorithm_label": "Bayesian trust region",
+      "scenario": "near_peak",
+      "scenario_label": "Near peak",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.43122586478956026,
+        0.8970870849688989,
+        -0.8976573789169915,
+        -0.554980968568288
+      ],
+      "final_um": [
+        0.3076952869845151,
+        -0.019228086545042433,
+        -0.27312177317788094,
+        -0.007460072555196873
+      ],
+      "initial_true_fraction": 0.8537804697394816,
+      "final_true_fraction": 0.9988921024055238,
+      "success": true,
+      "samples": 133,
+      "frames": 266,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "Bayesian trust-region block found no confirmed gain",
+      "first_target_frame": 114,
+      "wasted_frames_after_target": 152,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8537804697394816,
+          "observed_fraction": 0.8537804697394816,
+          "step_um": 1.0,
+          "x_um": [
+            0.43122586478956026,
+            0.8970870849688989,
+            -0.8976573789169915,
+            -0.554980968568288
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 38,
+          "true_fraction": 0.9895969841718913,
+          "observed_fraction": 0.9930629793142489,
+          "step_um": 1.0,
+          "x_um": [
+            0.39510137148687996,
+            -0.07422827253043074,
+            -0.27560129430441216,
+            0.14071630045390582
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 76,
+          "true_fraction": 0.9895969841718913,
+          "observed_fraction": 0.9928601090278303,
+          "step_um": 0.5,
+          "x_um": [
+            0.39510137148687996,
+            -0.07422827253043074,
+            -0.27560129430441216,
+            0.14071630045390582
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 114,
+          "true_fraction": 0.9973882392674494,
+          "observed_fraction": 1.0033057028206256,
+          "step_um": 0.5,
+          "x_um": [
+            0.3089758160432403,
+            -0.2618639233325909,
+            -0.36242984191700633,
+            0.22025310779779605
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9973882392674494,
+          "observed_fraction": 1.0017424208597496,
+          "step_um": 0.25,
+          "x_um": [
+            0.3089758160432403,
+            -0.2618639233325909,
+            -0.36242984191700633,
+            0.22025310779779605
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 190,
+          "true_fraction": 0.9988921024055238,
+          "observed_fraction": 1.009133452200705,
+          "step_um": 0.25,
+          "x_um": [
+            0.3076952869845151,
+            -0.019228086545042433,
+            -0.27312177317788094,
+            -0.007460072555196873
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9988921024055238,
+          "observed_fraction": 1.0108705408959735,
+          "step_um": 0.25,
+          "x_um": [
+            0.3076952869845151,
+            -0.019228086545042433,
+            -0.27312177317788094,
+            -0.007460072555196873
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 266,
+          "true_fraction": 0.9988921024055238,
+          "observed_fraction": 1.013960497208277,
+          "step_um": 0.25,
+          "x_um": [
+            0.3076952869845151,
+            -0.019228086545042433,
+            -0.27312177317788094,
+            -0.007460072555196873
+          ],
+          "event": "approved stop: Bayesian trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "full_grid_81",
+      "algorithm_label": "Complete 81-cell grid",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -0.33917691110175185,
+        -0.31999547530066796,
+        0.43924643306474076,
+        0.36022016066132445
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9925629088302481,
+      "success": true,
+      "samples": 412,
+      "frames": 824,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "complete grid found no candidate above the drift/noise threshold",
+      "first_target_frame": 166,
+      "wasted_frames_after_target": 658,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.9968567990734463,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 330,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 1.0038444557362394,
+          "step_um": 0.5,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 494,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 1.0104920733547482,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 660,
+          "true_fraction": 0.9925629088302481,
+          "observed_fraction": 1.0247596575115523,
+          "step_um": 0.25,
+          "x_um": [
+            -0.33917691110175185,
+            -0.31999547530066796,
+            0.43924643306474076,
+            0.36022016066132445
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 824,
+          "true_fraction": 0.9925629088302481,
+          "observed_fraction": 1.0273184151014392,
+          "step_um": 0.25,
+          "x_um": [
+            -0.33917691110175185,
+            -0.31999547530066796,
+            0.43924643306474076,
+            0.36022016066132445
+          ],
+          "event": "approved stop: complete grid found no candidate above the drift/noise threshold"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_eager",
+      "algorithm_label": "Pattern: eager halve/stop",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -0.589176911101752,
+        0.43000452469933204,
+        0.6892464330647408,
+        -0.38977983933867555
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9917975183590971,
+      "success": true,
+      "samples": 110,
+      "frames": 220,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "pattern block found no confirmed gain",
+      "first_target_frame": 94,
+      "wasted_frames_after_target": 126,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.8664919303564801,
+          "observed_fraction": 0.8658250647451251,
+          "step_um": 1.0,
+          "x_um": [
+            -1.589176911101752,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9877293668029743,
+          "observed_fraction": 0.9915923082140181,
+          "step_um": 1.0,
+          "x_um": [
+            -1.589176911101752,
+            -0.569995475300668,
+            1.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 94,
+          "true_fraction": 0.9917975183590971,
+          "observed_fraction": 0.9945824069458289,
+          "step_um": 1.0,
+          "x_um": [
+            -0.589176911101752,
+            0.43000452469933204,
+            0.6892464330647408,
+            -0.38977983933867555
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 136,
+          "true_fraction": 0.9917975183590971,
+          "observed_fraction": 0.9970767492529816,
+          "step_um": 0.5,
+          "x_um": [
+            -0.589176911101752,
+            0.43000452469933204,
+            0.6892464330647408,
+            -0.38977983933867555
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 178,
+          "true_fraction": 0.9917975183590971,
+          "observed_fraction": 1.0009786183377505,
+          "step_um": 0.25,
+          "x_um": [
+            -0.589176911101752,
+            0.43000452469933204,
+            0.6892464330647408,
+            -0.38977983933867555
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 220,
+          "true_fraction": 0.9917975183590971,
+          "observed_fraction": 1.0015412269775568,
+          "step_um": 0.25,
+          "x_um": [
+            -0.589176911101752,
+            0.43000452469933204,
+            0.6892464330647408,
+            -0.38977983933867555
+          ],
+          "event": "approved stop: pattern block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_confidence",
+      "algorithm_label": "Pattern: confidence guarded",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        0.6892464330647408,
+        0.6102201606613245
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9904097322544345,
+      "success": true,
+      "samples": 97,
+      "frames": 194,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "minimum-step candidate/centre guard found no significant gain",
+      "first_target_frame": 52,
+      "wasted_frames_after_target": 142,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.8688432981624351,
+          "observed_fraction": 0.871792588840621,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.9927956582572419,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 98,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.993699163438407,
+          "step_um": 0.5,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 144,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.9971865764032208,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 194,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 1.000659413078405,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved stop: minimum-step candidate/centre guard found no significant gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "hybrid_pattern_quadratic",
+      "algorithm_label": "Hybrid pattern then quadratic",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        0.1401074307178446,
+        -0.39443831095164716,
+        -0.11755238299558912,
+        0.5244727528101474
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9960231923494074,
+      "success": true,
+      "samples": 154,
+      "frames": 308,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "hybrid quadratic block and minimum-step guard found no gain",
+      "first_target_frame": 48,
+      "wasted_frames_after_target": 260,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 24,
+          "true_fraction": 0.8688432981624351,
+          "observed_fraction": 0.870032933617901,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 48,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.9941827009500254,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 72,
+          "true_fraction": 0.9904097322544345,
+          "observed_fraction": 0.9927057830151271,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            0.6892464330647408,
+            0.6102201606613245
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.0031927686352005,
+          "step_um": 1.0,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 136,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.0018333456006285,
+          "step_um": 1.0,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 176,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.0028888903808753,
+          "step_um": 0.5,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 200,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.005600380877587,
+          "step_um": 0.5,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 240,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.006944817267882,
+          "step_um": 0.25,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 264,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.010416222282876,
+          "step_um": 0.25,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 308,
+          "true_fraction": 0.9960231923494074,
+          "observed_fraction": 1.011000863070705,
+          "step_um": 0.25,
+          "x_um": [
+            0.1401074307178446,
+            -0.39443831095164716,
+            -0.11755238299558912,
+            0.5244727528101474
+          ],
+          "event": "approved stop: hybrid quadratic block and minimum-step guard found no gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "spsa",
+      "algorithm_label": "SPSA paired gradient",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -1.8792375752385255,
+        -0.43845928480469104,
+        1.8332372754629456,
+        0.6454542135381205
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9849239674096977,
+      "success": false,
+      "samples": 80,
+      "frames": 160,
+      "accepted_moves": 4,
+      "halvings": 2,
+      "stop_reason": "SPSA update found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 20,
+          "true_fraction": 0.8164142659085876,
+          "observed_fraction": 0.8171829523830206,
+          "step_um": 1.0,
+          "x_um": [
+            -1.589176911101752,
+            -1.0202277911812798,
+            2.139478748945353,
+            1.1599878447807126
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 40,
+          "true_fraction": 0.8164142659085876,
+          "observed_fraction": 0.8152417613391799,
+          "step_um": 0.5,
+          "x_um": [
+            -1.589176911101752,
+            -1.0202277911812798,
+            2.139478748945353,
+            1.1599878447807126
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 60,
+          "true_fraction": 0.9167763731120189,
+          "observed_fraction": 0.9202054894503452,
+          "step_um": 0.5,
+          "x_um": [
+            -2.02527705625884,
+            -0.6392683166209603,
+            1.694619419542121,
+            0.6599878447807126
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 80,
+          "true_fraction": 0.9167763731120189,
+          "observed_fraction": 0.9222146916758344,
+          "step_um": 0.25,
+          "x_um": [
+            -2.02527705625884,
+            -0.6392683166209603,
+            1.694619419542121,
+            0.6599878447807126
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 100,
+          "true_fraction": 0.9504627484210633,
+          "observed_fraction": 0.9518408226697588,
+          "step_um": 0.25,
+          "x_um": [
+            -1.7837139629223595,
+            -0.3892683166209603,
+            1.9385226949630487,
+            0.8954542135381205
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 120,
+          "true_fraction": 0.9849239674096977,
+          "observed_fraction": 0.991424186828916,
+          "step_um": 0.25,
+          "x_um": [
+            -1.8792375752385255,
+            -0.43845928480469104,
+            1.8332372754629456,
+            0.6454542135381205
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 140,
+          "true_fraction": 0.9849239674096977,
+          "observed_fraction": 0.9926469059211867,
+          "step_um": 0.25,
+          "x_um": [
+            -1.8792375752385255,
+            -0.43845928480469104,
+            1.8332372754629456,
+            0.6454542135381205
+          ],
+          "event": "approved repeat: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 160,
+          "true_fraction": 0.9849239674096977,
+          "observed_fraction": 0.9929151624564572,
+          "step_um": 0.25,
+          "x_um": [
+            -1.8792375752385255,
+            -0.43845928480469104,
+            1.8332372754629456,
+            0.6454542135381205
+          ],
+          "event": "approved stop: SPSA update found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "quadratic_trust",
+      "algorithm_label": "Quadratic trust region",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -0.4380951079601969,
+        -0.1114387497343774,
+        0.4354063389494798,
+        0.15605064079070718
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.9992987130477609,
+      "success": true,
+      "samples": 168,
+      "frames": 336,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "quadratic trust-region block found no confirmed gain",
+      "first_target_frame": 112,
+      "wasted_frames_after_target": 224,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 56,
+          "true_fraction": 0.9385363157454549,
+          "observed_fraction": 0.9428669517425017,
+          "step_um": 1.0,
+          "x_um": [
+            -1.2051910342489616,
+            0.0448366732491603,
+            1.3019959761462576,
+            0.6417929184429718
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9992987130477609,
+          "observed_fraction": 1.0058617966393544,
+          "step_um": 1.0,
+          "x_um": [
+            -0.4380951079601969,
+            -0.1114387497343774,
+            0.4354063389494798,
+            0.15605064079070718
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.9992987130477609,
+          "observed_fraction": 1.0055294399282686,
+          "step_um": 0.5,
+          "x_um": [
+            -0.4380951079601969,
+            -0.1114387497343774,
+            0.4354063389494798,
+            0.15605064079070718
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.9992987130477609,
+          "observed_fraction": 1.0075992708368733,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4380951079601969,
+            -0.1114387497343774,
+            0.4354063389494798,
+            0.15605064079070718
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9992987130477609,
+          "observed_fraction": 1.0118334811236087,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4380951079601969,
+            -0.1114387497343774,
+            0.4354063389494798,
+            0.15605064079070718
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 336,
+          "true_fraction": 0.9992987130477609,
+          "observed_fraction": 1.0165700493769916,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4380951079601969,
+            -0.1114387497343774,
+            0.4354063389494798,
+            0.15605064079070718
+          ],
+          "event": "approved stop: quadratic trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "bayesian_trust",
+      "algorithm_label": "Bayesian trust region",
+      "scenario": "steep_shoulder",
+      "scenario_label": "Steep shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        -0.5891769111017519,
+        -0.569995475300668,
+        1.6892464330647408,
+        1.6102201606613245
+      ],
+      "final_um": [
+        -0.5101075762799058,
+        0.2584945532519911,
+        0.5430268618399359,
+        -0.20749752647478203
+      ],
+      "initial_true_fraction": 0.4041341268666357,
+      "final_true_fraction": 0.998175052606882,
+      "success": true,
+      "samples": 171,
+      "frames": 342,
+      "accepted_moves": 4,
+      "halvings": 2,
+      "stop_reason": "Bayesian trust-region block found no confirmed gain",
+      "first_target_frame": 114,
+      "wasted_frames_after_target": 228,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.4041341268666357,
+          "observed_fraction": 0.4041341268666357,
+          "step_um": 1.0,
+          "x_um": [
+            -0.5891769111017519,
+            -0.569995475300668,
+            1.6892464330647408,
+            1.6102201606613245
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 38,
+          "true_fraction": 0.9674195402649106,
+          "observed_fraction": 0.9706014780867086,
+          "step_um": 1.0,
+          "x_um": [
+            -0.569171234002302,
+            -1.1151687155668353,
+            0.7321952158793261,
+            1.3090320545968128
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 76,
+          "true_fraction": 0.9760416248567685,
+          "observed_fraction": 0.9791545318519457,
+          "step_um": 1.0,
+          "x_um": [
+            -0.7429083240670938,
+            -0.3181210601739659,
+            0.9246404373829382,
+            0.456539876886382
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 114,
+          "true_fraction": 0.9982640890832996,
+          "observed_fraction": 1.0039076846833452,
+          "step_um": 1.0,
+          "x_um": [
+            -0.7601075762799058,
+            0.00849455325199111,
+            0.7930268618399359,
+            0.042502473525217965
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9982640890832996,
+          "observed_fraction": 1.0039195985423048,
+          "step_um": 0.5,
+          "x_um": [
+            -0.7601075762799058,
+            0.00849455325199111,
+            0.7930268618399359,
+            0.042502473525217965
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 190,
+          "true_fraction": 0.9982640890832996,
+          "observed_fraction": 1.0043956957280293,
+          "step_um": 0.25,
+          "x_um": [
+            -0.7601075762799058,
+            0.00849455325199111,
+            0.7930268618399359,
+            0.042502473525217965
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9982640890832996,
+          "observed_fraction": 1.0101942202251988,
+          "step_um": 0.25,
+          "x_um": [
+            -0.7601075762799058,
+            0.00849455325199111,
+            0.7930268618399359,
+            0.042502473525217965
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 266,
+          "true_fraction": 0.998175052606882,
+          "observed_fraction": 1.0142615866639058,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5101075762799058,
+            0.2584945532519911,
+            0.5430268618399359,
+            -0.20749752647478203
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 304,
+          "true_fraction": 0.998175052606882,
+          "observed_fraction": 1.0134935253792958,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5101075762799058,
+            0.2584945532519911,
+            0.5430268618399359,
+            -0.20749752647478203
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 342,
+          "true_fraction": 0.998175052606882,
+          "observed_fraction": 1.012217667972377,
+          "step_um": 0.25,
+          "x_um": [
+            -0.5101075762799058,
+            0.2584945532519911,
+            0.5430268618399359,
+            -0.20749752647478203
+          ],
+          "event": "approved stop: Bayesian trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "full_grid_81",
+      "algorithm_label": "Complete 81-cell grid",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        0.48562923869996366,
+        -0.06239126705801068,
+        -0.3692312679740093,
+        -0.009149740329402967
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.989815152800771,
+      "success": false,
+      "samples": 495,
+      "frames": 990,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "complete grid found no candidate above the drift/noise threshold",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.9672406881287867,
+          "observed_fraction": 0.9684179085653938,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.4376087329419893,
+            -1.3692312679740093,
+            -1.509149740329403
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 332,
+          "true_fraction": 0.9880297965923104,
+          "observed_fraction": 0.9984298629032917,
+          "step_um": 1.0,
+          "x_um": [
+            0.48562923869996366,
+            0.4376087329419893,
+            -0.3692312679740093,
+            -0.509149740329403
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 496,
+          "true_fraction": 0.9880297965923104,
+          "observed_fraction": 1.0111485428476013,
+          "step_um": 0.5,
+          "x_um": [
+            0.48562923869996366,
+            0.4376087329419893,
+            -0.3692312679740093,
+            -0.509149740329403
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 662,
+          "true_fraction": 0.989815152800771,
+          "observed_fraction": 1.0228334648668969,
+          "step_um": 0.5,
+          "x_um": [
+            0.48562923869996366,
+            -0.06239126705801068,
+            -0.3692312679740093,
+            -0.009149740329402967
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 826,
+          "true_fraction": 0.989815152800771,
+          "observed_fraction": 1.0287025610483953,
+          "step_um": 0.25,
+          "x_um": [
+            0.48562923869996366,
+            -0.06239126705801068,
+            -0.3692312679740093,
+            -0.009149740329402967
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 990,
+          "true_fraction": 0.989815152800771,
+          "observed_fraction": 1.0358902121592335,
+          "step_um": 0.25,
+          "x_um": [
+            0.48562923869996366,
+            -0.06239126705801068,
+            -0.3692312679740093,
+            -0.009149740329402967
+          ],
+          "event": "approved stop: complete grid found no candidate above the drift/noise threshold"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_eager",
+      "algorithm_label": "Pattern: eager halve/stop",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        0.9856292386999637,
+        -0.17422621528908078,
+        -1.0906926181338126,
+        0.14217125650667461
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.9919033361003375,
+      "success": true,
+      "samples": 169,
+      "frames": 338,
+      "accepted_moves": 7,
+      "halvings": 2,
+      "stop_reason": "pattern block found no confirmed gain",
+      "first_target_frame": 296,
+      "wasted_frames_after_target": 42,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.6682715420223885,
+          "observed_fraction": 0.67087334191217,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            2.3257737847109192,
+            -1.3406926181338126,
+            -0.6078287434933254
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9117395128904532,
+          "observed_fraction": 0.9153490398517747,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.3257737847109192,
+            -1.3406926181338126,
+            -0.6078287434933254
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 78,
+          "true_fraction": 0.9705323111451872,
+          "observed_fraction": 0.9737746826989541,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            0.3257737847109192,
+            -1.3406926181338126,
+            -0.6078287434933254
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 120,
+          "true_fraction": 0.9705323111451872,
+          "observed_fraction": 0.9748748547405086,
+          "step_um": 0.5,
+          "x_um": [
+            1.4856292386999637,
+            0.3257737847109192,
+            -1.3406926181338126,
+            -0.6078287434933254
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 146,
+          "true_fraction": 0.9748687250028242,
+          "observed_fraction": 0.9848590363746091,
+          "step_um": 0.5,
+          "x_um": [
+            1.4856292386999637,
+            0.3257737847109192,
+            -1.3406926181338126,
+            -0.10782874349332539
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 188,
+          "true_fraction": 0.9777609784393338,
+          "observed_fraction": 0.9893723319917437,
+          "step_um": 0.5,
+          "x_um": [
+            0.9856292386999637,
+            -0.17422621528908078,
+            -0.8406926181338126,
+            0.3921712565066746
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9777609784393338,
+          "observed_fraction": 0.9912201760686904,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            -0.17422621528908078,
+            -0.8406926181338126,
+            0.3921712565066746
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 254,
+          "true_fraction": 0.9862582427862692,
+          "observed_fraction": 1.0021801399322703,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            -0.17422621528908078,
+            -1.0906926181338126,
+            0.3921712565066746
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 296,
+          "true_fraction": 0.9919033361003375,
+          "observed_fraction": 1.0043313222846209,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            -0.17422621528908078,
+            -1.0906926181338126,
+            0.14217125650667461
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 338,
+          "true_fraction": 0.9919033361003375,
+          "observed_fraction": 1.0051837510736008,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            -0.17422621528908078,
+            -1.0906926181338126,
+            0.14217125650667461
+          ],
+          "event": "approved stop: pattern block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_confidence",
+      "algorithm_label": "Pattern: confidence guarded",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        0.9856292386999637,
+        0.09234939268108411,
+        -1.082783148228249,
+        -0.13077760988650633
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.9929556849212472,
+      "success": true,
+      "samples": 146,
+      "frames": 292,
+      "accepted_moves": 6,
+      "halvings": 2,
+      "stop_reason": "minimum-step candidate/centre guard found no significant gain",
+      "first_target_frame": 248,
+      "wasted_frames_after_target": 44,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.6685057303851785,
+          "observed_fraction": 0.671016035507908,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            2.342349392681084,
+            -1.332783148228249,
+            -0.6307776098865063
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9109065568780071,
+          "observed_fraction": 0.9142816840723037,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.342349392681084,
+            -1.332783148228249,
+            -0.6307776098865063
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 78,
+          "true_fraction": 0.9684204119470785,
+          "observed_fraction": 0.971449105388647,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            0.3423493926810841,
+            -1.332783148228249,
+            -0.6307776098865063
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 124,
+          "true_fraction": 0.9684204119470785,
+          "observed_fraction": 0.9722110753143565,
+          "step_um": 0.5,
+          "x_um": [
+            1.4856292386999637,
+            0.3423493926810841,
+            -1.332783148228249,
+            -0.6307776098865063
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.9724373133604287,
+          "observed_fraction": 0.9813340560929088,
+          "step_um": 0.5,
+          "x_um": [
+            0.9856292386999637,
+            -0.1576506073189159,
+            -0.8327831482282491,
+            -0.13077760988650633
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 196,
+          "true_fraction": 0.9724373133604287,
+          "observed_fraction": 0.9829789530160814,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            -0.1576506073189159,
+            -0.8327831482282491,
+            -0.13077760988650633
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 222,
+          "true_fraction": 0.9819035556333456,
+          "observed_fraction": 0.9922742685292212,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            0.09234939268108411,
+            -0.8327831482282491,
+            -0.13077760988650633
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 248,
+          "true_fraction": 0.9929556849212472,
+          "observed_fraction": 1.0049647007682958,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            0.09234939268108411,
+            -1.082783148228249,
+            -0.13077760988650633
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 292,
+          "true_fraction": 0.9929556849212472,
+          "observed_fraction": 1.006762105394308,
+          "step_um": 0.25,
+          "x_um": [
+            0.9856292386999637,
+            0.09234939268108411,
+            -1.082783148228249,
+            -0.13077760988650633
+          ],
+          "event": "approved stop: minimum-step candidate/centre guard found no significant gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "hybrid_pattern_quadratic",
+      "algorithm_label": "Hybrid pattern then quadratic",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        0.9497181803355111,
+        0.009284571416092235,
+        -0.9578503954060648,
+        0.05194744816912594
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.9980841281935645,
+      "success": true,
+      "samples": 198,
+      "frames": 396,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "hybrid quadratic block and minimum-step guard found no gain",
+      "first_target_frame": 136,
+      "wasted_frames_after_target": 260,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 24,
+          "true_fraction": 0.6685293527532202,
+          "observed_fraction": 0.6686564435304695,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            2.327877189060686,
+            -1.3611400853542617,
+            -0.6015638397691132
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 48,
+          "true_fraction": 0.9139082535738982,
+          "observed_fraction": 0.915763658405553,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.3278771890606862,
+            -1.3611400853542617,
+            -0.6015638397691132
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 72,
+          "true_fraction": 0.9747789255475189,
+          "observed_fraction": 0.9758153032448758,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            0.3278771890606862,
+            -1.3611400853542617,
+            -0.6015638397691132
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 96,
+          "true_fraction": 0.9747789255475189,
+          "observed_fraction": 0.9796706927097203,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            0.3278771890606862,
+            -1.3611400853542617,
+            -0.6015638397691132
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 136,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0047320283852088,
+          "step_um": 1.0,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 160,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0053224137898944,
+          "step_um": 1.0,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 200,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0047819368242203,
+          "step_um": 0.5,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0077418512611436,
+          "step_um": 0.5,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 264,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0092080800572973,
+          "step_um": 0.25,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 288,
+          "true_fraction": 0.9965221215129495,
+          "observed_fraction": 1.0094355413121932,
+          "step_um": 0.25,
+          "x_um": [
+            1.0039916181225137,
+            -0.2026349389786879,
+            -0.9865182509627826,
+            0.2948417503111245
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 328,
+          "true_fraction": 0.9980841281935645,
+          "observed_fraction": 1.0183307654805058,
+          "step_um": 0.25,
+          "x_um": [
+            0.9497181803355111,
+            0.009284571416092235,
+            -0.9578503954060648,
+            0.05194744816912594
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 352,
+          "true_fraction": 0.9980841281935645,
+          "observed_fraction": 1.0171162511511327,
+          "step_um": 0.25,
+          "x_um": [
+            0.9497181803355111,
+            0.009284571416092235,
+            -0.9578503954060648,
+            0.05194744816912594
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 396,
+          "true_fraction": 0.9980841281935645,
+          "observed_fraction": 1.0163978478533666,
+          "step_um": 0.25,
+          "x_um": [
+            0.9497181803355111,
+            0.009284571416092235,
+            -0.9578503954060648,
+            0.05194744816912594
+          ],
+          "event": "approved stop: hybrid quadratic block and minimum-step guard found no gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "spsa",
+      "algorithm_label": "SPSA paired gradient",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        1.4856292386999637,
+        1.5821498769663056,
+        -1.3692312679740093,
+        -1.3646085963050865
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.9603520817698608,
+      "success": false,
+      "samples": 50,
+      "frames": 100,
+      "accepted_moves": 1,
+      "halvings": 2,
+      "stop_reason": "SPSA update found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 20,
+          "true_fraction": 0.9603520817698608,
+          "observed_fraction": 0.9627987961762575,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.5821498769663056,
+            -1.3692312679740093,
+            -1.3646085963050865
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 40,
+          "true_fraction": 0.9603520817698608,
+          "observed_fraction": 0.9609206089690125,
+          "step_um": 0.5,
+          "x_um": [
+            1.4856292386999637,
+            1.5821498769663056,
+            -1.3692312679740093,
+            -1.3646085963050865
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 60,
+          "true_fraction": 0.9603520817698608,
+          "observed_fraction": 0.9644090731344197,
+          "step_um": 0.25,
+          "x_um": [
+            1.4856292386999637,
+            1.5821498769663056,
+            -1.3692312679740093,
+            -1.3646085963050865
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 80,
+          "true_fraction": 0.9603520817698608,
+          "observed_fraction": 0.9653592279804916,
+          "step_um": 0.25,
+          "x_um": [
+            1.4856292386999637,
+            1.5821498769663056,
+            -1.3692312679740093,
+            -1.3646085963050865
+          ],
+          "event": "approved repeat: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 100,
+          "true_fraction": 0.9603520817698608,
+          "observed_fraction": 0.964460244282699,
+          "step_um": 0.25,
+          "x_um": [
+            1.4856292386999637,
+            1.5821498769663056,
+            -1.3692312679740093,
+            -1.3646085963050865
+          ],
+          "event": "approved stop: SPSA update found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "quadratic_trust",
+      "algorithm_label": "Quadratic trust region",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        -0.18409784615471425,
+        0.050592173943620256,
+        0.1996899680071147,
+        -0.08926075612932804
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.999605240578154,
+      "success": true,
+      "samples": 252,
+      "frames": 504,
+      "accepted_moves": 4,
+      "halvings": 2,
+      "stop_reason": "quadratic trust-region block found no confirmed gain",
+      "first_target_frame": 112,
+      "wasted_frames_after_target": 392,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 56,
+          "true_fraction": 0.9672406881287867,
+          "observed_fraction": 0.9683761471174134,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.4376087329419893,
+            -1.3692312679740093,
+            -1.509149740329403
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9947785766448489,
+          "observed_fraction": 1.001293274235502,
+          "step_um": 1.0,
+          "x_um": [
+            0.5049715984444514,
+            0.5250514025416515,
+            -0.4753971584142458,
+            -0.6349787197966374
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.9947785766448489,
+          "observed_fraction": 1.0004697281919346,
+          "step_um": 0.5,
+          "x_um": [
+            0.5049715984444514,
+            0.5250514025416515,
+            -0.4753971584142458,
+            -0.6349787197966374
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.9988023308990176,
+          "observed_fraction": 1.0089623591252947,
+          "step_um": 0.5,
+          "x_um": [
+            0.06590215384528575,
+            0.30059217394362026,
+            -0.05031003199288531,
+            -0.33926075612932804
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9988023308990176,
+          "observed_fraction": 1.013682967933318,
+          "step_um": 0.25,
+          "x_um": [
+            0.06590215384528575,
+            0.30059217394362026,
+            -0.05031003199288531,
+            -0.33926075612932804
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 336,
+          "true_fraction": 0.9988023308990176,
+          "observed_fraction": 1.0155275729550106,
+          "step_um": 0.25,
+          "x_um": [
+            0.06590215384528575,
+            0.30059217394362026,
+            -0.05031003199288531,
+            -0.33926075612932804
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 392,
+          "true_fraction": 0.999605240578154,
+          "observed_fraction": 1.0208890462509648,
+          "step_um": 0.25,
+          "x_um": [
+            -0.18409784615471425,
+            0.050592173943620256,
+            0.1996899680071147,
+            -0.08926075612932804
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 448,
+          "true_fraction": 0.999605240578154,
+          "observed_fraction": 1.0221376050472877,
+          "step_um": 0.25,
+          "x_um": [
+            -0.18409784615471425,
+            0.050592173943620256,
+            0.1996899680071147,
+            -0.08926075612932804
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 504,
+          "true_fraction": 0.999605240578154,
+          "observed_fraction": 1.020965634878444,
+          "step_um": 0.25,
+          "x_um": [
+            -0.18409784615471425,
+            0.050592173943620256,
+            0.1996899680071147,
+            -0.08926075612932804
+          ],
+          "event": "approved stop: quadratic trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "bayesian_trust",
+      "algorithm_label": "Bayesian trust region",
+      "scenario": "low_signal",
+      "scenario_label": "Low-signal shoulder",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        2.4856292386999637,
+        2.4376087329419893,
+        -0.36923126797400924,
+        -0.5091497403294029
+      ],
+      "final_um": [
+        0.4387905495183966,
+        -0.4886743854190174,
+        -0.45053742888708626,
+        0.4806725474435585
+      ],
+      "initial_true_fraction": 0.032961005900288505,
+      "final_true_fraction": 0.9975296145656319,
+      "success": true,
+      "samples": 133,
+      "frames": 266,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "Bayesian trust-region block found no confirmed gain",
+      "first_target_frame": 76,
+      "wasted_frames_after_target": 190,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.032961005900288505,
+          "observed_fraction": 0.032961005900288505,
+          "step_um": 1.0,
+          "x_um": [
+            2.4856292386999637,
+            2.4376087329419893,
+            -0.36923126797400924,
+            -0.5091497403294029
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 38,
+          "true_fraction": 0.9672406881287867,
+          "observed_fraction": 0.9691221341974917,
+          "step_um": 1.0,
+          "x_um": [
+            1.4856292386999637,
+            1.4376087329419893,
+            -1.3692312679740093,
+            -1.509149740329403
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 76,
+          "true_fraction": 0.9942940996652435,
+          "observed_fraction": 0.9971294434092934,
+          "step_um": 1.0,
+          "x_um": [
+            1.4387905495183966,
+            0.5113256145809826,
+            -1.4505374288870863,
+            -0.5193274525564415
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 114,
+          "true_fraction": 0.9975296145656319,
+          "observed_fraction": 1.002338563454376,
+          "step_um": 1.0,
+          "x_um": [
+            0.4387905495183966,
+            -0.4886743854190174,
+            -0.45053742888708626,
+            0.4806725474435585
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9975296145656319,
+          "observed_fraction": 1.004295939409805,
+          "step_um": 0.5,
+          "x_um": [
+            0.4387905495183966,
+            -0.4886743854190174,
+            -0.45053742888708626,
+            0.4806725474435585
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 190,
+          "true_fraction": 0.9975296145656319,
+          "observed_fraction": 1.0052188696811002,
+          "step_um": 0.25,
+          "x_um": [
+            0.4387905495183966,
+            -0.4886743854190174,
+            -0.45053742888708626,
+            0.4806725474435585
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9975296145656319,
+          "observed_fraction": 1.0091977414613265,
+          "step_um": 0.25,
+          "x_um": [
+            0.4387905495183966,
+            -0.4886743854190174,
+            -0.45053742888708626,
+            0.4806725474435585
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 266,
+          "true_fraction": 0.9975296145656319,
+          "observed_fraction": 1.0110490472328852,
+          "step_um": 0.25,
+          "x_um": [
+            0.4387905495183966,
+            -0.4886743854190174,
+            -0.45053742888708626,
+            0.4806725474435585
+          ],
+          "event": "approved stop: Bayesian trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "full_grid_81",
+      "algorithm_label": "Complete 81-cell grid",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        2.098682968251638,
+        -0.1590600763481369,
+        -2.054583558984943,
+        0.10360309487305486
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.990071307780293,
+      "success": true,
+      "samples": 661,
+      "frames": 1322,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "complete grid found no candidate above the drift/noise threshold",
+      "first_target_frame": 1158,
+      "wasted_frames_after_target": 164,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.8782290970397031,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 332,
+          "true_fraction": 0.9233351973199441,
+          "observed_fraction": 0.9342631321153557,
+          "step_um": 1.0,
+          "x_um": [
+            4.098682968251638,
+            -1.909060076348137,
+            -4.304583558984943,
+            1.8536030948730549
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 498,
+          "true_fraction": 0.9561147066685859,
+          "observed_fraction": 0.9785934702242763,
+          "step_um": 1.0,
+          "x_um": [
+            3.098682968251638,
+            -0.9090600763481369,
+            -3.304583558984943,
+            0.8536030948730549
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 664,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9976792798850693,
+          "step_um": 1.0,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 828,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 1.0048451285633757,
+          "step_um": 0.5,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 992,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 1.014129011004885,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 1158,
+          "true_fraction": 0.990071307780293,
+          "observed_fraction": 1.044044290642202,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            -0.1590600763481369,
+            -2.054583558984943,
+            0.10360309487305486
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 1322,
+          "true_fraction": 0.990071307780293,
+          "observed_fraction": 1.050709637706408,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            -0.1590600763481369,
+            -2.054583558984943,
+            0.10360309487305486
+          ],
+          "event": "approved stop: complete grid found no candidate above the drift/noise threshold"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_eager",
+      "algorithm_label": "Pattern: eager halve/stop",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        2.098682968251638,
+        0.0909399236518631,
+        -2.054583558984943,
+        -0.14639690512694514
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.990167076418335,
+      "success": true,
+      "samples": 158,
+      "frames": 316,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "pattern block found no confirmed gain",
+      "first_target_frame": 274,
+      "wasted_frames_after_target": 42,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 42,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.875780291500214,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 84,
+          "true_fraction": 0.9233351973199441,
+          "observed_fraction": 0.9239898745563074,
+          "step_um": 1.0,
+          "x_um": [
+            4.098682968251638,
+            -1.909060076348137,
+            -4.304583558984943,
+            1.8536030948730549
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 126,
+          "true_fraction": 0.9561147066685859,
+          "observed_fraction": 0.9622785890963962,
+          "step_um": 1.0,
+          "x_um": [
+            3.098682968251638,
+            -0.9090600763481369,
+            -3.304583558984943,
+            0.8536030948730549
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9766814656158782,
+          "step_um": 1.0,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 208,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9789582242500876,
+          "step_um": 0.5,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 248,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9820200153306187,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 274,
+          "true_fraction": 0.990167076418335,
+          "observed_fraction": 1.0055283733498948,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.054583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 316,
+          "true_fraction": 0.990167076418335,
+          "observed_fraction": 1.0038205362943864,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.054583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved stop: pattern block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_confidence",
+      "algorithm_label": "Pattern: confidence guarded",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        2.098682968251638,
+        -0.1590600763481369,
+        -2.054583558984943,
+        0.10360309487305486
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.990071307780293,
+      "success": true,
+      "samples": 186,
+      "frames": 372,
+      "accepted_moves": 6,
+      "halvings": 2,
+      "stop_reason": "minimum-step candidate/centre guard found no significant gain",
+      "first_target_frame": 322,
+      "wasted_frames_after_target": 50,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 42,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.8724578582739715,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 84,
+          "true_fraction": 0.9233351973199441,
+          "observed_fraction": 0.9295571191704448,
+          "step_um": 1.0,
+          "x_um": [
+            4.098682968251638,
+            -1.909060076348137,
+            -4.304583558984943,
+            1.8536030948730549
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 126,
+          "true_fraction": 0.9561147066685859,
+          "observed_fraction": 0.9610900872541944,
+          "step_um": 1.0,
+          "x_um": [
+            3.098682968251638,
+            -0.9090600763481369,
+            -3.304583558984943,
+            0.8536030948730549
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9784093071941249,
+          "step_um": 1.0,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 208,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9788006300424934,
+          "step_um": 0.5,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 254,
+          "true_fraction": 0.969409122563883,
+          "observed_fraction": 0.9802324354915215,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9882376966181262,
+          "observed_fraction": 1.001067740258753,
+          "step_um": 0.25,
+          "x_um": [
+            2.348682968251638,
+            0.0909399236518631,
+            -2.304583558984943,
+            -0.14639690512694514
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 322,
+          "true_fraction": 0.990071307780293,
+          "observed_fraction": 1.0074731444913168,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            -0.1590600763481369,
+            -2.054583558984943,
+            0.10360309487305486
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 372,
+          "true_fraction": 0.990071307780293,
+          "observed_fraction": 1.0078095439090204,
+          "step_um": 0.25,
+          "x_um": [
+            2.098682968251638,
+            -0.1590600763481369,
+            -2.054583558984943,
+            0.10360309487305486
+          ],
+          "event": "approved stop: minimum-step candidate/centre guard found no significant gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "hybrid_pattern_quadratic",
+      "algorithm_label": "Hybrid pattern then quadratic",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        1.4187736124478096,
+        0.35802176587066414,
+        -1.450329268756887,
+        -0.3545994940182511
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.9952975356523116,
+      "success": true,
+      "samples": 258,
+      "frames": 516,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "hybrid quadratic block and minimum-step guard found no gain",
+      "first_target_frame": 320,
+      "wasted_frames_after_target": 196,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 24,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8110653039419335,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 64,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.8767704412333911,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 88,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.8755296833051396,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 128,
+          "true_fraction": 0.9301113474908583,
+          "observed_fraction": 0.9341534046163057,
+          "step_um": 1.0,
+          "x_um": [
+            4.3646162215295785,
+            -2.07292950904443,
+            -4.434449274646878,
+            2.1811429497343333
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9301113474908583,
+          "observed_fraction": 0.9348888054889443,
+          "step_um": 1.0,
+          "x_um": [
+            4.3646162215295785,
+            -2.07292950904443,
+            -4.434449274646878,
+            2.1811429497343333
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 192,
+          "true_fraction": 0.9686162775257067,
+          "observed_fraction": 0.9789234126390536,
+          "step_um": 1.0,
+          "x_um": [
+            3.3646162215295785,
+            -1.07292950904443,
+            -3.4344492746468784,
+            1.1811429497343333
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 216,
+          "true_fraction": 0.9686162775257067,
+          "observed_fraction": 0.9742351147278108,
+          "step_um": 1.0,
+          "x_um": [
+            3.3646162215295785,
+            -1.07292950904443,
+            -3.4344492746468784,
+            1.1811429497343333
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 256,
+          "true_fraction": 0.9867454466197318,
+          "observed_fraction": 1.000383196435636,
+          "step_um": 1.0,
+          "x_um": [
+            2.4187736124478096,
+            -0.6419782341293359,
+            -2.450329268756887,
+            0.6454005059817489
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9867454466197318,
+          "observed_fraction": 0.9975596863250926,
+          "step_um": 1.0,
+          "x_um": [
+            2.4187736124478096,
+            -0.6419782341293359,
+            -2.450329268756887,
+            0.6454005059817489
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 320,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.0116410788947026,
+          "step_um": 1.0,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 344,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.0117882274145475,
+          "step_um": 1.0,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 384,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.0137818305140378,
+          "step_um": 0.5,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 408,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.015071550038868,
+          "step_um": 0.5,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 448,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.0176005564556343,
+          "step_um": 0.25,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 472,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.0178376783601968,
+          "step_um": 0.25,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 516,
+          "true_fraction": 0.9952975356523116,
+          "observed_fraction": 1.020819769424564,
+          "step_um": 0.25,
+          "x_um": [
+            1.4187736124478096,
+            0.35802176587066414,
+            -1.450329268756887,
+            -0.3545994940182511
+          ],
+          "event": "approved stop: hybrid quadratic block and minimum-step guard found no gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "spsa",
+      "algorithm_label": "SPSA paired gradient",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        5.969316068609088,
+        -3.1069592949600606,
+        -5.977317440730469,
+        2.853603094873055
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.8614718733752563,
+      "success": false,
+      "samples": 50,
+      "frames": 100,
+      "accepted_moves": 1,
+      "halvings": 2,
+      "stop_reason": "SPSA update found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 20,
+          "true_fraction": 0.8614718733752563,
+          "observed_fraction": 0.862157272783608,
+          "step_um": 1.0,
+          "x_um": [
+            5.969316068609088,
+            -3.1069592949600606,
+            -5.977317440730469,
+            2.853603094873055
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 40,
+          "true_fraction": 0.8614718733752563,
+          "observed_fraction": 0.8626754807008892,
+          "step_um": 0.5,
+          "x_um": [
+            5.969316068609088,
+            -3.1069592949600606,
+            -5.977317440730469,
+            2.853603094873055
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 60,
+          "true_fraction": 0.8614718733752563,
+          "observed_fraction": 0.8625136445114916,
+          "step_um": 0.25,
+          "x_um": [
+            5.969316068609088,
+            -3.1069592949600606,
+            -5.977317440730469,
+            2.853603094873055
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 80,
+          "true_fraction": 0.8614718733752563,
+          "observed_fraction": 0.8643165130307944,
+          "step_um": 0.25,
+          "x_um": [
+            5.969316068609088,
+            -3.1069592949600606,
+            -5.977317440730469,
+            2.853603094873055
+          ],
+          "event": "approved repeat: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 100,
+          "true_fraction": 0.8614718733752563,
+          "observed_fraction": 0.8658478929072331,
+          "step_um": 0.25,
+          "x_um": [
+            5.969316068609088,
+            -3.1069592949600606,
+            -5.977317440730469,
+            2.853603094873055
+          ],
+          "event": "approved stop: SPSA update found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "quadratic_trust",
+      "algorithm_label": "Quadratic trust region",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        0.8696477015717388,
+        0.059822643263997,
+        -0.8387308631998585,
+        -0.10476614808245466
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.997602218772834,
+      "success": true,
+      "samples": 336,
+      "frames": 672,
+      "accepted_moves": 7,
+      "halvings": 2,
+      "stop_reason": "quadratic trust-region block found no confirmed gain",
+      "first_target_frame": 280,
+      "wasted_frames_after_target": 392,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 56,
+          "true_fraction": 0.878312291190491,
+          "observed_fraction": 0.8798336183903973,
+          "step_um": 1.0,
+          "x_um": [
+            5.6162245851587596,
+            -2.949109619638201,
+            -5.6990428952576675,
+            2.943198191410545
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9323573025332736,
+          "observed_fraction": 0.9385137183352777,
+          "step_um": 1.0,
+          "x_um": [
+            4.6162245851587596,
+            -1.9491096196382012,
+            -4.6990428952576675,
+            1.943198191410545
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.9690859331808217,
+          "observed_fraction": 0.9742120472405593,
+          "step_um": 1.0,
+          "x_um": [
+            3.6162245851587596,
+            -0.9491096196382012,
+            -3.6990428952576675,
+            0.943198191410545
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.986253821464212,
+          "observed_fraction": 1.0000072324455047,
+          "step_um": 1.0,
+          "x_um": [
+            2.6162245851587596,
+            0.050890380361798826,
+            -2.6990428952576675,
+            -0.05680180858945505
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9910063439349084,
+          "observed_fraction": 1.0043315639360504,
+          "step_um": 1.0,
+          "x_um": [
+            1.9344720518955034,
+            0.03638743393141364,
+            -1.8950067257609131,
+            -0.13184311689618844
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 336,
+          "true_fraction": 0.9958457902379358,
+          "observed_fraction": 1.0136207902398433,
+          "step_um": 1.0,
+          "x_um": [
+            1.1196477015717388,
+            0.309822643263997,
+            -1.0887308631998585,
+            -0.35476614808245466
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 392,
+          "true_fraction": 0.9958457902379358,
+          "observed_fraction": 1.0134482137694532,
+          "step_um": 0.5,
+          "x_um": [
+            1.1196477015717388,
+            0.309822643263997,
+            -1.0887308631998585,
+            -0.35476614808245466
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 448,
+          "true_fraction": 0.9958457902379358,
+          "observed_fraction": 1.0152821600337396,
+          "step_um": 0.25,
+          "x_um": [
+            1.1196477015717388,
+            0.309822643263997,
+            -1.0887308631998585,
+            -0.35476614808245466
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 504,
+          "true_fraction": 0.9958457902379358,
+          "observed_fraction": 1.0179077367509817,
+          "step_um": 0.25,
+          "x_um": [
+            1.1196477015717388,
+            0.309822643263997,
+            -1.0887308631998585,
+            -0.35476614808245466
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 560,
+          "true_fraction": 0.997602218772834,
+          "observed_fraction": 1.027084467415196,
+          "step_um": 0.25,
+          "x_um": [
+            0.8696477015717388,
+            0.059822643263997,
+            -0.8387308631998585,
+            -0.10476614808245466
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 616,
+          "true_fraction": 0.997602218772834,
+          "observed_fraction": 1.0300688164679548,
+          "step_um": 0.25,
+          "x_um": [
+            0.8696477015717388,
+            0.059822643263997,
+            -0.8387308631998585,
+            -0.10476614808245466
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 672,
+          "true_fraction": 0.997602218772834,
+          "observed_fraction": 1.0297566376547493,
+          "step_um": 0.25,
+          "x_um": [
+            0.8696477015717388,
+            0.059822643263997,
+            -0.8387308631998585,
+            -0.10476614808245466
+          ],
+          "event": "approved stop: quadratic trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "bayesian_trust",
+      "algorithm_label": "Bayesian trust region",
+      "scenario": "flat_ridge",
+      "scenario_label": "Far along flat ridge",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        6.098682968251638,
+        -3.909060076348137,
+        -6.304583558984943,
+        3.853603094873055
+      ],
+      "final_um": [
+        4.481375317201688,
+        -0.3784585247653651,
+        -4.556614644007158,
+        0.4066087583099667
+      ],
+      "initial_true_fraction": 0.8083466930290094,
+      "final_true_fraction": 0.9652441037253935,
+      "success": false,
+      "samples": 171,
+      "frames": 342,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "Bayesian trust-region block found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.8083466930290094,
+          "observed_fraction": 0.8083466930290094,
+          "step_um": 1.0,
+          "x_um": [
+            6.098682968251638,
+            -3.909060076348137,
+            -6.304583558984943,
+            3.853603094873055
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 38,
+          "true_fraction": 0.8730824937854796,
+          "observed_fraction": 0.875015997284146,
+          "step_um": 1.0,
+          "x_um": [
+            5.098682968251638,
+            -2.909060076348137,
+            -5.304583558984943,
+            2.853603094873055
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 76,
+          "true_fraction": 0.9080539687478818,
+          "observed_fraction": 0.9119865299051513,
+          "step_um": 1.0,
+          "x_um": [
+            5.155955676746359,
+            -1.9312311442020238,
+            -5.349027608641255,
+            2.0915446503368003
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 114,
+          "true_fraction": 0.9464728012269841,
+          "observed_fraction": 0.951193681970509,
+          "step_um": 1.0,
+          "x_um": [
+            4.565933478894279,
+            -1.001723401384291,
+            -4.538926423549692,
+            1.2729334441889877
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9605301790687799,
+          "observed_fraction": 0.9663592029425063,
+          "step_um": 1.0,
+          "x_um": [
+            4.4339585798058,
+            -0.6293696513497211,
+            -4.540870181834062,
+            0.7128238174929311
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 190,
+          "true_fraction": 0.9605301790687799,
+          "observed_fraction": 0.968523156615822,
+          "step_um": 0.5,
+          "x_um": [
+            4.4339585798058,
+            -0.6293696513497211,
+            -4.540870181834062,
+            0.7128238174929311
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9652441037253935,
+          "observed_fraction": 0.9755421283673418,
+          "step_um": 0.5,
+          "x_um": [
+            4.481375317201688,
+            -0.3784585247653651,
+            -4.556614644007158,
+            0.4066087583099667
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 266,
+          "true_fraction": 0.9652441037253935,
+          "observed_fraction": 0.9787337142025221,
+          "step_um": 0.25,
+          "x_um": [
+            4.481375317201688,
+            -0.3784585247653651,
+            -4.556614644007158,
+            0.4066087583099667
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 304,
+          "true_fraction": 0.9652441037253935,
+          "observed_fraction": 0.979721303264524,
+          "step_um": 0.25,
+          "x_um": [
+            4.481375317201688,
+            -0.3784585247653651,
+            -4.556614644007158,
+            0.4066087583099667
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 342,
+          "true_fraction": 0.9652441037253935,
+          "observed_fraction": 0.9832519030799555,
+          "step_um": 0.25,
+          "x_um": [
+            4.481375317201688,
+            -0.3784585247653651,
+            -4.556614644007158,
+            0.4066087583099667
+          ],
+          "event": "approved stop: Bayesian trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "full_grid_81",
+      "algorithm_label": "Complete 81-cell grid",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        -0.03599950971010668,
+        -0.0080172585586189,
+        0.0,
+        0.0
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9991460528352987,
+      "success": true,
+      "samples": 412,
+      "frames": 824,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "complete grid found no candidate above the drift/noise threshold",
+      "first_target_frame": 166,
+      "wasted_frames_after_target": 658,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 166,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.996833288541299,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 330,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 1.0021021415710663,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 494,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 1.0132822899285778,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: complete grid found no candidate above the drift/noise threshold"
+        },
+        {
+          "frame_number": 660,
+          "true_fraction": 0.9991460528352987,
+          "observed_fraction": 1.0339471857762472,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            -0.0080172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: grid winner confirmed"
+        },
+        {
+          "frame_number": 824,
+          "true_fraction": 0.9991460528352987,
+          "observed_fraction": 1.0355474780293734,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            -0.0080172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "approved stop: complete grid found no candidate above the drift/noise threshold"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_eager",
+      "algorithm_label": "Pattern: eager halve/stop",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        0.7140004902898933,
+        -0.0080172585586189,
+        -0.75,
+        0.0
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9985473915378817,
+      "success": true,
+      "samples": 122,
+      "frames": 244,
+      "accepted_moves": 4,
+      "halvings": 2,
+      "stop_reason": "pattern block found no confirmed gain",
+      "first_target_frame": 52,
+      "wasted_frames_after_target": 192,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.9292669502111548,
+          "observed_fraction": 0.9318578361750007,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            -1.0,
+            0.0
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9907161147700845,
+          "observed_fraction": 0.9935611395319823,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            0.2419827414413811,
+            -1.0,
+            0.0
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 92,
+          "true_fraction": 0.9907161147700845,
+          "observed_fraction": 0.9948671795852718,
+          "step_um": 0.5,
+          "x_um": [
+            0.9640004902898933,
+            0.2419827414413811,
+            -1.0,
+            0.0
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 134,
+          "true_fraction": 0.9907161147700845,
+          "observed_fraction": 0.995649798600695,
+          "step_um": 0.25,
+          "x_um": [
+            0.9640004902898933,
+            0.2419827414413811,
+            -1.0,
+            0.0
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 160,
+          "true_fraction": 0.9974070426375202,
+          "observed_fraction": 1.0063093751634202,
+          "step_um": 0.25,
+          "x_um": [
+            0.9640004902898933,
+            0.2419827414413811,
+            -1.0,
+            -0.25
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 202,
+          "true_fraction": 0.9985473915378817,
+          "observed_fraction": 1.0094840301544186,
+          "step_um": 0.25,
+          "x_um": [
+            0.7140004902898933,
+            -0.0080172585586189,
+            -0.75,
+            0.0
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 244,
+          "true_fraction": 0.9985473915378817,
+          "observed_fraction": 1.0113305899200722,
+          "step_um": 0.25,
+          "x_um": [
+            0.7140004902898933,
+            -0.0080172585586189,
+            -0.75,
+            0.0
+          ],
+          "event": "approved stop: pattern block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "pattern_confidence",
+      "algorithm_label": "Pattern: confidence guarded",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        -0.03599950971010668,
+        0.2419827414413811,
+        0.0,
+        -0.25
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9986196824535041,
+      "success": true,
+      "samples": 148,
+      "frames": 296,
+      "accepted_moves": 5,
+      "halvings": 2,
+      "stop_reason": "minimum-step candidate/centre guard found no significant gain",
+      "first_target_frame": 52,
+      "wasted_frames_after_target": 244,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 26,
+          "true_fraction": 0.9303967458265175,
+          "observed_fraction": 0.931385684618032,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 52,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9958652008655713,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 92,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9955669955300218,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 134,
+          "true_fraction": 0.9907446802225556,
+          "observed_fraction": 1.0001105666172554,
+          "step_um": 0.5,
+          "x_um": [
+            -0.5359995097101067,
+            -0.2580172585586189,
+            0.5,
+            0.5
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 180,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 1.0037346210876392,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: borderline pattern candidate confirmed by targeted repeats"
+        },
+        {
+          "frame_number": 220,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 1.0034683737406944,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: pattern block found no confirmed gain"
+        },
+        {
+          "frame_number": 246,
+          "true_fraction": 0.9986196824535041,
+          "observed_fraction": 1.0138668844650978,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            -0.25
+          ],
+          "event": "approved move: pattern candidate confirmed"
+        },
+        {
+          "frame_number": 296,
+          "true_fraction": 0.9986196824535041,
+          "observed_fraction": 1.0145146183593101,
+          "step_um": 0.25,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            -0.25
+          ],
+          "event": "approved stop: minimum-step candidate/centre guard found no significant gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "hybrid_pattern_quadratic",
+      "algorithm_label": "Hybrid pattern then quadratic",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        -0.4932702469509789,
+        0.1311207695075749,
+        0.4598714820194296,
+        -0.0998905449621833
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9984767531010835,
+      "success": true,
+      "samples": 154,
+      "frames": 308,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "hybrid quadratic block and minimum-step guard found no gain",
+      "first_target_frame": 48,
+      "wasted_frames_after_target": 260,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 24,
+          "true_fraction": 0.9303967458265175,
+          "observed_fraction": 0.9307819887707918,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 48,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9957903584968727,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved move: cheap hybrid pattern move confirmed"
+        },
+        {
+          "frame_number": 72,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9926494923949675,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9962404006246197,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 136,
+          "true_fraction": 0.9919206198073962,
+          "observed_fraction": 0.9982241538878518,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03599950971010668,
+            0.2419827414413811,
+            0.0,
+            0.0
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 176,
+          "true_fraction": 0.9984767531010835,
+          "observed_fraction": 1.0065650152864702,
+          "step_um": 0.5,
+          "x_um": [
+            -0.4932702469509789,
+            0.1311207695075749,
+            0.4598714820194296,
+            -0.0998905449621833
+          ],
+          "event": "approved move: hybrid quadratic candidate confirmed"
+        },
+        {
+          "frame_number": 200,
+          "true_fraction": 0.9984767531010835,
+          "observed_fraction": 1.0064609695253264,
+          "step_um": 0.5,
+          "x_um": [
+            -0.4932702469509789,
+            0.1311207695075749,
+            0.4598714820194296,
+            -0.0998905449621833
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 240,
+          "true_fraction": 0.9984767531010835,
+          "observed_fraction": 1.0097800374434283,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4932702469509789,
+            0.1311207695075749,
+            0.4598714820194296,
+            -0.0998905449621833
+          ],
+          "event": "approved refine: hybrid quadratic block found no confirmed gain"
+        },
+        {
+          "frame_number": 264,
+          "true_fraction": 0.9984767531010835,
+          "observed_fraction": 1.010489900583696,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4932702469509789,
+            0.1311207695075749,
+            0.4598714820194296,
+            -0.0998905449621833
+          ],
+          "event": "approved escalate: cheap hybrid block was inconclusive; collect the quadratic corner design"
+        },
+        {
+          "frame_number": 308,
+          "true_fraction": 0.9984767531010835,
+          "observed_fraction": 1.0138873674379676,
+          "step_um": 0.25,
+          "x_um": [
+            -0.4932702469509789,
+            0.1311207695075749,
+            0.4598714820194296,
+            -0.0998905449621833
+          ],
+          "event": "approved stop: hybrid quadratic block and minimum-step guard found no gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "spsa",
+      "algorithm_label": "SPSA paired gradient",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        0.8409628684820625,
+        -0.03538020117397375,
+        -0.75,
+        -0.11996113880032369
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9899964897656469,
+      "success": false,
+      "samples": 60,
+      "frames": 120,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "SPSA update found no confirmed gain",
+      "first_target_frame": null,
+      "wasted_frames_after_target": null,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 20,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5080380975551081,
+          "step_um": 0.5,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 40,
+          "true_fraction": 0.9481375228103321,
+          "observed_fraction": 0.9499102866355049,
+          "step_um": 0.5,
+          "x_um": [
+            0.6183258110974174,
+            -0.2580172585586189,
+            -0.5,
+            -0.34259819618496884
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 60,
+          "true_fraction": 0.9481375228103321,
+          "observed_fraction": 0.9484720396198946,
+          "step_um": 0.25,
+          "x_um": [
+            0.6183258110974174,
+            -0.2580172585586189,
+            -0.5,
+            -0.34259819618496884
+          ],
+          "event": "approved refine: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 80,
+          "true_fraction": 0.9899964897656469,
+          "observed_fraction": 0.9922567447729174,
+          "step_um": 0.25,
+          "x_um": [
+            0.8409628684820625,
+            -0.03538020117397375,
+            -0.75,
+            -0.11996113880032369
+          ],
+          "event": "approved move: SPSA candidate confirmed"
+        },
+        {
+          "frame_number": 100,
+          "true_fraction": 0.9899964897656469,
+          "observed_fraction": 0.9946531134270664,
+          "step_um": 0.25,
+          "x_um": [
+            0.8409628684820625,
+            -0.03538020117397375,
+            -0.75,
+            -0.11996113880032369
+          ],
+          "event": "approved repeat: SPSA update found no confirmed gain"
+        },
+        {
+          "frame_number": 120,
+          "true_fraction": 0.9899964897656469,
+          "observed_fraction": 0.9951762418430894,
+          "step_um": 0.25,
+          "x_um": [
+            0.8409628684820625,
+            -0.03538020117397375,
+            -0.75,
+            -0.11996113880032369
+          ],
+          "event": "approved stop: SPSA update found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "quadratic_trust",
+      "algorithm_label": "Quadratic trust region",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        0.4711087147421893,
+        -0.03911879540563179,
+        -0.47808920231439633,
+        0.00911279941336618
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9995133836429674,
+      "success": true,
+      "samples": 168,
+      "frames": 336,
+      "accepted_moves": 2,
+      "halvings": 2,
+      "stop_reason": "quadratic trust-region block found no confirmed gain",
+      "first_target_frame": 56,
+      "wasted_frames_after_target": 280,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 56,
+          "true_fraction": 0.9911026420316508,
+          "observed_fraction": 0.9931244470255025,
+          "step_um": 1.0,
+          "x_um": [
+            0.0142312493196326,
+            -0.10182242003755371,
+            -0.035565206168713503,
+            0.3681279718094317
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 112,
+          "true_fraction": 0.9995133836429674,
+          "observed_fraction": 1.0060913345080142,
+          "step_um": 1.0,
+          "x_um": [
+            0.4711087147421893,
+            -0.03911879540563179,
+            -0.47808920231439633,
+            0.00911279941336618
+          ],
+          "event": "approved move: quadratic trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 168,
+          "true_fraction": 0.9995133836429674,
+          "observed_fraction": 1.0072117606391375,
+          "step_um": 0.5,
+          "x_um": [
+            0.4711087147421893,
+            -0.03911879540563179,
+            -0.47808920231439633,
+            0.00911279941336618
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 224,
+          "true_fraction": 0.9995133836429674,
+          "observed_fraction": 1.0092214799294432,
+          "step_um": 0.25,
+          "x_um": [
+            0.4711087147421893,
+            -0.03911879540563179,
+            -0.47808920231439633,
+            0.00911279941336618
+          ],
+          "event": "approved refine: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 280,
+          "true_fraction": 0.9995133836429674,
+          "observed_fraction": 1.0117293714334237,
+          "step_um": 0.25,
+          "x_um": [
+            0.4711087147421893,
+            -0.03911879540563179,
+            -0.47808920231439633,
+            0.00911279941336618
+          ],
+          "event": "approved repeat: quadratic trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 336,
+          "true_fraction": 0.9995133836429674,
+          "observed_fraction": 1.0162382737512816,
+          "step_um": 0.25,
+          "x_um": [
+            0.4711087147421893,
+            -0.03911879540563179,
+            -0.47808920231439633,
+            0.00911279941336618
+          ],
+          "event": "approved stop: quadratic trust-region block found no confirmed gain"
+        }
+      ]
+    },
+    {
+      "algorithm": "bayesian_trust",
+      "algorithm_label": "Bayesian trust region",
+      "scenario": "one_ball_error",
+      "scenario_label": "One-ball error",
+      "condition": "noise_0p5_drift",
+      "condition_label": "0.5% noise + 0.5%/100-frame drift",
+      "trial": 0,
+      "start_um": [
+        0.9640004902898933,
+        -0.7580172585586189,
+        0.0,
+        0.0
+      ],
+      "final_um": [
+        0.08153237549536502,
+        -0.11550944871708174,
+        -0.07410698517406872,
+        0.22284121951230224
+      ],
+      "initial_true_fraction": 0.5075399344651614,
+      "final_true_fraction": 0.9984097540725119,
+      "success": true,
+      "samples": 133,
+      "frames": 266,
+      "accepted_moves": 3,
+      "halvings": 2,
+      "stop_reason": "Bayesian trust-region block found no confirmed gain",
+      "first_target_frame": 38,
+      "wasted_frames_after_target": 228,
+      "state_history": [
+        {
+          "frame_number": 0,
+          "true_fraction": 0.5075399344651614,
+          "observed_fraction": 0.5075399344651614,
+          "step_um": 1.0,
+          "x_um": [
+            0.9640004902898933,
+            -0.7580172585586189,
+            0.0,
+            0.0
+          ],
+          "event": "start"
+        },
+        {
+          "frame_number": 38,
+          "true_fraction": 0.9907459034769348,
+          "observed_fraction": 0.9916220670593464,
+          "step_um": 1.0,
+          "x_um": [
+            -0.03036438297959787,
+            -0.3383477305106495,
+            0.08611089919344184,
+            0.5627873618000949
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 76,
+          "true_fraction": 0.9907459034769348,
+          "observed_fraction": 0.993999891771331,
+          "step_um": 0.5,
+          "x_um": [
+            -0.03036438297959787,
+            -0.3383477305106495,
+            0.08611089919344184,
+            0.5627873618000949
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 114,
+          "true_fraction": 0.9964594262221258,
+          "observed_fraction": 1.001454132986563,
+          "step_um": 0.5,
+          "x_um": [
+            -0.052327523432852074,
+            -0.3547467327456496,
+            -0.007331188754827855,
+            0.31781835322915053
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 152,
+          "true_fraction": 0.9964594262221258,
+          "observed_fraction": 1.003019593974672,
+          "step_um": 0.25,
+          "x_um": [
+            -0.052327523432852074,
+            -0.3547467327456496,
+            -0.007331188754827855,
+            0.31781835322915053
+          ],
+          "event": "approved refine: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 190,
+          "true_fraction": 0.9984097540725119,
+          "observed_fraction": 1.0095958678492745,
+          "step_um": 0.25,
+          "x_um": [
+            0.08153237549536502,
+            -0.11550944871708174,
+            -0.07410698517406872,
+            0.22284121951230224
+          ],
+          "event": "approved move: Bayesian trust-region candidate confirmed"
+        },
+        {
+          "frame_number": 228,
+          "true_fraction": 0.9984097540725119,
+          "observed_fraction": 1.010323056397308,
+          "step_um": 0.25,
+          "x_um": [
+            0.08153237549536502,
+            -0.11550944871708174,
+            -0.07410698517406872,
+            0.22284121951230224
+          ],
+          "event": "approved repeat: Bayesian trust-region block found no confirmed gain"
+        },
+        {
+          "frame_number": 266,
+          "true_fraction": 0.9984097540725119,
+          "observed_fraction": 1.0116306263499648,
+          "step_um": 0.25,
+          "x_um": [
+            0.08153237549536502,
+            -0.11550944871708174,
+            -0.07410698517406872,
+            0.22284121951230224
+          ],
+          "event": "approved stop: Bayesian trust-region block found no confirmed gain"
+        }
+      ]
+    }
+  ]
+}

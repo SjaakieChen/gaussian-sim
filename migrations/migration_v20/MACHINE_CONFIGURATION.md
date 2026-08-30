@@ -11,8 +11,9 @@ a sequence, compare its live YASE fields and its on-disk `.xseq` content with
 this guide. A successful runtime test does not guarantee that an unsaved YASE
 editor buffer was written back to disk.
 
-This root file is the repository source of truth. Do not depend on copies under
-`migration\...` for current machine configuration.
+This package copy records the machine configuration used to build and validate
+V20. The repository-root `MACHINE_CONFIGURATION.md` remains the source of truth
+for later machine-verification evidence.
 
 The official TestMaster/YASE PDFs are kept in:
 
@@ -43,7 +44,7 @@ COMMON_MISTAKES.md
 | TMPython worker stdout print | Confirmed cause of a V6 hang on 2026-07-23; patched by `patch_tmpython_stdout.py`, verified `ok` by the V6 cleanroom runtime check |
 | Tkinter review GUI under TMPython | Confirmed on 2026-07-23 that it must run in its own subprocess (`_vision_review_subprocess_runner.py`); a background-thread `mainloop()` is unreliable on Windows |
 | Cleanroom final ball-to-laser geometry | Reference-point convention fixed and repo-tested on 2026-07-31 (see below); not yet confirmed by a guarded move on real hardware |
-| Cleanroom manual position/image saver | `SUB_CleanroomManualSavePosition_ReadOnly.xseq` and loose module `cleanroom_manual_save` are repo-tested in V12; the sequence queries pose/settings and grabs CAM_12 with no `MoveStage` or `SetAnalogOut`; not yet machine-run |
+| Cleanroom manual position/image saver | V20 Manual Save contract 2 brackets one CAM_12 grab with all ten before/after pose queries, reads four settings, and archives SHA-256-verified schema-3 evidence with no `MoveStage` or `SetAnalogOut`; repository-tested only and not yet machine-run |
 | Cleanroom `SetAnalogOut` prototype | V14 generator and generated XSEQ now use official Library `IO` parameters `Analog Line` (String Input), `Value` (DBL Input), and bound `LastChangeTime` (DBL Output); repo-tested against the official manual and the 2026-08-04 deployed prototype, not yet re-saved/run on the machine |
 
 Never use `Python_37_PYTHON_AUTOMATION_INTERPRETER` or

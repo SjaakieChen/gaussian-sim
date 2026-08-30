@@ -416,6 +416,63 @@ def _translate_image(image, dx, dy):
     )
 
 
+def _cyan_first_intermediate_scene(*, ambiguous=False):
+    image = np.full((1944, 2592), 28, dtype=np.uint8)
+    image[:460] = 248
+    cv2.rectangle(image, (0, 670), (2591, 780), 225, -1)
+    cv2.rectangle(image, (930, 650), (1010, 720), 28, -1)
+    spans = [(220, 1116), *(((1400, 2296),) if ambiguous else ())]
+    for left, right in spans:
+        cv2.rectangle(image, (left, 820), (right, 887), 245, -1)
+        cv2.rectangle(image, (left + 390, 820), (left + 402, 887), 28, -1)
+    cv2.rectangle(image, (1250, 740), (2110, 807), 240, -1)
+    cv2.circle(image, (1800, 1050), 90, 180, 10)
+    return image
+
+
+def test_intermediate_side_is_cyan_first_and_tracks_all_nine_offsets(lab):
+    image = _cyan_first_intermediate_scene()
+    baseline = lab.detect_lab_target(image, "3.1.1R")
+    assert baseline.status == "OK" and baseline.yellow is not None
+    assert baseline.cyan_support >= lab.CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+    assert min(
+        point[1] for contour in baseline.cyan_contours for point in contour
+    ) < baseline.yellow.bounds[1] - 1.4 * lab.LAB_STEP_PROFILES["3.1.1R"]["expected_height_px"]
+
+    for dx, dy in (
+        (-80, -80),
+        (0, -80),
+        (80, -80),
+        (-80, 0),
+        (0, 0),
+        (80, 0),
+        (-80, 80),
+        (0, 80),
+        (80, 80),
+    ):
+        moved = image if (dx, dy) == (0, 0) else _translate_image(image, dx, dy)
+        result = baseline if (dx, dy) == (0, 0) else lab.detect_lab_target(
+            moved,
+            "3.1.1R",
+        )
+        assert result.status == "OK" and result.yellow is not None, (dx, dy)
+        assert result.cyan_support >= lab.CYAN_RECTANGLE_MIN_SUPPORT_FRACTION
+        for index, (actual, expected) in enumerate(
+            zip(result.yellow.bounds, baseline.yellow.bounds)
+        ):
+            shift = dx if index in (0, 2) else dy
+            assert actual == pytest.approx(expected + shift, abs=16.0), (dx, dy)
+
+
+def test_intermediate_side_reports_two_supported_lower_bands_as_ambiguous(lab):
+    result = lab.detect_lab_target(
+        _cyan_first_intermediate_scene(ambiguous=True),
+        "3.1.1R",
+    )
+    assert result.status == "OK_AMBIGUOUS"
+    assert result.yellow is not None
+
+
 def test_top_rectangle_tracks_offsets_without_search_windows(lab):
     image = _authority_image(lab, "chip_1", "2.1.1")
     baseline = lab.detect_structural_anchor(image, "2.1.1")
@@ -508,11 +565,23 @@ def test_overlap_curation_cannot_silently_remove_new_runtime_evidence(lab):
 
 
 def test_rb_profiles_are_chip_independent_and_location_free(lab):
-    assert len(lab.LAB_STEP_PROFILES) == 27
-    assert "4.1.3R" not in lab.LAB_STEP_PROFILES
+    expected_profile_tasks = {
+        task_id
+        for task_id, target_kind in lab.LAB_RB_TASK_TARGET_KINDS.items()
+        if target_kind is not None
+    }
+    assert set(lab.LAB_STEP_PROFILES) == expected_profile_tasks
     for task_id, profile in lab.LAB_STEP_PROFILES.items():
         assert "chip_" not in task_id
-        assert profile["profile_version"] == "rb-authority-2026-08-25-v3"
+        expected_version = {
+            "2.1.2R": "rb-trench-relative-2026-08-27-v2",
+            "6.1.2R": "rb-trench-relative-2026-08-27-v2",
+            "3.1.1R": "rb-cyan-first-chip-horizon-2026-08-28-v1",
+            "7.1.1R": "rb-cyan-first-chip-horizon-2026-08-28-v1",
+            "4.1.3R": "rb-equivalent-transfer-2026-08-27-v1",
+            "7.1.2B": "rb-side-ball-sensitive-candidates-2026-08-28-v1",
+        }.get(task_id, "rb-authority-2026-08-25-v3")
+        assert profile["profile_version"] == expected_version
         assert profile["search_prior"]["kind"] == "none"
         assert profile["search_prior"]["hard_crop"] is False
         assert profile["search_prior"]["rationale"]
@@ -529,6 +598,25 @@ def test_rb_profiles_are_chip_independent_and_location_free(lab):
             assert descriptor["kind"] == "normalized_hog_radial_v1"
             assert descriptor["feature_length"] == 146
             assert len(descriptor["vector"]) == 146
+
+    refined_ball_2 = lab.LAB_STEP_PROFILES["7.1.2B"]
+    assert refined_ball_2["detector_method"] == "radial_gradient_large_sensitive_v2"
+    assert refined_ball_2["hough_accumulator_thresholds"] == [20.0, 16.0]
+    assert refined_ball_2["search_prior"]["kind"] == "none"
+
+    invalid_sensitive_profile = json.loads(
+        (
+            ROOT
+            / "cleanroom code"
+            / "python_env"
+            / "cleanroom_rb_step_profiles_v1.json"
+        ).read_text(encoding="utf-8")
+    )
+    invalid_sensitive_profile["profiles"]["7.1.2B"][
+        "hough_accumulator_thresholds"
+    ] = [20.0, 20.0]
+    with pytest.raises(ValueError, match="sensitive ball candidates"):
+        lab.validate_lab_step_profile_document(invalid_sensitive_profile)
 
     document = {
         "record_type": "vision_lab_rb_step_profiles",
@@ -640,3 +728,63 @@ def test_new_lab_target_statuses_keep_missing_profile_and_profile_mismatch_disti
     assert mismatch.status == "PROFILE_MISMATCH"
     assert missing.cyan_contours == () and missing.yellow is None
     assert mismatch.cyan_contours == () and mismatch.yellow is None
+
+
+def test_refined_ball_2_side_tracks_all_authority_offsets_without_location_prior(lab):
+    dataset = json.loads(
+        (ROOT / "vision recognition lab" / "rb_curated_dataset_v3.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    cases = [case for case in dataset["cases"] if case["task_id"] == "7.1.2B"]
+    assert {case["case_id"] for case in cases} == {
+        "chip_1:7.1.2B",
+        "chip_2:7.1.2B",
+        "chip_3:7.1.2B",
+    }
+    assert lab.LAB_STEP_PROFILES["7.1.2B"]["search_prior"]["kind"] == "none"
+
+    authority_root = (
+        ROOT / "cleanroom code" / "reference_data" / "vision_lab_authority"
+    )
+    for case in cases:
+        image = cv2.imread(
+            str(authority_root / case["raw_image_relative_path"]),
+            cv2.IMREAD_GRAYSCALE,
+        )
+        assert image is not None
+        geometry = case["reference_geometry"]
+        expected_radius = float(geometry["radius_px"])
+        for dx, dy in (
+            (-80, -80),
+            (0, -80),
+            (80, -80),
+            (-80, 0),
+            (0, 0),
+            (80, 0),
+            (-80, 80),
+            (0, 80),
+            (80, 80),
+        ):
+            moved = image if (dx, dy) == (0, 0) else _translate_image(image, dx, dy)
+            result = lab.detect_lab_target(moved, "7.1.2B")
+            assert result.status == "OK", (case["case_id"], dx, dy, result.status)
+            assert result.yellow is not None
+            expected_center = (
+                float(geometry["x_px"]) + dx,
+                float(geometry["y_px"]) + dy,
+            )
+            center_error = math.hypot(
+                result.yellow.center[0] - expected_center[0],
+                result.yellow.center[1] - expected_center[1],
+            )
+            assert center_error <= 0.12 * expected_radius, (
+                case["case_id"],
+                dx,
+                dy,
+                center_error,
+            )
+            assert result.yellow.radius_px == pytest.approx(
+                expected_radius,
+                abs=0.08 * expected_radius,
+            )

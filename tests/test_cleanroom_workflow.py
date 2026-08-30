@@ -1494,9 +1494,18 @@ def test_manual_save_defaults_to_portable_log_layout_and_becomes_demo_source(tmp
     result = manual_save.save_position_image_archive(
         {
             "schema_version": manual_save.SCHEMA_VERSION,
+            "manual_save_contract_version": manual_save.MANUAL_SAVE_CONTRACT_VERSION,
+            "command": manual_save.MANUAL_SAVE_COMMAND,
             "selected_save_label": "3.1.2B",
             "image_path": str(image),
-            "machine_positions_um": pose(),
+            "machine_positions_before_grab_um": pose(),
+            "machine_positions_after_grab_um": {
+                **pose(),
+                "camera": {
+                    **pose()["camera"],
+                    "machine_x_um": pose()["camera"]["machine_x_um"] + 0.25,
+                },
+            },
             "camera_settings": {"source": "local test", "exposure": 200000.0},
         }
     )
@@ -1509,6 +1518,9 @@ def test_manual_save_defaults_to_portable_log_layout_and_becomes_demo_source(tmp
     metadata = json.loads(Path(result["saved_metadata_path"]).read_text(encoding="utf-8"))
     assert metadata["capture_contract"] == cw.capture_contract_payload("3.1.2B")
     assert metadata["saved_metadata_relative_to_python_env"].endswith("/metadata.json")
+    assert metadata["manual_save_contract_version"] == 3
+    assert metadata["pose_evidence_kind"] == "query_stage_before_and_after_grab"
+    assert metadata["observed_machine_position_delta_during_grab_um"]["camera"]["machine_x_um"] == 0.25
 
     source = demo_ui.resolve_demo_source(
         "3.1.2B",
@@ -1535,9 +1547,32 @@ def test_tracked_manual_log_placeholder_matches_every_manual_save_choice():
     assert layout["record_type"] == "cleanroom_manual_archive_layout_placeholder"
     assert layout["evidence"] is False
     assert layout["archive_root_relative_to_python_env"] == "log/manual_saved_position_images"
-    assert set(layout["save_labels"]) == {
+    assert layout["manual_save_contract_version"] == 3
+    assert layout["save_labels"] == [
         str(choice["save_label"]) for choice in manual_save.MANUAL_SAVE_CHOICES
-    }
+    ]
+
+
+def test_modern_manual_save_xseq_brackets_one_grab_without_motion():
+    import xml.etree.ElementTree as ET
+
+    xseq_path = (
+        CLEANROOM_ROOT
+        / "SUB_cleanroom_manual"
+        / "SUB_CleanroomManualSavePosition_ReadOnly.xseq"
+    )
+    text = xseq_path.read_text(encoding="utf-8")
+    root = ET.fromstring(text)
+    names = [statement.attrib.get("Name") for statement in root.findall("Statement")]
+    assert names.count("QueryStage") == 20
+    assert names.count("GetAnalogOut") == 4
+    assert names.count("Grab") == 1
+    assert names.count("IMAQWriteFile") == 1
+    assert "MoveStage" not in names
+    assert "SetAnalogOut" not in names
+    assert "manual_save_contract_version&quot;:3" in text
+    assert "before_camera_machine_x_um" in text
+    assert "after_camera_machine_x_um" in text
 
 
 def test_saved_run_evidence_records_current_capture_contract(tmp_path):
@@ -1931,7 +1966,20 @@ def test_every_generated_move_has_wait_query_and_validated_statement_contract():
         for index, statement in enumerate(statements):
             if statement.attrib.get("Name") != "MoveStage":
                 continue
-            following = names[index + 1 : index + 12]
+            # Both optical loop sequences have four literal allowlist branches
+            # that converge on one shared ten-axis readback block. Only one
+            # branch executes, but the shared QueryStage statements are farther
+            # away in the flat XML than for a single direct-move helper.
+            lookahead = (
+                90
+                if path.name
+                in {
+                    "SUB_CleanroomOpticalAlignment_Guarded.xseq",
+                    "SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+                }
+                else 12
+            )
+            following = names[index + 1 : index + lookahead]
             assert "SEQ::SUB_SYS_AxisWaitFinishList" in following, path.name
             assert "QueryStage" in following, path.name
         results = preflight.check_one_xseq(path)

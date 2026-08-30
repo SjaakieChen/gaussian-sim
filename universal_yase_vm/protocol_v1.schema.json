@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/universal-yase/1.0/schema.json",
+  "title": "Universal YASE protocol 1.0",
+  "type": "object",
+  "oneOf": [
+    {"$ref": "#/$defs/host_response"},
+    {"$ref": "#/$defs/completion"},
+    {"$ref": "#/$defs/job"}
+  ],
+  "$defs": {
+    "action_kind": {
+      "enum": [
+        "read_stage",
+        "move_stage",
+        "read_analog",
+        "write_analog",
+        "wait",
+        "grab",
+        "display",
+        "review",
+        "done",
+        "abort"
+      ]
+    },
+    "command": {
+      "type": "object",
+      "required": ["protocol_version", "command_id", "kind", "args"],
+      "properties": {
+        "protocol_version": {"const": "universal-yase/1.0"},
+        "command_id": {"type": "string", "pattern": "^op-[0-9]{5}-[0-9a-f]{16}$"},
+        "kind": {"$ref": "#/$defs/action_kind"},
+        "args": {"type": "object"},
+        "ui": {"type": "object"}
+      },
+      "additionalProperties": false
+    },
+    "host_response": {
+      "type": "object",
+      "required": ["protocol_version", "status", "session_id"],
+      "properties": {
+        "protocol_version": {"const": "universal-yase/1.0"},
+        "status": {"enum": ["command", "done", "aborted", "failed", "recovery_required"]},
+        "session_id": {"type": "string"},
+        "command": {"$ref": "#/$defs/command"},
+        "summary": {"type": "object"},
+        "error": {"type": "string"},
+        "pending_command": {"type": "object"},
+        "memory": {"type": "object"},
+        "ui": {"type": "object"},
+        "journal_length": {"type": "integer", "minimum": 0}
+      }
+    },
+    "completion": {
+      "type": "object",
+      "required": ["command_id", "ok", "result", "error"],
+      "properties": {
+        "command_id": {"type": "string"},
+        "ok": {"type": "boolean"},
+        "result": {"type": "object"},
+        "error": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "job": {
+      "type": "object",
+      "required": ["program_api_version", "program", "session_id", "session_root", "program_input"],
+      "properties": {
+        "program_api_version": {"const": 1},
+        "program": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.]*:[A-Za-z_][A-Za-z0-9_]*$"},
+        "session_id": {"type": "string", "minLength": 1},
+        "session_root": {"type": "string", "minLength": 1},
+        "program_input": {"type": "object"}
+      },
+      "additionalProperties": false
+    }
+  }
+}

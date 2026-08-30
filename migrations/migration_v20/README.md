@@ -1,8 +1,9 @@
 # Migration V20 - Combined R/B Cleanroom Workflow
 
 This directory is the self-contained, hash-sealed V20 deployment package
-created from the active cleanroom tree on 2026-08-26. It has repository and
-offline validation only; it has not been commissioned on the physical machine.
+created from the active cleanroom tree on 2026-08-26 and refreshed with Manual
+Save contract 2 on 2026-08-27. It has repository and offline validation only;
+it has not been commissioned on the physical machine.
 
 For deployment, stop TestMaster/YASE and replace both
 `SUB_cleanroom_manual` and `SUB_cleanroom_vision_workflow` as complete
@@ -154,6 +155,23 @@ entry calculations, camera-centering signs, and all other movement formulas are
 unchanged. The detailed sequence is in `CLEANROOM_MOVEMENT_LOGIC.md`.
 
 ## Evidence, defaults, and demos
+
+### Modern Manual Save Position
+
+`SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq` is the
+contract-v2 operator archive included in this package. It performs no
+`MoveStage` or `SetAnalogOut`. It reads four live camera/light outputs, queries
+all ten camera/tower/Zoom axes immediately before one CAM_12 grab, queries the
+same ten axes immediately afterward, and archives both pose vectors plus their
+observed after-minus-before difference. The difference is diagnostic evidence;
+there is no drift threshold or save gate.
+
+The selector uses the current R/B capture IDs, calibration and approach
+positions, final position `9.0`, and a custom label. Each archive contains the
+lossless BMP copy, SHA-256 identity, schema-3 metadata, current capture-contract
+provenance where applicable, live settings, and the before/after pose bracket.
+The runtime, subprocess bridge, generator, preflight, generated XSEQ, and layout
+placeholder are synchronized with the active contract-v2 implementation.
 
 Only evidence already captured with the new R/B ID and current capture contract
 can be operational evidence for that step. Old combined-name images are not

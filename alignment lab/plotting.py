@@ -66,7 +66,7 @@ def plot_beam_radius(  # pylint: disable=too-many-arguments,too-many-positional-
     w_unit: str = "mm",
     ax=None,
 ):
-    """Plot beam radius w(z)."""
+    """Plot beam radius along Machine X (internal optical ``z``)."""
 
     z_factor = _factor(z_unit)
     w_factor = _factor(w_unit)
@@ -78,7 +78,7 @@ def plot_beam_radius(  # pylint: disable=too-many-arguments,too-many-positional-
 
     ax.plot(np.asarray(z) * z_factor, np.asarray(w) * w_factor)
     _draw_elements(ax, elements, z_factor)
-    ax.set_xlabel(f"z ({z_unit})")
+    ax.set_xlabel(f"Machine X - optical axis ({z_unit})")
     ax.set_ylabel(f"beam radius w ({w_unit})")
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -93,7 +93,7 @@ def plot_beam_envelope(  # pylint: disable=too-many-arguments,too-many-positiona
     w_unit: str = "mm",
     ax=None,
 ):
-    """Plot +w(z) and -w(z) as a Gaussian beam envelope."""
+    """Plot the Gaussian envelope along Machine X (internal optical ``z``)."""
 
     z_factor = _factor(z_unit)
     w_factor = _factor(w_unit)
@@ -109,7 +109,7 @@ def plot_beam_envelope(  # pylint: disable=too-many-arguments,too-many-positiona
     ax.plot(z_display, -w_display, color="tab:blue")
     ax.axhline(0.0, color="0.2", linewidth=0.8, alpha=0.5)
     _draw_elements(ax, elements, z_factor)
-    ax.set_xlabel(f"z ({z_unit})")
+    ax.set_xlabel(f"Machine X - optical axis ({z_unit})")
     ax.set_ylabel(f"beam radius ({w_unit})")
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
@@ -139,7 +139,7 @@ def plot_q_evolution(  # pylint: disable=too-many-arguments,too-many-positional-
     ax.plot(z_display, real_part(q_array) * q_factor, label="Re(q)")
     ax.plot(z_display, imag_part(q_array) * q_factor, label="Im(q)")
     _draw_elements(ax, elements, z_factor)
-    ax.set_xlabel(f"z ({z_unit})")
+    ax.set_xlabel(f"Machine X - optical axis ({z_unit})")
     ax.set_ylabel(f"q ({q_unit})")
     ax.grid(True, alpha=0.3)
     ax.legend()
@@ -162,7 +162,11 @@ def plot_beam_3d(  # pylint: disable=too-many-arguments,too-many-positional-argu
     fiber_color: str = "tab:purple",
     ax=None,
 ):
-    """Render a Gaussian beam envelope, lens apertures, and optional fiber in 3D."""
+    """Render the beam in Machine X/Z/Y order.
+
+    Inputs keep their backward-compatible optical names: ``z`` maps to Machine
+    X, ``center_x`` maps to Machine Z, and ``center_y`` maps to Machine Y.
+    """
 
     z_factor = _factor(z_unit)
     transverse_factor = _factor(transverse_unit)
@@ -319,9 +323,9 @@ def plot_beam_3d(  # pylint: disable=too-many-arguments,too-many-positional-argu
     ax.set_xlim(z_min, z_max)
     ax.set_ylim(-transverse_limit, transverse_limit)
     ax.set_zlim(-transverse_limit, transverse_limit)
-    ax.set_xlabel(f"z ({z_unit})")
-    ax.set_ylabel(f"x ({transverse_unit})")
-    ax.set_zlabel(f"y ({transverse_unit})")
+    ax.set_xlabel(f"Machine X - optical axis ({z_unit})")
+    ax.set_ylabel(f"Machine Z ({transverse_unit})")
+    ax.set_zlabel(f"Machine Y ({transverse_unit})")
     ax.view_init(elev=12, azim=-90)
     ax.set_box_aspect((2.5, 1.0, 1.0))
     fig.tight_layout()

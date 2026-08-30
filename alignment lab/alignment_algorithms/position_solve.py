@@ -249,7 +249,9 @@ def _move_z_to_target_poses(
                 break
 
         if moved_index is None:
-            raise RuntimeError("could not move to solved z pose without violating axial no-touch constraints")
+            raise RuntimeError(
+                "could not move to solved Machine X pose without violating axial no-touch constraints"
+            )
         remaining_z.remove(moved_index)
 
     return reading if reading is not None else device.measure()
@@ -777,7 +779,7 @@ class PositionSolveWithJStepsAlgorithm:
             move_history=device.move_history(),
             message=(
                 "Reference-pose bootstrap, visible J-matrix probe and solution moves "
-                "at z search refinements, then noiseless geometry solve using "
+                "at Machine X search refinements, then noiseless geometry solve using "
                 "source/taper/lens positions; "
                 f"{outcome} {self.target_mode_efficiency * 100:.0f}% mode match "
                 f"in {status.attempts} attempt(s); {model_message}."
@@ -787,7 +789,7 @@ class PositionSolveWithJStepsAlgorithm:
 
 class FixedZJMatrixAlgorithm:
     name = "fixed_z_j_matrix"
-    display_name = "Fixed-Z J-matrix local solve"
+    display_name = "Fixed-Machine-X J-matrix local solve"
 
     def __init__(
         self,
@@ -808,7 +810,9 @@ class FixedZJMatrixAlgorithm:
         if len(starting_poses) != len(current_poses):
             raise ValueError("starting pose count does not match the current lens count")
         if len(current_poses) != 2:
-            raise ValueError("fixed-Z J-matrix local solve currently supports exactly two lenses")
+            raise ValueError(
+                "fixed-Machine-X J-matrix local solve currently supports exactly two lenses"
+            )
 
         final_reading = _move_transverse_to_starting_poses_fixed_z(device, starting_poses)
         success = False
@@ -825,7 +829,11 @@ class FixedZJMatrixAlgorithm:
                     max_axis_correction=self.max_axis_correction,
                 )
                 if reading is None:
-                    failure_reason = f"could not build a stable fixed-Z local J{axis} matrix"
+                    machine_axis = "Z" if axis == "x" else "Y"
+                    failure_reason = (
+                        "could not build a stable fixed-Machine-X local "
+                        f"J{machine_axis} matrix"
+                    )
                     final_reading = device.measure()
                     break
                 final_reading = reading
@@ -839,8 +847,8 @@ class FixedZJMatrixAlgorithm:
 
         outcome = "reached" if success else "did not reach"
         detail = (
-            "Fixed-Z x/y reference bootstrap, then beam-error local Jx/Jy probe moves "
-            "and matrix corrections; no z moves"
+            "Fixed-Machine-X Z/Y reference bootstrap, then beam-error local "
+            "JZ/JY probe moves and matrix corrections; no Machine X moves"
         )
         if failure_reason:
             detail = f"{detail}; {failure_reason}"

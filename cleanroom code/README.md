@@ -8,7 +8,7 @@ the run.
 
 This checkout has repository and offline validation only. It has not commissioned
 the new sequence, autofocus lifecycle, or motion on the physical machine. Before
-machine use, follow `MACHINE_CONFIGURATION.md` and verify TMPython/JSON
+machine use, follow [MACHINE_CONFIGURATION.md](../MACHINE_CONFIGURATION.md) and verify TMPython/JSON
 registration, limits/interlocks, velocity variables, camera signs, illumination,
 and every move under supervision.
 
@@ -28,28 +28,76 @@ Combined; Combined is the primary complete path.
 `SUB_CleanroomOpticalAlignment_Guarded.xseq` is a separate experimental entry
 point that the operator may start after final placement. It is not called by
 Combined and does not rewrite the completed cleanroom-run record. It opens a
-fresh two-box UI for the trench target and expected grating light, then keeps
-its own timestamped evidence under `log/cleanroom_optical_alignment`.
+single setup UI with an initially unselected algorithm picker and one editable
+grating-light ROI, then keeps timestamped evidence under
+`log/cleanroom_optical_alignment`. Start remains disabled until both choices
+are valid; Cancel exits before any optical-stage motion.
 
-The optical sequence uses the top-view axis convention explicitly: image-right
-is positive Align X, while image-up is positive Align Z (therefore increasing Z
-decreases pixel Y). When the trench spot is missing, it scans ten additional
-Ball 2 Y levels at 1 um spacing across a centered 10 um span. It then follows a
-visible spot in Ball 2 Z at 1 um steps until the point reaches the drawn line
-box; losing the spot restarts the cycle instead of triggering a blind Z search.
-The operator-reviewed six-axis gradient has no invented software position box.
-Scores are medians of three fresh frames and the gradient step
-refines from 1 um to 0.1 um. Every iteration first returns to the current best
-pose and freshly remeasures its centre score. A combined proposal must beat the
-best centre or single-axis probe measured in that iteration; otherwise the
-sequence restores that winner and halves the step. The repository does not
-establish that 0.1 um is a repeatable physical stage increment; that must be
-checked on the supervised machine run.
+The optimizer fixes Machine X (the optical axis) and explores the Machine Z/Y
+cross-section in ordered `(Z1, Y1, Z2, Y2)` coordinates. The seven registered
+strategies are the complete 81-cell grid, eager and confidence-guarded pattern
+search, the recommended pattern/quadratic hybrid, SPSA, quadratic trust region,
+and Bayesian trust region. Every sample uses two fresh frames. The exact shared
+step schedule is `1 -> 0.5 -> 0.25 um`; 0.25 um is the final algorithmic step so
+refinement is always an exact halving. This repository does not establish that
+0.25 um is a repeatable physical increment; it must be checked during supervised
+machine commissioning.
 
-No active-run, detector-confidence, pose-identity, settings-lock, or saturation
-gate was added. The sequence retains the existing fiducial, velocity, timeout,
-stage-allowlist, wait, and fresh-readback pattern. Ambiguous light detections
-remain visible and operator-reviewable.
+The active optimizer contract is schema 7 only and strategy implementation 2
+only. Schemas 4, 5, and 6 are rejected before any move is proposed; persisted
+states from those contracts are not upgraded in place. Version fields must be
+exact integer JSON numbers; numeric strings and
+fractional values are rejected rather than coerced. Every observation keeps
+both the requested normalized probe and the normalized coordinate calculated
+from fresh `(Z1,Y1,Z2,Y2)` readbacks. The requested probe is used only for
+identity/classification; gradients, quadratic fits, SPSA estimates, and
+Bayesian acquisitions use the measured coordinate.
+
+Score definition 2 keeps two named quantities from the same ROI. The optimizer
+still decides with `positive_local_highpass_residual_fraction`, which measures
+positive local high-pass residual per ROI pixel and 8-bit range. Evidence and
+the profile diagnostic also retain
+`border_median_positive_excess_mean_graylevel`, the mean positive pixel excess
+above the ROI-border median. Neither is calibrated optical power, and changing
+the score used for motion requires another explicit contract/version change.
+
+Every completed decision block opens the same review window. It displays only
+measured data: the current sparse 4D neighborhood, accumulated coarse-to-fine
+overlay, measured Z/Y slices, score/stage history, probe class, threshold, gain,
+and the algorithm recommendation. The only actions are Approve Recommendation,
+Finish at Confirmed Best, and Cancel and Restore Original. A high unconfirmed
+measurement is retained as `best_observed_pose` evidence but is never used as
+the automatic final target. The 1600-sample ceiling is checked before a complete
+block begins. Finish, Stop, and Cancel do not report completion immediately
+after their final move: a second operator gate displays the fresh four-axis
+readbacks and blocks completion until they are confirmed. Rejection enters the
+existing zero-move error path; no recovery move or invented tolerance is used.
+
+`SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq`
+is a separate, manually started profile diagnostic. From an operator-confirmed
+good alignment it scans Z common, Z differential, Y common, and Y differential
+one dimension at a time, using operator-entered ranges and increments of at
+least 0.25 um. It takes three fresh frames per placement, records actual stage
+and exposure/illumination readbacks, reviews each mode, and returns to the
+starting pose on completion or cancellation.
+
+The active evaluation contract is schema 2 only; schema 1 is rejected, and the
+schema field is subject to the same exact-integer rule. Its restoration is also
+completion-gated by explicit review of fresh readbacks.
+Closing or rejecting that review is an error with no additional motion.
+Differential `d` is the signed half-difference
+`(ball1_coordinate - ball2_coordinate)/2`, so `2d` is stored as a coordinate-
+difference change. It is not called physical separation because the physical
+sign of the two positive stage directions has not been commissioned.
+
+Its reports preserve individual frames and measured placement medians, then
+overlay descriptive quadratic and offset-Gaussian fits with residuals and a
+log-score diagnostic. They show both the optimizer's local high-pass score and
+the independent border-median brightness-excess profile, including separate fit
+residuals. These are measured camera quantities, not calibrated optical power;
+the fits never select or propose a move.
+Four one-dimensional profiles can reveal directional non-Gaussian behaviour
+but cannot prove the full four-dimensional coupling is Gaussian or separable.
 
 ## Active capture names
 
@@ -94,7 +142,8 @@ Starting autofocus returns `memory_updated = false`, so the pre-focus frame
 cannot become accepted capture or movement evidence.
 
 Cyan is always the independently segmented target. Yellow is fitted from that
-cyan support and cannot replace it. See `VISION_SYSTEM_CURRENT_STATE.md` for the
+cyan support and cannot replace it. See the
+[cyan/yellow vision document](VISION_SYSTEM_CURRENT_STATE.md) for the
 algorithms, assumptions, and current fragile points.
 
 ## R/B pose and measurement contract
@@ -132,9 +181,27 @@ Only these two process changes were introduced:
 
 Final targets, final Ball 2 then Ball 1 order, final inspection pose/settings,
 entry calculations, camera-centering signs, and all other movement formulas are
-unchanged. The detailed sequence is in `CLEANROOM_MOVEMENT_LOGIC.md`.
+unchanged. The detailed sequence is in
+[CLEANROOM_MOVEMENT_LOGIC.md](CLEANROOM_MOVEMENT_LOGIC.md).
 
 ## Evidence, defaults, and demos
+
+### Modern Manual Save Position
+
+`SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq` is the
+current contract-3 operator archive. It remains read-only: it performs no
+`MoveStage` or `SetAnalogOut`. It reads the four live camera/light outputs,
+queries all ten camera/tower/Zoom axes immediately before the CAM_12 grab,
+queries the same ten axes immediately afterward, and archives both pose vectors
+plus their observed after-minus-before difference. That difference is evidence
+only; no invented drift threshold blocks the save.
+
+The Python selector offers the current R/B capture IDs, calibration/approach
+positions, final position `9.0`, and a custom label. Each archive contains the
+lossless BMP copy, SHA-256 identity, schema-3 metadata, capture-contract
+provenance where applicable, live settings, and the pose bracket. V21 packages
+this exact contract-3 implementation; the retained V20 package remains on its
+self-contained historical contract 2.
 
 Only evidence already captured with the new R/B ID and current capture contract
 can be operational evidence for that step. Old combined-name images are not
@@ -146,6 +213,35 @@ The role setter, manual save choices, replay filter, cleanroom data, UI labels,
 and measurement plan all use the new names. A changed chip process, Zoom,
 camera resolution, or expected geometry requires a newly calibrated detector
 profile; the detector must not silently reuse an incompatible size profile.
+
+## Optical-alignment heatmaps
+
+The separate optical-alignment review uses two compact, measured-data-only
+heatmaps:
+
+- **Current 4D heatmap:** Ball 2 Z/Y forms the outer 3 x 3 grid and Ball 1 Z/Y
+  forms each inner 3 x 3 tile. Color is a monotonic-lightness viridis-style
+  score scale. A cyan ring marks the centre, a white diamond marks the best
+  measured cell, and separate cyan/orange arrows show the Ball 2 and Ball 1
+  components of the ascent. Missing measurements are crossed out instead of
+  being filled with predicted values.
+- **Heatmap history:** every chronological camera measurement is one column.
+  The first row is light score; the next four rows are signed Z1, Y1, Z2, and
+  Y2 displacement. The score trace, best/latest lines, and magenta revisit
+  disagreement markers make regression, wrong-axis motion, oscillation, and
+  measurement drift visible without expanding the history into scrolling
+  nested tiles. Hovering either heatmap reveals exact values.
+
+The layout is based on dimensional stacking for discretized high-dimensional
+fields, perceptually uniform sequential color guidance, and heatmap hover/path
+patterns:
+
+- https://dl.acm.org/doi/10.5555/949531.949568
+- https://matplotlib.org/stable/users/explain/colors/colormaps.html
+- https://plotly.com/python/hover-text-and-formatting/
+
+These are review displays only. They do not fit or invent unmeasured cells and
+do not change optimizer motion, convergence, or machine contracts.
 
 ## Generation and validation
 
@@ -170,3 +266,6 @@ Run the cleanroom tests with a workspace-local temp folder:
 Repository success proves generation, parsing, contracts, and offline behavior.
 It does not prove physical clearance, focus quality, stage signs, controller
 limits, or machine commissioning.
+
+The [cleanroom documentation map](docs/README.md) identifies the owner of each
+active contract and keeps dated audits separate from operating instructions.

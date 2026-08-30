@@ -104,8 +104,8 @@ def test_default_source_uses_corrected_elliptical_gaussian_waist():
     assert np.isclose(source.power, DEFAULT_SOURCE_POWER)
     assert np.isclose(source.rayleigh_range, math.pi * source.waist_radius**2 / source.wavelength)
     assert np.isclose(source.rayleigh_range_y, math.pi * source.waist_radius_y**2 / source.wavelength)
-    assert "x/y waist radius:" in report
-    assert "x/y Rayleigh length:" in report
+    assert "Machine Z/Y waist radius:" in report
+    assert "Machine Z/Y Rayleigh length:" in report
 
 
 def test_default_two_ball_taper_geometry_matches_corrected_model():

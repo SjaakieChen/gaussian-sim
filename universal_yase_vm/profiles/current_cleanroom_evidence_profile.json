@@ -1,0 +1,247 @@
+{
+  "active_cleanroom_source": {
+    "relative_path": "cleanroom code/python_env/cleanroom_workflow.py",
+    "sha256": "46b5d48250f1c65a3e659bef044bf1ba78ac23b4a01ae2da4a2cd8366aa62adf"
+  },
+  "observed_daily_offsets_um": {
+    "ball_1": [
+      {
+        "machine_x_um": 999.9204409999984,
+        "machine_y_um": 200.0017229999994,
+        "machine_z_um": 1600.088106999996
+      },
+      {
+        "machine_x_um": 999.9204409999984,
+        "machine_y_um": 200.0017229999994,
+        "machine_z_um": 1600.088106999996
+      },
+      {
+        "machine_x_um": 399.8970569999983,
+        "machine_y_um": 499.9981680000001,
+        "machine_z_um": -299.9152660000036
+      }
+    ],
+    "ball_2": [
+      {
+        "machine_x_um": 499.99689399999625,
+        "machine_y_um": -100.03309000000081,
+        "machine_z_um": 500.00657299999875
+      },
+      {
+        "machine_x_um": 499.99689399999625,
+        "machine_y_um": -100.03309000000081,
+        "machine_z_um": 500.00657299999875
+      },
+      {
+        "machine_x_um": -0.000534999999217689,
+        "machine_y_um": -2400.011762,
+        "machine_z_um": 100.01762299999973
+      }
+    ]
+  },
+  "observed_move_target_error_um_by_stage": {
+    "Align_X1": {
+      "abs_p95": 0.14732055754029716,
+      "count": 12,
+      "max_abs": 0.17028100000152335,
+      "mean": -0.0193982893674729,
+      "median": -0.006935689867077599,
+      "population_sigma": 0.08210837009140524
+    },
+    "Align_X2": {
+      "abs_p95": 0.1077098913269765,
+      "count": 12,
+      "max_abs": 0.11356100000080005,
+      "mean": -0.019972358259557826,
+      "median": -0.024756869407893234,
+      "population_sigma": 0.07007501934969819
+    },
+    "Align_Y1": {
+      "abs_p95": 0.02406299053473049,
+      "count": 15,
+      "max_abs": 0.024596999999630498,
+      "mean": 0.007245591764027874,
+      "median": 0.011637000003247522,
+      "population_sigma": 0.014386806567599402
+    },
+    "Align_Y2": {
+      "abs_p95": 0.030434384763793787,
+      "count": 15,
+      "max_abs": 0.034348000001045875,
+      "mean": -0.00986341297866602,
+      "median": -0.010658000001058099,
+      "population_sigma": 0.015117888868942242
+    },
+    "Align_Z1": {
+      "abs_p95": 0.3438939702573407,
+      "count": 12,
+      "max_abs": 0.443171999995684,
+      "mean": -0.02007205127438283,
+      "median": -0.031389002445394,
+      "population_sigma": 0.1902141799236249
+    },
+    "Align_Z2": {
+      "abs_p95": 0.11897937129833736,
+      "count": 12,
+      "max_abs": 0.12431899999864982,
+      "mean": -0.02990918403368899,
+      "median": -0.02419463077421824,
+      "population_sigma": 0.057511541588346086
+    }
+  },
+  "observed_setting_difference_by_key": {
+    "Illu_1": {
+      "abs_p95": 0.9002140000000001,
+      "count": 54,
+      "max_abs": 0.9002140000000001,
+      "mean": -0.2667181851851852,
+      "median": 0.0,
+      "population_sigma": 0.4110403314150785
+    },
+    "Illu_2": {
+      "abs_p95": 0.9002140000000001,
+      "count": 54,
+      "max_abs": 0.9002140000000001,
+      "mean": -0.2667181851851852,
+      "median": 0.0,
+      "population_sigma": 0.4110403314150785
+    },
+    "Illu_Coax": {
+      "abs_p95": 0.0,
+      "count": 54,
+      "max_abs": 0.15000000000000002,
+      "mean": 0.008333333333333335,
+      "median": 0.0,
+      "population_sigma": 0.034359213546813844
+    },
+    "exposure": {
+      "abs_p95": 100005.0,
+      "count": 54,
+      "max_abs": 299975.0,
+      "mean": -12969.722222222223,
+      "median": -10.0,
+      "population_sigma": 66792.30720852256
+    }
+  },
+  "observed_stationary_grab_delta_um_by_axis": {
+    "camera.machine_x_um": {
+      "abs_p95": 0.0,
+      "count": 54,
+      "max_abs": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "population_sigma": 0.0
+    },
+    "camera.machine_y_um": {
+      "abs_p95": 0.0,
+      "count": 54,
+      "max_abs": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "population_sigma": 0.0
+    },
+    "camera.machine_z_um": {
+      "abs_p95": 0.0,
+      "count": 54,
+      "max_abs": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "population_sigma": 0.0
+    },
+    "tower_1.machine_x_um": {
+      "abs_p95": 0.19895900000028632,
+      "count": 54,
+      "max_abs": 0.2166159999997035,
+      "mean": 0.03671731481485781,
+      "median": 0.036458999999922526,
+      "population_sigma": 0.09953528482914621
+    },
+    "tower_1.machine_y_um": {
+      "abs_p95": 0.03318300000137242,
+      "count": 54,
+      "max_abs": 0.05418400000053225,
+      "mean": 0.001176092592787528,
+      "median": 0.0029640000002473244,
+      "population_sigma": 0.01765864324551867
+    },
+    "tower_1.machine_z_um": {
+      "abs_p95": 0.2304439999988972,
+      "count": 54,
+      "max_abs": 0.3094860000001063,
+      "mean": 0.006581629629686682,
+      "median": 0.013522500000362925,
+      "population_sigma": 0.1230224958163167
+    },
+    "tower_2.machine_x_um": {
+      "abs_p95": 0.15218199999981152,
+      "count": 54,
+      "max_abs": 0.24288000000001375,
+      "mean": -0.010074037036897333,
+      "median": -0.00489899999837462,
+      "population_sigma": 0.08303437315532772
+    },
+    "tower_2.machine_y_um": {
+      "abs_p95": 0.05822999999872991,
+      "count": 54,
+      "max_abs": 0.08727400000134367,
+      "mean": 0.007461333333257817,
+      "median": 0.009547500000735454,
+      "population_sigma": 0.028431672717882973
+    },
+    "tower_2.machine_z_um": {
+      "abs_p95": 0.22492499999862048,
+      "count": 54,
+      "max_abs": 0.3463790000005247,
+      "mean": -0.017742555555438837,
+      "median": -0.014208500000677304,
+      "population_sigma": 0.12320772554449207
+    },
+    "zoom.zoom_um": {
+      "abs_p95": 0.0,
+      "count": 54,
+      "max_abs": 0.0,
+      "mean": 0.0,
+      "median": 0.0,
+      "population_sigma": 0.0
+    }
+  },
+  "profile_kind": "offsite_simulator_evidence_profile",
+  "runs": [
+    {
+      "manifest_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260813T104310_local_p0200_86329307/manifest.json",
+      "manifest_sha256": "a290930ae6f1a798777a4a4fe97a772521195445b3a6fd8b0b88c485e9dcaa7a",
+      "run_id": "20260813T104310_local_p0200_86329307",
+      "statistics_checkpoint_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260813T104310_local_p0200_86329307/final_placement/checkpoint.json"
+    },
+    {
+      "manifest_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260813T121348_local_p0200_bc591200/manifest.json",
+      "manifest_sha256": "d9d386b6e2402d6ea552a1e526a30e2503addb264db8831e86ec63cef5e91bb9",
+      "run_id": "20260813T121348_local_p0200_bc591200",
+      "statistics_checkpoint_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260813T121348_local_p0200_bc591200/final_placement/checkpoint.json"
+    },
+    {
+      "manifest_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260818T112209_local_p0200_dac6577c/manifest.json",
+      "manifest_sha256": "22850b57b25da9c4ae0df37a6413a93125d233090eb0df7f518371187c14f736",
+      "run_id": "20260818T112209_local_p0200_dac6577c",
+      "statistics_checkpoint_relative_path": "cleanroom code/python_env/log/cleanroom_run_evidence/20260818T112209_local_p0200_dac6577c/final_placement/checkpoint.json"
+    }
+  ],
+  "schema_version": 1,
+  "simulation_policy": {
+    "daily_offsets": "seeded whole-vector resample from one of the three recorded runs",
+    "move_error": "seeded normal sample using observed mean and population sigma, clipped to observed max_abs",
+    "setting_differences": "diagnostic only; not sampled because records include operator-retained settings as well as controller readback",
+    "stationary_grab_delta": "seeded normal sample from observed before/after-grab differences",
+    "values_are_commissioning_evidence": false,
+    "values_are_machine_limits": false
+  },
+  "source_checkout": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim",
+  "unknown_or_unmeasured": [
+    "controller hard limits and clamping behavior",
+    "backlash by direction and load",
+    "thermal drift over a full production day",
+    "camera localization and autofocus error distributions",
+    "motion timing distributions and controller queue latency",
+    "collision geometry"
+  ]
+}

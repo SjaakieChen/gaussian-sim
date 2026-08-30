@@ -1,10 +1,11 @@
-# Vision sequence-memory compatibility
+# Legacy Vision Geometry Compatibility
 
-This small package is retained because the standalone
-`vision recognition lab` still imports its sequence-memory API when the
-operator uses **Save v5**. It was moved out of the retired
-`migrations/migration_v5` snapshot so removing old migration bundles does not
-silently break that lab action.
+This package contains the older v4 standard-position scoring and
+sequence-memory utilities referenced by `vision_sequence_measurement_plan.json`.
+It is retained for legacy analysis, reproducibility, and its existing tests.
 
-It is development-side, read-only geometry and persistence code. It does not
-move hardware and is not part of the copy-ready cleanroom runtime.
+No current standalone Vision Recognition Lab or active cleanroom runtime import
+was found during the 2026-08-26 documentation audit. The package must therefore
+not be described as part of the active R/B recognition path. It is
+development-side, read-only geometry/persistence code and does not move
+hardware.

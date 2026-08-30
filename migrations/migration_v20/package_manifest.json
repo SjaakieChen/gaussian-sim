@@ -1,15 +1,16 @@
 {
   "migration": "v20",
-  "audit_date": "2026-08-26",
+  "audit_date": "2026-08-27",
   "package_kind": "self_contained_combined_r_b_cleanroom_staged_deployment",
   "source_tree": "cleanroom code",
   "source_git_head_before_v20_commit": "0dc75469fc29c388991cd0574e1fdea3690af880",
-  "source_state": "Working-tree snapshot after the R/B, combined-workflow, detector, optical-alignment, and V20 sealing corrections. Package hashes identify the exact frozen bytes.",
+  "source_state": "Working-tree snapshot after the R/B, combined-workflow, detector, optical-alignment, V20 sealing corrections, and the 2026-08-27 Manual Save contract 2 refresh. Package hashes identify the exact sealed bytes.",
   "deployment_root": "D:/TestMasterData/Process/Python_Automation",
   "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
   "validation_command": ".venv/Scripts/python.exe -B migrations/migration_v20/tools/validate_migration_v20.py",
   "capture_contract_version": 6,
   "active_run_contract_version": 3,
+  "manual_save_contract_version": 2,
   "capture_id_scheme": "cleanroom_r_b_capture_ids_v2",
   "expected_counts": {
     "xseq": 18,
@@ -75,6 +76,18 @@
     "profile_file": "python_env/cleanroom_rb_step_profiles_v1.json",
     "profile_count": 27,
     "missing_profile_manual_path": true
+  },
+  "manual_save_contract": {
+    "version": 2,
+    "archive_schema_version": 3,
+    "analog_readbacks": 4,
+    "pose_queries_before_grab": 10,
+    "pose_queries_after_grab": 10,
+    "grab_count": 1,
+    "move_stage_count": 0,
+    "set_analog_out_count": 0,
+    "pose_delta_policy": "recorded diagnostic only; no threshold or save gate",
+    "image_copy_sha256_verified": true
   },
   "role_default_policy": {
     "schema_version": 3,

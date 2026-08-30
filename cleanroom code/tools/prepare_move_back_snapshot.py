@@ -29,6 +29,8 @@ RUNTIME_FILES = (
     "cleanroom_detection_support.py",
     "cleanroom_focus_metrics.py",
     "cleanroom_manual_save.py",
+    "cleanroom_optical_alignment.py",
+    "cleanroom_optical_strategies.py",
     "cleanroom_preflight_check.py",
     "cleanroom_review_ui.py",
     "cleanroom_run_replay.py",

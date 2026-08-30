@@ -1,0 +1,6 @@
+The global D:\TestMasterData\config\Sequencer.ini [Statements] Path must include:
+
+#SM_ROOT#\Functions\JSON\JSON_Statements
+
+Restart or reload TestMaster/YASE after changing the global statement path.
+Do not replace the full global Sequencer.ini with this note.

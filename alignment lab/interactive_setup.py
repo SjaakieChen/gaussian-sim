@@ -8,6 +8,12 @@ The default setup is an 808 nm elliptical Gaussian waist coupled through two
 500 um sapphire ball lenses into a SiN inverse taper mode. The Simulate button
 runs first-order paraxial propagation and reports taper mode overlap plus the
 separate taper transmission factor.
+
+The numerical optics retain the conventional internal coordinates ``z``
+(propagation), ``x`` (first transverse plane), and ``y`` (second transverse
+plane).  The UI presents the machine convention: Machine X is propagation,
+Machine Z is the first transverse plane, and Machine Y is the second transverse
+plane.
 """
 
 from __future__ import annotations
@@ -114,11 +120,11 @@ class LaserSource:
             self.waist_radius = _waist_radius_from_rayleigh(self.wavelength, self.rayleigh_range)
         if self.rayleigh_range_y is None:
             if self.waist_radius_y <= 0:
-                raise ValueError("y waist radius must be positive")
+                raise ValueError("Machine Y waist radius must be positive")
             self.rayleigh_range_y = _rayleigh_range_from_waist(self.wavelength, self.waist_radius_y)
         else:
             if self.rayleigh_range_y <= 0:
-                raise ValueError("y Rayleigh length must be positive")
+                raise ValueError("Machine Y Rayleigh length must be positive")
             self.waist_radius_y = _waist_radius_from_rayleigh(self.wavelength, self.rayleigh_range_y)
 
     @property
@@ -330,59 +336,59 @@ class FieldSpec:
 
 _LASER_FIELDS = [
     FieldSpec("name", "Name", is_text=True),
-    FieldSpec("position", "z position", "um", 1e6),
+    FieldSpec("position", "Machine X position (optical axis)", "um", 1e6),
     FieldSpec("wavelength", "wavelength", "um", 1e6),
-    FieldSpec("waist_radius", "x waist radius", "um", 1e6),
-    FieldSpec("rayleigh_range", "x Rayleigh length", "um", 1e6),
-    FieldSpec("waist_radius_y", "y waist radius", "um", 1e6),
-    FieldSpec("rayleigh_range_y", "y Rayleigh length", "um", 1e6),
-    FieldSpec("waist_position", "waist z position", "um", 1e6),
+    FieldSpec("waist_radius", "Machine Z waist radius", "um", 1e6),
+    FieldSpec("rayleigh_range", "Machine Z Rayleigh length", "um", 1e6),
+    FieldSpec("waist_radius_y", "Machine Y waist radius", "um", 1e6),
+    FieldSpec("rayleigh_range_y", "Machine Y Rayleigh length", "um", 1e6),
+    FieldSpec("waist_position", "waist Machine X position", "um", 1e6),
     FieldSpec("power", "source power", "mW", 1e3),
-    FieldSpec("x_offset", "x offset", "um", 1e6),
-    FieldSpec("y_offset", "y offset", "um", 1e6),
-    FieldSpec("x_angle", "x angle", "mrad", 1e3),
-    FieldSpec("y_angle", "y angle", "mrad", 1e3),
+    FieldSpec("x_offset", "Machine Z offset", "um", 1e6),
+    FieldSpec("y_offset", "Machine Y offset", "um", 1e6),
+    FieldSpec("x_angle", "Machine Z angle", "mrad", 1e3),
+    FieldSpec("y_angle", "Machine Y angle", "mrad", 1e3),
 ]
 
 _LENS_FIELDS = [
     FieldSpec("name", "Name", is_text=True),
-    FieldSpec("position", "z position", "um", 1e6),
+    FieldSpec("position", "Machine X position (optical axis)", "um", 1e6),
     FieldSpec("focal_length", "focal length", "um", 1e6),
     FieldSpec("aperture_radius", "aperture radius", "um", 1e6),
-    FieldSpec("x_offset", "x offset", "um", 1e6),
-    FieldSpec("y_offset", "y offset", "um", 1e6),
+    FieldSpec("x_offset", "Machine Z offset", "um", 1e6),
+    FieldSpec("y_offset", "Machine Y offset", "um", 1e6),
 ]
 
 _BALL_FIELDS = [
     FieldSpec("name", "Name", is_text=True),
-    FieldSpec("position", "center z position", "um", 1e6),
+    FieldSpec("position", "centre Machine X position", "um", 1e6),
     FieldSpec("diameter", "diameter", "um", 1e6),
     FieldSpec("refractive_index", "refractive index"),
-    FieldSpec("x_offset", "x center offset", "um", 1e6),
-    FieldSpec("y_offset", "y center offset", "um", 1e6),
+    FieldSpec("x_offset", "centre Machine Z offset", "um", 1e6),
+    FieldSpec("y_offset", "centre Machine Y offset", "um", 1e6),
 ]
 
 _FIBER_FIELDS = [
     FieldSpec("name", "Name", is_text=True),
-    FieldSpec("position", "z position", "um", 1e6),
+    FieldSpec("position", "Machine X position (optical axis)", "um", 1e6),
     FieldSpec("mode_field_diameter", "mode-field diameter", "um", 1e6),
     FieldSpec("cladding_diameter", "cladding diameter", "um", 1e6),
-    FieldSpec("x_offset", "x offset", "um", 1e6),
-    FieldSpec("y_offset", "y offset", "um", 1e6),
+    FieldSpec("x_offset", "Machine Z offset", "um", 1e6),
+    FieldSpec("y_offset", "Machine Y offset", "um", 1e6),
     FieldSpec("received_power", "received power placeholder", "mW", 1e3),
 ]
 
 _TAPER_FIELDS = [
     FieldSpec("name", "Name", is_text=True),
-    FieldSpec("position", "z position", "um", 1e6),
-    FieldSpec("width", "physical width", "um", 1e6),
-    FieldSpec("height", "physical thickness", "um", 1e6),
-    FieldSpec("mode_radius_x", "mode radius x", "um", 1e6),
-    FieldSpec("mode_radius_y", "mode radius y", "um", 1e6),
+    FieldSpec("position", "Machine X position (optical axis)", "um", 1e6),
+    FieldSpec("width", "physical Machine Z width", "um", 1e6),
+    FieldSpec("height", "physical Machine Y thickness", "um", 1e6),
+    FieldSpec("mode_radius_x", "Machine Z mode radius", "um", 1e6),
+    FieldSpec("mode_radius_y", "Machine Y mode radius", "um", 1e6),
     FieldSpec("extra_transmission", "extra taper transmission"),
     FieldSpec("facet_refractive_index", "facet refractive index"),
-    FieldSpec("x_offset", "x offset", "um", 1e6),
-    FieldSpec("y_offset", "y offset", "um", 1e6),
+    FieldSpec("x_offset", "Machine Z offset", "um", 1e6),
+    FieldSpec("y_offset", "Machine Y offset", "um", 1e6),
     FieldSpec("received_power", "received power", "mW", 1e3),
 ]
 
@@ -512,7 +518,7 @@ def propagate_astigmatic_through_balls(
     samples_per_space: int = 0,
 ) -> tuple[AstigmaticBeamState, list[BallLensReport], bool, tuple[list[float], list[float], list[float], list[float], list[float]]]:
     if target_z < source.position:
-        raise ValueError("target z is before this source")
+        raise ValueError("target Machine X position is before this source")
     if clipping_radius_factor <= 0:
         raise ValueError("clipping_radius_factor must be positive")
 
@@ -773,7 +779,7 @@ def simulate_source_to_fiber(
         )
 
     # The fiber path is a circular thin-lens model: it cannot propagate through
-    # ball lenses and only uses the x-axis waist. Warn instead of silently
+    # ball lenses and only uses the internal x / Machine Z-plane waist. Warn instead of silently
     # returning wrong physics.
     model_warnings: list[str] = []
     intervening_balls = [
@@ -788,7 +794,7 @@ def simulate_source_to_fiber(
         source.waist_radius_y, source.waist_radius, rel_tol=1e-9
     ):
         model_warnings.append(
-            "fiber coupling uses the x-axis waist only; the elliptical y-axis beam parameters are ignored"
+            "fiber coupling uses the Machine Z-plane waist only; the elliptical Machine Y-plane beam parameters are ignored"
         )
 
     beam = source_to_beam(source)
@@ -998,12 +1004,12 @@ def simulate_source(
     final_beam_R_y: float | None = None
 
     if final_z < source.position:
-        warnings.append("final z is before this source")
+        warnings.append("final Machine X position is before this source")
     else:
         try:
             if balls:
                 warnings.extend(
-                    f"{ball.name} skipped for final beam: final z is before its exit plane"
+                    f"{ball.name} skipped for final beam: final Machine X is before its exit plane"
                     for ball in balls
                     if ball.exit_z > final_z
                 )
@@ -1122,7 +1128,7 @@ def format_simulation_report(results: list[SourceSimulationResult]) -> str:
     valid_tapers = [taper_result for taper_result in taper_results if taper_result.beam_radius_x is not None]
     lines = [
         "Elliptical Gaussian propagation and SiN taper mode matching",
-        "Model: independent x/y q propagation with shared waist plane + affine centroid propagation + spherical ball lenses + Gaussian mode overlap",
+        "Model: independent Machine Z/Y transverse q propagation along Machine X + affine centroid propagation + spherical ball lenses + Gaussian mode overlap",
         f"Coupling refractive index: {DEFAULT_REFRACTIVE_INDEX:.6g}",
         "",
         "COUPLING SUMMARY",
@@ -1198,14 +1204,14 @@ def format_simulation_report(results: list[SourceSimulationResult]) -> str:
         lines.extend(
             [
                 f"Source {source_index}: {source.name}",
-                f"  z: {source.position * 1e6:.4g} um",
+                f"  Machine X (optical axis): {source.position * 1e6:.4g} um",
                 f"  wavelength: {source.wavelength * 1e6:.4g} um",
-                f"  x/y waist radius: ({source.waist_radius * 1e6:.4g}, {source.waist_radius_y * 1e6:.4g}) um",
-                f"  x/y Rayleigh length: ({source.rayleigh_range * 1e6:.4g}, {source.rayleigh_range_y * 1e6:.4g}) um",
-                f"  waist z: {source.waist_position * 1e6:.4g} um",
+                f"  Machine Z/Y waist radius: ({source.waist_radius * 1e6:.4g}, {source.waist_radius_y * 1e6:.4g}) um",
+                f"  Machine Z/Y Rayleigh length: ({source.rayleigh_range * 1e6:.4g}, {source.rayleigh_range_y * 1e6:.4g}) um",
+                f"  waist Machine X: {source.waist_position * 1e6:.4g} um",
                 f"  power: {source.power * 1e3:.4g} mW",
-                f"  x/y offset: ({source.x_offset * 1e6:.4g}, {source.y_offset * 1e6:.4g}) um",
-                f"  x/y angle: ({source.x_angle * 1e3:.4g}, {source.y_angle * 1e3:.4g}) mrad",
+                f"  Machine Z/Y offset: ({source.x_offset * 1e6:.4g}, {source.y_offset * 1e6:.4g}) um",
+                f"  Machine Z/Y angle: ({source.x_angle * 1e3:.4g}, {source.y_angle * 1e3:.4g}) mrad",
             ]
         )
         if result.final_beam_radius is not None:
@@ -1221,7 +1227,7 @@ def format_simulation_report(results: list[SourceSimulationResult]) -> str:
             lines.append("  Ball lens checks:")
             ball_reports = result.taper_results[0].ball_reports
             if ball_reports:
-                lines.append("    z(um)   D(um)   wx(um)   wy(um)   offset(um)   aper(%)   refl(%)   total(%)   status")
+                lines.append("    Machine-X(um) D(um)   wZ(um)   wY(um)   offset(um)   aper(%)   refl(%)   total(%)   status")
                 for report in ball_reports:
                     lines.append(
                         "    "
@@ -1240,7 +1246,7 @@ def format_simulation_report(results: list[SourceSimulationResult]) -> str:
 
             lines.append("  Taper Gaussian mode matching:")
             lines.append(
-                "    taper                 mode(%)   refl(%)   extra   total(%)   Prx(mW)   aper(%)   ball refl(%)   wx(um)   wy(um)   offset(um)   status"
+                "    taper                 mode(%)   refl(%)   extra   total(%)   Prx(mW)   aper(%)   ball refl(%)   wZ(um)   wY(um)   offset(um)   status"
             )
             for taper_result in result.taper_results:
                 status = "; ".join(taper_result.warnings) if taper_result.warnings else "ok"
@@ -1277,7 +1283,7 @@ def format_simulation_report(results: list[SourceSimulationResult]) -> str:
 
         lines.append("  Lens aperture checks:")
         if result.lens_reports:
-            lines.append("    z(um)   w(um)   mismatch(um)   aperture(um)   trans(%)   status")
+            lines.append("    Machine-X(um) w(um)   mismatch(um)   aperture(um)   trans(%)   status")
             for report in result.lens_reports:
                 status = "CLIPPING" if report.clips else "ok"
                 lines.append(
@@ -1384,8 +1390,9 @@ def scramble_element_positive(
 ) -> None:
     """Apply a random misalignment relative to the nominal perfectly aligned pose.
 
-    Lenses and ball lenses: positive z offset plus positive x/y offsets from nominal.
-    Laser, fibre, and taper elements: x/y offsets only (z stays at nominal).
+    Lenses and ball lenses: positive Machine X offset plus positive Machine Z/Y
+    offsets from nominal. Laser, fibre, and taper elements: Machine Z/Y offsets
+    only (Machine X stays at nominal).
     """
 
     if scramble_axial is None:
@@ -1491,7 +1498,7 @@ class OpticalLayoutEditor(tk.Tk):
             toolbar, text="Delete selected", command=self._delete_selected
         )
         self._toolbar_buttons["delete_selected"].grid(row=0, column=4, padx=(0, 14))
-        ttk.Label(toolbar, text="Final z").grid(row=0, column=5, padx=(0, 4))
+        ttk.Label(toolbar, text="Final Machine X").grid(row=0, column=5, padx=(0, 4))
         self.final_z_var = tk.StringVar(value=f"{self.final_z * 1e6:.2f}")
         final_entry = ttk.Entry(toolbar, textvariable=self.final_z_var, width=8)
         final_entry.grid(row=0, column=6, padx=(0, 4))
@@ -1526,7 +1533,7 @@ class OpticalLayoutEditor(tk.Tk):
 
         self.status_var = tk.StringVar(
             value=(
-                "Drag empty canvas to pan. Drag elements to change z and the shown x/y offset. "
+                "Drag empty canvas to pan. Drag elements to change Machine X and the shown Machine Z/Y offset. "
                 "Drag aperture handles to resize. Double-click an element for exact parameters."
             )
         )
@@ -1541,10 +1548,10 @@ class OpticalLayoutEditor(tk.Tk):
         canvas_frame.rowconfigure(1, weight=1)
         canvas_frame.columnconfigure(0, weight=1)
         canvas_frame.columnconfigure(1, weight=1)
-        ttk.Label(canvas_frame, text="X plane: z vs x").grid(row=0, column=0, sticky="w")
+        ttk.Label(canvas_frame, text="Machine X/Z plane (optical axis vs horizontal)").grid(row=0, column=0, sticky="w")
         self.canvas = tk.Canvas(canvas_frame, background="#fbfbfb", highlightthickness=1, highlightbackground="#c9c9c9")
         self.canvas.grid(row=1, column=0, sticky="nsew", padx=(0, 4), pady=(2, 0))
-        ttk.Label(canvas_frame, text="Y plane: z vs y").grid(row=0, column=1, sticky="w")
+        ttk.Label(canvas_frame, text="Machine X/Y plane (optical axis vs vertical)").grid(row=0, column=1, sticky="w")
         self.y_canvas = tk.Canvas(canvas_frame, background="#fbfbfb", highlightthickness=1, highlightbackground="#c9c9c9")
         self.y_canvas.grid(row=1, column=1, sticky="nsew", padx=(4, 0), pady=(2, 0))
         main.add(canvas_frame, weight=3)
@@ -1571,9 +1578,9 @@ class OpticalLayoutEditor(tk.Tk):
         )
         self.tree.heading("#0", text="Element")
         self.tree.heading("kind", text="Type")
-        self.tree.heading("z", text="z")
-        self.tree.heading("x", text="x")
-        self.tree.heading("y", text="y")
+        self.tree.heading("z", text="Machine X")
+        self.tree.heading("x", text="Machine Z")
+        self.tree.heading("y", text="Machine Y")
         self.tree.heading("mfd", text="MFD")
         self.tree.heading("extra", text="extra")
         self.tree.column("#0", width=150, anchor="w")
@@ -1949,7 +1956,7 @@ class OpticalLayoutEditor(tk.Tk):
         return max(self._x_min, min(raw, self._x_max))
 
     def _plane_label(self) -> str:
-        return "y" if self._active_plane == "y" else "x"
+        return "Machine Y" if self._active_plane == "y" else "Machine Z"
 
     def _plane_offset(self, element: LayoutElement) -> float:
         return element.y_offset if self._active_plane == "y" else element.x_offset
@@ -1998,7 +2005,12 @@ class OpticalLayoutEditor(tk.Tk):
             self.canvas.create_line(left, py, right, py, fill="#f0f0f0")
             self.canvas.create_text(left - 8, py, text=f"{x_value * 1e6:.1f}", anchor="e", fill="#555555", font=("Segoe UI", 9))
 
-        self.canvas.create_text((left + right) / 2.0, height - 20, text="z position (um)", fill="#333333")
+        self.canvas.create_text(
+            (left + right) / 2.0,
+            height - 20,
+            text="Machine X position - optical axis (um)",
+            fill="#333333",
+        )
         self.canvas.create_text(
             18,
             (top + bottom) / 2.0,
@@ -2866,18 +2878,20 @@ class OpticalLayoutEditor(tk.Tk):
 
         min_position = self._minimum_element_position(element)
         if element.position < min_position:
-            raise ValueError(f"z position must be at least {min_position * 1e6:.3g} um")
+            raise ValueError(
+                f"Machine X position must be at least {min_position * 1e6:.3g} um"
+            )
         if isinstance(element, LaserSource):
             if element.wavelength <= 0:
                 raise ValueError("wavelength must be positive")
             if element.waist_radius <= 0:
-                raise ValueError("x waist radius must be positive")
+                raise ValueError("Machine Z waist radius must be positive")
             if element.rayleigh_range is None or element.rayleigh_range <= 0:
-                raise ValueError("x Rayleigh length must be positive")
+                raise ValueError("Machine Z Rayleigh length must be positive")
             if element.waist_radius_y is None or element.waist_radius_y <= 0:
-                raise ValueError("y waist radius must be positive")
+                raise ValueError("Machine Y waist radius must be positive")
             if element.rayleigh_range_y is None or element.rayleigh_range_y <= 0:
-                raise ValueError("y Rayleigh length must be positive")
+                raise ValueError("Machine Y Rayleigh length must be positive")
             if element.power < 0:
                 raise ValueError("source power must be non-negative")
         elif isinstance(element, LensElement):
@@ -2906,9 +2920,9 @@ class OpticalLayoutEditor(tk.Tk):
             if element.height <= 0:
                 raise ValueError("taper height must be positive")
             if element.mode_radius_x <= 0:
-                raise ValueError("taper mode radius x must be positive")
+                raise ValueError("taper Machine Z mode radius must be positive")
             if element.mode_radius_y <= 0:
-                raise ValueError("taper mode radius y must be positive")
+                raise ValueError("taper Machine Y mode radius must be positive")
             if not 0.0 <= element.extra_transmission <= 1.0:
                 raise ValueError("extra taper transmission must be between 0 and 1")
             if element.facet_refractive_index <= 0:
@@ -2920,10 +2934,16 @@ class OpticalLayoutEditor(tk.Tk):
         try:
             value = float(self.final_z_var.get()) / 1e6
         except ValueError:
-            messagebox.showerror("Invalid final z", "Final z must be a number in um.")
+            messagebox.showerror(
+                "Invalid final Machine X",
+                "Final Machine X position must be a number in um.",
+            )
             return
         if value <= 0 or not math.isfinite(value):
-            messagebox.showerror("Invalid final z", "Final z must be positive and finite.")
+            messagebox.showerror(
+                "Invalid final Machine X",
+                "Final Machine X position must be positive and finite.",
+            )
             return
         if math.isclose(value, self.final_z):
             self._fit_view_bounds_to_layout()
@@ -3028,7 +3048,7 @@ class OpticalLayoutEditor(tk.Tk):
         transverse_um = (TRANSVERSE_TOLERANCE if transverse_tolerance is None else transverse_tolerance) * 1e6
         return (
             f"{scope} scrambled relative to perfect alignment "
-            f"(+0 to {transverse_um:g} µm x/y from nominal)."
+            f"(+0 to {transverse_um:g} µm Machine Z/Y from nominal)."
         )
 
     def _scramble_lens_message(
@@ -3041,7 +3061,7 @@ class OpticalLayoutEditor(tk.Tk):
         transverse_um = (TRANSVERSE_TOLERANCE if transverse_tolerance is None else transverse_tolerance) * 1e6
         return (
             f"{scope} scrambled relative to perfect alignment "
-            f"(+0 to {axial_um:g} µm z, +0 to {transverse_um:g} µm x/y from nominal)."
+            f"(+0 to {axial_um:g} µm Machine X, +0 to {transverse_um:g} µm Machine Z/Y from nominal)."
         )
 
     def _scramble_laser_fibre(self) -> None:
