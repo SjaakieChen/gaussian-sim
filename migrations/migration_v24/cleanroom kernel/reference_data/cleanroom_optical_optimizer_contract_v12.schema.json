@@ -1,0 +1,817 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cleanroom_optical_optimizer_contract_v12.schema.json",
+  "title": "Run-scoped Cleanroom optical optimizer contract v12",
+  "description": "Core machine/evidence invariants for the active optical optimizers. Exposure starts at 10000, saturation-only frame rejection halves exposure and retries the pending frame, and scores remain comparable because every frame is normalized by its fresh measured exposure. The run-level pre and best pointers are optical_optimization_pre_position.json and optical_optimization_best_position.json; immutable session evidence uses actual_start_position.json and final_endpoint_score.json.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" },
+    { "$ref": "#/$defs/session" },
+    { "$ref": "#/$defs/sessionStart" },
+    { "$ref": "#/$defs/prePosition" },
+    { "$ref": "#/$defs/actualStartPosition" },
+    { "$ref": "#/$defs/bestPosition" },
+    { "$ref": "#/$defs/finalEndpointScore" },
+    { "$ref": "#/$defs/bestPositionScore" }
+  ],
+  "$defs": {
+    "finiteNumber": {
+      "type": "number"
+    },
+    "nonnegativeNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "nonemptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "algorithmId": {
+      "enum": [
+        "adaptive_paired_compass",
+        "balanced_two_radius_compass"
+      ]
+    },
+    "startChoice": {
+      "enum": ["current", "saved"]
+    },
+    "pose": {
+      "type": "object",
+      "required": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"],
+      "properties": {
+        "Align_Z1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Z2": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y2": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "machinePosition3d": {
+      "type": "object",
+      "required": ["machine_x_um", "machine_y_um", "machine_z_um"],
+      "properties": {
+        "machine_x_um": { "$ref": "#/$defs/finiteNumber" },
+        "machine_y_um": { "$ref": "#/$defs/finiteNumber" },
+        "machine_z_um": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "machinePositions": {
+      "type": "object",
+      "required": ["camera", "tower_1", "tower_2", "zoom"],
+      "properties": {
+        "camera": { "$ref": "#/$defs/machinePosition3d" },
+        "tower_1": { "$ref": "#/$defs/machinePosition3d" },
+        "tower_2": { "$ref": "#/$defs/machinePosition3d" },
+        "zoom": {
+          "type": "object",
+          "required": ["zoom_um"],
+          "properties": {
+            "zoom_um": { "$ref": "#/$defs/finiteNumber" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "analogReadbacks": {
+      "type": "object",
+      "required": [
+        "camera_exposure",
+        "camera_exposure_last_change_time",
+        "illu_coax",
+        "illu_coax_last_change_time",
+        "illu_1",
+        "illu_1_last_change_time",
+        "illu_2",
+        "illu_2_last_change_time"
+      ],
+      "properties": {
+        "camera_exposure": { "$ref": "#/$defs/finiteNumber" },
+        "camera_exposure_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_coax": { "$ref": "#/$defs/finiteNumber" },
+        "illu_coax_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_1": { "$ref": "#/$defs/finiteNumber" },
+        "illu_1_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_2": { "$ref": "#/$defs/finiteNumber" },
+        "illu_2_last_change_time": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "commandedSettings": {
+      "type": "object",
+      "required": ["camera_exposure", "illu_coax", "illu_1", "illu_2"],
+      "properties": {
+        "camera_exposure": { "const": 10000.0 },
+        "illu_coax": { "const": 0.0 },
+        "illu_1": { "const": 0.0 },
+        "illu_2": { "const": 0.0 }
+      },
+      "additionalProperties": false
+    },
+    "commandedRequestSettings": {
+      "type": "object",
+      "required": ["exposure", "Illu_Coax", "Illu_1", "Illu_2"],
+      "properties": {
+        "exposure": { "const": 10000.0 },
+        "Illu_Coax": { "const": 0.0 },
+        "Illu_1": { "const": 0.0 },
+        "Illu_2": { "const": 0.0 }
+      },
+      "additionalProperties": false
+    },
+    "exposureControl": {
+      "type": "object",
+      "required": [
+        "policy",
+        "reduction_factor",
+        "minimum_exposure",
+        "maximum_reductions",
+        "reduction_count",
+        "initial_commanded_exposure",
+        "current_commanded_exposure",
+        "score_normalization_policy",
+        "history"
+      ],
+      "properties": {
+        "policy": {
+          "const": "halve_fresh_measured_exposure_on_saturated_roi_then_retry_same_pending_frame"
+        },
+        "reduction_factor": { "const": 0.5 },
+        "minimum_exposure": { "const": 1.0 },
+        "maximum_reductions": { "const": 16 },
+        "reduction_count": { "type": "integer", "minimum": 0, "maximum": 16 },
+        "initial_commanded_exposure": { "const": 10000.0 },
+        "current_commanded_exposure": { "type": "number", "minimum": 1.0 },
+        "score_normalization_policy": {
+          "const": "integrated_signal_divided_by_fresh_measured_exposure_equivalent_to_scaling_each_frame_to_the_initial_exposure"
+        },
+        "history": { "type": "array", "maxItems": 16 }
+      },
+      "additionalProperties": true
+    },
+    "roiCoordinates": {
+      "type": "object",
+      "required": ["x1", "y1", "x2", "y2"],
+      "properties": {
+        "x1": { "$ref": "#/$defs/finiteNumber" },
+        "y1": { "$ref": "#/$defs/finiteNumber" },
+        "x2": { "$ref": "#/$defs/finiteNumber" },
+        "y2": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "optimizerRois": {
+      "type": "object",
+      "required": ["grating_spot_roi"],
+      "properties": {
+        "grating_spot_roi": { "$ref": "#/$defs/roiCoordinates" }
+      },
+      "additionalProperties": false
+    },
+    "comparisonRoi": {
+      "type": "object",
+      "required": ["source", "sha256", "rois"],
+      "properties": {
+        "source": { "enum": ["operator_drawn", "saved_run_default"] },
+        "matches_saved_run_default": { "type": "boolean" },
+        "saved_run_default_available": { "type": "boolean" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "rois": { "$ref": "#/$defs/optimizerRois" }
+      },
+      "additionalProperties": true
+    },
+    "scoringContract": {
+      "type": "object",
+      "required": ["score_definition_version", "primary_score_id"],
+      "properties": {
+        "score_definition_version": { "const": 3 },
+        "primary_score_id": {
+          "const": "roi_integrated_signal_counts_per_exposure"
+        }
+      },
+      "additionalProperties": false
+    },
+    "strategyState": {
+      "type": "object",
+      "required": [
+        "implementation_version",
+        "algorithm_id",
+        "seed",
+        "step_index",
+        "block_serial",
+        "minimum_failures"
+      ],
+      "properties": {
+        "implementation_version": { "const": 5 },
+        "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+        "seed": { "$ref": "#/$defs/nonemptyString" },
+        "step_index": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "block_serial": { "type": "integer", "minimum": 0 },
+        "minimum_failures": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "prePositionCore": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "source_session_id",
+        "recorded_at_utc",
+        "selected_start_choice",
+        "camera_id",
+        "machine_positions_um",
+        "optimizer_axis_pose_um",
+        "invocation_live_analog_readbacks",
+        "fixed_optimizer_commanded_settings",
+        "scoring_contract",
+        "rois_at_save",
+        "comparison_roi",
+        "setup_image_sha256",
+        "reuse_motion_policy",
+        "commit_policy"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": {
+          "enum": [
+            "cleanroom_optical_optimization_pre_position",
+            "cleanroom_optical_optimization_actual_start_position"
+          ]
+        },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "source_session_id": { "$ref": "#/$defs/nonemptyString" },
+        "recorded_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "selected_start_choice": { "$ref": "#/$defs/startChoice" },
+        "camera_id": { "const": "CAM_12" },
+        "machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "optimizer_axis_pose_um": { "$ref": "#/$defs/pose" },
+        "invocation_live_analog_readbacks": { "$ref": "#/$defs/analogReadbacks" },
+        "fixed_optimizer_commanded_settings": { "$ref": "#/$defs/commandedSettings" },
+        "scoring_contract": { "$ref": "#/$defs/scoringContract" },
+        "rois_at_save": { "$ref": "#/$defs/optimizerRois" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "setup_image_sha256": { "$ref": "#/$defs/sha256" },
+        "reuse_motion_policy": { "$ref": "#/$defs/nonemptyString" },
+        "commit_policy": { "$ref": "#/$defs/nonemptyString" },
+        "session_record_path": { "$ref": "#/$defs/nonemptyString" }
+      },
+      "additionalProperties": true
+    },
+    "prePosition": {
+      "allOf": [
+        { "$ref": "#/$defs/prePositionCore" },
+        {
+          "properties": {
+            "record_type": {
+              "const": "cleanroom_optical_optimization_pre_position"
+            }
+          }
+        }
+      ]
+    },
+    "actualStartPosition": {
+      "allOf": [
+        { "$ref": "#/$defs/prePositionCore" },
+        {
+          "properties": {
+            "record_type": {
+              "const": "cleanroom_optical_optimization_actual_start_position"
+            }
+          }
+        }
+      ]
+    },
+    "sessionStart": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "procedure_id",
+        "recorded_at_utc",
+        "choice",
+        "pre_position_path",
+        "session_record_path",
+        "selected_start_pose_um",
+        "selected_start_machine_positions_um",
+        "selected_pre_position",
+        "invocation_machine_positions_um",
+        "invocation_live_analog_readbacks",
+        "fixed_optimizer_commanded_settings",
+        "setup_image_sha256",
+        "comparison_roi",
+        "restore_required"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": {
+          "const": "cleanroom_optical_optimization_session_start"
+        },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_id": { "$ref": "#/$defs/nonemptyString" },
+        "recorded_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "choice": { "$ref": "#/$defs/startChoice" },
+        "pre_position_path": { "$ref": "#/$defs/nonemptyString" },
+        "session_record_path": { "$ref": "#/$defs/nonemptyString" },
+        "selected_start_pose_um": { "$ref": "#/$defs/pose" },
+        "selected_start_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "selected_pre_position": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/prePosition" }
+          ]
+        },
+        "invocation_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "invocation_live_analog_readbacks": { "$ref": "#/$defs/analogReadbacks" },
+        "fixed_optimizer_commanded_settings": { "$ref": "#/$defs/commandedSettings" },
+        "setup_image_sha256": { "$ref": "#/$defs/sha256" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "restore_required": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "finalPoseVerification": {
+      "type": "object",
+      "required": [
+        "requested_pose",
+        "intended_outcome",
+        "readback_recorded",
+        "observed_pose",
+        "error_um",
+        "verification_policy"
+      ],
+      "properties": {
+        "requested_pose": { "$ref": "#/$defs/pose" },
+        "intended_outcome": { "enum": ["complete", "cancelled"] },
+        "readback_recorded": { "type": "boolean" },
+        "observed_pose": { "$ref": "#/$defs/pose" },
+        "sampled_pose_median": { "$ref": "#/$defs/pose" },
+        "error_um": { "$ref": "#/$defs/pose" },
+        "verification_policy": { "$ref": "#/$defs/nonemptyString" }
+      },
+      "additionalProperties": true
+    },
+    "finalEndpointScore": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "source_session_id",
+        "recorded_at_utc",
+        "candidate_id",
+        "requested_pose_um",
+        "machine_positions_um",
+        "optimizer_axis_pose_um",
+        "score",
+        "scaled_mad",
+        "standard_error",
+        "frame_count",
+        "frames",
+        "comparison_roi",
+        "score_definition_version",
+        "primary_score_id",
+        "commanded_camera_settings",
+        "tournament_winner",
+        "final_pose_verification"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": {
+          "const": "cleanroom_optical_optimization_final_endpoint_score"
+        },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "source_session_id": { "$ref": "#/$defs/nonemptyString" },
+        "recorded_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "candidate_id": { "$ref": "#/$defs/nonemptyString" },
+        "requested_pose_um": { "$ref": "#/$defs/pose" },
+        "machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "optimizer_axis_pose_um": { "$ref": "#/$defs/pose" },
+        "score": { "type": "number", "exclusiveMinimum": 0 },
+        "scaled_mad": { "$ref": "#/$defs/nonnegativeNumber" },
+        "standard_error": { "$ref": "#/$defs/nonnegativeNumber" },
+        "frame_count": { "const": 3 },
+        "frames": { "type": "array", "minItems": 3, "maxItems": 3 },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "score_definition_version": { "const": 3 },
+        "primary_score_id": {
+          "const": "roi_integrated_signal_counts_per_exposure"
+        },
+        "commanded_camera_settings": { "$ref": "#/$defs/commandedSettings" },
+        "tournament_winner": { "type": "object" },
+        "final_pose_verification": { "$ref": "#/$defs/finalPoseVerification" },
+        "session_record_path": { "$ref": "#/$defs/nonemptyString" }
+      },
+      "additionalProperties": true
+    },
+    "bestPosition": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "source_session_id",
+        "recorded_at_utc",
+        "completed_at_utc",
+        "algorithm_id",
+        "machine_positions_um",
+        "optimizer_axis_pose_um",
+        "score",
+        "comparison_roi",
+        "final_pose_verification",
+        "source_final_endpoint_record_path",
+        "publication_policy"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": {
+          "const": "cleanroom_optical_optimization_best_position"
+        },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "source_session_id": { "$ref": "#/$defs/nonemptyString" },
+        "recorded_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "completed_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+        "machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "optimizer_axis_pose_um": { "$ref": "#/$defs/pose" },
+        "score": {
+          "type": "object",
+          "required": [
+            "value",
+            "scaled_mad",
+            "standard_error",
+            "frame_count",
+            "score_definition_version",
+            "primary_score_id"
+          ],
+          "properties": {
+            "value": { "type": "number", "exclusiveMinimum": 0 },
+            "scaled_mad": { "$ref": "#/$defs/nonnegativeNumber" },
+            "standard_error": { "$ref": "#/$defs/nonnegativeNumber" },
+            "frame_count": { "const": 3 },
+            "score_definition_version": { "const": 3 },
+            "primary_score_id": {
+              "const": "roi_integrated_signal_counts_per_exposure"
+            }
+          },
+          "additionalProperties": true
+        },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "final_pose_verification": { "$ref": "#/$defs/finalPoseVerification" },
+        "source_final_endpoint_record_path": { "$ref": "#/$defs/nonemptyString" },
+        "publication_policy": {
+          "const": "replace_only_after_successful_optimizer_completion_at_the_freshly_scored_endpoint"
+        }
+      },
+      "additionalProperties": true
+    },
+    "abortCountdownReview": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "operator_action",
+        "resolution",
+        "timeout_ms",
+        "not_an_emergency_stop"
+      ],
+      "properties": {
+        "record_type": { "const": "optimizer_orderly_abort_countdown" },
+        "operator_action": { "enum": ["continue", "abort"] },
+        "resolution": { "enum": ["timeout", "operator", "window_close", "escape"] },
+        "timeout_ms": { "const": 3000 },
+        "not_an_emergency_stop": { "const": true }
+      },
+      "additionalProperties": true
+    },
+    "decisionRecord": {
+      "type": "object",
+      "properties": {
+        "record_type": { "const": "optimizer_decision_approved" },
+        "approval_source": {
+          "enum": ["operator_review", "three_second_countdown_timeout"]
+        }
+      },
+      "additionalProperties": true
+    },
+    "request": {
+      "type": "object",
+      "required": ["schema_version", "command", "state_path", "output_path"],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "command": {
+          "enum": ["start_session", "next_operation", "record_move", "record_frame"]
+        },
+        "state_path": { "$ref": "#/$defs/nonemptyString" },
+        "output_path": { "$ref": "#/$defs/nonemptyString" },
+        "image_path": { "$ref": "#/$defs/nonemptyString" },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "run_evidence_dir": { "$ref": "#/$defs/nonemptyString" },
+        "camera_id": { "const": "CAM_12" },
+        "commanded_camera_settings": { "$ref": "#/$defs/commandedRequestSettings" }
+      },
+      "additionalProperties": true
+    },
+    "response": {
+      "type": "object",
+      "required": ["schema_version", "ok", "action", "status", "move_count"],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "ok": { "type": "boolean" },
+        "action": {
+          "enum": [
+            "loop",
+            "move",
+            "capture",
+            "move_recorded",
+            "frame_recorded",
+            "sample_recorded",
+            "set_exposure",
+            "complete",
+            "cancelled",
+            "error"
+          ]
+        },
+        "status": { "$ref": "#/$defs/nonemptyString" },
+        "move_count": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "stage1": {
+          "enum": [
+            "Camera_X",
+            "Camera_Z",
+            "Align_X1",
+            "Align_Z1",
+            "Align_X2",
+            "Align_Z2",
+            "Zoom",
+            "Camera_Y",
+            "Align_Y1",
+            "Align_Y2"
+          ]
+        },
+        "target1_um": { "$ref": "#/$defs/finiteNumber" },
+        "target_exposure": { "type": "number", "minimum": 1.0 },
+        "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+        "algorithm_implementation_version": { "const": 5 },
+        "start_choice": { "$ref": "#/$defs/startChoice" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "duration_seconds": {
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "move" } }
+          },
+          "then": {
+            "required": ["stage1", "target1_um"],
+            "properties": { "move_count": { "const": 1 } }
+          },
+          "else": {
+            "properties": { "move_count": { "const": 0 } }
+          }
+        },
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "set_exposure" } }
+          },
+          "then": {
+            "required": ["target_exposure"],
+            "properties": { "move_count": { "const": 0 } }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "session_id",
+        "procedure_id",
+        "procedure_type",
+        "run_id",
+        "run_evidence_dir",
+        "started_at_utc",
+        "completed_at_utc",
+        "duration_seconds",
+        "status",
+        "phase",
+        "selection",
+        "configuration",
+        "rois",
+        "comparison_roi",
+        "optimization_start",
+        "pre_position_committed",
+        "pre_position",
+        "original_machine_positions_um",
+        "last_machine_positions_um",
+        "optimizer_origin_pose",
+        "accepted_center_pose",
+        "best_observed_pose",
+        "best_confirmed_pose",
+        "strategy_state",
+        "queue",
+        "pending_operation",
+        "samples",
+        "decision_history",
+        "review_history",
+        "machine_readbacks",
+        "frame_counter",
+        "finalist_tournament",
+        "final_endpoint_score"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": { "const": "cleanroom_optical_optimization_session" },
+        "session_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_type": { "const": "optical_optimization" },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "run_evidence_dir": { "$ref": "#/$defs/nonemptyString" },
+        "started_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "completed_at_utc": { "type": ["string", "null"] },
+        "duration_seconds": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "status": { "enum": ["running", "complete", "cancelled", "error"] },
+        "phase": {
+          "enum": [
+            "commit_start_position",
+            "optimizer",
+            "block_review",
+            "finalist_tournament",
+            "final_endpoint_measurement",
+            "final_pose_readback",
+            "complete",
+            "cancelled"
+          ]
+        },
+        "selection": {
+          "type": "object",
+          "required": ["algorithm_id", "algorithm_implementation_version"],
+          "properties": {
+            "algorithm_id": { "$ref": "#/$defs/algorithmId" },
+            "algorithm_implementation_version": { "const": 5 }
+          },
+          "additionalProperties": false
+        },
+        "configuration": {
+          "type": "object",
+          "required": [
+            "axis_order",
+            "step_schedule_um",
+            "frames_per_sample",
+            "maximum_samples",
+            "score_definition_version",
+            "primary_score_id",
+            "low_flux_censor_sigma",
+            "low_flux_sample_policy",
+            "camera_id",
+            "commanded_camera_settings",
+            "setting_readback_policy"
+          ],
+          "properties": {
+            "axis_order": {
+              "const": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"]
+            },
+            "step_schedule_um": { "const": [2.0, 1.0, 0.5, 0.25] },
+            "frames_per_sample": { "const": 3 },
+            "maximum_samples": { "const": 176 },
+            "score_definition_version": { "const": 3 },
+            "primary_score_id": {
+              "const": "roi_integrated_signal_counts_per_exposure"
+            },
+            "low_flux_censor_sigma": { "const": 3.0 },
+            "low_flux_sample_policy": {
+              "const": "nonpositive_three_frame_median_is_left_censored_and_never_improvement_eligible"
+            },
+            "camera_id": { "const": "CAM_12" },
+            "commanded_camera_settings": { "$ref": "#/$defs/commandedSettings" },
+            "setting_readback_policy": {
+              "const": "fresh_finite_get_analog_out_before_each_grab_values_and_change_times_recorded_differences_are_diagnostic_only"
+            },
+            "score_exposure_normalization_policy": {
+              "const": "integrated_signal_divided_by_fresh_measured_exposure_equivalent_to_scaling_each_frame_to_the_initial_exposure"
+            },
+            "saturation_recovery_policy": {
+              "const": "halve_fresh_measured_exposure_on_saturated_roi_then_retry_same_pending_frame"
+            }
+          },
+          "additionalProperties": true
+        },
+        "rois": { "$ref": "#/$defs/optimizerRois" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "optimization_start": { "$ref": "#/$defs/sessionStart" },
+        "pre_position_committed": { "type": "boolean" },
+        "pre_position": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/prePosition" }
+          ]
+        },
+        "original_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "last_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "optimizer_origin_pose": { "$ref": "#/$defs/pose" },
+        "accepted_center_pose": { "$ref": "#/$defs/pose" },
+        "best_observed_pose": { "$ref": "#/$defs/pose" },
+        "best_confirmed_pose": { "$ref": "#/$defs/pose" },
+        "strategy_state": { "$ref": "#/$defs/strategyState" },
+        "queue": { "type": "array" },
+        "pending_operation": { "type": ["object", "null"] },
+        "samples": { "type": "array" },
+        "decision_history": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "review_history": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
+        "machine_readbacks": { "type": "array", "minItems": 1 },
+        "frame_counter": { "type": "integer", "minimum": 0 },
+        "exposure_control": { "$ref": "#/$defs/exposureControl" },
+        "finalist_tournament": { "type": ["object", "null"] },
+        "final_endpoint_score": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/finalEndpointScore" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["pre_position_committed"],
+            "properties": { "pre_position_committed": { "const": true } }
+          },
+          "then": {
+            "properties": {
+              "pre_position": { "$ref": "#/$defs/prePosition" }
+            }
+          },
+          "else": {
+            "properties": { "pre_position": { "type": "null" } }
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": { "status": { "const": "complete" } }
+          },
+          "then": {
+            "properties": {
+              "phase": { "const": "complete" },
+              "final_endpoint_score": { "$ref": "#/$defs/finalEndpointScore" }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "bestPositionScore": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "run_id",
+        "procedure_id",
+        "procedure_status",
+        "score_definition_version",
+        "primary_score_id",
+        "optimization_start",
+        "commanded_camera_settings",
+        "best_confirmed",
+        "best_observed"
+      ],
+      "properties": {
+        "schema_version": { "const": 12 },
+        "record_type": { "const": "cleanroom_optical_best_position_score" },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_status": { "const": "complete" },
+        "score_definition_version": { "const": 3 },
+        "primary_score_id": {
+          "const": "roi_integrated_signal_counts_per_exposure"
+        },
+        "optimization_start": { "$ref": "#/$defs/sessionStart" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "commanded_camera_settings": { "$ref": "#/$defs/commandedSettings" },
+        "best_confirmed": { "type": "object" },
+        "best_observed": { "type": "object" }
+      },
+      "additionalProperties": true
+    }
+  }
+}

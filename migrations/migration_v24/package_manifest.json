@@ -1,0 +1,40 @@
+{
+  "migration": "v24",
+  "package_kind": "machine_runtime_only",
+  "created_utc": "2026-09-08T08:32:00.255538+00:00",
+  "deployment_source": "cleanroom kernel",
+  "deployment_root": "D:/TestMasterData/Process/Python_Automation",
+  "python_working_directory": "D:/TestMasterData/Process/Python_Automation/python_env",
+  "workflow_xseq_count": 4,
+  "manual_xseq_count": 10,
+  "standalone_diagnostic_count": 1,
+  "compiled_program_count": 14,
+  "axis_count": 18,
+  "kernel_velocity_preset_count": 19,
+  "runtime_sql_included": false,
+  "runtime_sql_preservation_required_for_fresh_run": false,
+  "runtime_sql_reset_loses": [
+    "pending commands and receipts",
+    "session resume and recovery",
+    "revision history",
+    "SQL-only shared state and projections"
+  ],
+  "exclusions": [
+    "live log and run folders",
+    "manual-save archive",
+    "runtime databases",
+    "emulator output",
+    "pytest scratch",
+    "bytecode and environments",
+    "emulator source",
+    "development tests and tools",
+    "historical regression fixtures",
+    "retained compiler-source XSEQs"
+  ],
+  "preserved_reference_fixtures": "Only machine reference images and current settings/schema; no historical regression fixtures",
+  "physical_commissioning_performed": false,
+  "retired_feature": "Optical Optimization Evaluation",
+  "optical_alignment_retained": true,
+  "emulator_included": false,
+  "development_inputs_included": false
+}

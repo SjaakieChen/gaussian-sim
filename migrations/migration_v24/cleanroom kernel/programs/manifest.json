@@ -1,0 +1,133 @@
+{
+  "bytecode_manifest_schema_version": 1,
+  "entries": [
+    {
+      "entry_id": "calibrate_ball_1",
+      "experimental_overrides": [],
+      "program": "calibrate_ball_1.json",
+      "program_sha256": "502cf155020f4445ec8126b64687c02662eb9e6457b4e2c3b0a4249b8f362837",
+      "source_relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "source_sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "statement_count": 65
+    },
+    {
+      "entry_id": "calibrate_ball_2",
+      "experimental_overrides": [],
+      "program": "calibrate_ball_2.json",
+      "program_sha256": "1748a5543cc73171920fb44d96d5e00abd12a8b600719fc9af25614fabcf18dc",
+      "source_relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "source_sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "statement_count": 65
+    },
+    {
+      "entry_id": "combined_workflow",
+      "experimental_overrides": [],
+      "program": "combined_workflow.json",
+      "program_sha256": "226820c48825548d94d6faa426b979c95c0bf62e5a7c4d9b32a028484b8b70e0",
+      "source_relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "source_sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "statement_count": 9751
+    },
+    {
+      "entry_id": "optical_alignment",
+      "experimental_overrides": [],
+      "program": "optical_alignment.json",
+      "program_sha256": "9cfa5a98cdf7ee728d1a1732a7bae5d724f933aef99308b8e032b837eda68afe",
+      "source_relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "source_sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "statement_count": 377
+    },
+    {
+      "entry_id": "autofocus",
+      "experimental_overrides": [],
+      "program": "autofocus.json",
+      "program_sha256": "3cf45377ca27b542f1e0d7fd8f1349f609463099ca3fe5c6e95255cfe28a2315",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "source_sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "statement_count": 229
+    },
+    {
+      "entry_id": "camera_only_1_1",
+      "experimental_overrides": [],
+      "program": "camera_only_1_1.json",
+      "program_sha256": "b625d837d3afb7d1d497abff4ce175949123748fd6050f5f344d0b0b07150bff",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "source_sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "statement_count": 107
+    },
+    {
+      "entry_id": "camera_only_2_1",
+      "experimental_overrides": [],
+      "program": "camera_only_2_1.json",
+      "program_sha256": "536ff5b2cbe0dfc675b9410fc7676e957f0c967759b5804c62d383a89fe76a62",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "source_sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "statement_count": 107
+    },
+    {
+      "entry_id": "camera_only_5_1",
+      "experimental_overrides": [],
+      "program": "camera_only_5_1.json",
+      "program_sha256": "b07721e7608d53be777c29a167fee3fac919fd444f183fc3be04fdb9c57a8ddd",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "source_sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "statement_count": 107
+    },
+    {
+      "entry_id": "camera_only_6_1",
+      "experimental_overrides": [],
+      "program": "camera_only_6_1.json",
+      "program_sha256": "14566c35112e5da91751307841919be48956b55d155069dae252a694975e721d",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "source_sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "statement_count": 107
+    },
+    {
+      "entry_id": "manual_save",
+      "experimental_overrides": [],
+      "program": "manual_save.json",
+      "program_sha256": "89b0efd5a37f47cf1d8102a675f4a2ace49cb2e663e978e1087af2687fd4b921",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "source_sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "statement_count": 119
+    },
+    {
+      "entry_id": "safe_position",
+      "experimental_overrides": [],
+      "program": "safe_position.json",
+      "program_sha256": "b1d808d87c03e6de6f587978bf4d821f2c2cca87c3550d4c37650e5e56966e50",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "source_sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "statement_count": 165
+    },
+    {
+      "entry_id": "move_to_1_0",
+      "experimental_overrides": [],
+      "program": "move_to_1_0.json",
+      "program_sha256": "636a46ac6491bf95f4bf8a7a8c6935c0820ebfce3c44f112617bddb5f2b78b36",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "source_sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "statement_count": 209
+    },
+    {
+      "entry_id": "move_to_5_0",
+      "experimental_overrides": [],
+      "program": "move_to_5_0.json",
+      "program_sha256": "4c8d7e7c5bf88a0a4d7aae560b3300b33338fd10bc4778de9e029724bd5e247a",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "source_sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "statement_count": 209
+    },
+    {
+      "entry_id": "replay_saved_run",
+      "experimental_overrides": [],
+      "program": "replay_saved_run.json",
+      "program_sha256": "90cb17e03f37b86951f4802783d7532bb686adfa2b58d7773815b685694c54f8",
+      "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "source_sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "statement_count": 227
+    }
+  ],
+  "entry_count": 14,
+  "source_root_label": "reference_data/compiled_program_sources (retained direct workflows)"
+}

@@ -1,0 +1,1110 @@
+{
+  "migration": "v24",
+  "created_utc": "2026-09-08T08:32:00.255538+00:00",
+  "source_git_head": "9cfaf57fbc939612a0c3ad8766ba6de9ff6bcf28",
+  "source_state": "Working checkout including uncommitted changes; exact copied bytes recorded below.",
+  "files": [
+    {
+      "path": "cleanroom kernel/data/standard_images/newhead/2.2.1.PNG",
+      "sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30",
+      "bytes": 2660625
+    },
+    {
+      "path": "cleanroom kernel/data/standard_images/newhead/6.2.1.PNG",
+      "sha256": "fae153927a23b8a7cb3673e2b3fb6013e6580ac97d0ba684a3b76302ff0e64bf",
+      "bytes": 1909887
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/MACHINE_TEST_RECORD.md",
+      "sha256": "33bd0877d0ee9baf50330eb853e3a67a46bb740e59910264050dc2e73714a9b2",
+      "bytes": 1705
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/README.md",
+      "sha256": "13b4e241217d3fe6e03c3ed6adaf94573e70a58167aaf852d2e43f6f2d135f08",
+      "bytes": 6352
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/SUB_TestAxisActions_Standalone.xseq",
+      "sha256": "b979a251afdb1b9f83c608b59de8f394378223027a6560276c3245ed5df621f1",
+      "bytes": 1427289
+    },
+    {
+      "path": "cleanroom kernel/measurement_plan.json",
+      "sha256": "bd2b6bd3c9b71390e5709c597cc5addc01408ca23038613f6f1d30b139f60d09",
+      "bytes": 15426
+    },
+    {
+      "path": "cleanroom kernel/programs/autofocus.json",
+      "sha256": "3cf45377ca27b542f1e0d7fd8f1349f609463099ca3fe5c6e95255cfe28a2315",
+      "bytes": 174452
+    },
+    {
+      "path": "cleanroom kernel/programs/calibrate_ball_1.json",
+      "sha256": "502cf155020f4445ec8126b64687c02662eb9e6457b4e2c3b0a4249b8f362837",
+      "bytes": 53967
+    },
+    {
+      "path": "cleanroom kernel/programs/calibrate_ball_2.json",
+      "sha256": "1748a5543cc73171920fb44d96d5e00abd12a8b600719fc9af25614fabcf18dc",
+      "bytes": 53967
+    },
+    {
+      "path": "cleanroom kernel/programs/camera_only_1_1.json",
+      "sha256": "b625d837d3afb7d1d497abff4ce175949123748fd6050f5f344d0b0b07150bff",
+      "bytes": 83411
+    },
+    {
+      "path": "cleanroom kernel/programs/camera_only_2_1.json",
+      "sha256": "536ff5b2cbe0dfc675b9410fc7676e957f0c967759b5804c62d383a89fe76a62",
+      "bytes": 83411
+    },
+    {
+      "path": "cleanroom kernel/programs/camera_only_5_1.json",
+      "sha256": "b07721e7608d53be777c29a167fee3fac919fd444f183fc3be04fdb9c57a8ddd",
+      "bytes": 83418
+    },
+    {
+      "path": "cleanroom kernel/programs/camera_only_6_1.json",
+      "sha256": "14566c35112e5da91751307841919be48956b55d155069dae252a694975e721d",
+      "bytes": 83411
+    },
+    {
+      "path": "cleanroom kernel/programs/combined_workflow.json",
+      "sha256": "226820c48825548d94d6faa426b979c95c0bf62e5a7c4d9b32a028484b8b70e0",
+      "bytes": 8317985
+    },
+    {
+      "path": "cleanroom kernel/programs/manifest.json",
+      "sha256": "871ec906249319d653f21ece7c2d61191fab39aa65d96bca0d5556125bcad4e7",
+      "bytes": 6268
+    },
+    {
+      "path": "cleanroom kernel/programs/manual_save.json",
+      "sha256": "89b0efd5a37f47cf1d8102a675f4a2ace49cb2e663e978e1087af2687fd4b921",
+      "bytes": 103893
+    },
+    {
+      "path": "cleanroom kernel/programs/move_to_1_0.json",
+      "sha256": "636a46ac6491bf95f4bf8a7a8c6935c0820ebfce3c44f112617bddb5f2b78b36",
+      "bytes": 170703
+    },
+    {
+      "path": "cleanroom kernel/programs/move_to_5_0.json",
+      "sha256": "4c8d7e7c5bf88a0a4d7aae560b3300b33338fd10bc4778de9e029724bd5e247a",
+      "bytes": 170707
+    },
+    {
+      "path": "cleanroom kernel/programs/optical_alignment.json",
+      "sha256": "9cfa5a98cdf7ee728d1a1732a7bae5d724f933aef99308b8e032b837eda68afe",
+      "bytes": 303842
+    },
+    {
+      "path": "cleanroom kernel/programs/replay_saved_run.json",
+      "sha256": "90cb17e03f37b86951f4802783d7532bb686adfa2b58d7773815b685694c54f8",
+      "bytes": 193163
+    },
+    {
+      "path": "cleanroom kernel/programs/safe_position.json",
+      "sha256": "b1d808d87c03e6de6f587978bf4d821f2c2cca87c3550d4c37650e5e56966e50",
+      "bytes": 133990
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_autofocus_subprocess_runner.py",
+      "sha256": "ab0ec2aedcff1f899c3ba37025061e40ce489edf310350e05ac5f705db10f459",
+      "bytes": 1234
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_manual_save_subprocess_runner.py",
+      "sha256": "590393019e41510b28ff095a9fd33b8d8b33451a2ff9f97708d3881701425659",
+      "bytes": 1245
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_replay_selector_subprocess_runner.py",
+      "sha256": "8e05eed3f3d9c7eddd3908f550125e3b86a2d7738f0607a17c7ff1f6981f387e",
+      "bytes": 941
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_run_name_subprocess_runner.py",
+      "sha256": "96a2bc581dfceecfd951364741774ddfd09fca445fad1a1102c7a507dad30c86",
+      "bytes": 6478
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_autofocus.py",
+      "sha256": "e27e576cadc6839ae85b52833a1d8c0b3361cf920d91528ef769e45b63623ac3",
+      "bytes": 60492
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_data.json",
+      "sha256": "3394909323704dc6825c7db9c84b73c554df1188f438fb3f1ba7e4239190add1",
+      "bytes": 19765
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_detection_support.py",
+      "sha256": "b352117a3dcf0174c3a903a83eec8084eea3ff3005192f126443f3e512ff619d",
+      "bytes": 7108
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_focus_metrics.py",
+      "sha256": "dcbd59fdeb2ca24aae1605cced3d8c843f7c3e129bc44a00088d6b0caf2bd4aa",
+      "bytes": 9524
+    },
+    {
+      "path": "cleanroom kernel/python_env/CLEANROOM_LIGHTING_REGIME.md",
+      "sha256": "e55f927f6611cdbc9828cceeb90b5a5418cb30a8739c278eb3044fc417e3d584",
+      "bytes": 5329
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_manual_save.py",
+      "sha256": "afe63d8c5b37f85fa00fec54a73f9c6ed616885f99f889b04b7f8704fa65b119",
+      "bytes": 38079
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_alignment.py",
+      "sha256": "e53fc3dbc444256c90117ad355184f840aee91119c19c8d0de9f43a499feefc5",
+      "bytes": 316928
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_strategies.py",
+      "sha256": "2c87c52285974a2be350dce5bac3fa4fe064ca3578b58e2b79b78a8257a7c65c",
+      "bytes": 39006
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_preflight_check.py",
+      "sha256": "aa1c7de63be1e30f104d52acf1be93211d8b09b1ef0fefd78c8dff88896f387a",
+      "bytes": 48787
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_rb_step_profiles_v1.json",
+      "sha256": "b7310a45789e1ea317c6313a2a36d08e5a818a9fc51d7d5cb458965422f600dd",
+      "bytes": 108374
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_rb_vision.py",
+      "sha256": "8c50b84a05760f9287cb5e768dca8fd7b233f043e6b4336bb5f1d5e86317de01",
+      "bytes": 210338
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_review_ui.py",
+      "sha256": "53799781d27068dec8eca6c58ab530bf849e067c7e7f96dcd1614efa8fbf79bf",
+      "bytes": 177056
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_run_replay.py",
+      "sha256": "459c752439c0dff72d4c89af9bf3ec80377132500d8866db78eed6916bb2f5ce",
+      "bytes": 53174
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_workflow.py",
+      "sha256": "9145d330e09a37e9edd575fba0e2d953a857b2124e07b9fd7819e04e73118245",
+      "bytes": 267959
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/.gitignore",
+      "sha256": "7a4b504d6a90fd53d94a12c352cdebd71c5620a74a83a97784ac7fdc873ce258",
+      "bytes": 141
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/manual_saved_position_images/layout_placeholder.json",
+      "sha256": "b4d020e683dc6d2c1b8b6976497754543e9c6813bbbd1085fd42f1f092ca0911",
+      "bytes": 2151
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/README.md",
+      "sha256": "be695a4b7ad2e55408802523486d75d65c3301b96c0c2de6e65117ce412eb3d4",
+      "bytes": 559
+    },
+    {
+      "path": "cleanroom kernel/python_env/measurement_plan.json",
+      "sha256": "bd2b6bd3c9b71390e5709c597cc5addc01408ca23038613f6f1d30b139f60d09",
+      "bytes": 15426
+    },
+    {
+      "path": "cleanroom kernel/python_env/patch_tmpython_stdout.py",
+      "sha256": "42d245c0598a6dbbcdc299fff18e19021fdd66a4ecd3dbe7fcd7ac87578a4554",
+      "bytes": 2341
+    },
+    {
+      "path": "cleanroom kernel/python_env/peak_scan.py",
+      "sha256": "b19d41157b9fcd63bb1230b4248ebab1af48db2172c856f0e6b77ec5bade6c48",
+      "bytes": 14909
+    },
+    {
+      "path": "cleanroom kernel/python_env/requirements.txt",
+      "sha256": "9e28af8f66455c746b208c9ae4bc16d415e60ad095049e85a8bc4abe9232afe3",
+      "bytes": 114
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_actions.py",
+      "sha256": "a59d28cce4071a1df8f62f0c1cf5d1985b6548b6c34178ea7c0c86d14c1c1e03",
+      "bytes": 2266
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_entries.py",
+      "sha256": "c2dab8f74064c6a580e7c142e69f40ab65c68ea10536c6c20c1f49dee7becb95",
+      "bytes": 2190
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_host.py",
+      "sha256": "486338f9e963835bb76a7165477ec536798f0ae319dede327feb712bdcfb761f",
+      "bytes": 20547
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_kernel_config.json",
+      "sha256": "87240d471c9ae895698f9b6713cac743cddcf5b9fcab6c4c7dc8a84cee67caf4",
+      "bytes": 4480
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_kernel_config.py",
+      "sha256": "8c5cb2a2262ebe1811db338533e8227d2e83dec2dbc1b86c4fab2b65239c4d4a",
+      "bytes": 3214
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_logging.py",
+      "sha256": "76a1b6e8a2ab1a95fca9a474a67eefeb68279b872d202a91319ba90cb11918eb",
+      "bytes": 4710
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_protocol.py",
+      "sha256": "35d230e416a3b56d8101318de9294e0614d6ec11771206ab5917a11b67fa7d9b",
+      "bytes": 35395
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_run_storage.py",
+      "sha256": "6a341c8f40a71ddc2533c6f228a0d9e346e7de2d377078be1e05e2343f16a377",
+      "bytes": 10332
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_store.py",
+      "sha256": "14c87fc712c8511571a667e38191db5236fe706db3f2a86bfda45efeafe6ee32",
+      "bytes": 47720
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_xseq_adapter.py",
+      "sha256": "071dc63aafd70b009dcb4109816de7522748c98f9e74d07b7965fe461bd5d694",
+      "bytes": 47174
+    },
+    {
+      "path": "cleanroom kernel/python_env/vision_recognition_lab.py",
+      "sha256": "05b0f4ffeac3192901bde3e58246cecf23a3c0ee0302664b86b74282732c4454",
+      "bytes": 288208
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v12.schema.json",
+      "sha256": "0a1b4e25316109be77dd2c8e107ab9d09a4229e1d1cdad38b620626da76ef6fd",
+      "bytes": 29046
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_rb_step_profiles_calibration_v3.json",
+      "sha256": "781a8599e2addc23219e801307c724225f185a921ec3b629541ca04f77810dee",
+      "bytes": 108142
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/1.1.1.PNG",
+      "sha256": "b303031406ff168a6eeedf254b3c2c24b914350eb3044f07964691a1d9130fb9",
+      "bytes": 2834849
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/2.1.1.PNG",
+      "sha256": "99ad820148bf4d6ddaa9509cde005d5e678ac3a15625b0635c05c872f3629a99",
+      "bytes": 2676123
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/2.2.1.PNG",
+      "sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30",
+      "bytes": 2660625
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/3.1.1.PNG",
+      "sha256": "1e6a45b9920822d896a8dd0f04d5717501d96a547f8f7a05a8657e3146b1b22b",
+      "bytes": 1953700
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.1.PNG",
+      "sha256": "533d93d62f5dd392946894782efc7f0c7383f5306c5d39837ec08d9052267fb3",
+      "bytes": 2642533
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.3.PNG",
+      "sha256": "f261e98174db7a020468102088dff4ed594008756ba643ad99eabb3b03090080",
+      "bytes": 2455044
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.4.PNG",
+      "sha256": "27b2448bdb4d2ed4af0f77efbfb7c319db70c2d6147e81e3321c2610b70226a0",
+      "bytes": 2208592
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/6.1.1.PNG",
+      "sha256": "2002e1504e22a7f3a88d0abb1ac3f1bcf96f6864a30b6910a8537a2f9ae339f1",
+      "bytes": 1906120
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/6.2.1.PNG",
+      "sha256": "fae153927a23b8a7cb3673e2b3fb6013e6580ac97d0ba684a3b76302ff0e64bf",
+      "bytes": 1909887
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/7.1.1.PNG",
+      "sha256": "25854946a81500a30543f2325176233de20bafc3ac0269c4f3ff26c299a26418",
+      "bytes": 2049092
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.1.PNG",
+      "sha256": "9e85df3b781b91aadd499d93793774c49abce04dd5af2d7bcf05550fe0db6a4f",
+      "bytes": 2553287
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.3.PNG",
+      "sha256": "26fecc55c119eda33d35d6b8415a8cefb535c3824e50cd22de064849325ee228",
+      "bytes": 2326873
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.4.PNG",
+      "sha256": "cd0d7cf66fbae04909d3213d269f762aca8de218eeb165a10d3768c175226696",
+      "bytes": 2087298
+    },
+    {
+      "path": "cleanroom kernel/reference_data/vision_role_defaults.json",
+      "sha256": "4c27d35c7c221438bbd57d08f45e3549faedfa8a1ca11a26b5cdc0f9c1f3fb72",
+      "bytes": 284
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "sha256": "37009bae1d4fdcb7fc3d76acab904dc211ad0f8a3319947c2802ed8ab2b2be71",
+      "bytes": 889740
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "sha256": "f2fdf50996ff5c0678c12b92c7adde75322b6e32b62d1dc0449f4ed59ddd5259",
+      "bytes": 889740
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "sha256": "5c7acff02526efcf64838d7e545889ca68dc6f6df11d3b06885cbf286bbf0469",
+      "bytes": 889740
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "sha256": "6dfc0283242c029cb66f2ef8b2e459fc5b1d57c5f01712c9b8d380faa11df3f4",
+      "bytes": 889740
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "sha256": "a87a478a73d274678b3b6bd020a79b10336d702120ab5a7450e1a256b5bb038f",
+      "bytes": 889740
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "sha256": "9db05048beaa5320409cd5a1b300876a14688f9e52d508855847a73c1212c04e",
+      "bytes": 889760
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "sha256": "6a9ccf0f9a15b2953218f4c0318f46a690c2f26e1df913b49738275b300a49a8",
+      "bytes": 889776
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "sha256": "1acd55ca9235a5c57597512228c0da3b88e34e4f069ff643351d871a1bb7cf0f",
+      "bytes": 889742
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "sha256": "559b1923832bb894f20dfe008a7836e0cec587ee5eca359afa41b7c2a4806533",
+      "bytes": 889742
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "sha256": "ea87a4df37fdeb7c8ae9a593e669a4ef4a1b0fed7a1d31aa7b513b0732cc65cf",
+      "bytes": 889750
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "sha256": "b6980c4749344f1f0271e59eb64a35bb0cfce39c7994504d2b5a146a829215b3",
+      "bytes": 889766
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "sha256": "6d532fdee5c9296af3b06f2bfddd63d54aa288868551ad9931b718febcf2a4b2",
+      "bytes": 889766
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "sha256": "48b6911d989379f9736bdbc2bf9c96df36163f056350d22033248d96eb3baa63",
+      "bytes": 889754
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "sha256": "6604b3b1a900098e95162fb6c675e08bbcfa144db5b3e675733e5289bec01016",
+      "bytes": 889754
+    },
+    {
+      "path": "MACHINE_CONFIGURATION.md",
+      "sha256": "ccec48ae3f14ed8609bdbbf3c3e8949482903b3f186dc0d3fe4700df58add1b8",
+      "bytes": 50886
+    },
+    {
+      "path": "COMMON_MISTAKES.md",
+      "sha256": "612812f29df8f5dd4f5a1bfccb860289f8ca1e91b4cfa6b7007aac2d6849f138",
+      "bytes": 48978
+    }
+  ],
+  "validation_inputs": [
+    {
+      "path": "cleanroom kernel/baseline_manifest.json",
+      "sha256": "56380d1a17731c1db0cf097c117ec58fce51f6470c93a93c1d848a6c9bb7fce2",
+      "bytes": 21747
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/offline_tests_2026-09-07.txt",
+      "sha256": "3264f0f86f4d1c9f8a72ede4c6b5f4f5c86e9ac983930a58698c5090fc37c9f4",
+      "bytes": 3076
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/OFFLINE_VALIDATION_2026-09-07.json",
+      "sha256": "3791e54fd8f85de1c2ee7b5c4f8a6eee5c64d0553cde5d4ca3232e4cb079efdb",
+      "bytes": 442
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/KERNEL_AXES_AND_DEPENDENCIES_2026-09-07.json",
+      "sha256": "74b53c8e81c1b72c52387ae8d51e69da7b9c8b9edd2b6620520fab85a204c402",
+      "bytes": 22292
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/KERNEL_AXES_AND_DEPENDENCIES_2026-09-07.md",
+      "sha256": "ed2c1579de15211d0cad233bfa5d7a9ce8a15832b5242b282eaae7c1e6e17f79",
+      "bytes": 13459
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/kernel_pytest.txt",
+      "sha256": "7dbc191fcb516b484838f87b57564e817e36fb77ebd1365ed86c8c97c730ed80",
+      "bytes": 3346
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/launch_preflight.json",
+      "sha256": "1b09a3746b995f4960e5bc729a296ba4c4afb0c0724607c829f39806543f16a5",
+      "bytes": 8246
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/session_result.json",
+      "sha256": "c95800f58aaf0badb3492f9c6e387431a897bfb108fd4a129d3fcd76c48d9d59",
+      "bytes": 1617
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/simulator_pytest.txt",
+      "sha256": "1b23fb4e807e031e5d4c9b1187bf73a3c884925eb63803d2ed5db3e2bef263e3",
+      "bytes": 2870
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/MOVE_BACK_DEPLOYMENT_2026-09-07.json",
+      "sha256": "a6840a608dd6181318dfb1ddbcddf1e4d6e0f660167de98123ba6007130c344b",
+      "bytes": 53694
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/MOVE_BACK_DEPLOYMENT_2026-09-07.md",
+      "sha256": "e9fa77d6c452e66808f7b5cd59bec5d84e3307209fcad70b6281ea0a2f5f4628",
+      "bytes": 8617
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_ALIGNMENT_PRESERVED_2026-09-08.json",
+      "sha256": "e6f7b62675a10dca313b055d2130ba8a3bf924d8092a17763cd0b17f756aba7b",
+      "bytes": 1711
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_OPTIMIZER_DATA_COLLECTION_COMPLAINTS_2026-09-04.md",
+      "sha256": "b4c969a1624ed3f94d8247d8b3f7cd65fd95f2f85c1670d38d2538cb3f2a4b46",
+      "bytes": 25244
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_OPTIMIZER_EXPERIMENTAL_SPEED_POLICY_ADDENDUM_2026-09-04.md",
+      "sha256": "91bae41e535040f99d4e108511e10e37dceaa99d648ed2dadc67b85e2bb293ec",
+      "bytes": 4678
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/emulator_tests.txt",
+      "sha256": "3272d30748b0aa8553a81a434978deef2ab19e142d59bc090540011509037d69",
+      "bytes": 2879
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/fresh_emulator.json",
+      "sha256": "b5d503568f5c85097873334de0f7199e5d50928b281861f761020a47a4e36f16",
+      "bytes": 490541
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/kernel_tests.txt",
+      "sha256": "a0bcdc215bd26eeb702368f92a5a1a2a6b8696532011747bc301b224b935caff",
+      "bytes": 3449
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/storage_followup_tests.txt",
+      "sha256": "e2e07208ffc71b487441590c4b0542eac001a453db899d9960bf95399b90a4ab",
+      "bytes": 1786
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/summary.json",
+      "sha256": "4fdabebedeae566c693c312e02b088c23d16a06067921856a6f527a6b0945105",
+      "bytes": 2627
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/yase_contract.json",
+      "sha256": "47c9b633c80340f3614496ee72eef2588c08b8fdabf3739a19a3ab577dd32314",
+      "bytes": 1334
+    },
+    {
+      "path": "cleanroom kernel/docs/EMULATOR_CALIBRATION_CAPTURE_GUIDE.md",
+      "sha256": "01d9cc624676ef2dd8c10ce67d9f5700617b3dc9975030ab8e45715b407f0b04",
+      "bytes": 5788
+    },
+    {
+      "path": "cleanroom kernel/docs/EXPERIMENTAL_PARITY_READINESS_REPORT_2026-09-04.md",
+      "sha256": "1799bc9d0b15b40ca20c3183addc92f257e0de6acac66d92adc5b4bdd54e93cd",
+      "bytes": 23026
+    },
+    {
+      "path": "cleanroom kernel/docs/EXPERIMENTAL_PARITY_REBASE_REPORT_2026-09-06.md",
+      "sha256": "2e7bfac97d8eccda8a3550fee5f18de0f2de6e9ba09ff0b0d34eadc8114911bb",
+      "bytes": 3676
+    },
+    {
+      "path": "cleanroom kernel/docs/OFFLINE_YASE_CONFORMANCE_2026-09-07.md",
+      "sha256": "604a25346f012f9ccb0905a3c87df64cdd436dccb9b224242a4056d577db080e",
+      "bytes": 8300
+    },
+    {
+      "path": "cleanroom kernel/docs/OPTICAL_EVALUATION_REMOVED_2026-09-08.md",
+      "sha256": "afa8357bd7c2464f9c0e24179a1b7664ceab63b331de0a428af6ec798f1eadb5",
+      "bytes": 1274
+    },
+    {
+      "path": "cleanroom kernel/docs/README.md",
+      "sha256": "35befdb7e1d22a072cb63a3fa6ba18ce62c96bbe70b7bb6dfd1bad88d6b0ed29",
+      "bytes": 7632
+    },
+    {
+      "path": "cleanroom kernel/docs/RUN_STORAGE_2026-09-08.md",
+      "sha256": "bad447c4920dd224ecd67411465417199a224755e885ae085ab3c4549001a0a8",
+      "bytes": 9079
+    },
+    {
+      "path": "cleanroom kernel/docs/YASE_CONTRACT_AND_PATH_AUDIT_2026-09-04.md",
+      "sha256": "f4b1b1c536a97d8b8dbdc03cb5a02a60b97c2480b50181569ad6bd6f413d2228",
+      "bytes": 5749
+    },
+    {
+      "path": "cleanroom kernel/OPEN_CLEANROOM_DEMOS.cmd",
+      "sha256": "51b8357738ae8b3ea4315cdd38961754a77b0be51b2f71102df8886ef719b5c3",
+      "bytes": 819
+    },
+    {
+      "path": "cleanroom kernel/programs/README.md",
+      "sha256": "349cc48f7e85dd49feea8e243f111e3d6e6a0a5418463a8335ac10ec6edd09e3",
+      "bytes": 1067
+    },
+    {
+      "path": "cleanroom kernel/README.md",
+      "sha256": "4deeef4de1fae63fc71e0ec732c6fb9477e6be22e066f6145f0499e34388d8b4",
+      "bytes": 3556
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v10.schema.json",
+      "sha256": "e1f39bf28ba924e9d9ef64aced3f964fa9e47884aa780124d03df3f43a414203",
+      "bytes": 17131
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v7.schema.json",
+      "sha256": "6c79d4c6be630a30798c256b222c067c1be40826f7d73426b00a5ac0de96f94a",
+      "bytes": 7616
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v8.schema.json",
+      "sha256": "81bcd167b8e676614b33252cde67cc0c4b95292a9c8678941720cc2dafc1e9a7",
+      "bytes": 10269
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v9.schema.json",
+      "sha256": "b361f4065a705878a3d82f77955b467feca17dfab41e16940446963bfe71ec2d",
+      "bytes": 15446
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/provenance.json",
+      "sha256": "fd69feb6eed92eee57dca5920c3e498e282467d558aa4a0233c21a35a4e03e2f",
+      "bytes": 5174
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/README.md",
+      "sha256": "1a58670512ce57cdc7c936280712138479f05a5094161f3df50fe72bf05921b3",
+      "bytes": 1077
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "bytes": 112096
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "bytes": 54225
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "bytes": 66269
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "bytes": 86648
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "bytes": 110786
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "bytes": 110790
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "bytes": 133944
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "bytes": 34700
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "bytes": 34700
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "bytes": 5294993
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "bytes": 192474
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "bytes": 112096
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "bytes": 54225
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "bytes": 54218
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "bytes": 66269
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "bytes": 86648
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "bytes": 110786
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "bytes": 110790
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "sha256": "885855cf5c8686c2c0157d0a9bde529006d33e66549c69dbaa0f17635b3eea44",
+      "bytes": 174589
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "bytes": 133944
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "bytes": 34700
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "bytes": 34700
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "bytes": 5294993
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "sha256": "40527003a14bb2ca01111eb9012b5f9a9fd0fe589d8a351747e8cfb10fced94c",
+      "bytes": 209327
+    },
+    {
+      "path": "cleanroom kernel/reference_data/deployed_statement_prototypes_2026-09-07.xml",
+      "sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+      "bytes": 740811
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/final.bmp",
+      "sha256": "527a277153570e5103d17065fd30d69d6ca6767666f58ff9f31963585fdae99b",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/initial.bmp",
+      "sha256": "786c77df886d6c88da92172744972579a113f38860b871452e990d683cb55ae6",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/manifest.json",
+      "sha256": "24dd584d3d8ff0b83cbb91cbfa4012532fb303f152aa179336e3c05265bb921f",
+      "bytes": 671
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/annotated_image.png",
+      "sha256": "7b7c540de23f9c7212d6b614df2798ff0daf6bbb5b56040d9dba7f6e210a9071",
+      "bytes": 3382795
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/checkpoint.json",
+      "sha256": "47526923b5d9e2a6ed03e50b828b631e439a70e95794404b35fba48b5603b979",
+      "bytes": 50768
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/raw_image.bmp",
+      "sha256": "c05188b471f59c23b257e78f8d11904c542adccff5acc9c14a5a6f40f55f2239",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/review.json",
+      "sha256": "d084bbdabb5352cf144779fc9887beb10da667a97ac10a15820680593cff6505",
+      "bytes": 15644
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/annotated_image.png",
+      "sha256": "5bdbaf347f3020397f1cc9774ab1c327f5f09f0995589ebacd39bc139c260ad1",
+      "bytes": 2887272
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/checkpoint.json",
+      "sha256": "38c79ddc20bbff2cd944649e36c7ef2c65510db2ab4122d2fdc782e072c32e0a",
+      "bytes": 111189
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/raw_image.bmp",
+      "sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/review.json",
+      "sha256": "59adf63ad2db0168bc509d8c57c4d75675ca22e9e17a05dfdadce009243976ef",
+      "bytes": 27130
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/annotated_image.png",
+      "sha256": "62af5e63bc0ca0ba1ff114975f6ae6cdde4127592d92ab8fe2168e60408e31aa",
+      "bytes": 4503483
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/checkpoint.json",
+      "sha256": "c71f906a97483664cc3215937202c6be71792c9bafe6b6f2abdd92e77f89cf3a",
+      "bytes": 252089
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/raw_image.bmp",
+      "sha256": "dd94dd6a0fcc423395100e31a35b27ac0715d8a40aceeafaa1b395d38372f37a",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/review.json",
+      "sha256": "e7bd106ac3cf54be9b34c3e1a16887da0ab881a6d1423b0332e143e96c5ce459",
+      "bytes": 14458
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/annotated_image.png",
+      "sha256": "0a7472d13f9f2806759763fe5de6ef623db15316eaee68fc8354d2bc5b30dbae",
+      "bytes": 3548649
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/checkpoint.json",
+      "sha256": "16a0fd96419eb83c9124ec857b6c3bd69981bb1da1f49a9ed30fef71d6dc06e5",
+      "bytes": 345935
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/raw_image.bmp",
+      "sha256": "d890c14808e73926742710c7552e3c21a16554e574abac2bf1f0a4e42119fed3",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/review.json",
+      "sha256": "52a6e76265955db2da68ff304b9bfe9e7ed395202b1e5c489e54f56498c96c7a",
+      "bytes": 15642
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/annotated_image.png",
+      "sha256": "1851f2509882b603cc04698fd83f44ac1eb8126870ad35da5c8193c4182c127d",
+      "bytes": 3661001
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/checkpoint.json",
+      "sha256": "028b2d51cf0e65e635104f10a8c5e5061f79ea43263e61fccba03858c5b68d21",
+      "bytes": 399831
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/raw_image.bmp",
+      "sha256": "4d5342a940af5ec1bb2cfbf7ea8080868623d6c84403aa125f8d079352cacc65",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/review.json",
+      "sha256": "ac9c4d7838d7d8500c4aca71fa33864ff09094691ce6b1f8a90971fb56871ec6",
+      "bytes": 15585
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/annotated_image.png",
+      "sha256": "a3acee1ffc75390422907a43937e768582b0563515b1aab01174b8358c2cb4f4",
+      "bytes": 4356657
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/checkpoint.json",
+      "sha256": "712bf24225a738915457265a80ed2fcd1e4f65221b5d09582884862f5e8f4cf4",
+      "bytes": 451805
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/raw_image.bmp",
+      "sha256": "f883491877d51f0b0cace4ed0445f709ce1df3d87aa3cd32c53c5688f2ff88c0",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/review.json",
+      "sha256": "44644ecad01cdcebaf1c4f48fde98e8d39435c8da97d78c40d9248193c3b9fd7",
+      "bytes": 14163
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/checkpoint.json",
+      "sha256": "c4feba46de4c9798577561593f16ec64d8cf0ee8e945ab9c522efe36e5f17219",
+      "bytes": 625148
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/final_image.bmp",
+      "sha256": "4dbd1c05d0b442e4ec395648fc95c0eaf19aca91fe1219f087129da1d37fe94d",
+      "bytes": 5039926
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/final_placement.json",
+      "sha256": "59e503e3b9637b2e43faccaa08bf7103429a69182196c1983b80c56d48788bf5",
+      "bytes": 37347
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/manifest.json",
+      "sha256": "1b9356935a5beb91cf454dd131c3c39154d8f2838b5f1562ea85e7099e7bf00b",
+      "bytes": 128818
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/README.md",
+      "sha256": "a30b91c5846047ccfae4a9c9900d24714e9ef302b0f2f1f1a93ac71bda348703",
+      "bytes": 666
+    },
+    {
+      "path": "cleanroom kernel/reference_data/README.md",
+      "sha256": "38f240f5d6fc7f0741926534283b77f47e7a1518e7d1c41888027afcf31f686d",
+      "bytes": 2919
+    },
+    {
+      "path": "cleanroom kernel/tests/test_analysis_roi_binding.py",
+      "sha256": "88a8e2790b27227eab46988a587aaabf42c006ed8a6a6dc04d18970bc2d78bbd",
+      "bytes": 1673
+    },
+    {
+      "path": "cleanroom kernel/tests/test_axis_diagnostic_yase.py",
+      "sha256": "b376ed996dbc7439c88ad13e2e8a97e3e2a2c484e380796e4e192f78c8e6cf58",
+      "bytes": 7894
+    },
+    {
+      "path": "cleanroom kernel/tests/test_composite_capture.py",
+      "sha256": "f2ec93c0f92a2534dd8697b908c30efdaf8a26a55c3655ea198a50caa26cd553",
+      "bytes": 3889
+    },
+    {
+      "path": "cleanroom kernel/tests/test_experimental_integration.py",
+      "sha256": "f79685a8ba48e1f6688875f58a9b0341e1e144e69fdfd95580741f871f3a1308",
+      "bytes": 23882
+    },
+    {
+      "path": "cleanroom kernel/tests/test_kernel_axis_extensions.py",
+      "sha256": "6cbd2f1f3d82bfd4648cbf0f53b772f8d78e27f9011eb78cdfdbfd108796cf9f",
+      "bytes": 5339
+    },
+    {
+      "path": "cleanroom kernel/tests/test_moveback_hotfix_regressions.py",
+      "sha256": "5345cbba363e7a84da5f2eb48596a08c88a60aba8ae16d719089b231dd3f335a",
+      "bytes": 1486
+    },
+    {
+      "path": "cleanroom kernel/tests/test_offline_vm_fault_effects.py",
+      "sha256": "1f1896d629be434a6bdc9f97692b9bcd6660ad9140bd5840e4a9517fd0d7670a",
+      "bytes": 5349
+    },
+    {
+      "path": "cleanroom kernel/tests/test_optimizer_historical_frames.py",
+      "sha256": "55c9dd1e8591d557d2591763fd289c34004b3156352626fd4e341d5bb7ff2c4e",
+      "bytes": 3780
+    },
+    {
+      "path": "cleanroom kernel/tests/test_optimizer_strategy_parity.py",
+      "sha256": "a06593c6b14a25e97039d88b0c795d100a741021c32a3c10686ab7db112fda9e",
+      "bytes": 4770
+    },
+    {
+      "path": "cleanroom kernel/tests/test_protocol_store_host.py",
+      "sha256": "06b50e15d68f7f65eaf07053ceb58b5215afd3d02661da2e282523c5490aa5a9",
+      "bytes": 33183
+    },
+    {
+      "path": "cleanroom kernel/tests/test_readiness_static.py",
+      "sha256": "780142a253b5932a39008a5ae5195cdd1b215c053590d3fb7070f8e819dc22f3",
+      "bytes": 6857
+    },
+    {
+      "path": "cleanroom kernel/tests/test_retired_evaluation.py",
+      "sha256": "9154424e00e41864edd50d8f0882c45c2099ede073a89bdaa348996af1ff330e",
+      "bytes": 989
+    },
+    {
+      "path": "cleanroom kernel/tests/test_rich_entry_parity.py",
+      "sha256": "0013ac8681c22d77eaaced4b9c972d715070fca62413a57e99607abdf774788d",
+      "bytes": 17610
+    },
+    {
+      "path": "cleanroom kernel/tests/test_run_storage.py",
+      "sha256": "9b6706681cf1879cff0015b5dc4799356eee7bafcf66f24c7114706513e36469",
+      "bytes": 11826
+    },
+    {
+      "path": "cleanroom kernel/tests/test_universal_yase.py",
+      "sha256": "1ad4f3d6322a2e0c5dfb9ac73dc4f1c56677eb4b629f8f92c11c7c7f02e8a7e8",
+      "bytes": 14610
+    },
+    {
+      "path": "cleanroom kernel/tests/test_xseq_execution_conformance.py",
+      "sha256": "b93ac947521dc382a213f32243914140d0d3decbddd1cce3e182d8fc5a1d33d6",
+      "bytes": 6859
+    },
+    {
+      "path": "cleanroom kernel/tools/audit_kernel_dependencies.py",
+      "sha256": "2c1894e3ac56d27a495d2d82dd98d0a9511cc9bb429e9bd8505d79f1db8431d5",
+      "bytes": 4846
+    },
+    {
+      "path": "cleanroom kernel/tools/audit_template_yase_contract.py",
+      "sha256": "b50c457e3d238c1c47fa4ad858c90dfc8e12343be6e5d1275a37fed2b22376ab",
+      "bytes": 16639
+    },
+    {
+      "path": "cleanroom kernel/tools/cleanroom_demo_launcher.py",
+      "sha256": "0ca6d6cbdc549b17f4d22879a6e7a1a051c02e17fb326f767944aa9b0686168a",
+      "bytes": 14588
+    },
+    {
+      "path": "cleanroom kernel/tools/cleanroom_role_setter.py",
+      "sha256": "ff3935ac54c572910b971f1e9f82545925f845e23dbd5c94045c6dfadd752530",
+      "bytes": 40248
+    },
+    {
+      "path": "cleanroom kernel/tools/compile_active_xseq_programs.py",
+      "sha256": "1cd69d5f6b3ad400582c3218606f9fbb2fa3462beec4689853d361f173ba78f2",
+      "bytes": 7026
+    },
+    {
+      "path": "cleanroom kernel/tools/demo_capture_placeholders.json",
+      "sha256": "204bffc8157b70fa930fd44c18e8dbc32b1d8ee1554a1ac0455d79d0979f6810",
+      "bytes": 4129
+    },
+    {
+      "path": "cleanroom kernel/tools/demo_cleanroom_review_ui.py",
+      "sha256": "86d0b2fc8b026860e09747dc787de0373f467a1b00b867cf13f588ba9de86259",
+      "bytes": 15936
+    },
+    {
+      "path": "cleanroom kernel/tools/generate_axis_diagnostic_yase.py",
+      "sha256": "60dd174c9b3b30607de53c23cdfd78fb795ef32d49c8731292c684f89d6220f3",
+      "bytes": 16316
+    },
+    {
+      "path": "cleanroom kernel/tools/generate_standard_cleanroom_yase.py",
+      "sha256": "8ab1c2514ff9d4688f578151629aca810b46d1faefc2616142bfe0a4fcc95822",
+      "bytes": 51850
+    },
+    {
+      "path": "cleanroom kernel/tools/offline_kernel_conformance.py",
+      "sha256": "8463dda7d00cbbb047dfc7d2fd1f587294b06b8c43c022c0f6ac35fa2fb22ae2",
+      "bytes": 16946
+    },
+    {
+      "path": "conftest.py",
+      "sha256": "c82d474d0c13b67b76b36d889df4079cfe79fd3c889015c45380bc8a0a206d45",
+      "bytes": 7449
+    },
+    {
+      "path": "pytest.ini",
+      "sha256": "48d0e2d066b67a7ab58f3e110b1e5ac4269370ee4fd5b0f9fc116fe6880eaa80",
+      "bytes": 1926
+    },
+    {
+      "path": "cleanroom kernel/python_env/hill_climb.py",
+      "sha256": "f4a1cdab69f37ed64ae33ab0062b266460a505bae22952cea3400f39adeedd75",
+      "bytes": 4508
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_analysis.py",
+      "sha256": "8c231e60fdd29100a2ef584858994f921509193f73b9541c3582bf417dbd66fc",
+      "bytes": 2753
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_virtual_machine.py",
+      "sha256": "c626caae1c753f216f4d9102fa77f75373342edae055cce1158a6febf912b314",
+      "bytes": 11502
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+*
+!.gitignore
+!README.md
+!manual_saved_position_images/
+manual_saved_position_images/*
+!manual_saved_position_images/layout_placeholder.json

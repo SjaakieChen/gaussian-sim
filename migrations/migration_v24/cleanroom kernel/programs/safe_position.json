@@ -1,0 +1,5271 @@
+{
+  "bytecode_schema_version": 1,
+  "entry_id": "safe_position",
+  "experimental_overrides": [],
+  "labels": {
+    "L_End": 161,
+    "L_Error_Fiducial": 143,
+    "L_Error_MoveCount": 158,
+    "L_Error_Python": 146,
+    "L_Error_Stage": 155,
+    "L_Error_Timeout": 149,
+    "L_Error_Velocity": 152,
+    "L_Start": 0,
+    "L_Success": 140
+  },
+  "source_relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+  "source_sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+  "statement_count": 165,
+  "statements": [
+    {
+      "index": 0,
+      "label": "L_Start",
+      "library": "XSEQFlowControl",
+      "name": "****",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comment",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "SUB_CleanroomMoveBothBallsToSafePosition_Guarded",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_SequenceName"
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_SequenceName"
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "label": "",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Python returned malformed output or an unsupported cleanroom action.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "label": "",
+      "library": "Stage",
+      "name": "StageCheckAllFiducialed",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Fiducialed?",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_StagesFiducialed"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_StagesFiducialed"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Fiducial",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "label": "",
+      "library": "VariableIO",
+      "name": "GetNumVar",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "from",
+          "NumericValue": "0.0",
+          "StringValue": "System",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Section",
+          "NumericValue": "0.0",
+          "StringValue": "MainVelocity",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Name",
+          "NumericValue": "0.0",
+          "StringValue": "VelocityAlignMedium",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "VarValueOut",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Velocity",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Safe position relative moves, in order: Align_Y1 +30000 um; Align_X1 -50000 um; Align_Z1 +50000 um; Align_Y2 +30000 um; Align_X2 +50000 um; Align_Z2 -50000 um.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_SafePositionStatus"
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_SafePositionStatus"
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore1Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "30000",
+          "StringValue": "30000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y1",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter1Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_Y1\",\"requested_delta_um\":30000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore1Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter1Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore2Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "-50000",
+          "StringValue": "-50000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X1",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter2Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_X1\",\"requested_delta_um\":-50000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore2Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter2Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore3Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "50000",
+          "StringValue": "50000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z1",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 61,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z1",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter3Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 62,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_Z1\",\"requested_delta_um\":50000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 63,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 64,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore3Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 65,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 66,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter3Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 67,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 68,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 69,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 70,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 71,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 72,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 73,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 74,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 75,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 76,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 77,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore4Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 78,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "30000",
+          "StringValue": "30000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 79,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y2",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 80,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 81,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 82,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Y2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter4Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 83,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_Y2\",\"requested_delta_um\":30000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 84,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 85,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore4Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 86,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 87,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter4Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 88,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 89,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 90,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 91,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 92,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 93,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 94,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 95,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 96,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 97,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 98,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore5Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 99,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "50000",
+          "StringValue": "50000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 100,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X2",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 101,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 102,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 103,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_X2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter5Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 104,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_X2\",\"requested_delta_um\":50000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 105,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 106,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore5Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 107,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 108,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter5Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 109,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 110,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 111,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 112,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 113,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 114,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 115,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 116,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 117,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 118,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 119,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore6Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 120,
+      "label": "",
+      "library": "Stage",
+      "name": "MoveStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Velocity [um/s]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_Vel_Align_Medium"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Distance [um]",
+          "NumericValue": "-50000",
+          "StringValue": "-50000",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Sync",
+          "NumericValue": "0.0",
+          "StringValue": "No sync",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "rel/abs",
+          "NumericValue": "0.0",
+          "StringValue": "Relative",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 121,
+      "label": "",
+      "library": "system..",
+      "name": "SEQ::SUB_SYS_AxisWaitFinishList",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "AxisList [CSV Format]",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z2",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 122,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "Timeout"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "1.0",
+          "StringValue": "1.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 123,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Timeout",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 124,
+      "label": "",
+      "library": "Stage",
+      "name": "QueryStage",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Stage",
+          "NumericValue": "0.0",
+          "StringValue": "Align_Z2",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Query",
+          "NumericValue": "0.0",
+          "StringValue": "Absolute",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Position [um]",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter6Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Message",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_QueryStageMessage"
+        }
+      ]
+    },
+    {
+      "index": 125,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "{\"schema_version\":4,\"command\":\"validate_safe_position_relative_move\",\"memory_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"memory_output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"output_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_vision_memory.json\",\"data_path\":\"D:/TestMasterData/Process/Python_Automation/python_env/cleanroom_data.json\",\"stage\":\"Align_Z2\",\"requested_delta_um\":-50000.0,\"tolerance_um\":1.0",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        }
+      ]
+    },
+    {
+      "index": 126,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json00"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"before_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        }
+      ]
+    },
+    {
+      "index": 127,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json01"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeBefore6Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        }
+      ]
+    },
+    {
+      "index": 128,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json02"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": ",\"after_um\":",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        }
+      ]
+    },
+    {
+      "index": 129,
+      "label": "",
+      "library": "Standard",
+      "name": "SetStrNum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json03"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Number",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SafeAfter6Um"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Precision",
+          "NumericValue": "6",
+          "StringValue": "6",
+          "Type": "I32",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        }
+      ]
+    },
+    {
+      "index": 130,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_Json04"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "}",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        }
+      ]
+    },
+    {
+      "index": 131,
+      "label": "",
+      "library": "",
+      "name": "TMPython_ExecuteScript",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Interpreter",
+          "NumericValue": "0.0",
+          "StringValue": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Module",
+          "NumericValue": "0.0",
+          "StringValue": "cleanroom_workflow",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Class",
+          "NumericValue": "0.0",
+          "StringValue": "CleanroomWorkflowStep",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "ParamIn",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonInputJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "ParamOut",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 132,
+      "label": "",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        }
+      ]
+    },
+    {
+      "index": 133,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "status",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 134,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueBoolean",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "ok",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "Boolean",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 135,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "b_PythonOk"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "=",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 136,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 137,
+      "label": "",
+      "library": "JSON",
+      "name": "JSON_GetFieldValueNumeric",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "JSONString in",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJson"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Path",
+          "NumericValue": "0.0",
+          "StringValue": "schema_version",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "JSONString out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonResultJsonParsed"
+        }
+      ]
+    },
+    {
+      "index": 138,
+      "label": "",
+      "library": "Standard",
+      "name": "ifnum",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num1",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_SchemaVersion"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Comp",
+          "NumericValue": "0.0",
+          "StringValue": "<>",
+          "Type": "Enum Word",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Num2",
+          "NumericValue": "4.0",
+          "StringValue": "4.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 139,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_Error_Python",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 140,
+      "label": "L_Success",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "0.0",
+          "StringValue": "0.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 141,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Both cleanroom arms and balls reached the requested relative safe position.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 142,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 143,
+      "label": "L_Error_Fiducial",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "31.0",
+          "StringValue": "31.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 144,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Stages are not fiducialed. Aborted before cleanroom motion.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 145,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 146,
+      "label": "L_Error_Python",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "41.0",
+          "StringValue": "41.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 147,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_PythonStatus"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 148,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 149,
+      "label": "L_Error_Timeout",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "51.0",
+          "StringValue": "51.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 150,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Stage wait timed out after MoveStage.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 151,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 152,
+      "label": "L_Error_Velocity",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "61.0",
+          "StringValue": "61.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 153,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Velocity variable was not positive.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 154,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 155,
+      "label": "L_Error_Stage",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "71.0",
+          "StringValue": "71.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 156,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Python proposed a stage outside the active tower allowlist.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 157,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 158,
+      "label": "L_Error_MoveCount",
+      "library": "Standard",
+      "name": "set",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "NumericValue": "91.0",
+          "StringValue": "91.0",
+          "Type": "DBL",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "Number out",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 159,
+      "label": "",
+      "library": "Standard",
+      "name": "SetString",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 1",
+          "NumericValue": "0.0",
+          "StringValue": "Python action and move_count did not match the YASE contract.",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "String 2",
+          "NumericValue": "0.0",
+          "StringValue": "",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Output",
+          "Name": "String out",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 160,
+      "label": "",
+      "library": "XSEQFlowControl",
+      "name": "Goto",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Label",
+          "NumericValue": "0.0",
+          "StringValue": "L_End",
+          "Type": "String",
+          "ValueType": "Constant"
+        }
+      ]
+    },
+    {
+      "index": 161,
+      "label": "L_End",
+      "library": "Standard",
+      "name": "DisplayStatus",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Status text",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 162,
+      "label": "",
+      "library": "XSEQDefinition",
+      "name": "ReturnNumParam",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Name",
+          "NumericValue": "0.0",
+          "StringValue": "ErrorType",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "Type": "DBL",
+          "ValueType": "Variable",
+          "VariableName": "d_ErrorType"
+        }
+      ]
+    },
+    {
+      "index": 163,
+      "label": "",
+      "library": "XSEQDefinition",
+      "name": "ReturnStrParam",
+      "parameters": [
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Name",
+          "NumericValue": "0.0",
+          "StringValue": "ErrorMessage",
+          "Type": "String",
+          "ValueType": "Constant"
+        },
+        {
+          "Description": "",
+          "Direction": "Input",
+          "Name": "Value",
+          "Type": "String",
+          "ValueType": "Variable",
+          "VariableName": "s_ErrorMessage"
+        }
+      ]
+    },
+    {
+      "index": 164,
+      "label": "",
+      "library": "Standard",
+      "name": "EndSeq",
+      "parameters": []
+    }
+  ]
+}
