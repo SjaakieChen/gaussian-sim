@@ -1,0 +1,89 @@
+{
+  "purpose": "Non-callable direct XSEQ inputs for self-contained compatibility bytecode compilation. Do not install these alongside the universal wrappers.",
+  "entries": [
+    {
+      "entry_id": "calibrate_ball_1",
+      "relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq"
+    },
+    {
+      "entry_id": "calibrate_ball_2",
+      "relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq"
+    },
+    {
+      "entry_id": "combined_workflow",
+      "relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq"
+    },
+    {
+      "entry_id": "optical_alignment",
+      "relative_path": "SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "provenance": "byte-identical CRLF rendering of migrations/move back/deployed_snapshot/tools/generate_cleanroom_yase.py"
+    },
+    {
+      "entry_id": "autofocus",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq"
+    },
+    {
+      "entry_id": "camera_only_1_1",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq"
+    },
+    {
+      "entry_id": "camera_only_2_1",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq"
+    },
+    {
+      "entry_id": "camera_only_5_1",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq"
+    },
+    {
+      "entry_id": "camera_only_6_1",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq"
+    },
+    {
+      "entry_id": "manual_save",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq"
+    },
+    {
+      "entry_id": "safe_position",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq"
+    },
+    {
+      "entry_id": "move_to_1_0",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq"
+    },
+    {
+      "entry_id": "move_to_5_0",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq"
+    },
+    {
+      "entry_id": "replay_saved_run",
+      "relative_path": "SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "provenance": "migrations/migration_v23/cleanroom code/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq"
+    }
+  ]
+}

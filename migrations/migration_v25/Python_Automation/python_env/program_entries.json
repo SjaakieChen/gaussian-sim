@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "registration_modules": [
+    "standard_cleanroom_entries"
+  ],
+  "entries": [
+    {
+      "entry_id": "SUB_CalibratePlate",
+      "module": "plate_calibration",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_DemoVisionPushSquare",
+      "module": "square_push",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_Authored_manual_review_demo",
+      "module": "authored_manual_review_demo",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_Authored_step_reduction_demo",
+      "module": "authored_step_reduction_demo",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_Authored_line_review_demo",
+      "module": "authored_line_review_demo",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_Authored_capture_top_view",
+      "module": "authored_capture_top_view",
+      "function": "step"
+    }
+  ],
+  "ui_runners": {
+    "_image_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "image_review.py",
+        "plate_vision.py"
+      ]
+    },
+    "_geometry_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "geometry_review.py",
+        "image_review.py",
+        "plate_vision.py"
+      ]
+    },
+    "_anchor_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "anchor_review.py"
+      ]
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cleanroom_optical_optimization_evaluation_contract_v3.schema.json",
+  "title": "Run-scoped Cleanroom optical optimization evaluation contract v3",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" },
+    { "$ref": "#/$defs/session" }
+  ],
+  "$defs": {
+    "pose": {
+      "type": "object",
+      "required": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"],
+      "properties": {
+        "Align_Z1": { "type": "number" },
+        "Align_Y1": { "type": "number" },
+        "Align_Z2": { "type": "number" },
+        "Align_Y2": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "request": {
+      "type": "object",
+      "required": ["schema_version", "command", "state_path", "output_path"],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "command": {
+          "enum": ["start_session", "next_operation", "record_move", "record_frame"]
+        },
+        "state_path": { "type": "string", "minLength": 1 },
+        "output_path": { "type": "string", "minLength": 1 },
+        "image_path": { "type": "string", "minLength": 1 },
+        "run_id": { "type": "string", "minLength": 1 },
+        "run_evidence_dir": { "type": "string", "minLength": 1 },
+        "camera_id": { "const": "CAM_12" }
+      },
+      "additionalProperties": true
+    },
+    "response": {
+      "type": "object",
+      "required": ["schema_version", "ok", "action", "status", "move_count"],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "ok": { "type": "boolean" },
+        "action": {
+          "enum": [
+            "loop", "move", "capture", "move_recorded", "frame_recorded",
+            "placement_recorded", "complete", "cancelled", "error"
+          ]
+        },
+        "status": { "type": "string", "minLength": 1 },
+        "move_count": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "stage1": { "enum": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"] },
+        "target1_um": { "type": "number" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "action": { "const": "move" } } },
+          "then": {
+            "required": ["stage1", "target1_um"],
+            "properties": { "move_count": { "const": 1 } }
+          },
+          "else": { "properties": { "move_count": { "const": 0 } } }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "schema_version", "record_type", "session_id", "procedure_id",
+        "procedure_type", "run_id", "run_evidence_dir", "status", "phase",
+        "configuration", "origin_pose", "mode_states", "placements", "restoration"
+      ],
+      "properties": {
+        "schema_version": { "const": 3 },
+        "record_type": { "const": "cleanroom_optical_optimization_evaluation_session" },
+        "session_id": { "type": "string", "minLength": 1 },
+        "procedure_id": { "type": "string", "minLength": 1 },
+        "procedure_type": { "const": "optical_optimization_evaluation" },
+        "run_id": { "type": "string", "minLength": 1 },
+        "run_evidence_dir": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["running", "complete", "cancelled", "error"] },
+        "phase": {
+          "enum": [
+            "scan", "mode_review", "restoration_review",
+            "restoration_failed", "complete", "cancelled"
+          ]
+        },
+        "configuration": {
+          "type": "object",
+          "required": [
+            "axis_order", "mode_order", "frames_per_placement", "maximum_placements",
+            "minimum_increment_um", "score_definition_version", "primary_score_id",
+            "brightness_excess_score_id", "differential_coordinate_definition",
+            "physical_separation_sign_commissioned", "camera_id", "setting_readback_policy"
+          ],
+          "properties": {
+            "axis_order": { "const": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"] },
+            "mode_order": { "const": ["z_common", "z_differential", "y_common", "y_differential"] },
+            "frames_per_placement": { "const": 3 },
+            "maximum_placements": { "const": 1600 },
+            "minimum_increment_um": { "const": 0.25 },
+            "score_definition_version": { "const": 2 },
+            "primary_score_id": { "const": "positive_local_highpass_residual_fraction" },
+            "brightness_excess_score_id": { "const": "border_median_positive_excess_mean_graylevel" },
+            "differential_coordinate_definition": { "const": "half_difference_ball1_minus_ball2" },
+            "physical_separation_sign_commissioned": { "const": false },
+            "camera_id": { "const": "CAM_12" },
+            "setting_readback_policy": { "const": "fresh_get_analog_out_immediately_before_each_grab" }
+          },
+          "additionalProperties": true
+        },
+        "origin_pose": { "$ref": "#/$defs/pose" },
+        "mode_states": { "type": "array", "minItems": 4, "maxItems": 4 },
+        "placements": { "type": "array", "maxItems": 1600 },
+        "image_retention": {
+          "type": "object",
+          "required": ["policy", "maximum_retained_images", "initial", "final"],
+          "properties": {
+            "policy": { "const": "metadata_for_every_frame_plus_initial_and_final_snapshots" },
+            "maximum_retained_images": { "const": 2 },
+            "initial": { "type": ["object", "null"] },
+            "final": { "type": ["object", "null"] }
+          },
+          "additionalProperties": false
+        },
+        "restoration": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": [
+                "requested_pose", "intended_outcome", "operator_confirmed",
+                "verification_policy"
+              ],
+              "properties": {
+                "requested_pose": { "$ref": "#/$defs/pose" },
+                "intended_outcome": { "enum": ["complete", "cancelled"] },
+                "operator_confirmed": { "type": ["boolean", "null"] },
+                "verification_policy": {
+                  "const": "fresh_readback_operator_gate_no_invented_numeric_tolerance"
+                }
+              },
+              "additionalProperties": true
+            }
+          ]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
