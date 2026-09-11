@@ -1,0 +1,1499 @@
+{
+  "name": "migration vtest",
+  "source_commit": "245293070368dec8f373e30c1500ade1835949e0",
+  "source_tag": "checkpoint/pre-python-refactor-20260910T190943",
+  "validation": {
+    "all_files_match_git_blobs": true,
+    "file_count": 247,
+    "syntax_parsed": {
+      "python": 82,
+      "xseq": 45,
+      "json": 47
+    },
+    "hardware_run": false
+  },
+  "files": [
+    {
+      "path": "COMMON_MISTAKES.md",
+      "bytes": 48188,
+      "git_blob": "6d1c39284e5aa1b43b426430e55f6d1bdc93bc58",
+      "sha256": "e2c4152acc8cc8a9928e781be98f96001e5f9a5b151daea23bd18405c60a3dee"
+    },
+    {
+      "path": "MACHINE_CONFIGURATION.md",
+      "bytes": 51910,
+      "git_blob": "599c484f35f753c467d29fea59e5c64168adc17c",
+      "sha256": "a8be73c785792266f2165c0f6031c0c16ffac4dfdb387b0de53777ae0d020611"
+    },
+    {
+      "path": "cleanroom kernel/OPEN_CLEANROOM_DEMOS.cmd",
+      "bytes": 819,
+      "git_blob": "1962b069fdca5c19670f79c705778d7627d96949",
+      "sha256": "51b8357738ae8b3ea4315cdd38961754a77b0be51b2f71102df8886ef719b5c3"
+    },
+    {
+      "path": "cleanroom kernel/README.md",
+      "bytes": 5009,
+      "git_blob": "b57f7f9796cf46fc509924811141c99697bb9c0d",
+      "sha256": "73c3d2664b8cf1840b6d31c35c6e4eff9bdfd1dcfedfbfa010ffb5f64cedeaaf"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CalibratePlate.xseq",
+      "bytes": 1122548,
+      "git_blob": "aa85a044f37591e49691e65021bea8aa6ab63a74",
+      "sha256": "3d5103853f607b84588330d53e6d59f64cfc09778b09d45bacf0a111dcde77ee"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "bytes": 1122572,
+      "git_blob": "8b62dc93d52c3fc65b55237ca28cd5bd8398a407",
+      "sha256": "81426b9ec8a4ef2c4b70163c1b16b5df14625a5a86048caff77d65fef80e3bda"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "bytes": 1122572,
+      "git_blob": "1fe6bb1825e1405b65b85a7fdb945adc009d7c37",
+      "sha256": "dd7b9ea4ce0001a2addc0e1b726a98b5a0b30706aaf9dd12b2478ba7c48e55e7"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "bytes": 1124590,
+      "git_blob": "5d7e7ab7e1f7f645bc7ea65ace8ad80f1a8f16d5",
+      "sha256": "6e458cc640b13fbc7167143294f9049b84cbe93eacbe3819e9923562edbbe055"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "bytes": 1122572,
+      "git_blob": "3ffac5f07803b96e0c07206110baa7aedb373bf7",
+      "sha256": "ffd437651060a9fafeb5bfd4c632a43374762fb84556c24a85cb4a896673f60c"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "bytes": 1122572,
+      "git_blob": "130b48b2f628f156f10ac0676aaeae10137d3e7e",
+      "sha256": "7194532ef6dc6c9bc733a279f80b89b04bfb1671725d94b738373f5c4f126d43"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "bytes": 1122592,
+      "git_blob": "e772280fbe22d551fcb7d6debb9e52097e85b2e3",
+      "sha256": "c150ae7d9f87c634cdcdaf712eba441c4704881afbc652ee16afdaa17b381298"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "bytes": 1122608,
+      "git_blob": "5afc28845710cbea008b84367781cb0fa5c14dcd",
+      "sha256": "ec5c3e1087d2e7e81642a2b39dc39e38a476445e019ffd2a0f0f4336b2388d3e"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "bytes": 1122647,
+      "git_blob": "5c8c9115fad21831852b82690bd114df363caf5a",
+      "sha256": "a20eff3b508090ea4bc0d2282e8a464b5263b6ef6f33cb96037e0483bf3355f8"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "bytes": 1122647,
+      "git_blob": "bb0ccf36bb880a711ad656b7a31c5793bad7c76e",
+      "sha256": "52b7ddf6f7466c5cabec6c6fdf8ef918605961e68202336e37e4184f80adad5c"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "bytes": 1122598,
+      "git_blob": "c2295704c0720e1b0c951afcd927bb54d9320bae",
+      "sha256": "bfa40110c0cec1d6a383ac237d92ef3df90862325854bc5863cb9725b3a3bb33"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "bytes": 1122598,
+      "git_blob": "e10a1fbcf274878f07e9cf9f9144ff46f02f75ee",
+      "sha256": "58ed0805a6fd5af829f3e2835ad6b9315a717fe9e18051fcf0964ee5767f501a"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "bytes": 1122659,
+      "git_blob": "4752409c53b160ca194ffb54fe9e9e3df42e5a54",
+      "sha256": "fa02ab49a020ef10099d76b4c59a9ab26341ebeee1ac7aafc5d019a8a27f854f"
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "bytes": 1122659,
+      "git_blob": "363519d66808fca31d935fb397dfe91c9151b105",
+      "sha256": "d86425648c12add946cd8f891bdb60a29a5888a4ddc05a6774f8db155b85fddf"
+    },
+    {
+      "path": "cleanroom kernel/baseline_manifest.json",
+      "bytes": 21747,
+      "git_blob": "d66535a9161aacb32c1b49b2bfcc867102e70d21",
+      "sha256": "56380d1a17731c1db0cf097c117ec58fce51f6470c93a93c1d848a6c9bb7fce2"
+    },
+    {
+      "path": "cleanroom kernel/data/standard_images/newhead/2.2.1.PNG",
+      "bytes": 2660625,
+      "git_blob": "a0becad5ee9e61248d47e7c56d56f2a131046b2c",
+      "sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30"
+    },
+    {
+      "path": "cleanroom kernel/data/standard_images/newhead/6.2.1.PNG",
+      "bytes": 1909887,
+      "git_blob": "5ce6d40e5adc2f78b094e769b2478af98135695f",
+      "sha256": "fae153927a23b8a7cb3673e2b3fb6013e6580ac97d0ba684a3b76302ff0e64bf"
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/MACHINE_TEST_RECORD.md",
+      "bytes": 1705,
+      "git_blob": "06c94c6445287ee9b7243d014d9d70a538902784",
+      "sha256": "33bd0877d0ee9baf50330eb853e3a67a46bb740e59910264050dc2e73714a9b2"
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/OFFLINE_VALIDATION_2026-09-07.json",
+      "bytes": 430,
+      "git_blob": "caabfa581ddc9a647ae4bc942e6d61b0b99c4439",
+      "sha256": "2dfcc9015e56ddd72a78acdc4ebd09e3a81e8b0ae5162aed7bec04d3b8af354c"
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/README.md",
+      "bytes": 6352,
+      "git_blob": "7c8c9d3a95b923f29d8ae16f7ff44ea10f39fa68",
+      "sha256": "13b4e241217d3fe6e03c3ed6adaf94573e70a58167aaf852d2e43f6f2d135f08"
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/SUB_TestAxisActions_Standalone.xseq",
+      "bytes": 1427289,
+      "git_blob": "dc082dcde13f5a4d21c162a9516f3848980ec7a7",
+      "sha256": "b979a251afdb1b9f83c608b59de8f394378223027a6560276c3245ed5df621f1"
+    },
+    {
+      "path": "cleanroom kernel/diagnostics/offline_tests_2026-09-07.txt",
+      "bytes": 3052,
+      "git_blob": "194d234ae6970ec8ec3d8904b06134c2b8b1fc1d",
+      "sha256": "28aa480075086118cfb526dad2973bcd60e176ab55f8aaef689434bb3c3a9ec8"
+    },
+    {
+      "path": "cleanroom kernel/docs/COMPILED_SOURCE_RECONCILIATION_2026-09-09.json",
+      "bytes": 499,
+      "git_blob": "509c1377a9a0f85df463e43c35a47bdd6e5e34ca",
+      "sha256": "cdc08448fb4f08dd6cc6cd7c3d3ed97f4d66cc44496ea7c029d960b0cbbb88ba"
+    },
+    {
+      "path": "cleanroom kernel/docs/EMULATOR_CALIBRATION_CAPTURE_GUIDE.md",
+      "bytes": 5788,
+      "git_blob": "79e26c186add6fa6d8e5c466f866a0ce26adc4c7",
+      "sha256": "01d9cc624676ef2dd8c10ce67d9f5700617b3dc9975030ab8e45715b407f0b04"
+    },
+    {
+      "path": "cleanroom kernel/docs/EXPERIMENTAL_PARITY_READINESS_REPORT_2026-09-04.md",
+      "bytes": 23404,
+      "git_blob": "f408d97a676fcde20bf4b652a66ae292211250ea",
+      "sha256": "81c18d93202bff3a170ad20f716ed8ec4b00cce3a683700f68ed0f34b2eecb6f"
+    },
+    {
+      "path": "cleanroom kernel/docs/EXPERIMENTAL_PARITY_REBASE_REPORT_2026-09-06.md",
+      "bytes": 3676,
+      "git_blob": "7dd87e97f3e912a593ff7e13d7035cb14bd16846",
+      "sha256": "2e7bfac97d8eccda8a3550fee5f18de0f2de6e9ba09ff0b0d34eadc8114911bb"
+    },
+    {
+      "path": "cleanroom kernel/docs/GENERAL_PROGRAM_INTERFACE_2026-09-09.md",
+      "bytes": 6643,
+      "git_blob": "99d802429fd8aaf267c7381714142647c05ebac3",
+      "sha256": "33d46e7421b0f37b2aaea5347ad24cf924116312bf926bf15d4e7e4a8b54e072"
+    },
+    {
+      "path": "cleanroom kernel/docs/NONCODER_PROGRAM_AUTHORING_2026-09-09.md",
+      "bytes": 12490,
+      "git_blob": "d8553216c1ada1827eaaf547ea570557437451c6",
+      "sha256": "ace7fa9515babc7cc490d818d6eb3b10404ec8976eb966a89f5bd3e451875a81"
+    },
+    {
+      "path": "cleanroom kernel/docs/OFFLINE_YASE_CONFORMANCE_2026-09-07.md",
+      "bytes": 8300,
+      "git_blob": "8806497c2449226d9b99798615e96819d9d3a566",
+      "sha256": "604a25346f012f9ccb0905a3c87df64cdd436dccb9b224242a4056d577db080e"
+    },
+    {
+      "path": "cleanroom kernel/docs/OPTICAL_EVALUATION_REMOVED_2026-09-08.md",
+      "bytes": 1472,
+      "git_blob": "160d6404be017d4b865b0947407592b746f5b030",
+      "sha256": "4ea4ee9fc7c0a830cfcbb41e94a2a5316fea17984d4fd514c8577fcc4eb4617a"
+    },
+    {
+      "path": "cleanroom kernel/docs/PLATE_CALIBRATION_AND_BLOCKS_2026-09-09.md",
+      "bytes": 13156,
+      "git_blob": "56a9b8e8c85ba9b0cdea8af602705d17cf40f9e7",
+      "sha256": "b0861032b13732fd63ebc9a464cb8018c7463effb5ab9728a3b2f036d3e195ac"
+    },
+    {
+      "path": "cleanroom kernel/docs/PLATE_CALIBRATION_WORKFLOW.mmd",
+      "bytes": 1183,
+      "git_blob": "8049cc8a1440c5b0a58073462c370e183cc278ee",
+      "sha256": "660dc241d71f65fe1db240a7e8ec10a47b1dc6c8301ae9653798ed98e837d2a0"
+    },
+    {
+      "path": "cleanroom kernel/docs/README.md",
+      "bytes": 8791,
+      "git_blob": "260e4efc6450ae3619adb1dfe65925c32cf9c000",
+      "sha256": "3af94b3caede4fa6c4fcd832feca48e772739f186a4421f2dfed31ed141271a9"
+    },
+    {
+      "path": "cleanroom kernel/docs/REUSABLE_IMAGE_REVIEW_2026-09-09.md",
+      "bytes": 4666,
+      "git_blob": "85faa5ce87ccc581f8f95c79d07237e8f7811ecd",
+      "sha256": "f721608827c1ad9b0df7f27a976533d50102ada49534658b996c83fa72fb1f15"
+    },
+    {
+      "path": "cleanroom kernel/docs/RUN_STORAGE_2026-09-08.md",
+      "bytes": 9347,
+      "git_blob": "d5a49374232e50c4fe887e5da98501111eeb352e",
+      "sha256": "1bec87e74bd6b557c7719a66bc6122df91466f35aacfbf1b6a65bfbece69252d"
+    },
+    {
+      "path": "cleanroom kernel/docs/YASE_CONTRACT_AND_PATH_AUDIT_2026-09-04.md",
+      "bytes": 6137,
+      "git_blob": "69eba9d6f90230493f8579c119f9c004e02738b1",
+      "sha256": "be541ad5d001722c59a12cd43dbd36bad199feee0f2f14465c4541fd0a5e26c5"
+    },
+    {
+      "path": "cleanroom kernel/docs/YASE_EDITOR_SECTIONS.md",
+      "bytes": 2610,
+      "git_blob": "f4d2f1ebc4c810dbdabc81863e88e59443a3d2c1",
+      "sha256": "c1826b69e3113e07d1842f83260e6e5cc3665749a8a4fda8805ae8f337bc8c99"
+    },
+    {
+      "path": "cleanroom kernel/docs/YASE_NATIVE_SERIALIZATION_2026-09-09.md",
+      "bytes": 2454,
+      "git_blob": "0037323b368277b0f63caad55ad2c006755259f0",
+      "sha256": "851d7cb3a765ac0a11f7f01b1fbf0724ac97d0ad7d38c3462741e7c2f85f0d51"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/KERNEL_AXES_AND_DEPENDENCIES_2026-09-07.json",
+      "bytes": 21701,
+      "git_blob": "e325bb9c9e916b745ea7114d60b201eddb8c55df",
+      "sha256": "5922e8d31efc3a89409192da66ae59dcae9a53369c1c037e97a48e8f4ba3aa6c"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/KERNEL_AXES_AND_DEPENDENCIES_2026-09-07.md",
+      "bytes": 13459,
+      "git_blob": "17f5bcadda2b6ac20ad913997c5d99bd6d1da802",
+      "sha256": "ed2c1579de15211d0cad233bfa5d7a9ce8a15832b5242b282eaae7c1e6e17f79"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/MOVE_BACK_DEPLOYMENT_2026-09-07.json",
+      "bytes": 52649,
+      "git_blob": "4aa4d5521718b36d15d30ef2328b8ad0abf62e8d",
+      "sha256": "46ddb11a2240e62e731e247f8d3e447dce6b9f33649757ca2cb393e23740406d"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/MOVE_BACK_DEPLOYMENT_2026-09-07.md",
+      "bytes": 8617,
+      "git_blob": "3642372feb9807a16172f41e4977f698a4c579b2",
+      "sha256": "e9fa77d6c452e66808f7b5cd59bec5d84e3307209fcad70b6281ea0a2f5f4628"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/MOVE_BACK_DEPLOYMENT_2026-09-08.md",
+      "bytes": 2879,
+      "git_blob": "24ad4df03c6aebc9fdc426f127f12736ed146168",
+      "sha256": "bb05f2680a3974aedbdbf8e3bf9df89379bfc8c1ccd47d7f5ec7e9284d276ee2"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_ALIGNMENT_PRESERVED_2026-09-08.json",
+      "bytes": 1676,
+      "git_blob": "e7d7082e2ef707016d11702eb85d442963935903",
+      "sha256": "c90812511ae40eb71a7d6a727d4d57e8f1edfc8f0ec34875334e98de63d8218e"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_OPTIMIZER_DATA_COLLECTION_COMPLAINTS_2026-09-04.md",
+      "bytes": 25244,
+      "git_blob": "b525f06140bf454b52422c75ad4b0ea6730a1e7c",
+      "sha256": "b4c969a1624ed3f94d8247d8b3f7cd65fd95f2f85c1670d38d2538cb3f2a4b46"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/OPTICAL_OPTIMIZER_EXPERIMENTAL_SPEED_POLICY_ADDENDUM_2026-09-04.md",
+      "bytes": 4678,
+      "git_blob": "aa8ccb09ef95d1295efda95371ceff90429c7a0e",
+      "sha256": "91bae41e535040f99d4e108511e10e37dceaa99d648ed2dadc67b85e2bb293ec"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/kernel_pytest.txt",
+      "bytes": 3321,
+      "git_blob": "96cf3126510385fcf0c5b711c39ab9bdb3c9005a",
+      "sha256": "0032488544618a08e19e059b1b5e1391a3f0ee99dfb74f03f0ccad92fd67ab6b"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/launch_preflight.json",
+      "bytes": 8156,
+      "git_blob": "5277257a37e7a2da6c2ee7f7dce8e36f567d9e80",
+      "sha256": "ab3bf6896f1c5169b2c559d19b95e159606d827a218293500cbdd86c743e355c"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/session_result.json",
+      "bytes": 1566,
+      "git_blob": "34a9cf364a5dbf7c81825949b498ee0c502bfb51",
+      "sha256": "fb5ebaba569bed8e9d58d31d91d54f6b96050697a9bc2b19e1a22c19c2ca7a81"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/kernel_axis_validation_20260907/simulator_pytest.txt",
+      "bytes": 2846,
+      "git_blob": "9e58b34de7ac38aa62680eedc80d479c084a876b",
+      "sha256": "bbe58473ad0a8abb3e772f2a7e53a43fe601883a779b4d2a7498c5f7885423be"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/emulator_tests.txt",
+      "bytes": 2855,
+      "git_blob": "658497bc1291722139eed4732b5fdf1037473521",
+      "sha256": "493b0a5198b27ef28c399e998bfed6b67c5f3ea5882eeebbf0f961e96c940a6c"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/fresh_emulator.json",
+      "bytes": 478257,
+      "git_blob": "d25339b1a8b5dde552e3622ab42bb72117d0c54b",
+      "sha256": "3f45244ad0c7392cb5f4fb9b5f6455d38af8ed7665bb86584b1b31b1408067db"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/kernel_tests.txt",
+      "bytes": 3423,
+      "git_blob": "cfe5eb17711c2e08eda7cf2d2e95b369feb9ab4f",
+      "sha256": "135eac7dd15ec6de8d0a103d6be1dc9ffbb50e6087271f546b8e15dca2a16d5c"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/storage_followup_tests.txt",
+      "bytes": 1769,
+      "git_blob": "44a69128d8ad42b844a837cd79440708d426e0a4",
+      "sha256": "a10487385d307ee4f10754961c0eb214772b2342b18ddd78b4cd10ebfde8709f"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/summary.json",
+      "bytes": 2588,
+      "git_blob": "46c3a91a44264434c19d72398afc9a5f8be7cc41",
+      "sha256": "c0afff63af60deccd3f94ff71a75aba403827c5e880f7528f3d5cc204220ade2"
+    },
+    {
+      "path": "cleanroom kernel/docs/audits/run_storage_validation_20260908/yase_contract.json",
+      "bytes": 1306,
+      "git_blob": "571be1d555475347b13bc93da7c025299455219e",
+      "sha256": "70caeada9e63bd4a47250a5408ffcfeb34f34ba7fdfc68320edf3ee139194420"
+    },
+    {
+      "path": "cleanroom kernel/examples/square_push/README.md",
+      "bytes": 5021,
+      "git_blob": "382b47d3b4a8fa9c000153607d1ab0e8f8de5d08",
+      "sha256": "154e00560e748ef08980ecf4e76260112dfd821b28ae9de7803a8e18684dc0f7"
+    },
+    {
+      "path": "cleanroom kernel/examples/square_push/SUB_cleanroom_manual/SUB_DemoVisionPushSquare.xseq",
+      "bytes": 1122560,
+      "git_blob": "3a8d2b51518e9c9b607a67cefc7b17e32e191d34",
+      "sha256": "c9d22c34955b43415bd2aeb7d06ee4acc34f640c4973c1633260d88bedaab1e7"
+    },
+    {
+      "path": "cleanroom kernel/examples/square_push/entry.json",
+      "bytes": 94,
+      "git_blob": "cc2730f3a87b1b25a9219ca2643cd9b26f724ef1",
+      "sha256": "d2f89433c0efbb14416be50d47c225bdb7a1050d28fc17498d487d77a52ffe7d"
+    },
+    {
+      "path": "cleanroom kernel/examples/square_push/python_env/square_push.py",
+      "bytes": 8621,
+      "git_blob": "ae14fa05d9b2e0123ed94fc180f960eb7e8c18f7",
+      "sha256": "6d2cc9ea2866bc51af90f9598fd07c16e4e402a48caccb361a8ba7cb46ebd1f5"
+    },
+    {
+      "path": "cleanroom kernel/examples/square_push/python_env/square_vision.py",
+      "bytes": 1941,
+      "git_blob": "7309a78b2064537b7dc1430e951c08fd204b9130",
+      "sha256": "51aa3409e8a709e1da0e095fc2d47c1d21903cb672c49dce22765e05288a36d1"
+    },
+    {
+      "path": "cleanroom kernel/measurement_plan.json",
+      "bytes": 16682,
+      "git_blob": "a8664e6e390ca5d7fe8a2364da9874760581a496",
+      "sha256": "336de74a1cfb1be57be2b7085b980bb0e9d33c2ce3fed60e33cff2e9fe12540f"
+    },
+    {
+      "path": "cleanroom kernel/python_env/CLEANROOM_LIGHTING_REGIME.md",
+      "bytes": 5329,
+      "git_blob": "b812729a836eba645941277f92311d4a4f8f0d48",
+      "sha256": "e55f927f6611cdbc9828cceeb90b5a5418cb30a8739c278eb3044fc417e3d584"
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_autofocus_subprocess_runner.py",
+      "bytes": 1234,
+      "git_blob": "14c80d33910508b7625df0b110f9a54a292df0dd",
+      "sha256": "ab0ec2aedcff1f899c3ba37025061e40ce489edf310350e05ac5f705db10f459"
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_manual_save_subprocess_runner.py",
+      "bytes": 1245,
+      "git_blob": "ecb4b20aff0e6be53147223447d88d122dc66a19",
+      "sha256": "590393019e41510b28ff095a9fd33b8d8b33451a2ff9f97708d3881701425659"
+    },
+    {
+      "path": "cleanroom kernel/python_env/_cleanroom_run_name_subprocess_runner.py",
+      "bytes": 8313,
+      "git_blob": "19a8a1a0fcd2603e5044e4afe6fef0942668306d",
+      "sha256": "b1c2f66386fade14fad2829e479799a4dd4f41107f73f3f51020d45ae542df08"
+    },
+    {
+      "path": "cleanroom kernel/python_env/_image_review_subprocess_runner.py",
+      "bytes": 916,
+      "git_blob": "6264be0c248a84056cc4ef7e43f6413a56405f3e",
+      "sha256": "0ccb1b6fd73575cd6cf4773e73e3c07f69ed3f72287f8bf9f2882123cc015e57"
+    },
+    {
+      "path": "cleanroom kernel/python_env/autofocus_operation.py",
+      "bytes": 12361,
+      "git_blob": "9f8af2269ec4627cee103518d1309ab2a3bd7f49",
+      "sha256": "4ca98470b257ff71d78a3a01f4058b8c91b79ac6a24b2ab2c1c6c8ee2f328270"
+    },
+    {
+      "path": "cleanroom kernel/python_env/camera_operations.py",
+      "bytes": 15441,
+      "git_blob": "d6f7cc03f9b19a917f38b74ea2bc828dd1bceb5f",
+      "sha256": "e1c1c772aa63d7fdc9d94267b2e4784aa360736a23899646e8b9223b344270f2"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_autofocus-Lenovo-Jiaqi.py",
+      "bytes": 60492,
+      "git_blob": "d47c7d806b0ed3b3882b8ed5c372ff859cd4c751",
+      "sha256": "e27e576cadc6839ae85b52833a1d8c0b3361cf920d91528ef769e45b63623ac3"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_autofocus.py",
+      "bytes": 60956,
+      "git_blob": "b50a7211ddf82a8e97238fbd71bec3c5301a6249",
+      "sha256": "1344f9d9289f7f74fcf3548a73ff5d20df8ae639c4fb88ef9b7bef4b7350c3c5"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_data.json",
+      "bytes": 19063,
+      "git_blob": "596ee8b4845bae3187aa60fceb59f6abb5b6e91e",
+      "sha256": "f68888c657a4d1861d78f209411e8648a4a141f04d39288e5e41608698fcefdd"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_detection_support.py",
+      "bytes": 7108,
+      "git_blob": "90dd6ad7867661a5a29bea8e0caa05bb101123c7",
+      "sha256": "b352117a3dcf0174c3a903a83eec8084eea3ff3005192f126443f3e512ff619d"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_focus_metrics.py",
+      "bytes": 9524,
+      "git_blob": "facfcd69291f3466ef7490c41e6834ccefc29e8d",
+      "sha256": "dcbd59fdeb2ca24aae1605cced3d8c843f7c3e129bc44a00088d6b0caf2bd4aa"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_manual_save-Lenovo-Jiaqi.py",
+      "bytes": 38079,
+      "git_blob": "d2295cc764571b36b8962a5f9c62baedfbd64e74",
+      "sha256": "afe63d8c5b37f85fa00fec54a73f9c6ed616885f99f889b04b7f8704fa65b119"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_manual_save.py",
+      "bytes": 38079,
+      "git_blob": "d2295cc764571b36b8962a5f9c62baedfbd64e74",
+      "sha256": "afe63d8c5b37f85fa00fec54a73f9c6ed616885f99f889b04b7f8704fa65b119"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_alignment.py",
+      "bytes": 325833,
+      "git_blob": "f5d28386dd91a1f2a1fccea193ec6d2611b7d0a9",
+      "sha256": "042a17e488e184a25a91385b31adeffd08737bd23c9a0e582f6c0ca3e49e1789"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_strategies.py",
+      "bytes": 44712,
+      "git_blob": "12ec365835c6b3740c3f34eeec081c7b05f273c9",
+      "sha256": "88d83a9997b02eb25060769f74ac7eabaa56f187ceeec3c494d3e763af40ee6c"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_preflight_check-Lenovo-Jiaqi.py",
+      "bytes": 46850,
+      "git_blob": "1368c59fd6c4213a7418034c1ff9bb9542b6e58d",
+      "sha256": "0434b74e1712dd426c4d4cff21b0e2f20b26994f2d98696118f9b7a456ff2d2f"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_preflight_check.py",
+      "bytes": 50320,
+      "git_blob": "9a29d6e3b4fe33ae2db5f4af516d87fbca06e434",
+      "sha256": "beaacb2a55ea72311a22038d12be714e54fa3bc6c3c7fc8a2db41a54d729f58b"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_rb_step_profiles_v1.json",
+      "bytes": 105062,
+      "git_blob": "1e962a134b30e509dc2d04362e615a4785c669e4",
+      "sha256": "d2c8e5d97bf1e6ae2f2a6bf8711aa598e39add9c61c35675c20b137ce3ee8f84"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_rb_vision.py",
+      "bytes": 210389,
+      "git_blob": "188c81846ad9bf01d1375319c4fe0f4f67602397",
+      "sha256": "2b75127e401f4d9f8cce5283add3bf181c85b1b47de3a998a40f7f8896b63e80"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_review_ui.py",
+      "bytes": 189502,
+      "git_blob": "2cec74ff8d373d901d5ae542b7b62ecfc0ef722c",
+      "sha256": "4be7438b6ee13c59c162f98ed314cf745ba7c897ec9626b049a294d1b9e8a744"
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_workflow.py",
+      "bytes": 286444,
+      "git_blob": "d5cc2c79f04f6ee612ba858670d3a4a1981e0d3f",
+      "sha256": "e3cd1ce6c2f69c729d69ac66421ff6a402b591e727665e4958b2f17be0126c23"
+    },
+    {
+      "path": "cleanroom kernel/python_env/image_review.py",
+      "bytes": 15206,
+      "git_blob": "b15a0d9552d47e27c37aad8319123e870f9d66fa",
+      "sha256": "a390a40b60d34020da9342886afa65bb92c580ce2230b829332b188f3c0a7e05"
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/.gitignore",
+      "bytes": 141,
+      "git_blob": "bf8a8e5d4cafe1f59215fc4a79ab28cf875edf8b",
+      "sha256": "7a4b504d6a90fd53d94a12c352cdebd71c5620a74a83a97784ac7fdc873ce258"
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/README.md",
+      "bytes": 559,
+      "git_blob": "da4dfa04714eda3ad683ec6e5532bc51068af186",
+      "sha256": "be695a4b7ad2e55408802523486d75d65c3301b96c0c2de6e65117ce412eb3d4"
+    },
+    {
+      "path": "cleanroom kernel/python_env/log/manual_saved_position_images/layout_placeholder.json",
+      "bytes": 2151,
+      "git_blob": "c442b8905e878803c37ceb2a7a3ab34680f65a98",
+      "sha256": "b4d020e683dc6d2c1b8b6976497754543e9c6813bbbd1085fd42f1f092ca0911"
+    },
+    {
+      "path": "cleanroom kernel/python_env/measurement_plan.json",
+      "bytes": 16682,
+      "git_blob": "a8664e6e390ca5d7fe8a2364da9874760581a496",
+      "sha256": "336de74a1cfb1be57be2b7085b980bb0e9d33c2ce3fed60e33cff2e9fe12540f"
+    },
+    {
+      "path": "cleanroom kernel/python_env/patch_tmpython_stdout.py",
+      "bytes": 2341,
+      "git_blob": "47cdb90ae5581759518d22893b8409cca4451491",
+      "sha256": "42d245c0598a6dbbcdc299fff18e19021fdd66a4ecd3dbe7fcd7ac87578a4554"
+    },
+    {
+      "path": "cleanroom kernel/python_env/peak_scan.py",
+      "bytes": 14909,
+      "git_blob": "a4107a1cf0316239abd6c42565d9bb9a26fd6077",
+      "sha256": "b19d41157b9fcd63bb1230b4248ebab1af48db2172c856f0e6b77ec5bade6c48"
+    },
+    {
+      "path": "cleanroom kernel/python_env/plate_calibration.py",
+      "bytes": 6016,
+      "git_blob": "8a2fb203635ecd0685487661d1bb56747c280b17",
+      "sha256": "75920d22d96d8950556086c4aa93dc30d0b67451a99119e09edbea2d949aa749"
+    },
+    {
+      "path": "cleanroom kernel/python_env/plate_vision.py",
+      "bytes": 11634,
+      "git_blob": "1867bc460b2b55f751d636dd3dffbad4600b82f2",
+      "sha256": "ad7ccd1a36abfb9504144787080481854b104348f020e271fa5bb66daac37ebd"
+    },
+    {
+      "path": "cleanroom kernel/python_env/program_api.py",
+      "bytes": 4812,
+      "git_blob": "1a5ed5a8e008a5a118aff6d5547a7382005cb092",
+      "sha256": "dfce75a85fc402b4476e909203121ef8bb372ba5b632adabd3ee3dc9ba0f5409"
+    },
+    {
+      "path": "cleanroom kernel/python_env/program_blocks.py",
+      "bytes": 17867,
+      "git_blob": "1ce67b56f2170b9ad791ecfce70880c50f01a278",
+      "sha256": "754e754af430be21f3188339c9da4d3aefcb7de718b93a660fd2be9939bcce45"
+    },
+    {
+      "path": "cleanroom kernel/python_env/program_entries.json",
+      "bytes": 409,
+      "git_blob": "dd019b2dc865fad785db81c4c1d6202ad4a0c54b",
+      "sha256": "4c88d33ca9e2d3c21fea6f565a133ad03a67a43c9db9a625055b225a3e5c549e"
+    },
+    {
+      "path": "cleanroom kernel/python_env/program_memory.py",
+      "bytes": 1650,
+      "git_blob": "d1ea64c97fa219fc3006695c8bfff83f3ceda5b1",
+      "sha256": "acce7767da523f047a0f1bc3bc6f27d7aa40edea032b56ad8233a84d866b97ba"
+    },
+    {
+      "path": "cleanroom kernel/python_env/program_registry.py",
+      "bytes": 4478,
+      "git_blob": "ffc52a3407520f3a0222582f838ea0660ee0f77b",
+      "sha256": "0021808ff48e0de500b901f9e31d25bdb4b9e2ead61ed99acbb8a94da12540cc"
+    },
+    {
+      "path": "cleanroom kernel/python_env/requirements.txt",
+      "bytes": 114,
+      "git_blob": "b7d4ff839c2248ab53af80f5257c5ff8b5d8c0fe",
+      "sha256": "9e28af8f66455c746b208c9ae4bc16d415e60ad095049e85a8bc4abe9232afe3"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_actions.py",
+      "bytes": 2266,
+      "git_blob": "9e944308394c1d72a474243b5895cbc993741ab9",
+      "sha256": "a59d28cce4071a1df8f62f0c1cf5d1985b6548b6c34178ea7c0c86d14c1c1e03"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_entries.py",
+      "bytes": 2339,
+      "git_blob": "732749e276f39aa92c7a0d974f681f593138946e",
+      "sha256": "f5db6086e8fd1e514c22a98547870f95d908340f5550bd4af298c32b06f7db7d"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_host.py",
+      "bytes": 21483,
+      "git_blob": "f2ce29fab06804919439f6d8335eed2b2e227933",
+      "sha256": "1f39fa9bd2090297ece7815e6ec418bf03069f32e1febb6f747c8717387c7115"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_kernel_config.json",
+      "bytes": 4299,
+      "git_blob": "d633773a3841944b699225d7e3456349ba046b45",
+      "sha256": "a581fff3040148b4cc6d00f2f5d841362452c6cb716e43fa53917a7f4f2d60a6"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_kernel_config.py",
+      "bytes": 3214,
+      "git_blob": "9d67e414843416d9593999c2e5b3a29a29fe3d16",
+      "sha256": "8c5cb2a2262ebe1811db338533e8227d2e83dec2dbc1b86c4fab2b65239c4d4a"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_logging.py",
+      "bytes": 4710,
+      "git_blob": "c578f491e01c1dffadb2fe292abe7bdc98e5ea2f",
+      "sha256": "76a1b6e8a2ab1a95fca9a474a67eefeb68279b872d202a91319ba90cb11918eb"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_protocol.py",
+      "bytes": 35395,
+      "git_blob": "83f59a977c8ba1dc751f4d292e5f06a3fee2d8fa",
+      "sha256": "35d230e416a3b56d8101318de9294e0614d6ec11771206ab5917a11b67fa7d9b"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_run_storage.py",
+      "bytes": 12961,
+      "git_blob": "78770749e052059fcd19f47e347249af60402a4c",
+      "sha256": "fcb5cda9dd3c98ed532cf0ea211e602497434960caf3a9d4f3c3be691817b474"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_store.py",
+      "bytes": 49825,
+      "git_blob": "99e2d80dc16fbb907a33fef8475d215cd0cf2479",
+      "sha256": "d6e1663a18e9abbf97a05934afeffdeeeacbe71dd1776e897399f22a466154e4"
+    },
+    {
+      "path": "cleanroom kernel/python_env/standard_cleanroom_xseq_adapter.py",
+      "bytes": 47837,
+      "git_blob": "43956c5d594e030ecde738e62da7adcc6b596cae",
+      "sha256": "ce4a2425f9669c0ce85513eb4076e25d2aa4b734137505b1c2cbff2fbb69e093"
+    },
+    {
+      "path": "cleanroom kernel/python_env/vision_recognition_lab.py",
+      "bytes": 286846,
+      "git_blob": "bc058a2c9b591cee15474a8281bffd7d0480e5bd",
+      "sha256": "3d6381d6bb4b6d567db2ac954f98977ea8c48a8c17883883456e82e9bcf18fc3"
+    },
+    {
+      "path": "cleanroom kernel/python_env/xseq_program_source.py",
+      "bytes": 4169,
+      "git_blob": "7d491918e022d287fa18bf3b8b1441c0fdac626e",
+      "sha256": "a392298cfc439c6ef169f6fb9f2f750c99590e2ea7e9082203ee34bf7bd484c4"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/README-Lenovo-Jiaqi.md",
+      "bytes": 2919,
+      "git_blob": "46ab7aa010afd0bcaf63c19095e6a40b5c007c01",
+      "sha256": "38f240f5d6fc7f0741926534283b77f47e7a1518e7d1c41888027afcf31f686d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/README.md",
+      "bytes": 3037,
+      "git_blob": "b2095a5e280ffdb5f63f7cfbf2e9f8a106b71210",
+      "sha256": "1881c3e0058b8298bbad28f864a10118c7a1a587d30565ad876a02bcf0546f99"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimization_evaluation_contract_v2.schema.json",
+      "bytes": 5231,
+      "git_blob": "293204c92d8c0b4ff454bfe7de25188357e9aa25",
+      "sha256": "9752dbd86a5d370cc529975df8de914037fc312aeab56d7bd119bddd0a215277"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimization_evaluation_contract_v3.schema.json",
+      "bytes": 6417,
+      "git_blob": "3ead0448fbf86a15f0ce71f144cca2b853bc3214",
+      "sha256": "b5b33db7bc1fb6726412b29362eb767258834b54408fef2d90ce66103e745684"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimization_evaluation_contract_v4.schema.json",
+      "bytes": 24936,
+      "git_blob": "962e349e23db790fbd6e2ef53b78e7c05a6553b3",
+      "sha256": "a291272bcf3c90891ff9315d82278fa707739cfca54b7956f5409ab546535d93"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v10.schema.json",
+      "bytes": 17131,
+      "git_blob": "cdab841cc316deee8b1d6c728e2bc7a7a212be06",
+      "sha256": "e1f39bf28ba924e9d9ef64aced3f964fa9e47884aa780124d03df3f43a414203"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v12.schema.json",
+      "bytes": 29117,
+      "git_blob": "e98e70305f290417a3766f66c0039879704ac0f1",
+      "sha256": "f1be4d7e881e6e4f6d64b0c924273dd7bb649a7c43c17e92281bcb35ace2adbc"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v7.schema.json",
+      "bytes": 7616,
+      "git_blob": "7052562930cc9b9cb341daa16ff0918edb782c33",
+      "sha256": "6c79d4c6be630a30798c256b222c067c1be40826f7d73426b00a5ac0de96f94a"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v8.schema.json",
+      "bytes": 10269,
+      "git_blob": "21fbfc6b3f3440bcd928624a3a3ec136f54f7b4a",
+      "sha256": "81bcd167b8e676614b33252cde67cc0c4b95292a9c8678941720cc2dafc1e9a7"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_optical_optimizer_contract_v9.schema.json",
+      "bytes": 15446,
+      "git_blob": "233b912af1731f09c089f9b85c101b70345303df",
+      "sha256": "b361f4065a705878a3d82f77955b467feca17dfab41e16940446963bfe71ec2d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/cleanroom_rb_step_profiles_calibration_v3.json",
+      "bytes": 105019,
+      "git_blob": "3e963b8b14f50e84b6701a6563c53ac13bc1f3e4",
+      "sha256": "33bc41eea5fe4ca0e2ece86bd14e7e8db507ba4e0250382c39f48ad43831ecf6"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/README.md",
+      "bytes": 1566,
+      "git_blob": "a8a61edbce988eec756ac5e283061b5c8b9a70a8",
+      "sha256": "23b6b90a3b9e009d77177fcd092cdb3694277ce73412b42733fbcd84ca04429b"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "bytes": 111030,
+      "git_blob": "82751832cd2b4439a80e3e78449bf3534df7c3af",
+      "sha256": "273ad71cfcce88132b3f43acdcdee79c29f9ac7e6cbbdbfe39c8f4b9d131cd9c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "bytes": 53706,
+      "git_blob": "180018ea9dc9999cd4fbb09279ba1c90c4c01d69",
+      "sha256": "381e5ad241b0ca586cf50aa62c45821ef157b0edcf7352c584a34b45bfdb45ac"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "bytes": 53706,
+      "git_blob": "4160044bafb44ea3e48db8e85e231edd7be267b6",
+      "sha256": "3f1e63e20bdc9f8ee09669436163528b4ee572fc340b42d0a90efc527a06ad09"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "bytes": 53713,
+      "git_blob": "ba7ef04394033946a0fcec06cd6632b6bc6cfd98",
+      "sha256": "574a89c36293799571482089220b596309e32ffe1de3dfc4fdd58eb4c1df788d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "bytes": 53706,
+      "git_blob": "914e57741bfea3a7ddc82af0a42b755127f74a22",
+      "sha256": "8c5b20066a90d213485965df7b24d249a376a7e5cf785032d6ce2566dc9ab6f7"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "bytes": 65638,
+      "git_blob": "1b810e21ba1588a291b2536ae0268a234aa9f3da",
+      "sha256": "4646c8d6a23aa9d855affeaadf7b68306939a61a007020ac6131d64fbedada70"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "bytes": 85841,
+      "git_blob": "9b58407e3cd784a4d116d8c28581798842c777b3",
+      "sha256": "8d8948bf4fabbca22f2e7eb1912bada468da3cd7023be9e61a56a9872f5fe596"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "bytes": 109767,
+      "git_blob": "9fe3ec26ee0c3f54b7c9aa19ecbe2c3e2bc2fdef",
+      "sha256": "37fa81e6a778a96a55cd4f4f3556c7135995008d98f35de46c1a54d7b33cf7ff"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "bytes": 109771,
+      "git_blob": "af9c0896f538fe492f7fa5c73c4a51efc58860e4",
+      "sha256": "5cbcc5c1e62789b7c579766d9381443618ff76e442cb48404f07e79efdc25e9c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "bytes": 176672,
+      "git_blob": "7a93d539167c53a44e06ffe93633de08e25f6705",
+      "sha256": "ee8e1fee4bbcbfcf32463eb06570e995143b2587aeff0f436865df33d0f79a8d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "bytes": 34364,
+      "git_blob": "380ed4e6fcf8ceb9e13a66732b0da14ac04b8023",
+      "sha256": "8fd4e09540a22eb474ffad0434d2609d645c385aa9b96722b7ff1b8c9bbdeefe"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "bytes": 34364,
+      "git_blob": "8fa5b6ff8db523bd66e4cf736b225d457a819181",
+      "sha256": "9efd8949b5ba29c5335b29f67fd7020a9b04991355062bf65f714cbcde6c8bbf"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "bytes": 7019917,
+      "git_blob": "e911216644105f20a9cf49cef34d3a49087145e7",
+      "sha256": "67ff9cdaca0c9a2366c93bedb1415b91aa97ddd8f5b6d96a62ba553821cd4294"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "bytes": 190627,
+      "git_blob": "847808cea6cb187322bcc0039adffbe11545d08f",
+      "sha256": "9fcf739a7882fb51813cb86ff22f5e8b37ce7a51f4273363650fc3dc768a2595"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/provenance.json",
+      "bytes": 4738,
+      "git_blob": "0b45c580781f7ff3e2ef1f8e58fd0accabf483ab",
+      "sha256": "ded66fff258b9ba18b777e06b99e2cd7494760b4a541e6e7f1eedfa1f57bb8b8"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "bytes": 111030,
+      "git_blob": "82751832cd2b4439a80e3e78449bf3534df7c3af",
+      "sha256": "273ad71cfcce88132b3f43acdcdee79c29f9ac7e6cbbdbfe39c8f4b9d131cd9c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "bytes": 53706,
+      "git_blob": "180018ea9dc9999cd4fbb09279ba1c90c4c01d69",
+      "sha256": "381e5ad241b0ca586cf50aa62c45821ef157b0edcf7352c584a34b45bfdb45ac"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "bytes": 53706,
+      "git_blob": "4160044bafb44ea3e48db8e85e231edd7be267b6",
+      "sha256": "3f1e63e20bdc9f8ee09669436163528b4ee572fc340b42d0a90efc527a06ad09"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "bytes": 53713,
+      "git_blob": "ba7ef04394033946a0fcec06cd6632b6bc6cfd98",
+      "sha256": "574a89c36293799571482089220b596309e32ffe1de3dfc4fdd58eb4c1df788d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "bytes": 53706,
+      "git_blob": "914e57741bfea3a7ddc82af0a42b755127f74a22",
+      "sha256": "8c5b20066a90d213485965df7b24d249a376a7e5cf785032d6ce2566dc9ab6f7"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "bytes": 65638,
+      "git_blob": "1b810e21ba1588a291b2536ae0268a234aa9f3da",
+      "sha256": "4646c8d6a23aa9d855affeaadf7b68306939a61a007020ac6131d64fbedada70"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "bytes": 85841,
+      "git_blob": "9b58407e3cd784a4d116d8c28581798842c777b3",
+      "sha256": "8d8948bf4fabbca22f2e7eb1912bada468da3cd7023be9e61a56a9872f5fe596"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "bytes": 109767,
+      "git_blob": "9fe3ec26ee0c3f54b7c9aa19ecbe2c3e2bc2fdef",
+      "sha256": "37fa81e6a778a96a55cd4f4f3556c7135995008d98f35de46c1a54d7b33cf7ff"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "bytes": 109771,
+      "git_blob": "af9c0896f538fe492f7fa5c73c4a51efc58860e4",
+      "sha256": "5cbcc5c1e62789b7c579766d9381443618ff76e442cb48404f07e79efdc25e9c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "bytes": 172919,
+      "git_blob": "43de426b5bedb3bcc74a667ebc33ee51ec43b3a2",
+      "sha256": "d47ed354d0dae606c5ce995636de51531fe58786561e718f04ba68d97f315f8f"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "bytes": 133060,
+      "git_blob": "7f3f63a16123389b3819024bbb40311cdef56fc4",
+      "sha256": "52bb5ab79dadb38de80e72d7c1ede4e2c7815961e078d25a9a05e7fdeb953f27"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "bytes": 34364,
+      "git_blob": "380ed4e6fcf8ceb9e13a66732b0da14ac04b8023",
+      "sha256": "8fd4e09540a22eb474ffad0434d2609d645c385aa9b96722b7ff1b8c9bbdeefe"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "bytes": 34364,
+      "git_blob": "8fa5b6ff8db523bd66e4cf736b225d457a819181",
+      "sha256": "9efd8949b5ba29c5335b29f67fd7020a9b04991355062bf65f714cbcde6c8bbf"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "bytes": 5245970,
+      "git_blob": "f77ca78da19290afecc16b460423beab56a49938",
+      "sha256": "52698ed95287a2b741266770c47357b15e04a6484b3e8231779d257134db8149"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "bytes": 207309,
+      "git_blob": "7bd438ac6fe5fefcbbb04985ce3a143a2a89d6be",
+      "sha256": "1d50ad2d4069862cb9df2ab09cc0d09c0dfcd808cf1f9a276059e7c839745b1a"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/deployed_statement_prototypes_2026-09-07.xml",
+      "bytes": 736003,
+      "git_blob": "6c4680924d4c8c6631999c70ec15392d3e6bf625",
+      "sha256": "dbf2f6619fad42894c8b9fc81a1795299a2f255958cf8f0ab794efbc0a7c83d4"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/final.bmp",
+      "bytes": 5039926,
+      "git_blob": "230b385ad1945150cce577dbea9a9e71903f896e",
+      "sha256": "527a277153570e5103d17065fd30d69d6ca6767666f58ff9f31963585fdae99b"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/initial.bmp",
+      "bytes": 5039926,
+      "git_blob": "c5ede0b70c378e519a8d55e55b818b4f0dbec02d",
+      "sha256": "786c77df886d6c88da92172744972579a113f38860b871452e990d683cb55ae6"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_optimizer_frames/20260831T142910_d32d6f12/manifest.json",
+      "bytes": 671,
+      "git_blob": "5b5a774b8baad5b1ef36c767fb2d1e20a3690de7",
+      "sha256": "24dd584d3d8ff0b83cbb91cbfa4012532fb303f152aa179336e3c05265bb921f"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/annotated_image.png",
+      "bytes": 3382795,
+      "git_blob": "56d779ebf76bea52ce01606302a86880abf3ecc5",
+      "sha256": "7b7c540de23f9c7212d6b614df2798ff0daf6bbb5b56040d9dba7f6e210a9071"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/checkpoint.json",
+      "bytes": 49318,
+      "git_blob": "e62a4a6d78316d9d6ff38b38f05082a6a13b0405",
+      "sha256": "2212e076cefea09503893f4bb83ab0c4e4c484cc598098ad4a69dd5268dd7d15"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "32e8deb9f90045b86a4efdd62a025c2618da1fd2",
+      "sha256": "c05188b471f59c23b257e78f8d11904c542adccff5acc9c14a5a6f40f55f2239"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/2.1.2R/revision_001/review.json",
+      "bytes": 15117,
+      "git_blob": "b8d48cad222bf547548a7c98ff4049ccfc4bcd8a",
+      "sha256": "de04752ab01edad9eb6d4fd533bb2d0b177d8e2a0f609545d4215e3bac205c38"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/annotated_image.png",
+      "bytes": 2887272,
+      "git_blob": "463a29fb147c2189cdc7449b9a6d5388a4768c66",
+      "sha256": "5bdbaf347f3020397f1cc9774ab1c327f5f09f0995589ebacd39bc139c260ad1"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/checkpoint.json",
+      "bytes": 108047,
+      "git_blob": "3922393383282ea16d4b6f786c8b9509fb45f24e",
+      "sha256": "4f3a36983720af7808da07e89e495df062d5279d31f52c7c9048c6028a10b68a"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "86e9097384d747c263d3dd9c1c09b9c77272ea72",
+      "sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/3.1.1R/revision_001/review.json",
+      "bytes": 26174,
+      "git_blob": "376823f8c275c0992ce73d3721120fa650a9e22a",
+      "sha256": "bf544be695ed00da55fb11093cd5aed763e73ff0e26a8e85fe1d812d638c8074"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/annotated_image.png",
+      "bytes": 4503483,
+      "git_blob": "d1eee1b385bafff9e166636bebe2ebdf21444247",
+      "sha256": "62af5e63bc0ca0ba1ff114975f6ae6cdde4127592d92ab8fe2168e60408e31aa"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/checkpoint.json",
+      "bytes": 244938,
+      "git_blob": "38f9cc86d3ad74eaa5f8089c85e8a13f877213c1",
+      "sha256": "f83f6cbddc4ccb6c343f8e00d6abfe71ccc045493ae55b798fdb1b139845d0e5"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "380942e9c44c86a6fd126269f0db3842291c5149",
+      "sha256": "dd94dd6a0fcc423395100e31a35b27ac0715d8a40aceeafaa1b395d38372f37a"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/4.1.3R/revision_001/review.json",
+      "bytes": 13982,
+      "git_blob": "cfd2cf9a79df8c43681fbb105e66a3e0cd57a312",
+      "sha256": "fb6fb428eafcbef4d58d582f481385ad410bfdb79c4fe6ee110a7dfa1db3705c"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/annotated_image.png",
+      "bytes": 3548649,
+      "git_blob": "ff40a43fcfb3bfa2f2dfae823d7c0f5370370898",
+      "sha256": "0a7472d13f9f2806759763fe5de6ef623db15316eaee68fc8354d2bc5b30dbae"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/checkpoint.json",
+      "bytes": 336112,
+      "git_blob": "95e240d9cb3161297ebe888dc2e20b0379f8c2b2",
+      "sha256": "e00907c399448c3f8ab84689a132812588a2a2b9cc5f7680d43c31e692bbb0b2"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "05ed17ca2e2478b3b6cfae6a167f540afa76656c",
+      "sha256": "d890c14808e73926742710c7552e3c21a16554e574abac2bf1f0a4e42119fed3"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/6.1.2R/revision_001/review.json",
+      "bytes": 15115,
+      "git_blob": "b09120b52b97a7b3e52aef44c918b197c966ff66",
+      "sha256": "d94c5ef8b63f59555992e0e2b49d25a594e25415c8c6d1b8cdcbbfeeaf077796"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/annotated_image.png",
+      "bytes": 3661001,
+      "git_blob": "78a757929049bf94dbcbeb4c87b219183dd74602",
+      "sha256": "1851f2509882b603cc04698fd83f44ac1eb8126870ad35da5c8193c4182c127d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/checkpoint.json",
+      "bytes": 388510,
+      "git_blob": "07fdc92df0aa9a17e5cc7ebc6f1048f5c703a4e8",
+      "sha256": "7f5e061b76f826075a679c38fe2c1d42528c4de744edcacda94192f3c28a2e37"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "6162aed21c78c78fc538f1a4b59198d61646ebf4",
+      "sha256": "4d5342a940af5ec1bb2cfbf7ea8080868623d6c84403aa125f8d079352cacc65"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.1R/revision_001/review.json",
+      "bytes": 15058,
+      "git_blob": "7af75cdfe1b7b96c54d659959b943d642934e69a",
+      "sha256": "6e9f1c435f13abc4dd151387ddbed7209564a5685d61b5d30bce801f5ecfcefc"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/annotated_image.png",
+      "bytes": 4356657,
+      "git_blob": "36bc51daee36c5055691a919757adb58b95b333b",
+      "sha256": "a3acee1ffc75390422907a43937e768582b0563515b1aab01174b8358c2cb4f4"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/checkpoint.json",
+      "bytes": 438987,
+      "git_blob": "9e932650c8e0a1dfb64257b1759618bdee2c5b90",
+      "sha256": "21bc1600e572c6d1b84c6172cf253b14355b77bca0e996758a8fb4b2f1bf3c00"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/raw_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "a02a7c93e58b70ae32a3ad1309d7e9dbc89b145e",
+      "sha256": "f883491877d51f0b0cace4ed0445f709ce1df3d87aa3cd32c53c5688f2ff88c0"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/captures/7.1.2B/revision_001/review.json",
+      "bytes": 13694,
+      "git_blob": "f02fddc81b66bc47c2c960fc43670bbc5a705d67",
+      "sha256": "e5db6da3d5a3735eaa926d08eba090d7ac51986cb4cd94f30def471ca8252e17"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/checkpoint.json",
+      "bytes": 607733,
+      "git_blob": "85f757de270f9b9f96ffcfef80e6120b793d450a",
+      "sha256": "d8545e5ba8d67de6e7a92bbcc173c43641e587f8eefd5d7783b988edc7ce81b6"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/final_image.bmp",
+      "bytes": 5039926,
+      "git_blob": "f33d1e24aaffe2ff482f922be136c9f7b97227cc",
+      "sha256": "4dbd1c05d0b442e4ec395648fc95c0eaf19aca91fe1219f087129da1d37fe94d"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/final_placement/final_placement.json",
+      "bytes": 36418,
+      "git_blob": "c9835331c8ee1e3c1dce04f1685f9c43e851f153",
+      "sha256": "00221a0dcc4a274575b25f71203c8a01bf83df15cfc02ff3a8971453953447e4"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/20260827T140900_laser_working/manifest.json",
+      "bytes": 126703,
+      "git_blob": "aa52344dc59d41c8131f378d51b5d46806334ab2",
+      "sha256": "c1733e68fa423bccca3db39226ae08133f167ff506555f35cc74b711e3148145"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/historical_replay_runs/README.md",
+      "bytes": 666,
+      "git_blob": "9c08fbb16796b2f05ae164b383677314dd1081c1",
+      "sha256": "a30b91c5846047ccfae4a9c9900d24714e9ef302b0f2f1f1a93ac71bda348703"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/1.1.1.PNG",
+      "bytes": 2834849,
+      "git_blob": "e27f52ab16fe0bacdc5f8f039ee76e1d89c5cca3",
+      "sha256": "b303031406ff168a6eeedf254b3c2c24b914350eb3044f07964691a1d9130fb9"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/2.1.1.PNG",
+      "bytes": 2676123,
+      "git_blob": "12aac14b6af4b959802f9e012568139b46ea99d6",
+      "sha256": "99ad820148bf4d6ddaa9509cde005d5e678ac3a15625b0635c05c872f3629a99"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/2.2.1.PNG",
+      "bytes": 2660625,
+      "git_blob": "a0becad5ee9e61248d47e7c56d56f2a131046b2c",
+      "sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/3.1.1.PNG",
+      "bytes": 1953700,
+      "git_blob": "bcac3a7e6311f446965f1e41032c1bc0035c4e72",
+      "sha256": "1e6a45b9920822d896a8dd0f04d5717501d96a547f8f7a05a8657e3146b1b22b"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.1.PNG",
+      "bytes": 2642533,
+      "git_blob": "18726e034bad538e803387768de0dfbcf5465432",
+      "sha256": "533d93d62f5dd392946894782efc7f0c7383f5306c5d39837ec08d9052267fb3"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.3.PNG",
+      "bytes": 2455044,
+      "git_blob": "3f77f745e878c0a981a6f8b116f8cc7650c1caba",
+      "sha256": "f261e98174db7a020468102088dff4ed594008756ba643ad99eabb3b03090080"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/4.1.4.PNG",
+      "bytes": 2208592,
+      "git_blob": "bb421871baea867fed79ca0041959425e190989b",
+      "sha256": "27b2448bdb4d2ed4af0f77efbfb7c319db70c2d6147e81e3321c2610b70226a0"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/6.1.1.PNG",
+      "bytes": 1906120,
+      "git_blob": "55a3523e54be5e317510b92b0fcbccf219b0c173",
+      "sha256": "2002e1504e22a7f3a88d0abb1ac3f1bcf96f6864a30b6910a8537a2f9ae339f1"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/6.2.1.PNG",
+      "bytes": 1909887,
+      "git_blob": "5ce6d40e5adc2f78b094e769b2478af98135695f",
+      "sha256": "fae153927a23b8a7cb3673e2b3fb6013e6580ac97d0ba684a3b76302ff0e64bf"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/7.1.1.PNG",
+      "bytes": 2049092,
+      "git_blob": "26290847d439f4a66959262c4b60ac798f9f39ec",
+      "sha256": "25854946a81500a30543f2325176233de20bafc3ac0269c4f3ff26c299a26418"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.1.PNG",
+      "bytes": 2553287,
+      "git_blob": "8b9ce4580bf15c1c0d079b3b0b639f13ca78f403",
+      "sha256": "9e85df3b781b91aadd499d93793774c49abce04dd5af2d7bcf05550fe0db6a4f"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.3.PNG",
+      "bytes": 2326873,
+      "git_blob": "a2844eccd68cc1ac78a0c081da3cb9a23c307ba1",
+      "sha256": "26fecc55c119eda33d35d6b8415a8cefb535c3824e50cd22de064849325ee228"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/newhead/8.1.4.PNG",
+      "bytes": 2087298,
+      "git_blob": "d1204de0d5fe8dac56eab0845cfc6917be2df485",
+      "sha256": "cd0d7cf66fbae04909d3213d269f762aca8de218eeb165a10d3768c175226696"
+    },
+    {
+      "path": "cleanroom kernel/reference_data/vision_role_defaults.json",
+      "bytes": 284,
+      "git_blob": "cc9ce1954c8723d9a371e77a13dd5d5d2c613fac",
+      "sha256": "4c27d35c7c221438bbd57d08f45e3549faedfa8a1ca11a26b5cdc0f9c1f3fb72"
+    },
+    {
+      "path": "cleanroom kernel/tests/conftest.py",
+      "bytes": 203,
+      "git_blob": "027241e4291343ec2483fabd045aa69fd920442a",
+      "sha256": "9dba85d328b03dbd8df28b50987ecce02959cca95c410afb76303cda4215290c"
+    },
+    {
+      "path": "cleanroom kernel/tests/support/README.md",
+      "bytes": 1286,
+      "git_blob": "5d7008bb91c632a8ff56b8ae3aee63876591cda4",
+      "sha256": "8b2f7cecf3f17e298ee16eaab262e6df87ecb424e0341588c233907fe52dfcd3"
+    },
+    {
+      "path": "cleanroom kernel/tests/support/standard_cleanroom_virtual_machine.py",
+      "bytes": 10990,
+      "git_blob": "c0b2aba44831c42eb79fd6210e0098780a18c8f8",
+      "sha256": "26c89366c67c64cd7fe388370c3cc9c8d838e0cad930e20b26015b0e17ddcef6"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_analysis_roi_binding.py",
+      "bytes": 1673,
+      "git_blob": "36e9c3629168c91317dbc0455246a0ad502d3b06",
+      "sha256": "88a8e2790b27227eab46988a587aaabf42c006ed8a6a6dc04d18970bc2d78bbd"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_autofocus_operation.py",
+      "bytes": 9136,
+      "git_blob": "c653a374bd86005e8c75df55ada82591bceecddb",
+      "sha256": "f640eecda21d4d3592de350ac0572122a809e126a8f16350371c8fe1fb42b7d9"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_axis_diagnostic_yase.py",
+      "bytes": 7894,
+      "git_blob": "e031477f238bd0f9c8741d634c709c463dd128e6",
+      "sha256": "b376ed996dbc7439c88ad13e2e8a97e3e2a2c484e380796e4e192f78c8e6cf58"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_camera_operations.py",
+      "bytes": 10571,
+      "git_blob": "38d3b37684215f60888fa792039ed18edcf7f438",
+      "sha256": "09ba5ba66cdc4a80b215fe07f8b77e0b4db919167869543099b34f4da55a6b42"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_camera_response_readback_noise.py",
+      "bytes": 3168,
+      "git_blob": "0eb2190728931c146c7d3320ea4a2937cd2fcbba",
+      "sha256": "4b2b6097f78b1fcc1687255b697e983e74163bdf135e71fcd2ce634310c8a89e"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_camera_tracking.py",
+      "bytes": 6484,
+      "git_blob": "211c21eb02f6e53e017888bb424b70638eccfdf1",
+      "sha256": "7597c63ae8a7ce52db43b2126c43294e8253704c4cd1e4d4149756666f328539"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_composite_capture.py",
+      "bytes": 3889,
+      "git_blob": "9cdf1f82246ebe34d352b78faf9afd939084458b",
+      "sha256": "f2ec93c0f92a2534dd8697b908c30efdaf8a26a55c3655ea198a50caa26cd553"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_experimental_integration.py",
+      "bytes": 24682,
+      "git_blob": "67b077630b28367f1201eeeb24f40509ab27df29",
+      "sha256": "ed89f17b8e7ba6a478c64ec7bb6233c4c4d0fb6892f4e0adbf6c83c6b1b675a4"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_focus_roi_interaction.py",
+      "bytes": 3365,
+      "git_blob": "3d4140c7d658303b293d72d88f07b5e9dec00e29",
+      "sha256": "70162867a0715de2c39187120816eb63e8e24693f0dde170e12e9459287063f8"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_kernel_axis_extensions.py",
+      "bytes": 5339,
+      "git_blob": "04a5588bb190bbc2672f7b7c7fb5d1758283130d",
+      "sha256": "6cbd2f1f3d82bfd4648cbf0f53b772f8d78e27f9011eb78cdfdbfd108796cf9f"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_moveback_hotfix_regressions.py",
+      "bytes": 1486,
+      "git_blob": "d0c07d664b7ee68b9197e44d7da5b904334a4328",
+      "sha256": "5345cbba363e7a84da5f2eb48596a08c88a60aba8ae16d719089b231dd3f335a"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_offline_vm_fault_effects.py",
+      "bytes": 5349,
+      "git_blob": "74409ae970300b7f0489ca42e4e90c82c695aa6b",
+      "sha256": "1f1896d629be434a6bdc9f97692b9bcd6660ad9140bd5840e4a9517fd0d7670a"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_optimizer_historical_frames.py",
+      "bytes": 3780,
+      "git_blob": "f5de5f451ce050adc59d4084244c041b35b9d72e",
+      "sha256": "55c9dd1e8591d557d2591763fd289c34004b3156352626fd4e341d5bb7ff2c4e"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_optimizer_strategy_parity.py",
+      "bytes": 4770,
+      "git_blob": "718d26ed5713b95d4f0d54c833b8f4a4a775d2d5",
+      "sha256": "a06593c6b14a25e97039d88b0c795d100a741021c32a3c10686ab7db112fda9e"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_plate_calibration_guards.py",
+      "bytes": 4981,
+      "git_blob": "51863b69041cdfcad23784aa873e222230a6e65f",
+      "sha256": "18224363ebbd6369e12e5d78f7af137bf31dd1f35f770bd46d3875dafa51befc"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_plate_image_review.py",
+      "bytes": 11731,
+      "git_blob": "36a5ee877fee4de8bf4353ca7f25b79c4f99ee6d",
+      "sha256": "6ec4438a516538c718fa63cb10fc0b20569e8738e3ae74aa293e2e7adcef3641"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_plate_recovery.py",
+      "bytes": 18433,
+      "git_blob": "14d00e90e734c0e367ec47f0b18c646047cf5a3e",
+      "sha256": "37d535128d4683e6802ad032faa7eb131726320f4446fb5df8cd0d4fcd7d269b"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_program_authoring.py",
+      "bytes": 9120,
+      "git_blob": "b56e595c482ce9d38b840ab4443421cc1e228aa5",
+      "sha256": "a2bacd6fbbb92b906f91699d7239ba690f953d95948790ec2210b579d3304908"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_program_memory.py",
+      "bytes": 13761,
+      "git_blob": "643d3ee0cd953c90a7bf032f7bf81c5f4a3100ce",
+      "sha256": "8772913bb5010db48295dbfa061b95ef104610139f392eb77650947c56984a91"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_protocol_store_host.py",
+      "bytes": 33183,
+      "git_blob": "85370da7a23ca9bf8291c914aee50de463ec8aec",
+      "sha256": "06b50e15d68f7f65eaf07053ceb58b5215afd3d02661da2e282523c5490aa5a9"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_readiness_static.py",
+      "bytes": 7230,
+      "git_blob": "8ce628881d195bc90ec81628ef9476b4ba6a7907",
+      "sha256": "bcea8928b0a9113279765a7f252cbbc4643e53791627e29e93c07d99a0711feb"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_registry_isolation.py",
+      "bytes": 3647,
+      "git_blob": "979ba51ae741cccf6fa5e8e12d564bc21f933ff8",
+      "sha256": "c4cfbd39e30f2ed7ac627958bc83b2bf438ba60e9846b73c6c48b1f9e09047d7"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_retired_evaluation.py",
+      "bytes": 989,
+      "git_blob": "9f50146e2a2f74cbcad9b92afb6f0f8b0cf7c618",
+      "sha256": "9154424e00e41864edd50d8f0882c45c2099ede073a89bdaa348996af1ff330e"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_rich_entry_parity-Lenovo-Jiaqi.py",
+      "bytes": 14594,
+      "git_blob": "6b9b4762963b0fbff5cbb8be2196449ce0f99ac8",
+      "sha256": "a0aa3e6b4509f87ba3a4a3e479bb6c8f383a07a80e7c795b5acf66897ad1d425"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_rich_entry_parity.py",
+      "bytes": 14212,
+      "git_blob": "e844137739f771507ad8d0a5dec88fc522c785f9",
+      "sha256": "f71cb65499d773836173254f2d2fb3918c51b0fcfcf43cf9548255ca91c3971c"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_run_storage.py",
+      "bytes": 12235,
+      "git_blob": "86059b04b86cecd2a63dfce5be171d60d4eda2bd",
+      "sha256": "5b58990414e1680463869bef5cf9f5fa75078c6a9c1dd54b18d7a7fa2119cd7c"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_universal_yase.py",
+      "bytes": 22235,
+      "git_blob": "12c3142a6395a5845c21a1a46bd31986d1d0745f",
+      "sha256": "6216d0968b2f2316327887ffc5190626a6bc14851463b112af9289770a321a46"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_wrapper_inventory.py",
+      "bytes": 2058,
+      "git_blob": "f9bf9a149f93246830b0a47e381520b4ad0f5c8c",
+      "sha256": "995ca18067897cfbd9028f3b819ce4b869460f285151908ffb652a2efae91cbd"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_xseq_execution_conformance.py",
+      "bytes": 6714,
+      "git_blob": "2ccf5914f27690999e1e21b358a6db62297c63a8",
+      "sha256": "d2c57628f9e80d4d6f12912ad701c61104485783b76b0d4204ff9407a2d09b0f"
+    },
+    {
+      "path": "cleanroom kernel/tests/test_xseq_program_source.py",
+      "bytes": 3405,
+      "git_blob": "a6e6e70c2c4fc77fd7e847ce27d0a0e1151fa089",
+      "sha256": "f297542421adde88f40e4338bc01754a50958b9e9ec82d112cd82dad0665673b"
+    },
+    {
+      "path": "cleanroom kernel/tools/audit_kernel_dependencies.py",
+      "bytes": 4846,
+      "git_blob": "59092abce64feb3bf125605f206b565fe6ab4124",
+      "sha256": "2c1894e3ac56d27a495d2d82dd98d0a9511cc9bb429e9bd8505d79f1db8431d5"
+    },
+    {
+      "path": "cleanroom kernel/tools/audit_template_yase_contract.py",
+      "bytes": 18079,
+      "git_blob": "bcb2828c7dbea3dc2e06ac2bdb75fb89da64347f",
+      "sha256": "e9e9542b4ad9e62300e5d6faa79dbc297b7c27e55acd1a79f46ada1dbebe6386"
+    },
+    {
+      "path": "cleanroom kernel/tools/cleanroom_demo_launcher.py",
+      "bytes": 14588,
+      "git_blob": "0915a51f3b8426fcd9eeb94ed9d8f91c77c8ffb8",
+      "sha256": "0ca6d6cbdc549b17f4d22879a6e7a1a051c02e17fb326f767944aa9b0686168a"
+    },
+    {
+      "path": "cleanroom kernel/tools/cleanroom_role_setter.py",
+      "bytes": 40248,
+      "git_blob": "4aa55323d58e5b424c08f660ae6c1166f3bd2ee8",
+      "sha256": "ff3935ac54c572910b971f1e9f82545925f845e23dbd5c94045c6dfadd752530"
+    },
+    {
+      "path": "cleanroom kernel/tools/demo_capture_placeholders.json",
+      "bytes": 4011,
+      "git_blob": "69ded1a1a222770ba49c9c748d5cd22bc9c1e6e9",
+      "sha256": "46b9f9b24c27e2c827311874cebfbe9cd42ff35685d5c56930c006a1f3ba9c50"
+    },
+    {
+      "path": "cleanroom kernel/tools/demo_cleanroom_review_ui.py",
+      "bytes": 15561,
+      "git_blob": "6de2e3b0458662af68c180dfcb961482fb28d109",
+      "sha256": "07274e85023a4e85d6c2feff3a9a1474e0d7723a3037e4dcdcd90694702a3f1b"
+    },
+    {
+      "path": "cleanroom kernel/tools/generate_axis_diagnostic_yase.py",
+      "bytes": 16316,
+      "git_blob": "e18de21d84fa7d372c305abd6591433b6f5dd27c",
+      "sha256": "60dd174c9b3b30607de53c23cdfd78fb795ef32d49c8731292c684f89d6220f3"
+    },
+    {
+      "path": "cleanroom kernel/tools/generate_standard_cleanroom_yase.py",
+      "bytes": 58957,
+      "git_blob": "2558ab0b70465b811ba31b2691b70bf1ac8b63bc",
+      "sha256": "e33d334dd6b2d910ef189f4cd53b669ade8c74cc18366a996ce10ba78c6fb8e5"
+    },
+    {
+      "path": "cleanroom kernel/tools/offline_kernel_conformance.py",
+      "bytes": 16946,
+      "git_blob": "2355ca1505cbae139e65eee24ed3f4b3a5048e59",
+      "sha256": "8463dda7d00cbbb047dfc7d2fd1f587294b06b8c43c022c0f6ac35fa2fb22ae2"
+    },
+    {
+      "path": "cleanroom kernel/tools/validate_xseq_programs.py",
+      "bytes": 1109,
+      "git_blob": "e4cce9b8442596634e97d801441aa2f818318299",
+      "sha256": "1b695b0ecf386b9478f09f9b6c6f5e5508865831d1999b80ea91596a3696c79c"
+    }
+  ]
+}

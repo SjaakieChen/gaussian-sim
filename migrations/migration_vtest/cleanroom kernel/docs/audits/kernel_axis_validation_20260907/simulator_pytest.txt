@@ -1,0 +1,24 @@
+........................................................................ [ 66%]
+.....................................                                    [100%]
+============================ slowest 20 durations =============================
+8.56s call     yase developer simulator/tests/test_simulator.py::test_more_diagram_tracks_action_cycles_and_real_program_routes
+5.01s call     yase developer simulator/tests/test_simulator.py::test_run_cannot_bypass_an_explicit_choice
+4.60s call     yase developer simulator/tests/test_simulator.py::test_main_and_more_share_one_action_timeline_and_capture_selection
+4.55s call     yase developer simulator/tests/test_simulator.py::test_all_command_demo_runs_in_process_with_timing_memory_and_bmp_archive
+3.39s call     yase developer simulator/tests/test_simulator.py::test_staged_session_configuration_is_self_contained_and_hash_bound
+2.43s call     yase developer simulator/tests/test_simulator.py::test_lost_relative_receipt_recovers_absolute_without_double_delta
+1.91s call     yase developer simulator/tests/test_simulator.py::test_new_run_restart_terminal_and_error_clear_stale_choice
+1.58s call     yase developer simulator/tests/test_simulator.py::test_sqlite_and_application_resume_preserve_pending_receipt_and_machine_state
+1.55s call     yase developer simulator/tests/test_simulator.py::test_window_selects_requested_entry_but_resumed_entry_wins
+1.50s call     yase developer simulator/tests/test_simulator.py::test_operator_panel_shows_testmaster_command_text_not_memory_details
+1.39s call     yase developer simulator/tests/test_simulator.py::test_failed_before_effect_changes_neither_position_time_nor_effect_count
+1.31s call     yase developer simulator/tests/test_simulator.py::test_tk_window_builds_offline_without_starting_a_command
+1.13s call     yase developer simulator/tests/test_simulator.py::test_pending_host_action_is_live_before_response_reaches_ui
+0.88s call     yase developer simulator/tests/test_simulator.py::test_real_shape_8bit_fixture_keeps_exact_bmp_and_small_ui_thumbnail
+0.83s call     yase developer simulator/tests/test_simulator.py::test_new_run_and_restart_are_blocked_during_worker_or_effect
+0.54s call     yase developer simulator/tests/test_simulator.py::test_new_run_preserves_scenario_clock_and_machine_state
+0.47s call     yase developer simulator/tests/test_simulator.py::test_committed_receipt_then_python_restart_recovers_next_action_once
+0.30s call     yase developer simulator/tests/test_simulator.py::test_timeline_and_capture_snapshots_are_filtered_to_active_session
+0.25s call     yase developer simulator/tests/test_simulator.py::test_lost_first_host_response_recovers_one_preallocated_session
+0.20s call     yase developer simulator/tests/test_god_view_bridge.py::test_http_snapshots_are_copies_and_camera_state_is_read_only
+109 passed in 49.92s

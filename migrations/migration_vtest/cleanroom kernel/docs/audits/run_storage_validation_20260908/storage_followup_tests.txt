@@ -1,0 +1,17 @@
+................                                                         [100%]
+============================ slowest 20 durations =============================
+6.73s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_combined_first_review_cancel_preserves_uncommitted_capture_boundary
+1.68s call     cleanroom kernel/tests/test_run_storage.py::test_service_rotation_is_serialized_between_worker_processes
+0.09s call     cleanroom kernel/tests/test_run_storage.py::test_vendor_log_handler_routes_only_its_sink_and_rotates_with_a_total_bound
+0.08s call     cleanroom kernel/tests/test_run_storage.py::test_start_run_adopts_preflight_and_calibrations_without_flat_outputs
+0.07s call     cleanroom kernel/tests/test_run_storage.py::test_repeated_invocations_and_other_runs_cannot_overwrite_each_other
+0.03s setup    cleanroom kernel/tests/test_run_storage.py::test_repeated_invocations_and_other_runs_cannot_overwrite_each_other
+0.03s call     cleanroom kernel/tests/test_run_storage.py::test_recovery_uses_recorded_owner_and_rehydrates_only_its_projection
+0.02s call     cleanroom kernel/tests/test_run_storage.py::test_latest_completed_finds_new_layout_and_keeps_sources_read_only
+0.02s call     cleanroom kernel/tests/test_run_storage.py::test_camera_copy_and_ui_scratch_stay_with_invocation
+0.01s call     cleanroom kernel/tests/test_run_storage.py::test_explicit_evidence_root_keeps_its_existing_meaning
+0.01s setup    cleanroom kernel/tests/test_rich_entry_parity.py::test_combined_first_review_cancel_preserves_uncommitted_capture_boundary
+0.01s setup    cleanroom kernel/tests/test_run_storage.py::test_recovery_uses_recorded_owner_and_rehydrates_only_its_projection
+
+(8 durations < 0.005s hidden.  Use -vv to show these durations.)
+16 passed in 9.39s

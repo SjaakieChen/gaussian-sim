@@ -1,0 +1,957 @@
+{
+  "annotated_image_sha256": "5bdbaf347f3020397f1cc9774ab1c327f5f09f0995589ebacd39bc139c260ad1",
+  "camera_center_prediction": null,
+  "camera_settings": {
+    "Illu_1": 0.0,
+    "Illu_2": 0.0,
+    "Illu_Coax": 0.2,
+    "actual_readback_complete": true,
+    "actual_readbacks": {
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
+      "Illu_Coax": 0.2,
+      "exposure": 99995.0
+    },
+    "actual_settings_at_grab": {
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
+      "Illu_Coax": 0.2,
+      "exposure": 99995.0
+    },
+    "commanded_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "exposure": 100000.0,
+    "initial_preset_setting_keys": [
+      "exposure",
+      "Illu_Coax",
+      "Illu_1",
+      "Illu_2"
+    ],
+    "initial_requested_preset": {
+      "Illu_1": 0.0,
+      "Illu_2": 0.0,
+      "Illu_Coax": 0.2,
+      "exposure": 100000.0
+    },
+    "readback_record": {
+      "Illu_1": {
+        "difference": 0.0,
+        "observed": 0.0,
+        "observed_is_authoritative": true,
+        "requested": 0.0
+      },
+      "Illu_2": {
+        "difference": 0.0,
+        "observed": 0.0,
+        "observed_is_authoritative": true,
+        "requested": 0.0
+      },
+      "Illu_Coax": {
+        "difference": 0.0,
+        "observed": 0.2,
+        "observed_is_authoritative": true,
+        "requested": 0.2
+      },
+      "exposure": {
+        "difference": -5.0,
+        "observed": 99995.0,
+        "observed_is_authoritative": true,
+        "requested": 100000.0
+      }
+    },
+    "readbacks_recorded": true,
+    "recorded_camera_pose_um": {
+      "machine_x_um": -37980.0,
+      "machine_y_um": -47798.25,
+      "machine_z_um": -99611.25
+    },
+    "recorded_zoom_um": 2000.0,
+    "required_readback_keys": [
+      "Illu_1",
+      "Illu_2",
+      "Illu_Coax",
+      "exposure"
+    ],
+    "setting_differences_allowed": true,
+    "settings_commanded_this_acquisition": true,
+    "source": "explicit active cleanroom lighting regime",
+    "zoom_um": 2000.0
+  },
+  "capture_contract": {
+    "capture_id": "3.1.1R",
+    "capture_id_scheme": "cleanroom_r_b_capture_ids_v2",
+    "final_x_target_convention": "surface_gaps_39_150_39_plus_50um_overhang_final_only_v2",
+    "fine_xz_anchor_convention": "fine_top_rectangle_and_ball_machine_xz_with_camera_compensation_v2",
+    "focus_policy": {
+      "enabled": true,
+      "operator_confirmation_required": false,
+      "roi_kind": "rectangle",
+      "stage": "Camera_Y"
+    },
+    "operator_review_required": true,
+    "position_id": "3.1",
+    "record_type": "cleanroom_capture_contract",
+    "required_roles": [
+      "laser_lasing_edge_sideview",
+      "laser_air_edge_sideview",
+      "laser_short_edge_sideview"
+    ],
+    "schema_version": 6,
+    "target": "ball_1",
+    "top_x_coordinate_convention": "trench_left_x0__z_bottom_to_top__x_clockwise_from_z__align_x_positive_v1",
+    "view": "side_zoom_intermediate"
+  },
+  "capture_id": "3.1.1R",
+  "checkpoint_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260827T140900_laser_working/captures/3.1.1R/revision_001/checkpoint.json",
+  "checkpoint_sha256": "38c79ddc20bbff2cd944649e36c7ef2c65510db2ab4122d2fdc782e072c32e0a",
+  "image_dimensions_px": {
+    "image_height_px": 1944,
+    "image_width_px": 2592
+  },
+  "machine_positions_after_grab_um": {
+    "camera": {
+      "machine_x_um": -37980.0,
+      "machine_y_um": -47798.25,
+      "machine_z_um": -99611.25
+    },
+    "tower_1": {
+      "machine_x_um": 6890.327712,
+      "machine_y_um": 12166.00062,
+      "machine_z_um": 12902.801884
+    },
+    "tower_2": {
+      "machine_x_um": 39999.993478,
+      "machine_y_um": 29899.9924,
+      "machine_z_um": -73600.055626
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "machine_positions_before_grab_um": {
+    "camera": {
+      "machine_x_um": -37980.0,
+      "machine_y_um": -47798.25,
+      "machine_z_um": -99611.25
+    },
+    "tower_1": {
+      "machine_x_um": 6890.380949,
+      "machine_y_um": 12166.009789,
+      "machine_z_um": 12902.759834
+    },
+    "tower_2": {
+      "machine_x_um": 40000.029335,
+      "machine_y_um": 29899.978439,
+      "machine_z_um": -73600.053129
+    },
+    "zoom": {
+      "zoom_um": 2000.0
+    }
+  },
+  "operational_use": true,
+  "overlay_snapshot": {
+    "colors": {
+      "camera_target": "#2787ff",
+      "confirmed": "#ffd23f",
+      "default": "#808080",
+      "detected": "#39c96b",
+      "geometry": "#ff3b30",
+      "loaded_seed": "#2f7df6",
+      "prediction": "#ff4fd8",
+      "roi": {
+        "circle": "#00c8ff",
+        "edges": "#ffd23f"
+      },
+      "selected": "#ff2a6d"
+    },
+    "confirmed": [
+      {
+        "label": "Laser lasing edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 370.0,
+          "x2": 1150.0,
+          "y1": 761.0,
+          "y2": 845.0
+        },
+        "role": "laser_lasing_edge_sideview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.2919586888449659,
+          "x1": 1040.0,
+          "x2": 812.0,
+          "y1": 818.0,
+          "y2": 815.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "label": "Laser air edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 348.0,
+          "x2": 1151.0,
+          "y1": 841.0,
+          "y2": 939.0
+        },
+        "role": "laser_air_edge_sideview",
+        "shape": {
+          "label": "component",
+          "score": 0.9999785879618891,
+          "x1": 1043.974655755237,
+          "x2": 347.99714424497006,
+          "y1": 885.458582554631,
+          "y2": 881.5023870182613
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "label": "Laser short edge\nSIDE view",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "role": "laser_short_edge_sideview",
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20512820512820512,
+          "x1": 1091.0,
+          "x2": 1091.0,
+          "y1": 848.0,
+          "y2": 824.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ],
+    "coordinate_frame": "raw_image_pixels_origin_top_left",
+    "defaults": [],
+    "desktop_or_window_chrome_included": false,
+    "detections": [
+      {
+        "index": 0,
+        "label": "auto 1",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "trench floor proposal (mirror raw top)",
+          "score": 0.2419306184012066,
+          "x1": 1056.0,
+          "x2": 1122.0,
+          "y1": 816.0,
+          "y2": 816.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 1,
+        "label": "auto 2",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "trench top proposal (mirror raw bottom)",
+          "score": 0.27993966817496224,
+          "x1": 1056.0,
+          "x2": 1122.0,
+          "y1": 882.0,
+          "y2": 882.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 2,
+        "label": "auto 3",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.23140147642189546,
+          "x1": 1060.0,
+          "x2": 1087.0,
+          "y1": 884.0,
+          "y2": 882.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 3,
+        "label": "auto 4",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.2222222222222222,
+          "x1": 1090.0,
+          "x2": 1090.0,
+          "y1": 876.0,
+          "y2": 850.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 4,
+        "label": "auto 5",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": true,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20512820512820512,
+          "x1": 1091.0,
+          "x2": 1091.0,
+          "y1": 848.0,
+          "y2": 824.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 5,
+        "label": "auto 6",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.1911169211538282,
+          "x1": 1062.0,
+          "x2": 1084.0,
+          "y1": 824.0,
+          "y2": 820.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      },
+      {
+        "index": 6,
+        "label": "auto 7",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "selected": false,
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.15479290834422935,
+          "x1": 1056.0,
+          "x2": 1074.0,
+          "y1": 817.0,
+          "y2": 815.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ],
+    "loaded_seeds": [],
+    "predictions": [
+      {
+        "kind": "geometry_point",
+        "label": "P_lasing_short",
+        "radius": 5.0,
+        "x": 1091.0,
+        "y": 818.671052631579
+      },
+      {
+        "kind": "geometry_point",
+        "label": "P_air_short",
+        "radius": 5.0,
+        "x": 1091.0,
+        "y": 885.7258921356456
+      },
+      {
+        "color": "#00d4ff",
+        "kind": "geometry_line",
+        "label": "FIXED scale: side height = 150 um",
+        "label_anchor": "w",
+        "label_dx": 14.0,
+        "label_dy": 0.0,
+        "physical_distance_um": 150.0,
+        "scale_source": "fixed_workflow_constant",
+        "x1": 1091.0,
+        "x2": 1091.0,
+        "y1": 818.671052631579,
+        "y2": 885.7258921356456
+      }
+    ],
+    "rois": [
+      {
+        "kind": "edges",
+        "orientation": "right",
+        "x1": 1056.0,
+        "x2": 1123.0,
+        "y1": 798.0,
+        "y2": 914.0
+      }
+    ],
+    "schema_version": 2
+  },
+  "record_type": "cleanroom_accepted_capture_evidence",
+  "recorded_at_utc": "2026-08-27T12:15:02Z",
+  "review_session": {
+    "action": "submitted",
+    "capture_id": "3.1.1R",
+    "confirmed_role_count": 3,
+    "image_height_px": 1944,
+    "image_width_px": 2592,
+    "next_position_indicators": [
+      {
+        "kind": "geometry_point",
+        "label": "P_lasing_short",
+        "radius": 5.0,
+        "x": 1091.0,
+        "y": 818.671052631579
+      },
+      {
+        "kind": "geometry_point",
+        "label": "P_air_short",
+        "radius": 5.0,
+        "x": 1091.0,
+        "y": 885.7258921356456
+      },
+      {
+        "color": "#00d4ff",
+        "kind": "geometry_line",
+        "label": "FIXED scale: side height = 150 um",
+        "label_anchor": "w",
+        "label_dx": 14.0,
+        "label_dy": 0.0,
+        "physical_distance_um": 150.0,
+        "scale_source": "fixed_workflow_constant",
+        "x1": 1091.0,
+        "x2": 1091.0,
+        "y1": 818.671052631579,
+        "y2": 885.7258921356456
+      }
+    ],
+    "overlay_snapshot": {
+      "colors": {
+        "camera_target": "#2787ff",
+        "confirmed": "#ffd23f",
+        "default": "#808080",
+        "detected": "#39c96b",
+        "geometry": "#ff3b30",
+        "loaded_seed": "#2f7df6",
+        "prediction": "#ff4fd8",
+        "roi": {
+          "circle": "#00c8ff",
+          "edges": "#ffd23f"
+        },
+        "selected": "#ff2a6d"
+      },
+      "confirmed": [
+        {
+          "label": "Laser lasing edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 370.0,
+            "x2": 1150.0,
+            "y1": 761.0,
+            "y2": 845.0
+          },
+          "role": "laser_lasing_edge_sideview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.2919586888449659,
+            "x1": 1040.0,
+            "x2": 812.0,
+            "y1": 818.0,
+            "y2": 815.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "label": "Laser air edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 348.0,
+            "x2": 1151.0,
+            "y1": 841.0,
+            "y2": 939.0
+          },
+          "role": "laser_air_edge_sideview",
+          "shape": {
+            "label": "component",
+            "score": 0.9999785879618891,
+            "x1": 1043.974655755237,
+            "x2": 347.99714424497006,
+            "y1": 885.458582554631,
+            "y2": 881.5023870182613
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "label": "Laser short edge\nSIDE view",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "role": "laser_short_edge_sideview",
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.20512820512820512,
+            "x1": 1091.0,
+            "x2": 1091.0,
+            "y1": 848.0,
+            "y2": 824.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        }
+      ],
+      "coordinate_frame": "raw_image_pixels_origin_top_left",
+      "defaults": [],
+      "desktop_or_window_chrome_included": false,
+      "detections": [
+        {
+          "index": 0,
+          "label": "auto 1",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "trench floor proposal (mirror raw top)",
+            "score": 0.2419306184012066,
+            "x1": 1056.0,
+            "x2": 1122.0,
+            "y1": 816.0,
+            "y2": 816.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 1,
+          "label": "auto 2",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "trench top proposal (mirror raw bottom)",
+            "score": 0.27993966817496224,
+            "x1": 1056.0,
+            "x2": 1122.0,
+            "y1": 882.0,
+            "y2": 882.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 2,
+          "label": "auto 3",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.23140147642189546,
+            "x1": 1060.0,
+            "x2": 1087.0,
+            "y1": 884.0,
+            "y2": 882.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 3,
+          "label": "auto 4",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.2222222222222222,
+            "x1": 1090.0,
+            "x2": 1090.0,
+            "y1": 876.0,
+            "y2": 850.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 4,
+          "label": "auto 5",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": true,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.20512820512820512,
+            "x1": 1091.0,
+            "x2": 1091.0,
+            "y1": 848.0,
+            "y2": 824.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 5,
+          "label": "auto 6",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.1911169211538282,
+            "x1": 1062.0,
+            "x2": 1084.0,
+            "y1": 824.0,
+            "y2": 820.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        },
+        {
+          "index": 6,
+          "label": "auto 7",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "selected": false,
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.15479290834422935,
+            "x1": 1056.0,
+            "x2": 1074.0,
+            "y1": 817.0,
+            "y2": 815.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        }
+      ],
+      "loaded_seeds": [],
+      "predictions": [
+        {
+          "kind": "geometry_point",
+          "label": "P_lasing_short",
+          "radius": 5.0,
+          "x": 1091.0,
+          "y": 818.671052631579
+        },
+        {
+          "kind": "geometry_point",
+          "label": "P_air_short",
+          "radius": 5.0,
+          "x": 1091.0,
+          "y": 885.7258921356456
+        },
+        {
+          "color": "#00d4ff",
+          "kind": "geometry_line",
+          "label": "FIXED scale: side height = 150 um",
+          "label_anchor": "w",
+          "label_dx": 14.0,
+          "label_dy": 0.0,
+          "physical_distance_um": 150.0,
+          "scale_source": "fixed_workflow_constant",
+          "x1": 1091.0,
+          "x2": 1091.0,
+          "y1": 818.671052631579,
+          "y2": 885.7258921356456
+        }
+      ],
+      "rois": [
+        {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        }
+      ],
+      "schema_version": 2
+    },
+    "preview_binding": {
+      "accepted_roles": [
+        "laser_air_edge_sideview",
+        "laser_lasing_edge_sideview",
+        "laser_short_edge_sideview"
+      ],
+      "camera_and_zoom_readbacks": {
+        "after_camera_machine_x_um": -37980.0,
+        "after_camera_machine_y_um": -47798.25,
+        "after_camera_machine_z_um": -99611.25,
+        "after_zoom_um": 2000.0,
+        "camera_settings": {
+          "Illu_1": 0.0,
+          "Illu_2": 0.0,
+          "Illu_Coax": 0.2,
+          "exposure": 100000.0,
+          "source": "explicit active cleanroom lighting regime",
+          "zoom_um": 2000.0
+        }
+      },
+      "capture_id": "3.1.1R",
+      "preview_generation": 22,
+      "source_capture_revision": 1,
+      "source_image_sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c"
+    },
+    "revision": 1,
+    "selected_recognition": {
+      "laser_air_edge_sideview": [
+        {
+          "feature_role": "laser_air_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 348.0,
+            "x2": 1151.0,
+            "y1": 841.0,
+            "y2": 939.0
+          },
+          "shape": {
+            "label": "component",
+            "score": 0.9999785879618891,
+            "x1": 1043.974655755237,
+            "x2": 347.99714424497006,
+            "y1": 885.458582554631,
+            "y2": 881.5023870182613
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        }
+      ],
+      "laser_lasing_edge_sideview": [
+        {
+          "feature_role": "laser_lasing_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 370.0,
+            "x2": 1150.0,
+            "y1": 761.0,
+            "y2": 845.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.2919586888449659,
+            "x1": 1040.0,
+            "x2": 812.0,
+            "y1": 818.0,
+            "y2": 815.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        }
+      ],
+      "laser_short_edge_sideview": [
+        {
+          "feature_role": "laser_short_edge_sideview",
+          "roi": {
+            "kind": "edges",
+            "orientation": "right",
+            "x1": 1056.0,
+            "x2": 1123.0,
+            "y1": 798.0,
+            "y2": 914.0
+          },
+          "shape": {
+            "label": "skimage hough",
+            "score": 0.20512820512820512,
+            "x1": 1091.0,
+            "x2": 1091.0,
+            "y1": 848.0,
+            "y2": 824.0
+          },
+          "shape_kind": "line",
+          "source": "skimage_hough_sized+two_line_trench_ruler"
+        }
+      ]
+    },
+    "source_image_sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c"
+  },
+  "revision": 1,
+  "roles_in_raw_image_pixels": {
+    "laser_air_edge_sideview": [
+      {
+        "feature_role": "laser_air_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 348.0,
+          "x2": 1151.0,
+          "y1": 841.0,
+          "y2": 939.0
+        },
+        "shape": {
+          "label": "component",
+          "score": 0.9999785879618891,
+          "x1": 1043.974655755237,
+          "x2": 347.99714424497006,
+          "y1": 885.458582554631,
+          "y2": 881.5023870182613
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ],
+    "laser_lasing_edge_sideview": [
+      {
+        "feature_role": "laser_lasing_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 370.0,
+          "x2": 1150.0,
+          "y1": 761.0,
+          "y2": 845.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.2919586888449659,
+          "x1": 1040.0,
+          "x2": 812.0,
+          "y1": 818.0,
+          "y2": 815.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ],
+    "laser_short_edge_sideview": [
+      {
+        "feature_role": "laser_short_edge_sideview",
+        "roi": {
+          "kind": "edges",
+          "orientation": "right",
+          "x1": 1056.0,
+          "x2": 1123.0,
+          "y1": 798.0,
+          "y2": 914.0
+        },
+        "shape": {
+          "label": "skimage hough",
+          "score": 0.20512820512820512,
+          "x1": 1091.0,
+          "x2": 1091.0,
+          "y1": 848.0,
+          "y2": 824.0
+        },
+        "shape_kind": "line",
+        "source": "skimage_hough_sized+two_line_trench_ruler"
+      }
+    ]
+  },
+  "run_id": "20260827T140900_laser_working",
+  "saved_annotated_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260827T140900_laser_working/captures/3.1.1R/revision_001/annotated_image.png",
+  "saved_raw_image_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260827T140900_laser_working/captures/3.1.1R/revision_001/raw_image.bmp",
+  "saved_raw_image_sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c",
+  "saved_review_path": "D:/TestMasterData/Process/Python_Automation/python_env/log/cleanroom_run_evidence/20260827T140900_laser_working/captures/3.1.1R/revision_001/review.json",
+  "schema_version": 3,
+  "source_image_path": "D:/TestMasterData/data/Python_Automation/python_vision_input.bmp",
+  "source_image_sha256": "7784ba32d15ea50aa10d310f6a5c7494f8236dde389a2d2af34fdf95e03e105c"
+}

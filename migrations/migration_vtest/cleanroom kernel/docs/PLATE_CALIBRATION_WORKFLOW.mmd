@@ -1,0 +1,27 @@
+flowchart TD
+    A[Approach next corner] --> B[Capture image and read axes]
+    B --> F[Autofocus at current position]
+    F --> C[Capture fresh image and read axes]
+    C --> R[Review outline and corner]
+    R --> U[Read current axes and settings]
+    U -->|Retake or camera moved| C
+    U -->|Retake with autofocus| F
+    U -->|Cancel| X[Stop and keep previous calibration]
+    U -->|Later corner has different zoom| Z{Repeat all corners?}
+    Z -->|Cancel| X
+    Z -->|Yes, read current zoom| A
+    U -->|Accept current image| M[Measure image response when needed]
+    M -->|Tracking lost or geometry changed| R
+    M -->|Response measured| E{Corner centered?}
+    E -->|No, within correction budget| V[Move a small measured correction]
+    V --> T[Capture and track accepted corner]
+    T -->|Reliable correspondence| M
+    T -->|Needs operator review| R
+    E -->|Yes| Q{Final focus verified?}
+    Q -->|No| H[Autofocus at centered corner]
+    H --> T
+    Q -->|Yes| S[Remember this corner]
+    S -->|More corners| A
+    S -->|Four complete| P[Fit plate mapping and focus plane]
+    P --> K[Move to fitted center, capture and verify]
+    K --> W[Publish calibration.plate.base]

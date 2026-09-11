@@ -1,0 +1,119 @@
+{
+  "placeholders": {
+    "2.1.1B": {
+      "reason": "no same-ID 2.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "2.1.1R": {
+      "reason": "no same-ID 2.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "2.1.2B": {
+      "reason": "no same-ID 2.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "2.1.2R": {
+      "reason": "no same-ID 2.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "3.1.1B": {
+      "reason": "no same-ID 3.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "3.1.1R": {
+      "reason": "no same-ID 3.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "3.1.2B": {
+      "reason": "no same-ID 3.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "3.1.2R": {
+      "reason": "no same-ID 3.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.1B": {
+      "reason": "no same-ID 4.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.1R": {
+      "reason": "no same-ID 4.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.2B": {
+      "reason": "no same-ID 4.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.2R": {
+      "reason": "no same-ID 4.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.3R": {
+      "reason": "no same-ID 4.1.3R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "4.1.4B": {
+      "reason": "no same-ID 4.1.4B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "6.1.1B": {
+      "reason": "no same-ID 6.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "6.1.1R": {
+      "reason": "no same-ID 6.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "6.1.2B": {
+      "reason": "no same-ID 6.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "6.1.2R": {
+      "reason": "no same-ID 6.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "7.1.1B": {
+      "reason": "no same-ID 7.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "7.1.1R": {
+      "reason": "no same-ID 7.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "7.1.2B": {
+      "reason": "no same-ID 7.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "7.1.2R": {
+      "reason": "no same-ID 7.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.1B": {
+      "reason": "no same-ID 8.1.1B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.1R": {
+      "reason": "no same-ID 8.1.1R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.2B": {
+      "reason": "no same-ID 8.1.2B image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.2R": {
+      "reason": "no same-ID 8.1.2R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.3R": {
+      "reason": "no same-ID 8.1.3R image has been captured under the R/B contract",
+      "unavailable": true
+    },
+    "8.1.4B": {
+      "reason": "no same-ID 8.1.4B image has been captured under the R/B contract",
+      "unavailable": true
+    }
+  },
+  "policy": "No historical capture is substituted for a new R/B ID. An unavailable entry is replaced only by same-ID current-contract run evidence, manual save, or standard image.",
+  "record_type": "cleanroom_demo_placeholder_manifest",
+  "schema_version": 1
+}

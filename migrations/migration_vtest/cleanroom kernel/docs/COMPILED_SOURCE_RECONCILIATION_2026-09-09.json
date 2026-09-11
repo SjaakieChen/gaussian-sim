@@ -1,0 +1,9 @@
+{
+  "reason": "Promote the already deployed optional-autofocus statements into retained direct source, eliminating hidden compilation overrides. No executable statement changed.",
+  "source_before_sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+  "source_after_sha256": "67ff9cdaca0c9a2366c93bedb1415b91aa97ddd8f5b6d96a62ba553821cd4294",
+  "statement_count": 13971,
+  "executable_statements_unchanged": true,
+  "labels_unchanged": true,
+  "experimental_overrides": []
+}

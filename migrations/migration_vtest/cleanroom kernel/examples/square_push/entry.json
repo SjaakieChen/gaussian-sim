@@ -1,0 +1,5 @@
+{
+  "entry_id": "SUB_DemoVisionPushSquare",
+  "module": "square_push",
+  "function": "step"
+}

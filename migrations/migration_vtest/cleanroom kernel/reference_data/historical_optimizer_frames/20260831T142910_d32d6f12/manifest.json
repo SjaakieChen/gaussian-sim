@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "record_type": "experimental_historical_optimizer_frame_fixture",
+  "source_run_id": "20260831T141736_ball_1_fix",
+  "source_procedure_id": "20260831T142910_d32d6f12",
+  "runtime_input": false,
+  "roi": {
+    "grating_spot_roi": {
+      "x1": 1728.0,
+      "x2": 2000.0,
+      "y1": 1546.0,
+      "y2": 1729.0
+    }
+  },
+  "roi_sha256": "a10e49dff49d1185c96f4ac5c72d3be7206bea123120c192d4cfd7986382191d",
+  "frames": {
+    "initial.bmp": {
+      "sha256": "786c77df886d6c88da92172744972579a113f38860b871452e990d683cb55ae6"
+    },
+    "final.bmp": {
+      "sha256": "527a277153570e5103d17065fd30d69d6ca6767666f58ff9f31963585fdae99b"
+    }
+  }
+}

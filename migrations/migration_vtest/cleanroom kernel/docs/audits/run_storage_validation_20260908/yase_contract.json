@@ -1,0 +1,28 @@
+{
+  "external_numeric_reads": 0,
+  "fixed_analog_count": 4,
+  "fixed_camera": "CAM_12",
+  "fixed_image_name": "python_vision_input.bmp",
+  "fixed_stage_count": 18,
+  "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+  "kernel_numeric_count": 19,
+  "machine_registration_still_required": [
+    "global JSON statement path",
+    "TMPython interpreter installation",
+    "system axis-wait subsequence",
+    "live stage and I/O mappings"
+  ],
+  "normalized_body_sha256": "001da43e7bdf7a1024dca583abaff15a9bc7892dd2eea5b72e1b4b6b85bb0963",
+  "prototype_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom kernel\\reference_data\\deployed_statement_prototypes_2026-09-07.xml",
+  "prototype_sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+  "serialized_receipt_conformance": {
+    "hardware_access": false,
+    "mode": "serialized XSEQ with in-memory statement effects",
+    "round_trips": 159,
+    "source": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom kernel\\SUB_cleanroom_manual\\SUB_CleanroomAutofocus_Guarded.xseq"
+  },
+  "statement_contracts_checked": 28,
+  "status": "passed",
+  "tmpython_target": "standard_cleanroom_host.StandardCleanroomHost",
+  "wrapper_count": 15
+}

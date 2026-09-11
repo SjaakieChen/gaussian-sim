@@ -1,0 +1,767 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cleanroom_optical_optimization_evaluation_contract_v4.schema.json",
+  "title": "Run-scoped Cleanroom optical optimization evaluation contract v4",
+  "description": "Core invariants for the fixed 44-placement, two-radius local-maximum diagnostic. Evaluation may read a saved optimizer pre-position ROI but must not modify the optimizer pre or best position files.",
+  "oneOf": [
+    { "$ref": "#/$defs/request" },
+    { "$ref": "#/$defs/response" },
+    { "$ref": "#/$defs/session" },
+    { "$ref": "#/$defs/evaluationResult" }
+  ],
+  "$defs": {
+    "finiteNumber": {
+      "type": "number"
+    },
+    "nonnegativeNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "nonemptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "modeId": {
+      "enum": [
+        "z_common",
+        "z_differential",
+        "y_common",
+        "y_differential"
+      ]
+    },
+    "verdict": {
+      "enum": [
+        "verified_at_sampled_radii",
+        "not_local_maximum",
+        "inconclusive"
+      ]
+    },
+    "pose": {
+      "type": "object",
+      "required": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"],
+      "properties": {
+        "Align_Z1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y1": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Z2": { "$ref": "#/$defs/finiteNumber" },
+        "Align_Y2": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "machinePosition3d": {
+      "type": "object",
+      "required": ["machine_x_um", "machine_y_um", "machine_z_um"],
+      "properties": {
+        "machine_x_um": { "$ref": "#/$defs/finiteNumber" },
+        "machine_y_um": { "$ref": "#/$defs/finiteNumber" },
+        "machine_z_um": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "machinePositions": {
+      "type": "object",
+      "required": ["camera", "tower_1", "tower_2", "zoom"],
+      "properties": {
+        "camera": { "$ref": "#/$defs/machinePosition3d" },
+        "tower_1": { "$ref": "#/$defs/machinePosition3d" },
+        "tower_2": { "$ref": "#/$defs/machinePosition3d" },
+        "zoom": {
+          "type": "object",
+          "required": ["zoom_um"],
+          "properties": {
+            "zoom_um": { "$ref": "#/$defs/finiteNumber" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "analogReadbacks": {
+      "type": "object",
+      "required": [
+        "camera_exposure",
+        "camera_exposure_last_change_time",
+        "illu_coax",
+        "illu_coax_last_change_time",
+        "illu_1",
+        "illu_1_last_change_time",
+        "illu_2",
+        "illu_2_last_change_time"
+      ],
+      "properties": {
+        "camera_exposure": { "$ref": "#/$defs/finiteNumber" },
+        "camera_exposure_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_coax": { "$ref": "#/$defs/finiteNumber" },
+        "illu_coax_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_1": { "$ref": "#/$defs/finiteNumber" },
+        "illu_1_last_change_time": { "$ref": "#/$defs/finiteNumber" },
+        "illu_2": { "$ref": "#/$defs/finiteNumber" },
+        "illu_2_last_change_time": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "roiCoordinates": {
+      "type": "object",
+      "required": ["x1", "y1", "x2", "y2"],
+      "properties": {
+        "x1": { "$ref": "#/$defs/finiteNumber" },
+        "y1": { "$ref": "#/$defs/finiteNumber" },
+        "x2": { "$ref": "#/$defs/finiteNumber" },
+        "y2": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "optimizerRois": {
+      "type": "object",
+      "required": ["grating_spot_roi"],
+      "properties": {
+        "grating_spot_roi": { "$ref": "#/$defs/roiCoordinates" }
+      },
+      "additionalProperties": false
+    },
+    "comparisonRoi": {
+      "type": "object",
+      "required": [
+        "source",
+        "rois",
+        "sha256",
+        "source_path",
+        "source_sha256",
+        "read_only",
+        "optimizer_files_written_by_evaluator"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "saved_optimizer_pre_position",
+            "evaluation_only_redraw"
+          ]
+        },
+        "rois": { "$ref": "#/$defs/optimizerRois" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "source_path": { "type": ["string", "null"] },
+        "source_sha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/sha256" }
+          ]
+        },
+        "read_only": { "type": "boolean" },
+        "optimizer_files_written_by_evaluator": {
+          "type": "array",
+          "maxItems": 0
+        }
+      },
+      "additionalProperties": true
+    },
+    "protocolPoint": {
+      "type": "object",
+      "required": [
+        "protocol_index",
+        "protocol_point",
+        "protocol_role",
+        "radius_label",
+        "visit",
+        "displacement_um"
+      ],
+      "properties": {
+        "protocol_index": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "protocol_point": {
+          "enum": ["C0", "+a", "+b", "-a", "-b", "C1", "C2"]
+        },
+        "protocol_role": { "enum": ["center", "sample"] },
+        "radius_label": { "type": ["string", "null"] },
+        "visit": { "type": ["integer", "null"], "minimum": 1, "maximum": 2 },
+        "displacement_um": { "$ref": "#/$defs/finiteNumber" }
+      },
+      "additionalProperties": false
+    },
+    "modeState": {
+      "type": "object",
+      "required": [
+        "mode_id",
+        "inner_radius_um",
+        "outer_radius_um",
+        "protocol_points",
+        "pending_points",
+        "complete"
+      ],
+      "properties": {
+        "mode_id": { "$ref": "#/$defs/modeId" },
+        "inner_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "outer_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "protocol_points": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/protocolPoint" },
+          "minItems": 11,
+          "maxItems": 11
+        },
+        "pending_points": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/protocolPoint" },
+          "maxItems": 11
+        },
+        "complete": { "type": "boolean" }
+      },
+      "additionalProperties": true
+    },
+    "optimizerFileGuardEntry": {
+      "type": "object",
+      "required": ["path", "exists", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/nonemptyString" },
+        "exists": { "type": "boolean" },
+        "sha256": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/sha256" }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "optimizerPositionFileGuard": {
+      "type": "object",
+      "required": ["pre_position", "best_position"],
+      "properties": {
+        "pre_position": { "$ref": "#/$defs/optimizerFileGuardEntry" },
+        "best_position": { "$ref": "#/$defs/optimizerFileGuardEntry" }
+      },
+      "additionalProperties": false
+    },
+    "restoration": {
+      "type": "object",
+      "required": [
+        "requested_pose",
+        "intended_outcome",
+        "readback_recorded",
+        "verification_policy"
+      ],
+      "properties": {
+        "requested_pose": { "$ref": "#/$defs/pose" },
+        "intended_outcome": { "enum": ["complete", "cancelled"] },
+        "readback_recorded": { "type": "boolean" },
+        "observed_pose": { "$ref": "#/$defs/pose" },
+        "error_um": { "$ref": "#/$defs/pose" },
+        "verification_policy": {
+          "const": "fresh_readback_record_no_operator_gate_no_invented_numeric_tolerance"
+        }
+      },
+      "additionalProperties": true
+    },
+    "modeResult": {
+      "type": "object",
+      "required": [
+        "mode_id",
+        "comparisons",
+        "cross_section_features",
+        "cross_section_classification",
+        "verdict",
+        "verdict_reason"
+      ],
+      "properties": {
+        "mode_id": { "$ref": "#/$defs/modeId" },
+        "comparisons": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/signedRadiusComparison" },
+          "maxItems": 4
+        },
+        "cross_section_features": { "type": "array" },
+        "cross_section_classification": { "$ref": "#/$defs/nonemptyString" },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "verdict_reason": { "$ref": "#/$defs/nonemptyString" }
+      },
+      "additionalProperties": true
+    },
+    "signedRadiusComparison": {
+      "type": "object",
+      "required": [
+        "mode_id",
+        "radius_label",
+        "sign",
+        "log_flux_change",
+        "standard_error_log",
+        "formal_standard_error_log",
+        "replicate_standard_error_log",
+        "shared_reference_correlation_guard_standard_error_log",
+        "simultaneous_lower_bound_log",
+        "simultaneous_upper_bound_log",
+        "comparison_status"
+      ],
+      "properties": {
+        "mode_id": { "$ref": "#/$defs/modeId" },
+        "radius_label": { "enum": ["inner", "outer"] },
+        "sign": { "enum": ["+", "-"] },
+        "log_flux_change": { "$ref": "#/$defs/finiteNumber" },
+        "standard_error_log": { "$ref": "#/$defs/nonnegativeNumber" },
+        "formal_standard_error_log": { "$ref": "#/$defs/nonnegativeNumber" },
+        "replicate_standard_error_log": { "$ref": "#/$defs/nonnegativeNumber" },
+        "shared_reference_correlation_guard_standard_error_log": {
+          "$ref": "#/$defs/nonnegativeNumber"
+        },
+        "simultaneous_lower_bound_log": { "$ref": "#/$defs/finiteNumber" },
+        "simultaneous_upper_bound_log": { "$ref": "#/$defs/finiteNumber" },
+        "comparison_status": {
+          "enum": [
+            "off_center_significantly_brighter",
+            "off_center_significantly_lower",
+            "noise_limited_or_equal"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "evaluationResult": {
+      "type": "object",
+      "required": [
+        "record_type",
+        "calculated_at_utc",
+        "verdict",
+        "verdict_reason",
+        "candidate_pose_um",
+        "placement_count",
+        "frame_count",
+        "mode_order",
+        "mode_results",
+        "confidence_method",
+        "coupling_mode_information",
+        "scope_limit"
+      ],
+      "properties": {
+        "record_type": {
+          "const": "cleanroom_optical_optimization_evaluation_result"
+        },
+        "calculated_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "verdict": {
+          "enum": [
+            "verified_at_sampled_radii",
+            "not_local_maximum",
+            "inconclusive"
+          ]
+        },
+        "verdict_reason": { "$ref": "#/$defs/nonemptyString" },
+        "candidate_pose_um": { "$ref": "#/$defs/pose" },
+        "placement_count": { "const": 44 },
+        "frame_count": { "const": 132 },
+        "mode_order": {
+          "const": [
+            "z_common",
+            "y_differential",
+            "z_differential",
+            "y_common"
+          ]
+        },
+        "mode_results": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/modeResult" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "confidence_method": {
+          "type": "object",
+          "required": [
+            "familywise_alpha",
+            "signed_comparison_count",
+            "simultaneous_interval",
+            "simultaneous_two_sided_z",
+            "repeat_handling",
+            "repeat_correlation_policy"
+          ],
+          "properties": {
+            "familywise_alpha": { "const": 0.05 },
+            "signed_comparison_count": { "const": 16 },
+            "simultaneous_interval": { "const": "two_sided_bonferroni" },
+            "simultaneous_two_sided_z": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "repeat_handling": { "$ref": "#/$defs/nonemptyString" },
+            "repeat_correlation_policy": {
+              "const": "perfect_positive_correlation_guard_for_shared_center_and_drift_uncertainty"
+            }
+          },
+          "additionalProperties": true
+        },
+        "coupling_mode_information": {
+          "type": "object",
+          "required": [
+            "kind",
+            "global_four_dimensional_mode_identified",
+            "parametric_mode_model_assumed",
+            "classifications",
+            "reported_shape_indicators"
+          ],
+          "properties": {
+            "kind": {
+              "const": "four_measured_one_dimensional_local_cross_sections"
+            },
+            "global_four_dimensional_mode_identified": { "const": false },
+            "parametric_mode_model_assumed": { "const": false },
+            "classifications": {
+              "type": "object",
+              "required": [
+                "z_common",
+                "y_differential",
+                "z_differential",
+                "y_common"
+              ],
+              "additionalProperties": { "type": "string", "minLength": 1 }
+            },
+            "reported_shape_indicators": {
+              "const": [
+                "symmetric log-flux change",
+                "side asymmetry",
+                "local log-curvature indicator",
+                "local log-gradient indicator"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "scope_limit": { "$ref": "#/$defs/nonemptyString" }
+      },
+      "additionalProperties": true
+    },
+    "configuration": {
+      "type": "object",
+      "required": [
+        "confirmed_good_alignment",
+        "confirmed_max_displacement",
+        "common_inner_radius_um",
+        "common_outer_radius_um",
+        "differential_inner_radius_um",
+        "differential_outer_radius_um",
+        "axis_order",
+        "mode_order",
+        "mode_order_policy",
+        "protocol_point_order",
+        "protocol_order_policy",
+        "placements_per_mode",
+        "planned_placements",
+        "frames_per_placement",
+        "maximum_placements",
+        "score_kind",
+        "score_definition_version",
+        "primary_score_id",
+        "low_flux_censor_sigma",
+        "low_flux_placement_policy",
+        "comparison_confidence",
+        "differential_coordinate_definition",
+        "physical_separation_sign_commissioned",
+        "camera_id",
+        "setting_readback_policy"
+      ],
+      "properties": {
+        "confirmed_good_alignment": { "const": true },
+        "confirmed_max_displacement": { "const": true },
+        "common_inner_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "common_outer_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "differential_inner_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "differential_outer_radius_um": { "type": "number", "exclusiveMinimum": 0 },
+        "axis_order": {
+          "const": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"]
+        },
+        "mode_order": {
+          "const": [
+            "z_common",
+            "y_differential",
+            "z_differential",
+            "y_common"
+          ]
+        },
+        "mode_order_policy": {
+          "const": "fixed_counterbalanced_axis_family_order"
+        },
+        "protocol_point_order": {
+          "const": [
+            "C0",
+            "+a",
+            "+b",
+            "-a",
+            "-b",
+            "C1",
+            "-b",
+            "-a",
+            "+b",
+            "+a",
+            "C2"
+          ]
+        },
+        "protocol_order_policy": {
+          "const": "second_half_reverses_sign_and_radius_order"
+        },
+        "placements_per_mode": { "const": 11 },
+        "planned_placements": { "const": 44 },
+        "frames_per_placement": { "const": 3 },
+        "maximum_placements": { "const": 44 },
+        "score_kind": {
+          "const": "signed_background_subtracted_integrated_roi_counts_per_exposure"
+        },
+        "score_definition_version": { "const": 3 },
+        "primary_score_id": {
+          "const": "roi_integrated_signal_counts_per_exposure"
+        },
+        "low_flux_censor_sigma": { "const": 3.0 },
+        "low_flux_placement_policy": {
+          "const": "any_nonpositive_frame_is_left_censored_and_not_log_comparable"
+        },
+        "comparison_confidence": {
+          "type": "object",
+          "required": [
+            "familywise_alpha",
+            "signed_comparison_count",
+            "simultaneous_two_sided_z",
+            "repeat_correlation_policy"
+          ],
+          "properties": {
+            "familywise_alpha": { "const": 0.05 },
+            "signed_comparison_count": { "const": 16 },
+            "simultaneous_two_sided_z": { "type": "number", "exclusiveMinimum": 0 },
+            "repeat_correlation_policy": {
+              "const": "perfect_positive_correlation_guard_for_shared_center_and_drift_uncertainty"
+            }
+          },
+          "additionalProperties": false
+        },
+        "differential_coordinate_definition": {
+          "const": "half_difference_ball1_minus_ball2"
+        },
+        "physical_separation_sign_commissioned": { "const": false },
+        "camera_id": { "const": "CAM_12" },
+        "setting_readback_policy": {
+          "const": "fresh_get_analog_out_immediately_before_each_grab"
+        }
+      },
+      "additionalProperties": true
+    },
+    "request": {
+      "type": "object",
+      "required": ["schema_version", "command", "state_path", "output_path"],
+      "properties": {
+        "schema_version": { "const": 4 },
+        "command": {
+          "enum": ["start_session", "next_operation", "record_move", "record_frame"]
+        },
+        "state_path": { "$ref": "#/$defs/nonemptyString" },
+        "output_path": { "$ref": "#/$defs/nonemptyString" },
+        "image_path": { "$ref": "#/$defs/nonemptyString" },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "run_evidence_dir": { "$ref": "#/$defs/nonemptyString" },
+        "camera_id": { "const": "CAM_12" }
+      },
+      "additionalProperties": true
+    },
+    "response": {
+      "type": "object",
+      "required": ["schema_version", "ok", "action", "status", "move_count"],
+      "properties": {
+        "schema_version": { "const": 4 },
+        "ok": { "type": "boolean" },
+        "action": {
+          "enum": [
+            "loop",
+            "move",
+            "capture",
+            "move_recorded",
+            "frame_recorded",
+            "placement_recorded",
+            "complete",
+            "cancelled",
+            "error"
+          ]
+        },
+        "status": { "$ref": "#/$defs/nonemptyString" },
+        "move_count": { "type": "integer", "minimum": 0, "maximum": 1 },
+        "stage1": {
+          "enum": ["Align_Z1", "Align_Y1", "Align_Z2", "Align_Y2"]
+        },
+        "target1_um": { "$ref": "#/$defs/finiteNumber" },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "maximum_placements": { "const": 44 }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["action"],
+            "properties": { "action": { "const": "move" } }
+          },
+          "then": {
+            "required": ["stage1", "target1_um"],
+            "properties": { "move_count": { "const": 1 } }
+          },
+          "else": {
+            "properties": { "move_count": { "const": 0 } }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "record_type",
+        "session_id",
+        "procedure_id",
+        "procedure_type",
+        "run_id",
+        "run_evidence_dir",
+        "started_at_utc",
+        "status",
+        "phase",
+        "configuration",
+        "rois",
+        "comparison_roi",
+        "original_machine_positions_um",
+        "last_machine_positions_um",
+        "origin_pose",
+        "mode_states",
+        "current_mode_index",
+        "queue",
+        "pending_operation",
+        "placements",
+        "machine_readbacks",
+        "frame_counter",
+        "reference_analog_readbacks",
+        "evaluation_result",
+        "restoration",
+        "optimizer_position_file_guard"
+      ],
+      "properties": {
+        "schema_version": { "const": 4 },
+        "record_type": {
+          "const": "cleanroom_optical_optimization_evaluation_session"
+        },
+        "session_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_id": { "$ref": "#/$defs/nonemptyString" },
+        "procedure_type": { "const": "optical_optimization_evaluation" },
+        "run_id": { "$ref": "#/$defs/nonemptyString" },
+        "run_evidence_dir": { "$ref": "#/$defs/nonemptyString" },
+        "started_at_utc": { "$ref": "#/$defs/nonemptyString" },
+        "status": { "enum": ["running", "complete", "cancelled", "error"] },
+        "phase": {
+          "enum": ["scan", "restoration_readback", "complete", "cancelled"]
+        },
+        "configuration": {
+          "$ref": "#/$defs/configuration",
+          "properties": {
+            "mode_order": {
+              "const": [
+                "z_common",
+                "y_differential",
+                "z_differential",
+                "y_common"
+              ]
+            },
+            "protocol_point_order": {
+              "const": [
+                "C0",
+                "+a",
+                "+b",
+                "-a",
+                "-b",
+                "C1",
+                "-b",
+                "-a",
+                "+b",
+                "+a",
+                "C2"
+              ]
+            },
+            "placements_per_mode": { "const": 11 },
+            "planned_placements": { "const": 44 },
+            "frames_per_placement": { "const": 3 },
+            "score_definition_version": { "const": 3 },
+            "primary_score_id": {
+              "const": "roi_integrated_signal_counts_per_exposure"
+            }
+          }
+        },
+        "rois": { "$ref": "#/$defs/optimizerRois" },
+        "comparison_roi": { "$ref": "#/$defs/comparisonRoi" },
+        "original_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "last_machine_positions_um": { "$ref": "#/$defs/machinePositions" },
+        "origin_pose": { "$ref": "#/$defs/pose" },
+        "mode_states": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "allOf": [
+                { "$ref": "#/$defs/modeState" },
+                { "properties": { "mode_id": { "const": "z_common" } } }
+              ]
+            },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/modeState" },
+                { "properties": { "mode_id": { "const": "y_differential" } } }
+              ]
+            },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/modeState" },
+                { "properties": { "mode_id": { "const": "z_differential" } } }
+              ]
+            },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/modeState" },
+                { "properties": { "mode_id": { "const": "y_common" } } }
+              ]
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "current_mode_index": { "type": "integer", "minimum": 0, "maximum": 4 },
+        "queue": { "type": "array" },
+        "pending_operation": { "type": ["object", "null"] },
+        "placements": { "type": "array", "maxItems": 44 },
+        "machine_readbacks": { "type": "array", "minItems": 1 },
+        "frame_counter": { "type": "integer", "minimum": 0, "maximum": 132 },
+        "reference_analog_readbacks": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/analogReadbacks" }
+          ]
+        },
+        "evaluation_result": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/evaluationResult" }
+          ]
+        },
+        "restoration": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/restoration" }
+          ]
+        },
+        "optimizer_position_file_guard": {
+          "$ref": "#/$defs/optimizerPositionFileGuard"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": ["status"],
+            "properties": { "status": { "const": "complete" } }
+          },
+          "then": {
+            "properties": {
+              "phase": { "const": "complete" },
+              "placements": { "minItems": 44, "maxItems": 44 },
+              "frame_counter": { "const": 132 },
+              "evaluation_result": { "$ref": "#/$defs/evaluationResult" },
+              "restoration": { "$ref": "#/$defs/restoration" }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    }
+  }
+}

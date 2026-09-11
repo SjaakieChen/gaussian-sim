@@ -1,0 +1,26 @@
+........................................................................ [ 27%]
+........................................................................ [ 54%]
+........................................................................ [ 81%]
+................................................                         [100%]
+============================ slowest 20 durations =============================
+186.43s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_optical_evaluation_runs_schema4_two_radius_protocol_and_restores_origin
+38.86s call     cleanroom kernel/tests/test_experimental_integration.py::test_optical_entry_runs_current_compass_and_orderly_abort_restores_pre_position
+19.31s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_saved_run_replay_completes_from_validated_read_only_evidence
+7.34s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_combined_first_review_cancel_preserves_uncommitted_capture_boundary
+2.16s call     cleanroom kernel/tests/test_universal_yase.py::test_all_wrappers_have_one_canonical_executable_body
+1.45s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomMoveBothBallsToSafePosition_Guarded]
+1.45s call     cleanroom kernel/tests/test_universal_yase.py::test_no_banned_or_unapproved_machine_fields
+1.38s call     cleanroom kernel/tests/test_universal_yase.py::test_exact_active_entry_inventory_and_generated_bytes
+1.32s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomMoveToPosition_1.0]
+1.28s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomMoveToPosition_5.0]
+1.14s call     cleanroom kernel/tests/test_readiness_static.py::test_compiled_programs_are_exactly_regenerated_from_current_active_xseqs
+0.88s call     cleanroom kernel/tests/test_experimental_integration.py::test_restart_before_each_effect_and_after_each_receipt_is_idempotent
+0.84s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_combined_start_run_cancellation_has_no_motion_or_capture
+0.75s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomCameraOnly_To_6.1]
+0.75s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomCameraOnly_To_1.1]
+0.72s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomCameraOnly_To_5.1]
+0.68s call     cleanroom kernel/tests/test_experimental_integration.py::test_lower_risk_entries_complete_through_host_and_virtual_kernel[SUB_CleanroomCameraOnly_To_2.1]
+0.68s call     cleanroom kernel/tests/test_rich_entry_parity.py::test_saved_run_first_move_timeout_before_effect_recovers_without_vm_effect
+0.66s call     cleanroom kernel/tests/test_xseq_execution_conformance.py::test_real_formatter_regression_to_decimal_integers_is_detected[d_ActionMilliseconds-milliseconds]
+0.65s call     cleanroom kernel/tests/test_xseq_execution_conformance.py::test_real_formatter_regression_to_decimal_integers_is_detected[d_ChoiceIndex-selected_index]
+264 passed in 286.40s (0:04:46)

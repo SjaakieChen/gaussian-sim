@@ -1,0 +1,24 @@
+........................................................................ [ 80%]
+..................                                                       [100%]
+============================ slowest 20 durations =============================
+0.93s call     cleanroom kernel/tests/test_universal_yase.py::test_all_wrappers_have_one_canonical_executable_body
+0.82s call     cleanroom kernel/tests/test_readiness_static.py::test_compiled_programs_are_exactly_regenerated_from_current_active_xseqs
+0.64s call     cleanroom kernel/tests/test_universal_yase.py::test_no_banned_or_unapproved_machine_fields
+0.61s call     cleanroom kernel/tests/test_universal_yase.py::test_exact_active_entry_inventory_and_generated_bytes
+0.22s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_diagnostic_is_regenerated_matches_installed_prototypes_and_has_no_bridge
+0.04s call     cleanroom kernel/tests/test_readiness_static.py::test_offline_review_and_role_authoring_resources_are_self_contained
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_read_only_default_queries_selected_axis_even_when_not_fiducialized[Align_Y2]
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[-0.125-Camera_Z]
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[-0.125-Align_Roll1]
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_read_only_default_queries_selected_axis_even_when_not_fiducialized[Align_Roll2]
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[-0.125-Align_Y2]
+0.04s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_faults_stop_at_their_boundary_without_extra_moves[fault6-10-0]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_read_only_default_queries_selected_axis_even_when_not_fiducialized[CursorY]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_bad_inputs_cannot_reach_motion[inputs4]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[0.125-CursorY]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_faults_stop_at_their_boundary_without_extra_moves[fault1-12-1]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_read_only_default_queries_selected_axis_even_when_not_fiducialized[Camera_Z]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[-0.125-CursorY]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[0.125-Align_Roll1]
+0.03s call     cleanroom kernel/tests/test_axis_diagnostic_yase.py::test_one_relative_outbound_and_one_absolute_return_restore_start[-0.125-Align_Yaw1]
+90 passed in 5.81s

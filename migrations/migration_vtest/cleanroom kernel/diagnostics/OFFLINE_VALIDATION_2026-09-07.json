@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "generated_xseq": "SUB_TestAxisActions_Standalone.xseq",
+  "sha256": "b979a251afdb1b9f83c608b59de8f394378223027a6560276c3245ed5df621f1",
+  "axis_count": 18,
+  "statement_count": 3290,
+  "installed_prototype_signatures": "passed",
+  "offline_diagnostic_cases": 78,
+  "combined_diagnostic_and_existing_kernel_checks_passed": 90,
+  "machine_executed": false,
+  "test_log": "offline_tests_2026-09-07.txt"
+}

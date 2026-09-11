@@ -1,0 +1,90 @@
+{
+  "ok": true,
+  "generated_at_utc": "2026-09-07T20:09:51.861034Z",
+  "checks": [
+    {
+      "name": "machine Python version",
+      "ok": true,
+      "detail": {
+        "expected": "3.10.4",
+        "actual": "3.10.4",
+        "executable": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\.venv\\Scripts\\python.exe"
+      },
+      "limitation": false
+    },
+    {
+      "name": "schema-1 protocol import",
+      "ok": true,
+      "detail": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\python_env",
+      "limitation": false
+    },
+    {
+      "name": "exact eight command kinds",
+      "ok": true,
+      "detail": [
+        "capture_frame",
+        "choice",
+        "delay",
+        "message",
+        "move_stage",
+        "set_optics",
+        "snapshot_pose",
+        "snapshot_settings"
+      ],
+      "limitation": false
+    },
+    {
+      "name": "entry registration",
+      "ok": true,
+      "detail": [
+        "DeveloperSimulator_AllCommands",
+        "SUB_CleanroomAutofocus_Guarded",
+        "SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly",
+        "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly",
+        "SUB_CleanroomCameraOnly_To_1.1",
+        "SUB_CleanroomCameraOnly_To_2.1",
+        "SUB_CleanroomCameraOnly_To_5.1",
+        "SUB_CleanroomCameraOnly_To_6.1",
+        "SUB_CleanroomCombinedWorkflow_Guarded",
+        "SUB_CleanroomManualSavePosition_ReadOnly",
+        "SUB_CleanroomMoveBothBallsToSafePosition_Guarded",
+        "SUB_CleanroomMoveToPosition_1.0",
+        "SUB_CleanroomMoveToPosition_5.0",
+        "SUB_CleanroomOpticalAlignment_Guarded",
+        "SUB_CleanroomOpticalOptimizationEvaluation_Guarded",
+        "SUB_CleanroomReplaySavedRun_Guarded"
+      ],
+      "limitation": false
+    },
+    {
+      "name": "vendor TMPython package",
+      "ok": false,
+      "detail": "offline fallback base class is active; vendor package was not tested",
+      "limitation": true
+    },
+    {
+      "name": "generated XSEQ regeneration check",
+      "ok": true,
+      "detail": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_vision_workflow\\SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_vision_workflow\\SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_vision_workflow\\SUB_CleanroomCombinedWorkflow_Guarded.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_vision_workflow\\SUB_CleanroomOpticalAlignment_Guarded.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomAutofocus_Guarded.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomCameraOnly_To_1.1.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomCameraOnly_To_2.1.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomCameraOnly_To_5.1.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomCameraOnly_To_6.1.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomManualSavePosition_ReadOnly.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomMoveToPosition_1.0.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomMoveToPosition_5.0.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq\nC:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\SUB_cleanroom_manual\\SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "limitation": false
+    },
+    {
+      "name": "compiled program regeneration check",
+      "ok": true,
+      "detail": "verified 15 compiled entries in C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release\\template_runtime\\programs",
+      "limitation": false
+    },
+    {
+      "name": "independent XSEQ contract audit",
+      "ok": true,
+      "detail": "{\n  \"external_numeric_reads\": 0,\n  \"fixed_analog_count\": 4,\n  \"fixed_camera\": \"CAM_12\",\n  \"fixed_image_name\": \"python_vision_input.bmp\",\n  \"fixed_stage_count\": 18,\n  \"interpreter\": \"Python_310_PYTHON_AUTOMATION_INTERPRETER\",\n  \"kernel_numeric_count\": 19,\n  \"machine_registration_still_required\": [\n    \"global JSON statement path\",\n    \"TMPython interpreter installation\",\n    \"system axis-wait subsequence\",\n    \"live stage and I/O mappings\"\n  ],\n  \"normalized_body_sha256\": \"001da43e7bdf7a1024dca583abaff15a9bc7892dd2eea5b72e1b4b6b85bb0963\",\n  \"prototype_path\": \"C:\\\\Users\\\\chenj\\\\OneDrive - Imperial College London\\\\Imec\\\\Coding\\\\Gaussian sim\\\\yase developer simulator\\\\output\\\\sessions\\\\kernel_axes_20260907_release\\\\template_runtime\\\\audit_reference\\\\prototypes.xml\",\n  \"prototype_sha256\": \"7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab\",\n  \"serialized_receipt_conformance\": {\n    \"hardware_access\": false,\n    \"mode\": \"serialized XSEQ with in-memory statement effects\",\n    \"round_trips\": 159,\n    \"source\": \"C:\\\\Users\\\\chenj\\\\OneDrive - Imperial College London\\\\Imec\\\\Coding\\\\Gaussian sim\\\\yase developer simulator\\\\output\\\\sessions\\\\kernel_axes_20260907_release\\\\template_runtime\\\\SUB_cleanroom_manual\\\\SUB_CleanroomAutofocus_Guarded.xseq\"\n  },\n  \"statement_contracts_checked\": 28,\n  \"status\": \"passed\",\n  \"tmpython_target\": \"standard_cleanroom_host.StandardCleanroomHost\",\n  \"wrapper_count\": 15\n}",
+      "limitation": false
+    },
+    {
+      "name": "scope limitation",
+      "ok": true,
+      "detail": "offline checks do not prove TestMaster XML parsing, installed vendor TMPython, stage signs/limits/interlocks, camera ownership, acceleration, collisions, or physical timing",
+      "limitation": true
+    }
+  ]
+}

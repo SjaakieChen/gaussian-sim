@@ -1,0 +1,39 @@
+{
+  "scope": "Working cleanroom kernel only; no migration, historical evidence or hardware changes",
+  "checks": {
+    "kernel_suite_passed": 264,
+    "emulator_suite_passed": 109,
+    "final_followup_checks_passed": 16,
+    "followup_description": "15 storage tests plus real Combined first-review cancellation",
+    "identical_callable_yase_bodies": 15,
+    "serialized_receipt_round_trips": 159,
+    "ruff_new_modules_and_tests": "passed",
+    "git_diff_check": "passed"
+  },
+  "fresh_emulator": {
+    "session": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\run_storage_final_20260908",
+    "program_id": "safe_position",
+    "status": "done",
+    "runtime_directory": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\run_storage_final_20260908\\runtime\\log\\cleanroom_run_evidence\\operation_sim-f872aad383254af9b3760484a434280c\\runtime\\sim-f872aad383254af9b3760484a434280c",
+    "flat_json_count": 0,
+    "all_changed_runtime_modules_match_working_source": true
+  },
+  "source_sha256": {
+    "standard_cleanroom_run_storage.py": "6a341c8f40a71ddc2533c6f228a0d9e346e7de2d377078be1e05e2343f16a377",
+    "standard_cleanroom_logging.py": "76a1b6e8a2ab1a95fca9a474a67eefeb68279b872d202a91319ba90cb11918eb",
+    "standard_cleanroom_xseq_adapter.py": "071dc63aafd70b009dcb4109816de7522748c98f9e74d07b7965fe461bd5d694",
+    "standard_cleanroom_entries.py": "4b15fe421e95f104885c64900aafa30867ba387abdac2da2bc9fef4dc628e7aa",
+    "standard_cleanroom_host.py": "486338f9e963835bb76a7165477ec536798f0ae319dede327feb712bdcfb761f",
+    "cleanroom_workflow.py": "9145d330e09a37e9edd575fba0e2d953a857b2124e07b9fd7819e04e73118245",
+    "cleanroom_run_replay.py": "459c752439c0dff72d4c89af9bf3ec80377132500d8866db78eed6916bb2f5ce",
+    "cleanroom_optical_alignment.py": "e53fc3dbc444256c90117ad355184f840aee91119c19c8d0de9f43a499feefc5",
+    "cleanroom_optical_optimization_evaluation.py": "4a708366c29bde9fa3fb313b56c473f017a5825bdd746a3420383095ea661496",
+    "cleanroom_autofocus.py": "e27e576cadc6839ae85b52833a1d8c0b3361cf920d91528ef769e45b63623ac3",
+    "cleanroom_manual_save.py": "afe63d8c5b37f85fa00fec54a73f9c6ed616885f99f889b04b7f8704fa65b119"
+  },
+  "limits": [
+    "Offline validation only; physical TMPython logger verification remains.",
+    "Old flat files and the already open immutable emulator session were preserved.",
+    "The vendor camera transfer slot and pre-import log messages remain documented service/scratch exceptions."
+  ]
+}

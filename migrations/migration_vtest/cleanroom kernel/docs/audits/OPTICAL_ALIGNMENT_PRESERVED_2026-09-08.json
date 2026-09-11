@@ -1,0 +1,35 @@
+{
+  "purpose": "Optical Alignment identity across removal of the separate evaluation feature",
+  "files": [
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_alignment.py",
+      "before_sha256": "e53fc3dbc444256c90117ad355184f840aee91119c19c8d0de9f43a499feefc5",
+      "after_sha256": "e53fc3dbc444256c90117ad355184f840aee91119c19c8d0de9f43a499feefc5",
+      "unchanged": true
+    },
+    {
+      "path": "cleanroom kernel/python_env/cleanroom_optical_strategies.py",
+      "before_sha256": "2c87c52285974a2be350dce5bac3fa4fe064ca3578b58e2b79b78a8257a7c65c",
+      "after_sha256": "2c87c52285974a2be350dce5bac3fa4fe064ca3578b58e2b79b78a8257a7c65c",
+      "unchanged": true
+    },
+    {
+      "path": "cleanroom kernel/programs/optical_alignment.json",
+      "before_sha256": "9cfa5a98cdf7ee728d1a1732a7bae5d724f933aef99308b8e032b837eda68afe",
+      "after_sha256": "9cfa5a98cdf7ee728d1a1732a7bae5d724f933aef99308b8e032b837eda68afe",
+      "unchanged": true
+    },
+    {
+      "path": "cleanroom kernel/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "before_sha256": "6604b3b1a900098e95162fb6c675e08bbcfa144db5b3e675733e5289bec01016",
+      "after_sha256": "6604b3b1a900098e95162fb6c675e08bbcfa144db5b3e675733e5289bec01016",
+      "unchanged": true
+    },
+    {
+      "path": "cleanroom kernel/reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "before_sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "after_sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "unchanged": true
+    }
+  ]
+}

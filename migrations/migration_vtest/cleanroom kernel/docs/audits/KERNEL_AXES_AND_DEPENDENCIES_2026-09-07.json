@@ -1,0 +1,591 @@
+{
+  "schema_version": 1,
+  "scope": "working cleanroom kernel; migrations not modified or synchronized",
+  "kernel_contract": {
+    "status": "passed",
+    "wrapper_count": 15,
+    "normalized_body_sha256": "001da43e7bdf7a1024dca583abaff15a9bc7892dd2eea5b72e1b4b6b85bb0963",
+    "prototype_path": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom kernel\\reference_data\\deployed_statement_prototypes_2026-09-07.xml",
+    "prototype_sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+    "statement_contracts_checked": 28,
+    "serialized_receipt_conformance": {
+      "round_trips": 159,
+      "source": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\cleanroom kernel\\SUB_cleanroom_manual\\SUB_CleanroomAutofocus_Guarded.xseq",
+      "mode": "serialized XSEQ with in-memory statement effects",
+      "hardware_access": false
+    },
+    "tmpython_target": "standard_cleanroom_host.StandardCleanroomHost",
+    "interpreter": "Python_310_PYTHON_AUTOMATION_INTERPRETER",
+    "fixed_stage_count": 18,
+    "external_numeric_reads": 0,
+    "kernel_numeric_count": 19,
+    "fixed_analog_count": 4,
+    "fixed_camera": "CAM_12",
+    "fixed_image_name": "python_vision_input.bmp",
+    "machine_registration_still_required": [
+      "global JSON statement path",
+      "TMPython interpreter installation",
+      "system axis-wait subsequence",
+      "live stage and I/O mappings"
+    ]
+  },
+  "inventory_counts": {
+    "standalone_diagnostic": 1,
+    "retained_direct_compiler_input": 15,
+    "historical_reference": 15,
+    "callable_shared_kernel": 15
+  },
+  "all_callable_cleanroom_entries_share_kernel": true,
+  "all_repository_xseq_files_share_kernel": false,
+  "separate_demonstration": {
+    "path": "universal_yase_vm/SUB_UniversalPythonHost.xseq",
+    "exists": true,
+    "role": "separate older demonstration, not imported by current kernel or emulator"
+  },
+  "source_getnumvar_references_lowered_to_kernel_numeric": {
+    "VelocityCameraMedium": 9,
+    "VelocityAlignMedium": 7
+  },
+  "remaining_external_subsequences": {
+    "SEQ::SUB_SYS_AxisWaitFinishList": 540
+  },
+  "remaining_machine_owned_requirements": [
+    "TestMaster device identifiers, drivers, coordinate scaling, limits and interlocks",
+    "TMPython interpreter and JSON statement registration",
+    "SUB_SYS_AxisWaitFinishList implementation and its Timeout result; preserved unchanged",
+    "CAM_12 image acquisition and verified process data path"
+  ],
+  "xseq_files": [
+    {
+      "path": "diagnostics/SUB_TestAxisActions_Standalone.xseq",
+      "role": "standalone_diagnostic",
+      "sha256": "b979a251afdb1b9f83c608b59de8f394378223027a6560276c3245ed5df621f1",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "83207b7ed67612342a82e528511ec1a0f1c5abdcd4a741b74c7e14d787eb634e",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "role": "retained_direct_compiler_input",
+      "sha256": "0708ac50b7f5e7c6af9cbb843dd5d8dec43c096fe7a6ce72585aade8ec6b43ee",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "33186d7e2710961d5afeb88133559ad8b8920434225372105ce34a4d15c78b9c",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "role": "historical_reference",
+      "sha256": "32df916ff3e96bb5c5f227820c9155a1ad2dc76cf2fe17536571f2387b29d600",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "role": "historical_reference",
+      "sha256": "eba72325e03e59f1d077f92705c667b28c999abf8baccb24b0827f8fca23b5d0",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "role": "historical_reference",
+      "sha256": "2c0fb471d47a188e053abe1114b65fc6fa98e417d95a98ef2f2c5e7e0a88053c",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "role": "historical_reference",
+      "sha256": "bd4137a2a3fc33c8cbb2dda5f2b88f9a794f511958765968a364876678dd56bc",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "role": "historical_reference",
+      "sha256": "fc2772ef9313a786ef4742886645553282c47dd1782365a49210250d8483fa3a",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "b9c5dd53669b9a950848567a4c224fb7277d7dedd16b81ac5732f740eeb33ae7",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "role": "historical_reference",
+      "sha256": "02772c567c377a526f51c4ef11ada83734164db7cb8688b555869a718f953a27",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "role": "historical_reference",
+      "sha256": "e4006c561c9967771f39b9e731840cd34faeb11df1b8b1ba3a9e0a4c5b589d07",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "885855cf5c8686c2c0157d0a9bde529006d33e66549c69dbaa0f17635b3eea44",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "1572d6cc92b7c1e3fa0c10321c837a87247400e9942fa7195ebe52b2d11a1423",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "role": "historical_reference",
+      "sha256": "daa414d9d896f6ad09b9adab58cf0ba487e4807ab6e852fd89629b8eb675e226",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "role": "historical_reference",
+      "sha256": "842ec1fea220affa1d17aa35ce94ff2ea938b8a2b91c4be30b040ae1bfcb68bd",
+      "variable_io": []
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "f4358fedd8f7058ecad0127c6620dc5bb5577fd71c6501e4d84ccc85f87fe6d3",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "reference_data/compiled_program_sources_2026-09-07/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "role": "historical_reference",
+      "sha256": "40527003a14bb2ca01111eb9012b5f9a9fd0fe589d8a351747e8cfb10fced94c",
+      "variable_io": [
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityCameraMedium"
+        },
+        {
+          "statement": "GetNumVar",
+          "scope": "System",
+          "source_path": "",
+          "section": "MainVelocity",
+          "name": "VelocityAlignMedium"
+        }
+      ]
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "37009bae1d4fdcb7fc3d76acab904dc211ad0f8a3319947c2802ed8ab2b2be71",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "f2fdf50996ff5c0678c12b92c7adde75322b6e32b62d1dc0449f4ed59ddd5259",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "5c7acff02526efcf64838d7e545889ca68dc6f6df11d3b06885cbf286bbf0469",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "6dfc0283242c029cb66f2ef8b2e459fc5b1d57c5f01712c9b8d380faa11df3f4",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "a87a478a73d274678b3b6bd020a79b10336d702120ab5a7450e1a256b5bb038f",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "9db05048beaa5320409cd5a1b300876a14688f9e52d508855847a73c1212c04e",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "6a9ccf0f9a15b2953218f4c0318f46a690c2f26e1df913b49738275b300a49a8",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "1acd55ca9235a5c57597512228c0da3b88e34e4f069ff643351d871a1bb7cf0f",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "559b1923832bb894f20dfe008a7836e0cec587ee5eca359afa41b7c2a4806533",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomOpticalOptimizationEvaluation_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "957b194f16eb2e60c6f0088efbfba0e6f563928fc3eeb45310f92e9ca129047e",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_manual/SUB_CleanroomReplaySavedRun_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "ea87a4df37fdeb7c8ae9a593e669a4ef4a1b0fed7a1d31aa7b513b0732cc65cf",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "b6980c4749344f1f0271e59eb64a35bb0cfce39c7994504d2b5a146a829215b3",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "6d532fdee5c9296af3b06f2bfddd63d54aa288868551ad9931b718febcf2a4b2",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "48b6911d989379f9736bdbc2bf9c96df36163f056350d22033248d96eb3baa63",
+      "variable_io": []
+    },
+    {
+      "path": "SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq",
+      "role": "callable_shared_kernel",
+      "sha256": "6604b3b1a900098e95162fb6c675e08bbcfa144db5b3e675733e5289bec01016",
+      "variable_io": []
+    }
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "captured_date": "2026-09-07",
+    "source": "restricted machine-context snapshot, MainVelocity section only",
+    "systemvar_sha256": "6809dfbd3b484799ac3b14c778e173a69f0a76c6407e4e2f103d960320c9a9e9",
+    "prototype_sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+    "note": "Kernel-owned copy of retained numeric values. No runtime reads of Systemvar.ini. Hardware drivers, interlocks, scaling and completion wait remain TestMaster-owned."
+  },
+  "velocity_presets": {
+    "VelocityAlignTouchdown": 100.0,
+    "VelocityAlignTouchdownSlow": 20.0,
+    "VelocityAlignXXSlow": 50.0,
+    "VelocityAlignXSlow": 300.0,
+    "VelocityAlignSlow": 1000.0,
+    "VelocityAlignMedium": 3000.0,
+    "VelocityAlignFast": 10000.0,
+    "VelocityAlignXFast": 20000.0,
+    "VelocityAlignXXFast": 50000.0,
+    "VelocityCameraXSlow": 500.0,
+    "VelocityCameraSlow": 2000.0,
+    "VelocityCameraMedium": 5000.0,
+    "VelocityCameraFast": 10000.0,
+    "VelocityCameraXFast": 20000.0,
+    "VelocityRotSlow": 200.0,
+    "VelocityRotMedium": 1000.0,
+    "VelocityRotFast": 5000.0,
+    "VelocityRotXFast": 8000.0,
+    "VelocityZoom": 1000.0
+  },
+  "axes": [
+    {
+      "name": "Camera_X",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "camera_machine_x_um"
+    },
+    {
+      "name": "Camera_Y",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "camera_machine_y_um"
+    },
+    {
+      "name": "Camera_Z",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "camera_machine_z_um"
+    },
+    {
+      "name": "Align_X1",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_1_machine_x_um"
+    },
+    {
+      "name": "Align_Y1",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_1_machine_y_um"
+    },
+    {
+      "name": "Align_Z1",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_1_machine_z_um"
+    },
+    {
+      "name": "Align_X2",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_2_machine_x_um"
+    },
+    {
+      "name": "Align_Y2",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_2_machine_y_um"
+    },
+    {
+      "name": "Align_Z2",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "tower_2_machine_z_um"
+    },
+    {
+      "name": "Zoom",
+      "kind": "linear",
+      "unit": "um",
+      "result_field": "zoom_um"
+    },
+    {
+      "name": "Align_Yaw1",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_1_yaw_native"
+    },
+    {
+      "name": "Align_Pitch1",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_1_pitch_native"
+    },
+    {
+      "name": "Align_Roll1",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_1_roll_native"
+    },
+    {
+      "name": "Align_Yaw2",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_2_yaw_native"
+    },
+    {
+      "name": "Align_Pitch2",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_2_pitch_native"
+    },
+    {
+      "name": "Align_Roll2",
+      "kind": "rotary",
+      "unit": "testmaster_native",
+      "result_field": "tower_2_roll_native"
+    },
+    {
+      "name": "CursorX",
+      "kind": "cursor",
+      "unit": "testmaster_native",
+      "result_field": "cursor_x_native"
+    },
+    {
+      "name": "CursorY",
+      "kind": "cursor",
+      "unit": "testmaster_native",
+      "result_field": "cursor_y_native"
+    }
+  ],
+  "pose_profiles": {
+    "all_10": [
+      "Camera_X",
+      "Camera_Y",
+      "Camera_Z",
+      "Align_X1",
+      "Align_Y1",
+      "Align_Z1",
+      "Align_X2",
+      "Align_Y2",
+      "Align_Z2",
+      "Zoom"
+    ],
+    "optical_4": [
+      "Align_Z1",
+      "Align_Y1",
+      "Align_Z2",
+      "Align_Y2"
+    ],
+    "all_axes": [
+      "Camera_X",
+      "Camera_Y",
+      "Camera_Z",
+      "Align_X1",
+      "Align_Y1",
+      "Align_Z1",
+      "Align_X2",
+      "Align_Y2",
+      "Align_Z2",
+      "Zoom",
+      "Align_Yaw1",
+      "Align_Pitch1",
+      "Align_Roll1",
+      "Align_Yaw2",
+      "Align_Pitch2",
+      "Align_Roll2",
+      "CursorX",
+      "CursorY"
+    ]
+  }
+}

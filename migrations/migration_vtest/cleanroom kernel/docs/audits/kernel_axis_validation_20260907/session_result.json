@@ -1,0 +1,51 @@
+{
+  "session_directory": "C:\\Users\\chenj\\OneDrive - Imperial College London\\Imec\\Coding\\Gaussian sim\\yase developer simulator\\output\\sessions\\kernel_axes_20260907_release",
+  "terminal": {
+    "action_id": "",
+    "attempt": 0,
+    "command": {},
+    "entry_id": "DeveloperSimulator_AllCommands",
+    "error_message": "",
+    "error_type": 0,
+    "recovery": {
+      "attempt": 0,
+      "is_recovery": false,
+      "policy": "terminal"
+    },
+    "schema_version": 1,
+    "session_id": "sim-534943c2e3ca43469fd3ab6f64212106",
+    "status": "done",
+    "summary": {
+      "commands_completed": 22,
+      "message": "Developer simulator all-command demonstration complete",
+      "returned_to_corners": true
+    },
+    "summary_text": "Developer simulator all-command demonstration complete",
+    "turn": 22,
+    "ui": {
+      "text": ""
+    }
+  },
+  "kernel_velocity_presets": {
+    "VelocityAlignFast": 10000.0,
+    "VelocityAlignMedium": 3000.0,
+    "VelocityAlignSlow": 1000.0,
+    "VelocityAlignTouchdown": 100.0,
+    "VelocityAlignTouchdownSlow": 20.0,
+    "VelocityAlignXFast": 20000.0,
+    "VelocityAlignXSlow": 300.0,
+    "VelocityAlignXXFast": 50000.0,
+    "VelocityAlignXXSlow": 50.0,
+    "VelocityCameraFast": 10000.0,
+    "VelocityCameraMedium": 5000.0,
+    "VelocityCameraSlow": 2000.0,
+    "VelocityCameraXFast": 20000.0,
+    "VelocityCameraXSlow": 500.0,
+    "VelocityRotFast": 5000.0,
+    "VelocityRotMedium": 1000.0,
+    "VelocityRotSlow": 200.0,
+    "VelocityRotXFast": 8000.0,
+    "VelocityZoom": 1000.0
+  },
+  "hardware_access": false
+}
