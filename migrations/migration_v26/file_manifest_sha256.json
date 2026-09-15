@@ -1,0 +1,679 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    ".gitattributes": {
+      "sha256": "8b9c3028d6467ff3be7c793141927841d70f47f52d0590677438f488ca154992",
+      "size_bytes": 9
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CalibratePlate.xseq": {
+      "sha256": "c57d2800325540d8f0b589d09c39d3cadbebad2320ed1f241d092031ec49fcbe",
+      "size_bytes": 1131504
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomAutofocus_Guarded.xseq": {
+      "sha256": "e6b21912bcf35e4c1510b74e23b148a59216c245c782c807b947e797b8a8ef89",
+      "size_bytes": 1131528
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_1.1.xseq": {
+      "sha256": "0efa7c57f9f0abb295a7c3195993bc598f5c91165263d0e81d43cf303b713383",
+      "size_bytes": 1131528
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_2.1.xseq": {
+      "sha256": "8f9fc6b1c435bc3c742284bd82c222bcf041e048c2bac3a7e332176084c4c4d2",
+      "size_bytes": 1133642
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_5.1.xseq": {
+      "sha256": "d8be58c9f8d51ff90d95540fd94e35fdb5ff6c5e35a3803abe0b6e00ebb7b2e3",
+      "size_bytes": 1131528
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomCameraOnly_To_6.1.xseq": {
+      "sha256": "b1326b4752e2c9cc22f8cd941f9ce2b876b38d8daaad8759310663cd1bf56928",
+      "size_bytes": 1131528
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomManualSavePosition_ReadOnly.xseq": {
+      "sha256": "27f6aeb534185aa85329f46e36205e9730ccd447fa0cbf2e3d20420e14d53323",
+      "size_bytes": 1131548
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomMoveBothBallsToSafePosition_Guarded.xseq": {
+      "sha256": "41f3f1c4f71df06304e23f91e72daac0940eb58a94cd450dacc4edadcdba2f65",
+      "size_bytes": 1131564
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_1.0.xseq": {
+      "sha256": "64cbe546261221e8c615ca99cedf6c07dd0d6cec0dd769f937270791ac2d991f",
+      "size_bytes": 1131604
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_CleanroomMoveToPosition_5.0.xseq": {
+      "sha256": "6ef314bb14f54b2047370184ffffcc0d9c46f3cdfc1d7d01a3fb48c91505d561",
+      "size_bytes": 1131604
+    },
+    "Python_Automation/SUB_cleanroom_manual/SUB_DemoVisionPushSquare.xseq": {
+      "sha256": "c56cc5d85623f2aa34e03e7cca380d8859faed5a27c7fba88ff24b3d9c99ffe9",
+      "size_bytes": 1131516
+    },
+    "Python_Automation/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly.xseq": {
+      "sha256": "a8cd9ab789937dd94ef7f70289cded2da3c51de655d753f46395238df6e5f3b7",
+      "size_bytes": 1131554
+    },
+    "Python_Automation/SUB_cleanroom_vision_workflow/SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly.xseq": {
+      "sha256": "9136f742397bdd651e29990153dac460d14a95e87a084a194f379e7b9640c733",
+      "size_bytes": 1131554
+    },
+    "Python_Automation/SUB_cleanroom_vision_workflow/SUB_CleanroomCombinedWorkflow_Guarded.xseq": {
+      "sha256": "5e01b9c77a5a2f749df9e2d3493b3a0bebb9c720ce2f1fa2ed43887dcfc3c260",
+      "size_bytes": 1131616
+    },
+    "Python_Automation/SUB_cleanroom_vision_workflow/SUB_CleanroomOpticalAlignment_Guarded.xseq": {
+      "sha256": "b23e490604055e0d8ecdb56ae11914aea35b0f85ad3b44a0d668e7192bf7ce38",
+      "size_bytes": 1131616
+    },
+    "Python_Automation/python_env/_anchor_review_subprocess_runner.py": {
+      "sha256": "e8fd035e90f96fe023630a01885c251eb3d1915a316cedbe3e5170e19ce472b2",
+      "size_bytes": 830
+    },
+    "Python_Automation/python_env/_cleanroom_autofocus_subprocess_runner.py": {
+      "sha256": "ab0ec2aedcff1f899c3ba37025061e40ce489edf310350e05ac5f705db10f459",
+      "size_bytes": 1234
+    },
+    "Python_Automation/python_env/_cleanroom_manual_save_subprocess_runner.py": {
+      "sha256": "590393019e41510b28ff095a9fd33b8d8b33451a2ff9f97708d3881701425659",
+      "size_bytes": 1245
+    },
+    "Python_Automation/python_env/_cleanroom_run_name_subprocess_runner.py": {
+      "sha256": "07080f08f8dec79ffa43e93f99cfbcc4f5d14475945d32caaacc9a052efd633a",
+      "size_bytes": 10295
+    },
+    "Python_Automation/python_env/_geometry_review_subprocess_runner.py": {
+      "sha256": "5811d6f55587fc257e25e8298e4fd57efa432485c46cce2624e978b65ff251eb",
+      "size_bytes": 816
+    },
+    "Python_Automation/python_env/_image_review_subprocess_runner.py": {
+      "sha256": "0ccb1b6fd73575cd6cf4773e73e3c07f69ed3f72287f8bf9f2882123cc015e57",
+      "size_bytes": 916
+    },
+    "Python_Automation/python_env/anchor_review.py": {
+      "sha256": "18cfae2b4838941e14ae533b924931a43c1aff0ae275b3a6433e5ee4a71c3ba0",
+      "size_bytes": 834
+    },
+    "Python_Automation/python_env/authoring_operations.py": {
+      "sha256": "7ac0d8c498928c97fc7660df31cb219c4cfb5bdff539c3637ad99ba0f52f0254",
+      "size_bytes": 810
+    },
+    "Python_Automation/python_env/autofocus_operation.py": {
+      "sha256": "bf7cc32ebb26588de0d935a179d4266ae6841557a13afe46d1fd03c582c3c454",
+      "size_bytes": 819
+    },
+    "Python_Automation/python_env/camera_operations.py": {
+      "sha256": "b6f6ec9e007e6ec7a5f2ee804c962a6ce54acabb4095af5f7eb65de8f09dba8d",
+      "size_bytes": 810
+    },
+    "Python_Automation/python_env/cleanroom/__init__.py": {
+      "sha256": "746085e066779d9fec51a1b9969a0ea2b60a2ed83e124b1547bc0b1edd8a2fe4",
+      "size_bytes": 87
+    },
+    "Python_Automation/python_env/cleanroom/configuration.py": {
+      "sha256": "4b7959e3a8e0ce05b37563efa7ea13828f9e377d6d324e4858d086ea7b1d95af",
+      "size_bytes": 28162
+    },
+    "Python_Automation/python_env/cleanroom/domain/__init__.py": {
+      "sha256": "7c8835dbb405806b88bb3eb5b31c4f690cb312bebc698ecd9d80c7fee5354def",
+      "size_bytes": 66
+    },
+    "Python_Automation/python_env/cleanroom/domain/anchor_geometry.py": {
+      "sha256": "c66dc198a566a22e8e077ff504bbc197a8392482d49feff1fb6b140b0ede64db",
+      "size_bytes": 13905
+    },
+    "Python_Automation/python_env/cleanroom/domain/anchors.py": {
+      "sha256": "7cf3bbc511452fc2fee6d903479b90a7482e75334b31186f8bb32c2a724ccb92",
+      "size_bytes": 9465
+    },
+    "Python_Automation/python_env/cleanroom/domain/ball_geometry.py": {
+      "sha256": "138e935304fb4e4c63972fdbfcabc2c035d438375f6dee31497997d1f9ad08fe",
+      "size_bytes": 64734
+    },
+    "Python_Automation/python_env/cleanroom/domain/ball_optics.py": {
+      "sha256": "736ef8e8ba0cb4f2759db7caef1eb75199dea25fa4eda9eb8665f297a8fb2438",
+      "size_bytes": 1745
+    },
+    "Python_Automation/python_env/cleanroom/domain/calibration.py": {
+      "sha256": "0713dae1828c8f2195e1959b119dac0a84a19d125d528d0cbf225edc216cc9bd",
+      "size_bytes": 456
+    },
+    "Python_Automation/python_env/cleanroom/domain/camera_geometry.py": {
+      "sha256": "f599cb40897cf6bbf32be376af1f361c8dd8438fa7b162e3c0beaf797dd141d3",
+      "size_bytes": 4573
+    },
+    "Python_Automation/python_env/cleanroom/domain/contracts.py": {
+      "sha256": "1dfc0705cf5c21413671d9c690208258cd377eaf63dc2c2af67298eb1e9a70bf",
+      "size_bytes": 1796
+    },
+    "Python_Automation/python_env/cleanroom/domain/detection_support.py": {
+      "sha256": "b352117a3dcf0174c3a903a83eec8084eea3ff3005192f126443f3e512ff619d",
+      "size_bytes": 7108
+    },
+    "Python_Automation/python_env/cleanroom/domain/focus_metrics.py": {
+      "sha256": "1d8e28d47af76673e7015f8b6bf8d5d0774b7af2398109456c013447570544c1",
+      "size_bytes": 9147
+    },
+    "Python_Automation/python_env/cleanroom/domain/focus_shapes.py": {
+      "sha256": "14cdfde74b0d9d9b98adeb03ba26eb650d634ec47851ea69c7c79bce55731a1d",
+      "size_bytes": 1430
+    },
+    "Python_Automation/python_env/cleanroom/domain/optical_contracts.py": {
+      "sha256": "e4a3596abb94d30c2069d6be6ad707fdebe408d7074b10a4180892b8eb2110ac",
+      "size_bytes": 6629
+    },
+    "Python_Automation/python_env/cleanroom/domain/optical_robust.py": {
+      "sha256": "8106c544999437ca0d7d37dedfe4d50a9f469687254a5ddf9fa6e8b8a3ccf501",
+      "size_bytes": 18623
+    },
+    "Python_Automation/python_env/cleanroom/domain/optical_scoring.py": {
+      "sha256": "15c36299f90b692310a44536d937e2a329990cddfdd3b1b86d676c3dd71a6942",
+      "size_bytes": 10034
+    },
+    "Python_Automation/python_env/cleanroom/domain/optical_strategies.py": {
+      "sha256": "18fcab138bf7206a30a5aa0deffda628a6920e3b9036063e21a6f2100219da3e",
+      "size_bytes": 47960
+    },
+    "Python_Automation/python_env/cleanroom/domain/peak_scan.py": {
+      "sha256": "b19d41157b9fcd63bb1230b4248ebab1af48db2172c856f0e6b77ec5bade6c48",
+      "size_bytes": 14909
+    },
+    "Python_Automation/python_env/cleanroom/domain/plate_vision.py": {
+      "sha256": "4846a24d6aa0c7995ed4134dc07478510004945db030d86193b6d9dff29819a9",
+      "size_bytes": 11301
+    },
+    "Python_Automation/python_env/cleanroom/domain/rb_pixels.py": {
+      "sha256": "6fe08774d6a1c745c0d921e2f8a55e3dd522aa200774cb08560edbd6b17b1406",
+      "size_bytes": 166689
+    },
+    "Python_Automation/python_env/cleanroom/domain/square_vision.py": {
+      "sha256": "5ebdd74da7bdde69a84aa13c6fc2d589d0487fb4bc35b7afced152e8ae51abf1",
+      "size_bytes": 1792
+    },
+    "Python_Automation/python_env/cleanroom/domain/step_size.py": {
+      "sha256": "1f926c7ffa069392f45a8edaa54d1344db9c00e6a64a443ec39d868dd613e2d5",
+      "size_bytes": 4204
+    },
+    "Python_Automation/python_env/cleanroom/operations/__init__.py": {
+      "sha256": "11291e1cc0a07ff19816e33be4586300f3765a2e84e90ea3d0097af30766eb0c",
+      "size_bytes": 73
+    },
+    "Python_Automation/python_env/cleanroom/operations/autofocus.py": {
+      "sha256": "8bcfcdf9c3167b0360e83b81be47aab7fb1fa08c9afa4c57638d8867b1390d26",
+      "size_bytes": 12660
+    },
+    "Python_Automation/python_env/cleanroom/operations/camera.py": {
+      "sha256": "eb61e47ed63f5a9f8e4f121748f96fc5f4fa30fd806ea3f32b0b621a0e9dba58",
+      "size_bytes": 9734
+    },
+    "Python_Automation/python_env/cleanroom/operations/movement.py": {
+      "sha256": "4f4030109a6b4958be5a86066d12149b74143a04b0863c8f58689bcc15c771ef",
+      "size_bytes": 5641
+    },
+    "Python_Automation/python_env/cleanroom/operations/plate.py": {
+      "sha256": "870f816bba50765b3a4f03c68d97b8deade208aff078b135a13b0e6cb6353c68",
+      "size_bytes": 18338
+    },
+    "Python_Automation/python_env/cleanroom/operations/review.py": {
+      "sha256": "d60fbfb7a9dc17da2f262f4f7984195ab3fee33a9ca6338f0e6f950ba9fadde0",
+      "size_bytes": 10439
+    },
+    "Python_Automation/python_env/cleanroom/operations/review_autofocus.py": {
+      "sha256": "a948ab6d0d3721e84fc01a6954eee5f3dce39ec7a68fdd6bf35341d22deaf6e5",
+      "size_bytes": 7051
+    },
+    "Python_Automation/python_env/cleanroom/operations/top_view_capture.py": {
+      "sha256": "171bfbe28a08ba079c7b9ac47af344b070df2ffe9c8b6860817b47bc940d1104",
+      "size_bytes": 2578
+    },
+    "Python_Automation/python_env/cleanroom/operations/workflow_capture.py": {
+      "sha256": "73ebbe0c014aae9f3c9867dd75012b888c943d4f3a6cc4be802beb874cd8a5ed",
+      "size_bytes": 6777
+    },
+    "Python_Automation/python_env/cleanroom/programs/__init__.py": {
+      "sha256": "d49753a4e0a71d3b88f7129614e9c595b81d642de6a2f6d0acd779696e495faf",
+      "size_bytes": 61
+    },
+    "Python_Automation/python_env/cleanroom/programs/autofocus.py": {
+      "sha256": "1dc8f31b81d402f87e80f3f719177407c5d4f50129929bcb3bb4efefac0f9214",
+      "size_bytes": 52747
+    },
+    "Python_Automation/python_env/cleanroom/programs/ball_alignment.py": {
+      "sha256": "4c376ffd69553c6b2d6f0c6b77029f5d357b874e6940971086a3ee269da9c74f",
+      "size_bytes": 222365
+    },
+    "Python_Automation/python_env/cleanroom/programs/ball_calibration.py": {
+      "sha256": "5a1154722c646bcfed6f671a286ddc54b654f8c159583179ed5a6b07d642c974",
+      "size_bytes": 2452
+    },
+    "Python_Automation/python_env/cleanroom/programs/camera_positioning.py": {
+      "sha256": "b4602b44c57ea57918f8a8a45ac76aa844cd803022b177d41319b9f2f9ded34c",
+      "size_bytes": 4990
+    },
+    "Python_Automation/python_env/cleanroom/programs/capture_top_view.py": {
+      "sha256": "2e8ddfbbe8fcf35e71b643f489498c62c65b078f3671179518272c5e705af522",
+      "size_bytes": 1533
+    },
+    "Python_Automation/python_env/cleanroom/programs/combined.py": {
+      "sha256": "9180d92c4209f41e5b047877f69fd130e5c748677d4372a146a7b044867d196e",
+      "size_bytes": 10449
+    },
+    "Python_Automation/python_env/cleanroom/programs/combined_views.py": {
+      "sha256": "4d2e887562b2a55f96e02a949cf6f64961863b3da6b80279464c81dc0f5fcf3f",
+      "size_bytes": 3869
+    },
+    "Python_Automation/python_env/cleanroom/programs/focus.py": {
+      "sha256": "e7034351c0bddd6e83f790319d11571dd1b6a7076416c0d09f2ef684e3d23a4c",
+      "size_bytes": 3997
+    },
+    "Python_Automation/python_env/cleanroom/programs/line_review.py": {
+      "sha256": "6e790d2ff0ec2120f5bcb3eaa66d366b5251c88ce4fbb9b6115488efa77faf81",
+      "size_bytes": 2010
+    },
+    "Python_Automation/python_env/cleanroom/programs/manual_archive.py": {
+      "sha256": "52d562509d2b02f1a8ee932682450a5574dc08364c61cc68a1aec452756195e8",
+      "size_bytes": 3485
+    },
+    "Python_Automation/python_env/cleanroom/programs/manual_review.py": {
+      "sha256": "1a3d061a38d9b39825e992f1e6b18128d24221aab2c2d5a371559d60d858e98f",
+      "size_bytes": 1790
+    },
+    "Python_Automation/python_env/cleanroom/programs/manual_save.py": {
+      "sha256": "b58353e2fc757a4c04cb5902590936a8d7ded2d8e652f9722b00a98ac9136c0e",
+      "size_bytes": 31719
+    },
+    "Python_Automation/python_env/cleanroom/programs/optical.py": {
+      "sha256": "7e2668de197337a0cd0efc8f238c665c606ba7ca4880943507e5ea1c31174749",
+      "size_bytes": 13058
+    },
+    "Python_Automation/python_env/cleanroom/programs/optical_alignment.py": {
+      "sha256": "237fe9ec5ad865863a9708d5be7ce6079201053c21192c4fb09537c946920457",
+      "size_bytes": 209618
+    },
+    "Python_Automation/python_env/cleanroom/programs/plate_calibration.py": {
+      "sha256": "e5e67bf596cb859dc6a75f9cbdc9f02ef13a56dcd5b46297718be6542948889f",
+      "size_bytes": 6169
+    },
+    "Python_Automation/python_env/cleanroom/programs/preset_positioning.py": {
+      "sha256": "4dc4ecfb63fb074818740bbe7b45527a7b6aaafe6bc84bb54fe5511abd22f70c",
+      "size_bytes": 6412
+    },
+    "Python_Automation/python_env/cleanroom/programs/safe_positioning.py": {
+      "sha256": "f6d6ffedc9d52b328ee6c52453f00990cb61a7b65c97a15a68c75ef148d4234d",
+      "size_bytes": 3684
+    },
+    "Python_Automation/python_env/cleanroom/programs/square_push.py": {
+      "sha256": "fe9dafcd2a46b2d3019f4b17573f28cd77ebf3709e62f335fea4fd26eb1f9abd",
+      "size_bytes": 8828
+    },
+    "Python_Automation/python_env/cleanroom/programs/step_reduction.py": {
+      "sha256": "d78acdd57c351159a5305d4a916bcde555ca05ef459b7decfaad365a34bb09e8",
+      "size_bytes": 3920
+    },
+    "Python_Automation/python_env/cleanroom/runtime/__init__.py": {
+      "sha256": "a063ad121fb75691f783f4bd902413d8b5ebc07942d6fbaa3b75d694ed984f3f",
+      "size_bytes": 71
+    },
+    "Python_Automation/python_env/cleanroom/runtime/actions.py": {
+      "sha256": "a59d28cce4071a1df8f62f0c1cf5d1985b6548b6c34178ea7c0c86d14c1c1e03",
+      "size_bytes": 2266
+    },
+    "Python_Automation/python_env/cleanroom/runtime/memory.py": {
+      "sha256": "acce7767da523f047a0f1bc3bc6f27d7aa40edea032b56ad8233a84d866b97ba",
+      "size_bytes": 1650
+    },
+    "Python_Automation/python_env/cleanroom/runtime/program.py": {
+      "sha256": "9228630c62a2d537eae9b3054bf21c453940e171b6ce29383b426c700d48105d",
+      "size_bytes": 4822
+    },
+    "Python_Automation/python_env/cleanroom/runtime/workflow.py": {
+      "sha256": "7b492876087a7e30c2090fc8a4056784d63d95eb045361d022859dbf938022a3",
+      "size_bytes": 5688
+    },
+    "Python_Automation/python_env/cleanroom/services/__init__.py": {
+      "sha256": "ad7ad4d460d478114bc3af621d1f2c1f69ea298f5678d903c57c7682b79c5b90",
+      "size_bytes": 66
+    },
+    "Python_Automation/python_env/cleanroom/services/artifacts.py": {
+      "sha256": "7d7d1475b99dc9e87c103c3736dd895ac5ba6825f0ce18b7f884eda4b4605afc",
+      "size_bytes": 1903
+    },
+    "Python_Automation/python_env/cleanroom/services/paths.py": {
+      "sha256": "7489a6f44384392b18d9fa2b7759abe60f9d69bd8532fe2c18c226bf9fdf3a39",
+      "size_bytes": 299
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/__init__.py": {
+      "sha256": "7c2cfa5bf33279578a45bc2be065ef054b95f7cbcff00921e7b5fb5bfa2970c9",
+      "size_bytes": 64
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/anchor_review.py": {
+      "sha256": "a117b325d4df5f4f623bc8fc22bf7b7eb87023b095779531defef7a95c67ae12",
+      "size_bytes": 26714
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/autofocus_dialog.py": {
+      "sha256": "919112f0b9ce67730bc287b61a0056911916fc143d013ef742d3bf72dc54ccca",
+      "size_bytes": 16958
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/capture_review.py": {
+      "sha256": "6f538e597e868cb06e310b96587b0e62e1a456e281783f2dc920e0af7a25c6c0",
+      "size_bytes": 194198
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/geometry_review.py": {
+      "sha256": "8f1abead98e3410030273a24c717f624eaf8b565083370cbe81565eca8a466dc",
+      "size_bytes": 11747
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/image_review.py": {
+      "sha256": "c4da615ed26fc413a245e9c716db63c5740467d978f9c581e00df937573f7db0",
+      "size_bytes": 15559
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/manual_save_dialog.py": {
+      "sha256": "133ce8582abb0accf18d0c382e967a41d68c12729266c8b15667b5a6cf2a4241",
+      "size_bytes": 6699
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/optical_dialogs.py": {
+      "sha256": "d2162e21809624dbe6f5f1b0751ee2eb1ec7b0498e1ea5ba0961111012bdd747",
+      "size_bytes": 136705
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/vision_lab.py": {
+      "sha256": "735a3411547e41553553566709eb2d350c9f37de4796d08da567c0dd71de4f57",
+      "size_bytes": 286882
+    },
+    "Python_Automation/python_env/cleanroom/services/ui/workflow_dialogs.py": {
+      "sha256": "b96d4c3d635a4032ed99223654c9d8296935b485b1988d3837abecfe63a01a95",
+      "size_bytes": 2209
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/__init__.py": {
+      "sha256": "1895cd217b7fd5a271573f0c48936cf36c74420f2b200a5248fefaeee97ac754",
+      "size_bytes": 76
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/focus.py": {
+      "sha256": "2d1b2dbe08c8cfcdd2ea2efb35b2ed720c0c9fa280a2b32300f7a9da0705dd8f",
+      "size_bytes": 252
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/focus_io.py": {
+      "sha256": "4b16b7224384f71337ab8b42c17a15a8925970c4faaecf7e7d8444e96891bde2",
+      "size_bytes": 873
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/plate.py": {
+      "sha256": "b2c7b46252704bdd3e23cc97cc56089fb1c7a6c004085b973bdd8f1aa2e3dd12",
+      "size_bytes": 679
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/rb.py": {
+      "sha256": "e4e4f54dd887defc0ef71475a23f17e850b029e7b07a8023de968a19b4a2d215",
+      "size_bytes": 51857
+    },
+    "Python_Automation/python_env/cleanroom/services/vision/square.py": {
+      "sha256": "9d221dfaf45582e21e67b3c2118fbd68314ef8a6fcab881a7af739a3b5abd852",
+      "size_bytes": 513
+    },
+    "Python_Automation/python_env/cleanroom/services/workflow_calls.py": {
+      "sha256": "227385f86d4f827980b2ed778782677d11e72b1dc7d97902fb8e71a2c5161722",
+      "size_bytes": 11381
+    },
+    "Python_Automation/python_env/cleanroom_autofocus.py": {
+      "sha256": "15cc3310515e1c5147c01ebd577512e2e8ba9ee933af9cdda68a2bc0fe8e42ce",
+      "size_bytes": 813
+    },
+    "Python_Automation/python_env/cleanroom_data.json": {
+      "sha256": "82165126ea80c2561d549008309942d5a6ea43503ea8208ec51de5c89fac2796",
+      "size_bytes": 19833
+    },
+    "Python_Automation/python_env/cleanroom_detection_support.py": {
+      "sha256": "6477d9128191b169c3684ca89f29813f04a1d50c5b6ccb0ba749d2a963d28854",
+      "size_bytes": 831
+    },
+    "Python_Automation/python_env/cleanroom_focus_metrics.py": {
+      "sha256": "9e1a02b7dace239c6269ccede4653f488b5f7dc96251b3c517888ab17d4e14ba",
+      "size_bytes": 837
+    },
+    "Python_Automation/python_env/cleanroom_manual_save.py": {
+      "sha256": "129f6342883abf93c417e736d759317c6772cd0dc98b8a72690d55de10e4a4fc",
+      "size_bytes": 819
+    },
+    "Python_Automation/python_env/cleanroom_optical_alignment.py": {
+      "sha256": "199423b0555b3ac5671ccf9d1768ec14dcc7a9e439a4786431a8951c1fc2dfe1",
+      "size_bytes": 837
+    },
+    "Python_Automation/python_env/cleanroom_optical_strategies.py": {
+      "sha256": "9985d8009f41a85229a26261d18aa40bf09c328b92b897b356e468b6a5b3758a",
+      "size_bytes": 834
+    },
+    "Python_Automation/python_env/cleanroom_rb_step_profiles_v1.json": {
+      "sha256": "b7310a45789e1ea317c6313a2a36d08e5a818a9fc51d7d5cb458965422f600dd",
+      "size_bytes": 108374
+    },
+    "Python_Automation/python_env/cleanroom_rb_vision.py": {
+      "sha256": "9fb1fcbbff200b8e90002fa4fccba7c0868274f88f1b150195d02df334e4dd4b",
+      "size_bytes": 828
+    },
+    "Python_Automation/python_env/cleanroom_review_ui.py": {
+      "sha256": "3e5b10826b2cc7656f47c6a262a141af9a2578bd46cb4db116630250be3ae07d",
+      "size_bytes": 837
+    },
+    "Python_Automation/python_env/cleanroom_workflow.py": {
+      "sha256": "0d6b689fc59869f0c1b1fba196fea39861fc2fb0738ce450cd8d538bac9668a8",
+      "size_bytes": 828
+    },
+    "Python_Automation/python_env/geometry_review.py": {
+      "sha256": "7bf56382815ba910e35edd9e5fe1d53c66845b76eca1eb9748c03d19126de415",
+      "size_bytes": 840
+    },
+    "Python_Automation/python_env/image_review.py": {
+      "sha256": "074677ee98424c126f3f86468578b45a7997d6620b6de2e5e9904828fa2e0aa3",
+      "size_bytes": 831
+    },
+    "Python_Automation/python_env/measurement_plan.json": {
+      "sha256": "74d704c6bf0f4a089af75b10324d5117111a144e033ab30c8ebdcd11e172c0cd",
+      "size_bytes": 20521
+    },
+    "Python_Automation/python_env/patch_tmpython_stdout.py": {
+      "sha256": "42d245c0598a6dbbcdc299fff18e19021fdd66a4ecd3dbe7fcd7ac87578a4554",
+      "size_bytes": 2341
+    },
+    "Python_Automation/python_env/peak_scan.py": {
+      "sha256": "39934c86676e2bea5e483422c6df5fbed3111c23d081f42a526428d3d95c1e88",
+      "size_bytes": 807
+    },
+    "Python_Automation/python_env/plate_calibration.py": {
+      "sha256": "57a8eed9d5b989695bf53ad7b0436bb0b8ee173b9bef1ad569346fe50d64c5f0",
+      "size_bytes": 837
+    },
+    "Python_Automation/python_env/plate_vision.py": {
+      "sha256": "870841f36f7b933c92d530cbb3662174be565c303f7b8cb290b4ff4500e6fffe",
+      "size_bytes": 837
+    },
+    "Python_Automation/python_env/program_api.py": {
+      "sha256": "ed79d2290e51dbea0c92181a7dac8fa968ee66c53f72787fe60d403cb4f91480",
+      "size_bytes": 804
+    },
+    "Python_Automation/python_env/program_blocks.py": {
+      "sha256": "54c53765aff82bfcbfe8bec0898e0583d9279c8c1ea4634ef1bcc7d098142035",
+      "size_bytes": 807
+    },
+    "Python_Automation/python_env/program_entries.json": {
+      "sha256": "6254b816b399aca1914b34f8de359097c5e8069788b0fa5a5217ddf36346346b",
+      "size_bytes": 2897
+    },
+    "Python_Automation/python_env/program_memory.py": {
+      "sha256": "8ba8c8bea89e4bb02dc0a3519fff1a0f69c2009d1401b4ff9b56189e55ac3e04",
+      "size_bytes": 801
+    },
+    "Python_Automation/python_env/program_registry.py": {
+      "sha256": "4d1c3460bb904beda3271f027c315fd2c2e25c3872afebd599e94e8d2a1c3554",
+      "size_bytes": 4791
+    },
+    "Python_Automation/python_env/requirements.txt": {
+      "sha256": "9e28af8f66455c746b208c9ae4bc16d415e60ad095049e85a8bc4abe9232afe3",
+      "size_bytes": 114
+    },
+    "Python_Automation/python_env/square_push.py": {
+      "sha256": "9bd99e9a7db08755aafdd7660f522586eaf19e3eb38e94d82678fe75aa98924d",
+      "size_bytes": 819
+    },
+    "Python_Automation/python_env/square_vision.py": {
+      "sha256": "51a1d17688daadef86a8e23d09bdd21f6175b922fe6d8454643574533447ddfc",
+      "size_bytes": 840
+    },
+    "Python_Automation/python_env/standard_cleanroom_actions.py": {
+      "sha256": "f760a15961da6e0cfbb07ff57624a6fa38883e25f1d74c0a72f5be983569210b",
+      "size_bytes": 804
+    },
+    "Python_Automation/python_env/standard_cleanroom_archive.py": {
+      "sha256": "299db061c1429424aced39ed89b70db719bdfda8f97afaad57db6ddd10aa56cb",
+      "size_bytes": 7979
+    },
+    "Python_Automation/python_env/standard_cleanroom_host.py": {
+      "sha256": "f330a590dd95618c3caa83674ec1de960a67ac3a2ec731efab9989c840b22e57",
+      "size_bytes": 21985
+    },
+    "Python_Automation/python_env/standard_cleanroom_kernel_config.json": {
+      "sha256": "87240d471c9ae895698f9b6713cac743cddcf5b9fcab6c4c7dc8a84cee67caf4",
+      "size_bytes": 4480
+    },
+    "Python_Automation/python_env/standard_cleanroom_kernel_config.py": {
+      "sha256": "8c5cb2a2262ebe1811db338533e8227d2e83dec2dbc1b86c4fab2b65239c4d4a",
+      "size_bytes": 3214
+    },
+    "Python_Automation/python_env/standard_cleanroom_logging.py": {
+      "sha256": "9d251daa92b38623827f042f937d78733750a69d7f14d621339e617eea6c946f",
+      "size_bytes": 4738
+    },
+    "Python_Automation/python_env/standard_cleanroom_protocol.py": {
+      "sha256": "35d230e416a3b56d8101318de9294e0614d6ec11771206ab5917a11b67fa7d9b",
+      "size_bytes": 35395
+    },
+    "Python_Automation/python_env/standard_cleanroom_run_storage.py": {
+      "sha256": "ca817ab87e609a9575aae089e817453958005b84dbdd8752144638d2c371f3ee",
+      "size_bytes": 13298
+    },
+    "Python_Automation/python_env/standard_cleanroom_store.py": {
+      "sha256": "05a11b521c86b18beca89ad95038e68b5d5a43d0ad598476a4013d4cfd0dfab6",
+      "size_bytes": 69527
+    },
+    "Python_Automation/python_env/vision_recognition_lab.py": {
+      "sha256": "aba4e8edc5405632c4cefa4ed0f73bc7deea4bdddd7cf59cfdd0742dccb36564",
+      "size_bytes": 825
+    },
+    "Python_Automation/reference_data/newhead/1.1.1.PNG": {
+      "sha256": "b303031406ff168a6eeedf254b3c2c24b914350eb3044f07964691a1d9130fb9",
+      "size_bytes": 2834849
+    },
+    "Python_Automation/reference_data/newhead/2.1.1.PNG": {
+      "sha256": "99ad820148bf4d6ddaa9509cde005d5e678ac3a15625b0635c05c872f3629a99",
+      "size_bytes": 2676123
+    },
+    "Python_Automation/reference_data/newhead/2.2.1.PNG": {
+      "sha256": "a3b8c411d53a24040211c68226b6433903fc69890a124b950c93654942865b30",
+      "size_bytes": 2660625
+    },
+    "Python_Automation/reference_data/newhead/3.1.1.PNG": {
+      "sha256": "1e6a45b9920822d896a8dd0f04d5717501d96a547f8f7a05a8657e3146b1b22b",
+      "size_bytes": 1953700
+    },
+    "Python_Automation/reference_data/newhead/4.1.1.PNG": {
+      "sha256": "533d93d62f5dd392946894782efc7f0c7383f5306c5d39837ec08d9052267fb3",
+      "size_bytes": 2642533
+    },
+    "Python_Automation/reference_data/newhead/4.1.3.PNG": {
+      "sha256": "f261e98174db7a020468102088dff4ed594008756ba643ad99eabb3b03090080",
+      "size_bytes": 2455044
+    },
+    "Python_Automation/reference_data/newhead/4.1.4.PNG": {
+      "sha256": "27b2448bdb4d2ed4af0f77efbfb7c319db70c2d6147e81e3321c2610b70226a0",
+      "size_bytes": 2208592
+    },
+    "Python_Automation/reference_data/newhead/6.1.1.PNG": {
+      "sha256": "2002e1504e22a7f3a88d0abb1ac3f1bcf96f6864a30b6910a8537a2f9ae339f1",
+      "size_bytes": 1906120
+    },
+    "Python_Automation/reference_data/newhead/6.2.1.PNG": {
+      "sha256": "fae153927a23b8a7cb3673e2b3fb6013e6580ac97d0ba684a3b76302ff0e64bf",
+      "size_bytes": 1909887
+    },
+    "Python_Automation/reference_data/newhead/7.1.1.PNG": {
+      "sha256": "25854946a81500a30543f2325176233de20bafc3ac0269c4f3ff26c299a26418",
+      "size_bytes": 2049092
+    },
+    "Python_Automation/reference_data/newhead/8.1.1.PNG": {
+      "sha256": "9e85df3b781b91aadd499d93793774c49abce04dd5af2d7bcf05550fe0db6a4f",
+      "size_bytes": 2553287
+    },
+    "Python_Automation/reference_data/newhead/8.1.3.PNG": {
+      "sha256": "26fecc55c119eda33d35d6b8415a8cefb535c3824e50cd22de064849325ee228",
+      "size_bytes": 2326873
+    },
+    "Python_Automation/reference_data/newhead/8.1.4.PNG": {
+      "sha256": "cd0d7cf66fbae04909d3213d269f762aca8de218eeb165a10d3768c175226696",
+      "size_bytes": 2087298
+    },
+    "Python_Automation/reference_data/vision_role_defaults.json": {
+      "sha256": "4c27d35c7c221438bbd57d08f45e3549faedfa8a1ca11a26b5cdc0f9c1f3fb72",
+      "size_bytes": 284
+    },
+    "README.md": {
+      "sha256": "bd7a170a43e61d2f403d705fba92cd3fe47df466ad4aa723bf4722a230ee9f4e",
+      "size_bytes": 6291
+    },
+    "VALIDATION_RESULTS.md": {
+      "sha256": "985ebda12a7a2fbfb13b4c2cbe5e955eb78f1997dec5be02e94a7a9b418004d4",
+      "size_bytes": 5226
+    },
+    "docs/ALIGNMENT_OPTIMIZATION.md": {
+      "sha256": "7bc099e4ea288f97c92dc8b5b582ce6d6d69cc59218f6ac646aa42a0e2d22600",
+      "size_bytes": 17613
+    },
+    "docs/AUTOFOCUS_OPERATOR_CONTROLS_2026-09-14.md": {
+      "sha256": "ff3d8602900451c0d4dacad576c91550eea25c0c0c39b0466202f85960aca3c6",
+      "size_bytes": 7554
+    },
+    "docs/FOCAL_LENGTH_AND_YASE_MOTION_2026-09-15.md": {
+      "sha256": "4c8f2c8a2a9dfe702a9b39c627c26916dc321d45231359fa431f29e42b15eea4",
+      "size_bytes": 12036
+    },
+    "docs/MACHINE_CONFIGURATION.md": {
+      "sha256": "0736d5c6fc0f3fb8842f57992302bc80b797b439fdbaac5ccd8bcc21f9fdba03",
+      "size_bytes": 58826
+    },
+    "docs/OPTIMIZER_HISTORY_UI_2026-09-15.md": {
+      "sha256": "947c8d1ff57c66b3c30bf3e2627b15a4727a43daba9ebba69f806138631de13c",
+      "size_bytes": 4510
+    },
+    "docs/ROBUST_OPTIMIZERS_2026-09-15.md": {
+      "sha256": "7e825dba2a9ed069ef34e80fb20839181f4bbe9843615bd354b2652d06669218",
+      "size_bytes": 9282
+    },
+    "docs/SQL_STATE_AND_RETENTION_2026-09-14.md": {
+      "sha256": "493464a4bc31996c836aa8374484b3f55df746b97e954be982910f5e5af584e9",
+      "size_bytes": 12580
+    },
+    "docs/TODO.md": {
+      "sha256": "8351e41c39c384bf43ae1d5092d7656a6b67a218ab3ec662f5d958bdd70404ad",
+      "size_bytes": 6676
+    },
+    "docs/TODO_IMPLEMENTATION_2026-09-14.md": {
+      "sha256": "4362b908ed3699e643ac560a676985f6863422200a92b43009a8f2689c5459b6",
+      "size_bytes": 10259
+    },
+    "source_manifest.json": {
+      "sha256": "109b3d067df1b3fc5af7c8a34d662b9bd92c44f58acb3bd7b23dde52852e2e14",
+      "size_bytes": 45112
+    },
+    "validate_package.py": {
+      "sha256": "ff6556bc2110e84aa1e4ba7d25b1580db701debcd4b16e9776b1204912144beb",
+      "size_bytes": 4313
+    },
+    "validation/audit_template_yase_contract.py": {
+      "sha256": "df52d92d730827597da10c92d50747ea0b80d526d2a82942c34967ad61071ab8",
+      "size_bytes": 18518
+    },
+    "validation/deployed_statement_prototypes_2026-09-07.xml": {
+      "sha256": "7b48f06fa4b2fe2476a4ca7542dd0acbe221d5d53d279c0c201f377e5c2d5eab",
+      "size_bytes": 740811
+    },
+    "validation/offline_kernel_conformance.py": {
+      "sha256": "8463dda7d00cbbb047dfc7d2fd1f587294b06b8c43c022c0f6ac35fa2fb22ae2",
+      "size_bytes": 16946
+    }
+  },
+  "manifest_self_excluded": true,
+  "schema_version": 1
+}
