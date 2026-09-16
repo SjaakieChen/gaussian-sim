@@ -1,0 +1,7 @@
+# Preserve external source bytes for the vfinal code deployment.
+python_env/** -text
+SUB_cleanroom_manual/** -text
+SUB_cleanroom_vision_workflow/** -text
+tools/** -text
+measurement_plan.json -text
+OPEN_CLEANROOM_DEMOS.cmd -text

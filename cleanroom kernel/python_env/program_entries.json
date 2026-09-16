@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "registration_modules": [],
+  "entries": [
+    {
+      "entry_id": "SUB_CalibratePlate",
+      "module": "cleanroom.programs.plate_calibration",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_DemoVisionPushSquare",
+      "module": "cleanroom.programs.square_push",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCalibrateBall1_At_1.1_ReadOnly",
+      "module": "cleanroom.programs.ball_calibration",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCalibrateBall2_At_5.1_ReadOnly",
+      "module": "cleanroom.programs.ball_calibration",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCameraOnly_To_1.1",
+      "module": "cleanroom.programs.camera_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCameraOnly_To_2.1",
+      "module": "cleanroom.programs.camera_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCameraOnly_To_5.1",
+      "module": "cleanroom.programs.camera_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCameraOnly_To_6.1",
+      "module": "cleanroom.programs.camera_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomMoveToPosition_1.0",
+      "module": "cleanroom.programs.preset_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomMoveToPosition_5.0",
+      "module": "cleanroom.programs.preset_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomMoveBothBallsToSafePosition_Guarded",
+      "module": "cleanroom.programs.safe_positioning",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomCombinedWorkflow_Guarded",
+      "module": "cleanroom.programs.combined",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomAutofocus_Guarded",
+      "module": "cleanroom.programs.focus",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomManualSavePosition_ReadOnly",
+      "module": "cleanroom.programs.manual_archive",
+      "function": "step"
+    },
+    {
+      "entry_id": "SUB_CleanroomOpticalAlignment_Guarded",
+      "module": "cleanroom.programs.optical",
+      "function": "step"
+    }
+  ],
+  "ui_runners": {
+    "_image_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "image_review.py",
+        "plate_vision.py"
+      ]
+    },
+    "_geometry_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "geometry_review.py",
+        "image_review.py",
+        "plate_vision.py"
+      ]
+    },
+    "_anchor_review_subprocess_runner.py": {
+      "kind": "image_review",
+      "modules": [
+        "anchor_review.py"
+      ]
+    }
+  }
+}
